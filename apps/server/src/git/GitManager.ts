@@ -31,6 +31,7 @@ import {
   GitRunStackedActionInput,
   GitRunStackedActionResult,
   GitStackedAction,
+  LEGACY_WORKTREE_BRANCH_PREFIXES,
   VcsStatusInput,
   type VcsStatusLocalResult,
   type VcsStatusRemoteResult,
@@ -54,7 +55,6 @@ import {
   resolveProjectSettings,
 } from "@t2code/shared/projectSettings";
 import {
-  LEGACY_WORKTREE_BRANCH_PREFIXES,
   mergeGitStatusParts,
   resolveAutoFeatureBranchName,
   sanitizeBranchFragment,
