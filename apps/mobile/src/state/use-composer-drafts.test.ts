@@ -399,7 +399,7 @@ describe("mobile composer drafts", () => {
         name: "notes.txt",
         mimeType: "text/plain",
         sizeBytes: 1,
-        fileUri: "file:///documents/t3-composer-attachments/undo-file.txt",
+        fileUri: "file:///documents/t2-composer-attachments/undo-file.txt",
         ...(uploaded
           ? {
               uploadedAttachmentId: "pending-upload",
@@ -853,8 +853,8 @@ describe("mobile composer drafts", () => {
       name: "harbor-chart.png",
       mimeType: "image/png",
       sizeBytes: 38_000,
-      fileUri: "file:///documents/t3-composer-attachments/photo.png",
-      previewUri: "file:///documents/t3-composer-attachments/photo.png",
+      fileUri: "file:///documents/t2-composer-attachments/photo.png",
+      previewUri: "file:///documents/t2-composer-attachments/photo.png",
     };
     setComposerDraftText(key, "Main five ");
     appendComposerDraftAttachments(key, [photo], { appendReference: true });
@@ -905,7 +905,7 @@ describe("mobile composer drafts", () => {
       name: "clip.mov",
       mimeType: "video/quicktime",
       sizeBytes: 42,
-      fileUri: `file:///documents/t3-composer-attachments/${id}.mov`,
+      fileUri: `file:///documents/t2-composer-attachments/${id}.mov`,
     });
     const draftKey = "new-task:environment-1:project-duplicates";
     appAtomRegistry.set(composerDraftsAtom, {
@@ -951,8 +951,8 @@ describe("mobile composer drafts", () => {
       name: "pasted-image.png",
       mimeType: "image/png",
       sizeBytes: 3,
-      fileUri: `file:///documents/t3-composer-attachments/${id}-pasted-image.png`,
-      previewUri: `file:///documents/t3-composer-attachments/${id}-pasted-image.png`,
+      fileUri: `file:///documents/t2-composer-attachments/${id}-pasted-image.png`,
+      previewUri: `file:///documents/t2-composer-attachments/${id}-pasted-image.png`,
       ...(contentDigest === undefined ? {} : { contentDigest }),
     });
     const storedKey = "new-task:environment-1:project-stored-pastes";
@@ -985,7 +985,7 @@ describe("mobile composer drafts", () => {
       name: "report.pdf",
       mimeType: "application/pdf",
       sizeBytes: 42,
-      fileUri: "file:///documents/t3-composer-attachments/report.pdf",
+      fileUri: "file:///documents/t2-composer-attachments/report.pdf",
     };
     appAtomRegistry.set(composerDraftsAtom, {
       source: { text: "First draft", attachments: [file] },
@@ -1015,8 +1015,8 @@ describe("mobile composer drafts", () => {
       name: "photo.png",
       mimeType: "image/png",
       sizeBytes: 3,
-      fileUri: "file:///documents/t3-composer-attachments/photo.png",
-      previewUri: "file:///documents/t3-composer-attachments/photo.png",
+      fileUri: "file:///documents/t2-composer-attachments/photo.png",
+      previewUri: "file:///documents/t2-composer-attachments/photo.png",
     };
     appAtomRegistry.set(composerDraftsAtom, {
       "environment-1:thread-1": { text: "look at this", attachments: [image] },
@@ -1096,7 +1096,7 @@ describe("mobile composer drafts", () => {
         name,
         mimeType: type === "image" ? "image/png" : "application/pdf",
         sizeBytes: 42,
-        fileUri: `file:///documents/t3-composer-attachments/${name}`,
+        fileUri: `file:///documents/t2-composer-attachments/${name}`,
         uploadEnvironmentId: environmentId,
         uploadedAttachmentId: "pending-notes",
       };
@@ -1191,7 +1191,7 @@ describe("mobile composer drafts", () => {
       name: "report.pdf",
       mimeType: "application/pdf",
       sizeBytes: 42,
-      fileUri: "file:///documents/t3-composer-attachments/discarded.pdf",
+      fileUri: "file:///documents/t2-composer-attachments/discarded.pdf",
       uploadedAttachmentId: "pending-discarded",
       uploadEnvironmentId: environmentId,
     };
@@ -1211,7 +1211,7 @@ describe("mobile composer drafts", () => {
       name: "report.pdf",
       mimeType: "application/pdf",
       sizeBytes: 42,
-      fileUri: "file:///documents/t3-composer-attachments/report.pdf",
+      fileUri: "file:///documents/t2-composer-attachments/report.pdf",
     };
     const load = vi.spyOn(threadOutboxManager, "load").mockImplementation(async () => {
       appAtomRegistry.set(threadOutboxManager.queuedMessagesByThreadKeyAtom, {
@@ -1249,7 +1249,7 @@ describe("mobile composer drafts", () => {
       name: "report.pdf",
       mimeType: "application/pdf",
       sizeBytes: 42,
-      fileUri: "file:///documents/t3-composer-attachments/incoming.pdf",
+      fileUri: "file:///documents/t2-composer-attachments/incoming.pdf",
     };
     incomingShareStorageMocks.load
       .mockResolvedValueOnce([
@@ -1285,11 +1285,11 @@ describe("mobile composer drafts", () => {
         name: "report.pdf",
         mimeType: "application/pdf",
         sizeBytes: 42,
-        fileUri: `file:///private/var/mobile/Containers/Data/Application/11111111-1111-4111-8111-111111111111/Documents/t3-composer-attachments/${fileName}`,
+        fileUri: `file:///private/var/mobile/Containers/Data/Application/11111111-1111-4111-8111-111111111111/Documents/t2-composer-attachments/${fileName}`,
       };
       const currentFile = {
         ...oldFile,
-        fileUri: `file:///var/mobile/Containers/Data/Application/22222222-2222-4222-8222-222222222222/Documents/t3-composer-attachments/${fileName}`,
+        fileUri: `file:///var/mobile/Containers/Data/Application/22222222-2222-4222-8222-222222222222/Documents/t2-composer-attachments/${fileName}`,
       };
       const outboxLoad = vi.spyOn(threadOutboxManager, "load").mockResolvedValue(true);
       onTestFinished(() => outboxLoad.mockRestore());
@@ -1536,7 +1536,7 @@ describe("mobile composer drafts", () => {
         name: "report.pdf",
         mimeType: "application/pdf",
         sizeBytes: 42,
-        fileUri: "file:///documents/t3-composer-attachments/report.pdf",
+        fileUri: "file:///documents/t2-composer-attachments/report.pdf",
       };
       composerDraftFileMocks.setDocument({
         schemaVersion: failure === "decode" ? 999 : 1,
@@ -1780,7 +1780,7 @@ describe("mobile composer drafts", () => {
       name: "kept.pdf",
       mimeType: "application/pdf",
       sizeBytes: 1,
-      fileUri: "file:///documents/t3-composer-attachments/kept.pdf",
+      fileUri: "file:///documents/t2-composer-attachments/kept.pdf",
     };
     const insertedAttachment = {
       id: "inserted",
@@ -1788,7 +1788,7 @@ describe("mobile composer drafts", () => {
       name: "inserted.pdf",
       mimeType: "application/pdf",
       sizeBytes: 1,
-      fileUri: "file:///documents/t3-composer-attachments/inserted.pdf",
+      fileUri: "file:///documents/t2-composer-attachments/inserted.pdf",
     };
     const userAttachment = { ...keptAttachment, id: "user-added" };
     const snapshot: ComposerDraft = { text: "typed before", attachments: [keptAttachment] };
@@ -1829,7 +1829,7 @@ describe("mobile composer drafts", () => {
       name: "report.pdf",
       mimeType: "application/pdf",
       sizeBytes: 42,
-      fileUri: "file:///documents/t3-composer-attachments/report.pdf",
+      fileUri: "file:///documents/t2-composer-attachments/report.pdf",
     };
     composerDraftFileMocks.setDocument({
       schemaVersion: 1,
