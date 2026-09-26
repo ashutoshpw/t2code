@@ -62,7 +62,7 @@ const layerTestServerEnvironment = Layer.succeed(
 const layerTestHttpServer = Layer.succeed(
   HttpServer.HttpServer,
   HttpServer.HttpServer.of({
-    address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3773),
+    address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3772),
     serve: () => Effect.void,
   }),
 );
@@ -299,7 +299,7 @@ it.effect("keeps both settings unchanged when the relay refuses the hold change"
   ),
 );
 
-it.effect("mints a T3 Connect credential under the host's device approval setting", () =>
+it.effect("mints a T2 Connect credential under the host's device approval setting", () =>
   withService({}, ({ mintCredential, connectCredentialRequests, listSecretNames }) =>
     Effect.gen(function* () {
       const before = new Set(yield* listSecretNames());
@@ -398,7 +398,7 @@ it.effect("unlinks on startup and refuses to link when the policy turns Connect 
         })
         .pipe(Effect.flip);
       const mintError = yield* link.mintCredential({ proof: "unused-proof" }).pipe(Effect.flip);
-      assert.equal(applyError.message, "Example Corp's policy does not allow T3 Connect.");
+      assert.equal(applyError.message, "Example Corp's policy does not allow T2 Connect.");
       assert.equal(mintError._tag, "ManagedPolicyRefusedError");
     }).pipe(
       Effect.provide(
@@ -426,8 +426,8 @@ it.effect("clears and cancels pending host enrollment on unlink and skips stale 
               environmentId: "environment-1",
               cloudUserId: "cloud-user-2",
               endpoint: {
-                httpBaseUrl: "http://127.0.0.1:3773",
-                wsBaseUrl: "ws://127.0.0.1:3773",
+                httpBaseUrl: "http://127.0.0.1:3772",
+                wsBaseUrl: "ws://127.0.0.1:3772",
                 providerKind: "manual",
               },
               endpointRuntime: null,
@@ -465,7 +465,7 @@ it.effect("clears and cancels pending host enrollment on unlink and skips stale 
 
         // An in-flight host enrollment step that lost the race to unlink must not contact the relay.
         assert.isFalse(
-          yield* linkFromHostRequest("http://127.0.0.1:3773", {
+          yield* linkFromHostRequest("http://127.0.0.1:3772", {
             relayUrl: "https://relay.test",
             requestId: "hr_pending_1",
             challenge: "stale-challenge",
@@ -476,7 +476,7 @@ it.effect("clears and cancels pending host enrollment on unlink and skips stale 
         // If unlink removes the request while `/link` is in flight, local credentials must not be installed.
         yield* secrets.set(CLOUD_HOST_REQUEST_SECRET, makeRecord("hr_pending_2"));
         assert.isFalse(
-          yield* linkFromHostRequest("http://127.0.0.1:3773", {
+          yield* linkFromHostRequest("http://127.0.0.1:3772", {
             relayUrl: "https://relay.test",
             requestId: "hr_pending_2",
             challenge: "in-flight-challenge",
