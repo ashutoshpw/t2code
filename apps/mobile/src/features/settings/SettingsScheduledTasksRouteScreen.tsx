@@ -99,6 +99,7 @@ import {
 } from "./scheduled-task-editor-state";
 import {
   formatNextScheduledTaskRun,
+  formatOnceTaskOutcome,
   formatScheduledTaskInterval,
 } from "./scheduledTaskPresentation";
 
@@ -1680,7 +1681,9 @@ function EnvironmentTasks({
           {projectIds === null ? gt("No scheduled tasks yet.") : gt("No tasks in this project.")}
         </Text>
       ) : (
-        visibleTasks?.map((task, index) => (
+        visibleTasks?.map((task, index) => {
+          const outcome = task.schedule.type === "once" ? formatOnceTaskOutcome(task, m) : null;
+          return (
           <View
             key={task.id}
             className={
@@ -1701,7 +1704,12 @@ function EnvironmentTasks({
                 {task.title}
               </Text>
               <Text className="text-sm text-foreground-muted" numberOfLines={2}>
-                {!task.enabled
+                {outcome !== null
+                  ? gt("{schedule} · {outcome}", {
+                      schedule: describeSchedule(task, tasks.data?.timeZone, m, locale),
+                      outcome,
+                    })
+                  : !task.enabled
                   ? gt("{schedule} · Paused", {
                       schedule: describeSchedule(task, tasks.data?.timeZone, m, locale),
                     })
@@ -1785,7 +1793,8 @@ function EnvironmentTasks({
               </Pressable>
             </Menu>
           </View>
-        ))
+          );
+        })
       )}
     </SettingsSection>
   );
