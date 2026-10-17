@@ -94,6 +94,7 @@ import { openThreadFind } from "./chat/threadFindStore";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
+mport { requestSendLaterFromComposer } from "./chat/sendLaterEvents";
 import {
   useDeferredValue,
   useEffect,
@@ -2014,6 +2015,20 @@ function OpenCommandPaletteDialog(props: {
       await navigate({ to: "/scheduled-tasks" });
     },
   });
+
+  if (activeThread) {
+    actionItems.push({
+      kind: "action",
+      value: "action:send-later",
+      searchTerms: ["send later", "schedule", "message", "delay", "timer", "remind"],
+      title: "Send message later",
+      icon: <CalendarClockIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "composer.sendLater",
+      run: async () => {
+        requestSendLaterFromComposer();
+      },
+    });
+  }
 
   actionItems.push({
     kind: "action",
