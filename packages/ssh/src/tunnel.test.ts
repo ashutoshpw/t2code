@@ -120,13 +120,6 @@ describe("ssh tunnel scripts", () => {
     );
     assert.include(script, 'T2_RUNTIME_DIR="$HOME/.t2/runtime/versions/$T2_ARCHIVE_VERSION"');
     assert.include(script, 'T2_ARCHIVE="t2-$T2_ARCHIVE_VERSION-$T2_PLATFORM-$T2_ARCH.tar.gz"');
-<<<<<<< HEAD
-    assert.include(
-      script,
-      'T2_LEGACY_ARCHIVE="t3-$T2_ARCHIVE_VERSION-$T2_PLATFORM-$T2_ARCH.tar.gz"',
-    );
-=======
->>>>>>> 9c15dba8 (refactor(cli)!: drop the t3 binary name and every t3 compat seam)
     assert.include(script, "SHA256SUMS");
     assert.include(script, 'exec "$T2_RUNTIME_DIR/t2" "$@"');
     assert.notInclude(script, "npx");
