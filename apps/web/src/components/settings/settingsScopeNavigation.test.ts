@@ -12,7 +12,8 @@ import { resolveSettingsScope } from "./settingsScope";
 import { retainSettingsScope, validateSettingsRouteSearch } from "./settingsScopeNavigation";
 
 import { Route as ProvidersRoute } from "../../routes/_chat.settings.providers";
-import { validateScheduledTasksSearch } from "./scheduledTasksSettings.logic";
+import { Route as SettingsScheduledTasksRoute } from "../../routes/_chat.settings.scheduled-tasks";
+import { Route as ScheduledTasksRoute } from "../../routes/scheduled-tasks";
 
 const checkoutSearch = {
   project: "repository:t2code",
@@ -42,11 +43,18 @@ function createSettingsRouter(initialEntry = "/settings/general") {
     path: "providers",
     validateSearch: ProvidersRoute.options.validateSearch,
   });
-  const scheduledTasks = createRoute({
-    getParentRoute: () => settings,
+  // The real top-level routes: the settings path now redirects to them. The
+  // `as never` casts mirror the generated route tree's route wiring.
+  const scheduledTasksRedirect = SettingsScheduledTasksRoute.update({
     path: "scheduled-tasks",
-    validateSearch: validateScheduledTasksSearch,
-  });
+    getParentRoute: () => settings,
+  } as never);
+  const scheduledTasksTopLevel = ScheduledTasksRoute.update({
+    id: "/scheduled-tasks",
+    beforeLoad: undefined,
+    path: "/scheduled-tasks",
+    getParentRoute: () => root,
+  } as never);
   const legacyProject = createRoute({
     getParentRoute: () => root,
     path: "projects/$projectKey",
@@ -66,9 +74,10 @@ function createSettingsRouter(initialEntry = "/settings/general") {
         integrations,
         sourceControl,
         providers,
-        scheduledTasks,
+        scheduledTasksRedirect,
       ]),
       legacyProject,
+      scheduledTasksTopLevel,
     ]),
     history: createMemoryHistory({ initialEntries: [initialEntry] }),
   });
@@ -284,13 +293,16 @@ describe("scheduled task scope navigation", () => {
         taskId: ScheduledTaskId.make("task-1"),
       },
     });
-    expect(router.state.matches.at(-1)?.search).toEqual({
+    expect(router.state.redirect).not.toBeUndefined();
+    await router.navigate(router.state.redirect!.options);
+    expect(router.state.location.pathname).toBe("/scheduled-tasks");
+    expect(router.state.location.search).toEqual({
       machine: "remote-server",
       environmentId: "remote-server",
       taskId: "task-1",
     });
     await router.navigate({
-      from: "/settings",
+      from: "/scheduled-tasks",
       to: router.state.location.pathname,
       search: () => ({ machine: undefined, project: undefined, checkout: undefined }),
     });
@@ -335,5 +347,16 @@ describe("scheduled task scope navigation", () => {
       await router.navigate({ to: "/settings/source-control" });
       expect(router.state.location.search).toEqual(expectedNavigated);
     }
+  });
+
+  it("keeps the project and checkout filters when entering scheduled tasks", async () => {
+    const router = createSettingsRouter();
+    await router.navigate({ to: "/settings/projects", search: checkoutSearch });
+    await router.navigate({ to: "/settings/scheduled-tasks" });
+    // The redirect carries the scope the settings route retained.
+    expect(router.state.redirect).not.toBeUndefined();
+    await router.navigate(router.state.redirect!.options);
+    expect(router.state.location.pathname).toBe("/scheduled-tasks");
+    expect(router.state.location.search).toEqual(checkoutSearch);
   });
 });
