@@ -236,6 +236,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     select: (location) => isSidebarUtilityPage(location.pathname),
   });
   const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
+  const appRailEnabled = useAppRailEnabled();
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
@@ -272,6 +273,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     void navigateToMainApp();
   };
 
+  // The app rail owns these destinations at md and up; the footer keeps them
+  // below md, where the rail is hidden, and while the rail is turned off.
+  const showUtilityButtons = !appRailEnabled || isMobile;
+
   return (
     // Keep room for undo and updates at the minimum sidebar width.
     <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
@@ -284,7 +289,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             </span>
           </SidebarMenuButton>
         </SidebarMenuItem>
-      ) : (
+      ) : showUtilityButtons ? (
         <>
           <SidebarUtilityItem
             icon={
@@ -323,7 +328,14 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             />
           ) : null}
         </>
-      )}
+      ) : null}
+      {!isOnUtilityPage && issuesSupported ? (
+        <SidebarUtilityItem
+          icon={<IssueGlyph.issue />}
+          label={gt("Issues", { $context: "sidebar link to the list of issues" })}
+          onClick={handleIssuesClick}
+        />
+      ) : null}
       <SidebarThreadUndoNotice />
       <SidebarUpdatePill />
       <SidebarHostPressureWarning />
