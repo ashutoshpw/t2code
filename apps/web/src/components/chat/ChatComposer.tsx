@@ -1419,6 +1419,34 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       composerThreadContexts.length +
       composerEnvironmentContexts.length,
   });
+  const sendLater = useSendLater({
+    environmentId,
+    threadId: props.isServerThread && activeThread ? activeThread.id : null,
+    projectId: props.isServerThread && activeThread ? activeThread.projectId : null,
+    prompt,
+    hasNonTextContent:
+      composerImages.length +
+        composerFiles.length +
+        composerTerminalContexts.length +
+        composerPreviewAnnotations.length +
+        composerReviewComments.length +
+        composerThreadContexts.length >
+      0,
+    isEditingQueuedMessage,
+    environmentAvailable:
+      environmentUnavailable === null && !noProviderAvailable && !projectSelectionRequired,
+    modelSelection: selectedModelSelection,
+    runtimeMode,
+    interactionMode,
+    keybindings,
+    onScheduled: () => {
+      promptRef.current = "";
+      useComposerDraftStore.getState().clearComposerContent(composerDraftTarget);
+      setComposerHighlightedItemId(null);
+      setComposerCursor(0);
+      resetComposerTrigger(null);
+    },
+  });
   const composerTriggerKind = composerTrigger?.kind ?? null;
   const compactSlashCommandAvailable =
     composerTrigger?.kind === "slash-command" &&
@@ -4943,6 +4971,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     onToggleKeepFullHistory={props.onToggleKeepFullHistory}
                     speechNotice={joinsSpeechControls ? speechNotice : null}
                     speechAction={joinsSpeechControls ? speechControls : null}
+                    onSendLater={sendLater.onSendLater}
+                    sendLaterDisabledReason={sendLater.sendLaterDisabledReason}
                   >
                     {joinsSpeechControls || !speechControls ? null : (
                       <span className="relative flex shrink-0 items-center">
