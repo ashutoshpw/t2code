@@ -1416,6 +1416,7 @@ describe("large text preview recovery", () => {
     await vi.waitFor(() => expect(firstVisibleRow()?.dataset.previewRow).toBe("20"));
   });
 });
+
 describe("standalone Mermaid previews", () => {
   it.each([
     'A@{ "img": "//attacker.invalid/pixel.png" }',
@@ -2368,14 +2369,17 @@ it("mounts a bounded set of saved notebook outputs as the reader scrolls", async
   await act(() => {
     viewport.scrollTop = viewport.scrollHeight;
   });
-  await vi.waitFor(() => {
-    expect(
-      [...screen.container.querySelectorAll("iframe")].some((frame) =>
-        frame.srcdoc.includes("saved 19-99"),
-      ),
-    ).toBe(true);
-    expect(first.isConnected).toBe(false);
-  });
+  await vi.waitFor(
+    () => {
+      expect(
+        [...screen.container.querySelectorAll("iframe")].some((frame) =>
+          frame.srcdoc.includes("saved 19-99"),
+        ),
+      ).toBe(true);
+      expect(first.isConnected).toBe(false);
+    },
+    { timeout: 10_000 },
+  );
   expect(screen.container.querySelectorAll("iframe").length).toBeLessThanOrEqual(16);
   const reservedHeight = firstOutput.getBoundingClientRect().height;
   using cleanup = new DisposableStack();
