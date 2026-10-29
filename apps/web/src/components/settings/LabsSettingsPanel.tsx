@@ -40,6 +40,7 @@ export function LabsSettingsPanel() {
       <SettingsSection id="beta" title={gt("Beta")}>
         <BoringSidebarRow />
         <SpacesRow />
+        <PageLinksRow />
         {/* Clerk is only mounted when this build has T2 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
         <LinkedEnvironmentsRow />
@@ -462,6 +463,40 @@ function AgentFeedbackRow() {
             ))}
           </SelectPopup>
         </Select>
+      }
+    />
+  );
+}
+
+function PageLinksRow() {
+  const gt = useGT();
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("page-links")}
+      settingKeys={["spacesPageSharingEnabled"]}
+      description={
+        <>
+          Share a Spaces page and its sub-pages as a read-only link anyone can open in a browser.
+          Needs T2 Connect: sign in and link this machine in{" "}
+          <Link to="/settings/access" className="underline underline-offset-2">
+            Sharing & access
+          </Link>
+          . While it is off, every page link stops working.
+        </>
+      }
+      control={
+        <ScopedSwitch
+          settingKeys={["spacesPageSharingEnabled"]}
+          checked={settings.spacesPageSharingEnabled}
+          onCheckedChange={(checked) =>
+            updateSettings({ spacesPageSharingEnabled: Boolean(checked) })
+          }
+          aria-label={gt("Page links")}
+        />
       }
     />
   );
