@@ -124,6 +124,9 @@ vi.mock("../../lib/appState", () => ({
 vi.mock("../../state/use-worktree-repository-choices", () => ({
   useWorktreeRepositoryChoices: () => mocks.repositoryChoices(),
 }));
+vi.mock("./use-legacy-plan-mode-enabled", () => ({
+  useLegacyPlanModeState: () => ({ enabled: false }),
+}));
 
 import { NewTaskFlowProvider, useNewTaskFlow } from "./new-task-flow-provider";
 
