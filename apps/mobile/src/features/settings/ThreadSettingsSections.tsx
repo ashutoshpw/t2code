@@ -160,6 +160,10 @@ function LabsWarningPoint(props: {
         <Text className="text-base font-t3-medium text-foreground">{props.title}</Text>
         <Text className="text-base text-foreground-muted">{props.body}</Text>
       </View>
+    </View>
+  );
+}
+
 function LegacySettingsSection() {
   const savePreferences = useAtomSet(updateMobilePreferencesAtom);
   const preferences = useAtomValue(mobilePreferencesAtom);
