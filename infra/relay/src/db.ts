@@ -1,9 +1,8 @@
 import type { PgClient } from "@effect/sql-pg/PgClient";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Drizzle from "@alchemy.run/drizzle";
-import * as Planetscale from "@alchemy.run/planetscale";
+import * as Neon from "@alchemy.run/neon";
 import * as Alchemy from "alchemy";
-import * as Output from "alchemy/Output";
 import * as RemovalPolicy from "alchemy/RemovalPolicy";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import * as Context from "effect/Context";
@@ -36,7 +35,7 @@ export class RelayTransactions extends Context.Service<
   );
 }
 
-export const PlanetscaleDatabase = Effect.gen(function* () {
+export const RelayNeonDatabase = Effect.gen(function* () {
   const { stage } = yield* Alchemy.Stack;
   const schema = yield* Drizzle.Schema("RelaySchema", {
     schema: "./src/persistence/schema.ts",
@@ -45,57 +44,35 @@ export const PlanetscaleDatabase = Effect.gen(function* () {
   });
 
   const mode = relayDatabaseMode(stage);
-  const database =
+  const project =
     mode === "shared-database"
-      ? yield* Planetscale.PostgresDatabase("RelayPostgresDatabase", {
-          // This physical database already holds production relay state; keep its
-          // name stable while the logical relay identity moves to T2 Code.
-          name: "t3coderelay",
-          region: { slug: "us-west" },
-          clusterSize: "PS_320",
+      ? yield* Neon.Project("RelayNeonProject", {
+          // The prod project holds all relay state; keep its name stable.
+          name: "t2coderelay",
+          region: "aws-us-west-2",
           migrations: { dir: schema.out, table: "relay_migrations" },
-          replicas: 2,
         }).pipe(RemovalPolicy.retain())
-      : yield* Planetscale.PostgresDatabase.ref("RelayPostgresDatabase", {
+      : yield* Neon.Project.ref("RelayNeonProject", {
           stage: "prod",
         });
   const branch =
     mode === "stage-branch"
-      ? yield* Planetscale.PostgresBranch("RelayPostgresBranch", {
-          database,
+      ? yield* Neon.Branch("RelayNeonBranch", {
+          project,
           migrations: { dir: schema.out, table: "relay_migrations" },
         })
       : undefined;
 
-  const runtimeRole = yield* Planetscale.PostgresRole("RelayPostgresRuntimeRole", {
-    database,
-    ...(branch ? { branch } : {}),
-    inheritedRoles: ["pg_read_all_data", "pg_write_all_data"],
-  });
-
-  return { branch, database, runtimeRole };
+  return { project, branch };
 });
 
-// Created in the PlanetScale dashboard on prod's main branch; Alchemy has no resource for it.
-// A dedicated bouncer runs off the primary node, so pooling no longer competes with Postgres for CPU.
-const RELAY_DEDICATED_PGBOUNCER = "relay";
-
 export const RelayHyperdrive = Effect.gen(function* () {
-  const { stage } = yield* Alchemy.Stack;
-  const { runtimeRole } = yield* PlanetscaleDatabase;
+  const { project, branch } = yield* RelayNeonDatabase;
   return yield* Cloudflare.Hyperdrive.Connection("RelayHyperdrive", {
-    // Through PgBouncer: direct connections cap Hyperdrive at Postgres's max_connections (100).
-    // PlanetScale routes `user|bouncer` on port 6432 to that dedicated bouncer.
-    origin:
-      relayDatabaseMode(stage) === "shared-database"
-        ? Output.map(runtimeRole.pooledOrigin, (origin) => ({
-            ...origin,
-            user: `${origin.user}|${RELAY_DEDICATED_PGBOUNCER}`,
-          }))
-        : runtimeRole.pooledOrigin,
+    origin: (branch ?? project).origin,
     caching: {
       disabled: true,
     },
-    originConnectionLimit: 200,
+    originConnectionLimit: 20,
   });
 });
