@@ -14,7 +14,6 @@ import { setMarkdownTaskChecked } from "@t2code/shared/markdownTaskEdits";
 import { useRightPanelStore } from "../rightPanelStore";
 import { remarkEnableOrderedListNumbers } from "@t2code/shared/markdownPipeline";
 import { setMarkdownTaskChecked } from "@t2code/shared/markdownTaskList";
-import { remarkEnableOrderedListNumbers } from "@t2code/shared/markdownPipeline";
 import { HostImageUrlContext } from "./chat/hostImageUrl";
 import { markdownTree } from "../markdown/wordsHast";
 
