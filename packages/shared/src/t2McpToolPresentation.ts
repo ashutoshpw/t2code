@@ -389,6 +389,7 @@ const T2_MCP_TOOLS: Readonly<Record<string, T2McpToolDefinition>> = {
     ["Answer", "Answering", "Answered", "pending questions"],
     "question-respond",
   ),
+  request_secret: tool(["Ask for", "Asking for", "Asked for", "a secret"], "secret-request"),
   t2_thread_configuration: tool(
     ["Read", "Reading", "Read", "thread configuration"],
     "thread-configuration",
@@ -458,6 +459,10 @@ const T2_MCP_TOOLS: Readonly<Record<string, T2McpToolDefinition>> = {
   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
 };
 
+/**
+ * The T2 orchestration tool inventory, used to gate loose name matching on
+ * both the server (ACP MCP identity recovery) and the client (logo branding).
+ */
 export const T2_MCP_TOOL_NAMES: ReadonlySet<string> = new Set(Object.keys(T2_MCP_TOOLS));
 
 function normalizeT2McpToolLabel(value: string): string {
@@ -507,12 +512,15 @@ function parseT2McpToolName(value: string): string | null {
   // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.
   if (!/^t2-code-/i.test(label)) return null;
   let longest: string | null = null;
-  for (const tool of Object.keys(T2_MCP_TOOLS)) {
-    if (label.endsWith(`_${tool}`) && tool.length > (longest?.length ?? 0)) longest = tool;
+  for (const toolName of Object.keys(T2_MCP_TOOLS)) {
+    if (label.endsWith(`_${toolName}`) && toolName.length > (longest?.length ?? 0)) {
+      longest = toolName;
+    }
   }
   return longest;
 }
 
+/** The bare tool name (`html_render`) for any provider's spelling of it. */
 export function resolveT2McpToolId(toolName: string | null | undefined): string | null {
   const name = toolName == null ? null : resolveT2McpToolName(toolName);
   return name !== null && Object.hasOwn(T2_MCP_TOOLS, name) ? name : null;
