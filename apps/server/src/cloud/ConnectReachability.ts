@@ -4,10 +4,10 @@ import {
   connectReachabilityHelpUrl,
   type EnvironmentConnectReachability,
   formatConnectReachable,
-} from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { SpawnExecutableResolution } from "@t3tools/shared/shell";
-import { readTailscaleExitNode, type TailscaleExitNode } from "@t3tools/tailscale";
+} from "@t2code/contracts";
+import * as HostProcess from "@t2code/shared/HostProcess";
+import { SpawnExecutableResolution } from "@t2code/shared/shell";
+import { readTailscaleExitNode, type TailscaleExitNode } from "@t2code/tailscale";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";

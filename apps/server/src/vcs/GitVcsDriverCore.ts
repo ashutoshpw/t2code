@@ -40,15 +40,15 @@ import {
   type ReviewDiffPreviewSource,
   trimAsciiWhitespace,
   type VcsRef,
-} from "@t3tools/contracts";
-import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
-import { dedupeRemoteBranchesWithLocalMatches } from "@t3tools/shared/git";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { compactTraceAttributes } from "@t3tools/shared/observability";
-import { decodeJsonResult } from "@t3tools/shared/schemaJson";
-import { resolveSpawnCommand, runsGitWithoutConsole } from "@t3tools/shared/shell";
-import { parseT3ProjectFile } from "@t3tools/shared/t3ProjectFile";
-import { resolveProjectFileBackedSetting } from "@t3tools/shared/projectSettings";
+} from "@t2code/contracts";
+import { splitsSurrogatePair } from "@t2code/shared/assistantCitations";
+import { dedupeRemoteBranchesWithLocalMatches } from "@t2code/shared/git";
+import * as HostProcess from "@t2code/shared/HostProcess";
+import { compactTraceAttributes } from "@t2code/shared/observability";
+import { decodeJsonResult } from "@t2code/shared/schemaJson";
+import { resolveSpawnCommand, runsGitWithoutConsole } from "@t2code/shared/shell";
+import { parseT3ProjectFile } from "@t2code/shared/t3ProjectFile";
+import { resolveProjectFileBackedSetting } from "@t2code/shared/projectSettings";
 import { gitCommandDuration, gitCommandsTotal, withMetrics } from "../observability/Metrics.ts";
 import { branchNameFromHeadRef } from "./gitRefs.ts";
 import * as GitVcsDriver from "./GitVcsDriver.ts";

@@ -17,7 +17,7 @@ import {
   ProviderInteractionMode,
   RuntimeMode,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -756,11 +756,11 @@ it.effect("rejects arguments a tool does not declare instead of dropping them", 
 
 it.effect("records invalid_params for rejected arguments and notes it for feedback", () => {
   const recorded = Deferred.makeUnsafe<{ event: string; properties: object }>();
-  const WaitToolkit = Toolkit.make(OrchestratorToolkit.tools.t3_thread_wait);
+  const WaitToolkit = Toolkit.make(OrchestratorToolkit.tools.t2_thread_wait);
   const layerWait = McpHttpServer.toolkitRegistration(
     WaitToolkit,
     McpToolAccess.toLayer(WaitToolkit, {
-      t3_thread_wait: McpToolAccess.reads(() => Effect.die("handler must not run")),
+      t2_thread_wait: McpToolAccess.reads(() => Effect.die("handler must not run")),
     }),
   ).pipe(
     Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
@@ -784,14 +784,14 @@ it.effect("records invalid_params for rejected arguments and notes it for feedba
   return Effect.gen(function* () {
     const failures = yield* ToolFailures.ToolFailures;
     const error = yield* Effect.flip(
-      callTool("t3_thread_wait", { threadId: "thread-invalid-params", timeout: 5_000 }),
+      callTool("t2_thread_wait", { threadId: "thread-invalid-params", timeout: 5_000 }),
     );
     expect(error).toBeInstanceOf(McpSchema.InvalidParams);
     expect(yield* Deferred.await(recorded)).toMatchObject({
       event: "mcp.tool.invoked",
-      properties: { tool: "t3_thread_wait", outcome: "error", errorCode: "invalid_params" },
+      properties: { tool: "t2_thread_wait", outcome: "error", errorCode: "invalid_params" },
     });
-    expect(failures.latest(threadId, "t3_thread_wait", yield* Clock.currentTimeMillis)).toBe(
+    expect(failures.latest(threadId, "t2_thread_wait", yield* Clock.currentTimeMillis)).toBe(
       "invalid_params",
     );
   }).pipe(Effect.provide(layerWait));
@@ -800,11 +800,11 @@ it.effect("records invalid_params for rejected arguments and notes it for feedba
 it.effect("records cancelled for interrupted tool calls without noting a tool failure", () => {
   const entered = Deferred.makeUnsafe<void>();
   const recorded = Deferred.makeUnsafe<{ event: string; properties: object }>();
-  const WaitToolkit = Toolkit.make(OrchestratorToolkit.tools.t3_thread_wait);
+  const WaitToolkit = Toolkit.make(OrchestratorToolkit.tools.t2_thread_wait);
   const layerWait = McpHttpServer.toolkitRegistration(
     WaitToolkit,
     McpToolAccess.toLayer(WaitToolkit, {
-      t3_thread_wait: McpToolAccess.reads(() =>
+      t2_thread_wait: McpToolAccess.reads(() =>
         Deferred.succeed(entered, undefined).pipe(Effect.andThen(Effect.never)),
       ),
     }),
@@ -830,16 +830,16 @@ it.effect("records cancelled for interrupted tool calls without noting a tool fa
   return Effect.gen(function* () {
     const failures = yield* ToolFailures.ToolFailures;
     const fiber = yield* Effect.forkChild(
-      callTool("t3_thread_wait", { threadId: "thread-interrupted" }),
+      callTool("t2_thread_wait", { threadId: "thread-interrupted" }),
     );
     yield* Deferred.await(entered);
     yield* Fiber.interrupt(fiber);
     expect(yield* Deferred.await(recorded)).toMatchObject({
       event: "mcp.tool.invoked",
-      properties: { tool: "t3_thread_wait", outcome: "error", errorCode: "cancelled" },
+      properties: { tool: "t2_thread_wait", outcome: "error", errorCode: "cancelled" },
     });
     expect(
-      failures.latest(threadId, "t3_thread_wait", yield* Clock.currentTimeMillis),
+      failures.latest(threadId, "t2_thread_wait", yield* Clock.currentTimeMillis),
     ).toBeUndefined();
   }).pipe(Effect.provide(layerWait));
 });

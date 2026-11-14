@@ -4,8 +4,8 @@ import {
   MessageId,
   ThreadId,
   type WorktreeSetupSnapshot,
-} from "@t3tools/contracts";
-import { resolveVisibleWorktreeSetup } from "@t3tools/client-runtime/worktree-setup";
+} from "@t2code/contracts";
+import { resolveVisibleWorktreeSetup } from "@t2code/client-runtime/worktree-setup";
 import { describe, expect, it } from "vite-plus/test";
 import * as DateTime from "effect/DateTime";
 import { appendPendingThreadMessages } from "./pending-thread-feed";

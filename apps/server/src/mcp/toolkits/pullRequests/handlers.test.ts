@@ -19,7 +19,7 @@ import {
   type RuntimeMode,
   SourceControlProviderError,
   SourceControlProviderKind,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -1462,7 +1462,7 @@ describe("source control tools", () => {
                 {
                   projectId: PROJECT_ID,
                   projectTitle: "t3code",
-                  message: "t3tools/t3code could not be read.",
+                  message: "octocat/t3code could not be read.",
                   reason: "rate-limited",
                 },
               ],
@@ -1473,7 +1473,7 @@ describe("source control tools", () => {
       });
       const unlisted = yield* Effect.flip(list.call("pull_request_list", {}));
       expect(ToolFailures.declaredFailureCode(unlisted)).toBe("PullRequestForgeRateLimited");
-      expect(unlisted.message).toBe("t3tools/t3code could not be read.");
+      expect(unlisted.message).toBe("octocat/t3code could not be read.");
     }),
   );
 

@@ -4,7 +4,7 @@ import {
   EnvironmentId,
   MessageId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { serializeAssistantCitation } from "./assistantCitations.ts";
@@ -529,17 +529,17 @@ describe("provider projection", () => {
   });
 
   it("keeps inline-code context link examples literal while projecting prose references", () => {
-    const link = "[example](t3-context://v1/file/demo)";
+    const link = "[example](t2-context://v1/file/demo)";
     const inline = `Show the literal syntax: \`${link}\``;
     expect(projectComposerContextForProvider({ text: inline, records: [] })).toBe(inline);
     expect(projectComposerContextForProvider({ text: `${inline} ${link}`, records: [] })).toBe(
-      `${inline} [File: example; ref=demo]\n\n<t3_context version="1">\n<context kind="file" id="demo" unavailable="true"/>\n</t3_context>`,
+      `${inline} [File: example; ref=demo]\n\n<t2_context version="1">\n<context kind="file" id="demo" unavailable="true"/>\n</t2_context>`,
     );
     // A backtick in a chip's own label can pair with one outside it without hiding the chip.
     for (const [text, marker] of [
-      ["[a`b](t3-context://v1/file/demo) then `c`", "[File: a`b; ref=demo] then `c`"],
+      ["[a`b](t2-context://v1/file/demo) then `c`", "[File: a`b; ref=demo] then `c`"],
       [
-        "Review `unfinished [draft`notes.md](t3-context://v1/file/demo) please",
+        "Review `unfinished [draft`notes.md](t2-context://v1/file/demo) please",
         "Review `unfinished [File: draft`notes.md; ref=demo] please",
       ],
     ] as const) {
@@ -692,10 +692,10 @@ describe("threadLinkContextReferences", () => {
 
   it.each([
     [
-      '<span title="https://app.t3.codes/threads/env/id">Reference</span>',
-      "https://app.t3.codes/threads/env/id",
+      '<span title="https://app.t2.codes/threads/env/id">Reference</span>',
+      "https://app.t2.codes/threads/env/id",
     ],
-    ['<span title="<t3-thread://v2/env/id>">Reference</span>', "<t3-thread://v2/env/id>"],
+    ['<span title="<t2-thread://v2/env/id>">Reference</span>', "<t2-thread://v2/env/id>"],
   ])("keeps pasted thread URLs in HTML attributes literal (%s)", (html, url) => {
     const pasted = threadLinkContextReferences(
       `Example: ${html}; real: ${url}`,
@@ -709,7 +709,7 @@ describe("threadLinkContextReferences", () => {
   });
 
   it("still converts bare thread URLs immediately adjacent to a masked HTML tag", () => {
-    const url = "https://app.t3.codes/threads/env/id";
+    const url = "https://app.t2.codes/threads/env/id";
     const tag = `<span title="${url}">`;
     const chip = reference("env", "id", "Target");
     const pasted = threadLinkContextReferences(`${url}${tag}${url}</span>`, [], () => "Target");
@@ -750,7 +750,7 @@ describe("threadLinkContextReferences", () => {
       text: reference("env", "id", "Target"),
       records: [threadContextRecord(thread("env", "id"), "Target")],
     };
-    const custom = "t3-thread://v2/env/id";
+    const custom = "t2-thread://v2/env/id";
     for (const destination of [href, `<${href}>`, custom, `<${custom}>`]) {
       expect(paste(`[Target](${destination})`)).toEqual(expected);
       for (const padding of [" ", "\t", "\n", "\r\n"]) {

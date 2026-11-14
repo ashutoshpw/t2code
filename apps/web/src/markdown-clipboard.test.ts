@@ -8,11 +8,11 @@ import {
   serializeTableElementToHtml,
   serializeTableElementToMarkdown,
 } from "./markdown-clipboard";
-import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, MessageId, ThreadId } from "@t2code/contracts";
 import {
   collectAssistantCitations,
   serializeAssistantCitation,
-} from "@t3tools/shared/assistantCitations";
+} from "@t2code/shared/assistantCitations";
 import type { Element as HastElement, ElementContent, Root } from "hast";
 
 import { markdownTree } from "./markdown/wordsHast";
@@ -449,8 +449,8 @@ describe("serializeRenderedMarkdownFragment", () => {
   it.each([
     ["array[index]", "https://example.com"] as const,
     ["C:\\repo\\file[1].ts", "https://example.com"] as const,
-    ["https://T3.CODES/docs.", "https://t3.codes/docs."] as const,
-    ["https://T3.CODES/docs)", "https://t3.codes/docs)"] as const,
+    ["https://T2.CODES/docs.", "https://t2.codes/docs."] as const,
+    ["https://T2.CODES/docs)", "https://t2.codes/docs)"] as const,
     ...[
       "support@example.com?subject=Help",
       "foo",
