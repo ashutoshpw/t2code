@@ -1,6 +1,6 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { scopeThreadRef } from "@t2code/client-runtime/environment";
+import type { AtomCommandResult } from "@t2code/client-runtime/state/runtime";
+import type { EnvironmentThreadShell } from "@t2code/client-runtime/state/shell";
 import {
   EnvironmentId,
   ProviderDriverKind,
@@ -8,9 +8,9 @@ import {
   RunId,
   ThreadId,
   type ServerProvider,
-} from "@t3tools/contracts";
-import { DEFAULT_UNIFIED_SETTINGS, type UnifiedSettings } from "@t3tools/contracts/settings";
-import { createModelSelection } from "@t3tools/shared/model";
+} from "@t2code/contracts";
+import { DEFAULT_UNIFIED_SETTINGS, type UnifiedSettings } from "@t2code/contracts/settings";
+import { createModelSelection } from "@t2code/shared/model";
 import * as Cause from "effect/Cause";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
@@ -37,7 +37,11 @@ vi.mock(import("../../state/threads"), async (original) => {
 });
 
 import { render } from "../../../test/render";
-import { queuedRunEditDraftId, useComposerDraftStore } from "../../composerDraftStore";
+import {
+  deriveEffectiveComposerModelState,
+  queuedRunEditDraftId,
+  useComposerDraftStore,
+} from "../../composerDraftStore";
 import { AppAtomRegistryProvider, appAtomRegistry } from "../../rpc/atomRegistry";
 import { useComposerSelection } from "./useComposerSelection";
 
@@ -117,6 +121,49 @@ function Picker(props: {
   );
 }
 
+it("keeps a Cursor thread's stored model and options when the user re-picks its unavailable row", async () => {
+  setup();
+  const thread = cursorThread("thread-cursor");
+  await using _screen = await render(<Picker thread={thread} runtime={null} />);
+  await page.getByRole("button", { name: "Pick the model" }).click();
+
+  await vi.waitFor(() => {
+    const draft = useComposerDraftStore
+      .getState()
+      .getComposerDraft(scopeThreadRef(environmentId, thread.id));
+    expect(draft?.modelSelectionByProvider[cursor] ?? thread.modelSelection).toEqual(stored);
+  });
+});
+
+it("switches back to the thread's stored model while the session runs on another instance", async () => {
+  setup();
+  const thread = cursorThread("thread-cursor-handoff");
+  const runtime = { providerInstanceId: ProviderInstanceId.make("codex") } as Parameters<
+    typeof useComposerSelection
+  >[0]["activeRuntime"];
+  await using _screen = await render(<Picker thread={thread} runtime={runtime} />);
+  await page.getByRole("button", { name: "Pick the model" }).click();
+
+  await vi.waitFor(() => {
+    const draft = useComposerDraftStore
+      .getState()
+      .getComposerDraft(scopeThreadRef(environmentId, thread.id));
+    expect(draft?.activeProvider).toBe(cursor);
+    expect(
+      deriveEffectiveComposerModelState({
+        draft,
+        threadStarted: true,
+        providers,
+        selectedProvider: ProviderDriverKind.make("cursor"),
+        selectedInstanceId: cursor,
+        threadModelSelection: thread.modelSelection,
+        projectModelSelection: null,
+        settings: DEFAULT_UNIFIED_SETTINGS,
+      }),
+    ).toEqual({ selectedModel: stored.model, modelOptions: { [cursor]: stored.options } });
+  });
+});
+
 it("saves a re-picked model again when its first save failed", async () => {
   const { setModelSelection } = setup();
   setModelSelection
@@ -141,6 +188,36 @@ it("saves a re-picked model again when its first save failed", async () => {
     },
   });
   await vi.waitFor(() => expect(setModelSelection.mock.calls).toEqual([[autoSave], [autoSave]]));
+});
+
+it("saves a pick of a seeded model the started thread does not show", async () => {
+  const { setModelSelection } = setup();
+  setModelSelection.mockResolvedValue(AsyncResult.success(undefined));
+  const thread = cursorThread("thread-cursor-seeded");
+  appAtomRegistry.set(shellAtom(thread.id), thread);
+  useComposerDraftStore
+    .getState()
+    .setModelSelection(
+      scopeThreadRef(environmentId, thread.id),
+      createModelSelection(cursor, "auto-smart"),
+    );
+  await using _screen = await render(
+    <AppAtomRegistryProvider>
+      <Picker thread={thread} runtime={null} model="auto-smart" />
+    </AppAtomRegistryProvider>,
+  );
+  await page.getByRole("button", { name: "Pick the model" }).click();
+
+  await vi.waitFor(() =>
+    expect(setModelSelection).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: {
+          threadId: thread.id,
+          modelSelection: expect.objectContaining({ instanceId: cursor, model: "auto-smart" }),
+        },
+      }),
+    ),
+  );
 });
 
 it("keeps a queued edit's model pick in its own draft", async () => {
