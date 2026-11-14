@@ -2,8 +2,8 @@ import { msg, useLocale, useMessages } from "gt-react-native";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { formatDiffCount } from "@t2code/client-runtime/diff-count";
 
-import { parseReviewInlineComments, relocateDraftReviewComments } from "./reviewCommentSelection";
-import { setComposerDraftContext, setComposerDraftText } from "../../state/use-composer-drafts";
+import { parseReviewInlineComments } from "./reviewCommentSelection";
+import { markReviewEvent, measureReviewWork } from "./reviewPerf";
 import { getCachedNativeReviewDiffData } from "./nativeReviewDiffAdapter";
 import { getCachedReviewParsedDiff } from "./reviewState";
 import {
@@ -284,19 +284,6 @@ export function useReviewDiffData(input: {
     () => formatHeaderDiffSummary(parsedDiff, selectedSection?.files),
     [parsedDiff, selectedSection?.files],
   );
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- queued comments live in the composer draft; a refreshed diff moves the lines they quote, so their chip, range and excerpt follow
-  useEffect(() => {
-    if (!threadKey || !selectedSectionId || parsedDiff.kind !== "files") return;
-    const moved = relocateDraftReviewComments(
-      draftMessage,
-      draftContext,
-      selectedSectionId,
-      parsedDiff.files,
-    );
-    if (!moved) return;
-    setComposerDraftContext(threadKey, moved.context);
-    setComposerDraftText(threadKey, moved.text);
-  }, [draftContext, draftMessage, parsedDiff, selectedSectionId, threadKey]);
   const inlineReviewComments = parseReviewInlineComments(draftMessage, draftContext, messages);
   const selectedSectionInlineComments = useMemo(() => {
     if (!selectedSectionId || inlineReviewComments.length === 0) {
@@ -328,12 +315,19 @@ export function useReviewDiffData(input: {
       return;
     }
 
+    markReviewEvent("parsed-diff-ready", {
+      sectionId: selectedSection?.id ?? null,
+      fileCount: parsedDiff.fileCount,
+      additions: parsedDiff.additions,
+      deletions: parsedDiff.deletions,
+      renderedItems: nativeReviewDiffData.rows.length,
+    });
     logReviewDiffDiagnostic("parsed diff files", {
       selectedSectionId: selectedSection?.id ?? null,
       fileCount: parsedDiff.fileCount,
       renderableFileCount: parsedDiff.files.length,
     });
-  }, [parsedDiff, selectedSection?.id]);
+  }, [nativeReviewDiffData.rows.length, parsedDiff, selectedSection?.id]);
 
   return {
     parsedDiff: fileFilter.parsed,
