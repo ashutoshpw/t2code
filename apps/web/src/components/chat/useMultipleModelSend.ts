@@ -42,8 +42,6 @@ import { composerDraftSendGuard } from "../../lib/prepareComposerSendContext";
 import { readEnvironmentScope, readPreparedConnection } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
-import { buildThreadRouteParams } from "../../threadRoutes";
-import { DEFAULT_INTERACTION_MODE } from "../../types";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import {
   boundAttachmentIds,
@@ -303,7 +301,7 @@ function createMultipleModelSend(
                   title,
                   modelSelection: attempt.selection,
                   runtimeMode,
-                  interactionMode: DEFAULT_INTERACTION_MODE,
+                  interactionMode: target.interactionMode,
                   branch: send.branch,
                   worktreePath: null,
                   createdAt: send.createdAt,

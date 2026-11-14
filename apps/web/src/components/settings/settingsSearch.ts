@@ -1090,6 +1090,18 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("Third-party notices")],
   },
   {
+    id: "legacy-plan-mode",
+    title: "Plan mode (legacy)",
+    to: "/settings/labs",
+    searchTerms: ["build plan composer old"],
+  },
+  {
+    id: "legacy-context-window-indicator",
+    title: "Context window indicator (legacy)",
+    to: "/settings/labs",
+    searchTerms: ["composer meter usage tokens circle old"],
+  },
+  {
     id: "keybindings",
     title: msg("Keybindings"),
     to: "/settings/keybindings",
