@@ -118,9 +118,6 @@ const omitSessionListHandler = process.env.T2_ACP_OMIT_SESSION_LIST_HANDLER === 
 const commandAdvertisementDelayMs = Number(
   process.env.T2_ACP_COMMAND_ADVERTISEMENT_DELAY_MS ?? "-1",
 );
-  allowOnce: process.env.T2_ACP_ALLOW_ONCE_OPTION_ID ?? "allow-once",
-  allowAlways: process.env.T2_ACP_ALLOW_ALWAYS_OPTION_ID ?? "allow-always",
-  rejectOnce: process.env.T2_ACP_REJECT_ONCE_OPTION_ID ?? "reject-once",
 const omitAllowAlways = process.env.T2_ACP_OMIT_ALLOW_ALWAYS === "1";
 const permissionRequestCount = Math.max(
   1,
@@ -1858,23 +1855,14 @@ const program = Effect.gen(function* () {
                   },
                 ],
               },
-              content: [
-                {
-                  type: "content",
-                  content: {
-                    type: "text",
-                    text: `Not in allowlist: ${command}`,
-                  },
-                },
-              ],
             },
-          },
-          options: permissionOptions,
-        });
-        cancelled =
-          cancelled ||
-          cancelledSessions.delete(requestedSessionId) ||
-          permission.outcome.outcome === "cancelled";
+            options: permissionOptions,
+          });
+          cancelled =
+            cancelled ||
+            cancelledSessions.delete(requestedSessionId) ||
+            permission.outcome.outcome === "cancelled";
+        }
 
         yield* agent.client.sessionUpdate({
           sessionId: requestedSessionId,
