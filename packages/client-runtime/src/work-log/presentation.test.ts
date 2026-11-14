@@ -274,11 +274,11 @@ describe("resolveWorkEntryToolPresentation", () => {
   });
   it.each([
     "mcp__t2-code__preview_click",
-    "mcp__t3_code__preview_click",
+    "mcp__t2_code__preview_click",
     "mcp__t2code__preview_click",
     "T2-code.preview_click",
     "t2-code · preview_click completed",
-    "t3_code/preview_click",
+    "t2_code/preview_click",
     "preview_click",
   ])("recognizes browser tool names across providers: %s", (label) => {
     expect(resolveWorkEntryToolPresentation({ label })).toEqual({
