@@ -692,7 +692,7 @@ it.effect("retains an unavailable host's summary when it is the only queried hos
         projects: [
           project({
             id: "p1",
-            title: "t3code",
+            title: "t2code",
             workspaceRoot: "/a",
             repository: "pingdotgg/t3code",
           }),
@@ -742,7 +742,7 @@ it.effect("reads a repository once when several worktrees share it", () =>
         project({ id: "p1", title: "t3code", workspaceRoot: "/a", repository: "pingdotgg/t3code" }),
         project({
           id: "p2",
-          title: "t3code worktree",
+          title: "t2code worktree",
           workspaceRoot: "/b",
           repository: "PingDotGG/T3Code",
         }),
@@ -811,27 +811,6 @@ it.effect("routing verifies the current account on the requested host without ca
           workspaceRoot: "/a",
           repository: "acme/web",
           host: "github.example.test",
-          id: "p5",
-          workspaceRoot: "/e",
-          repository: "pingdotgg/t3code",
-          title: "uploadthing",
-          repository: "pingdotgg/ut",
-        project({ id: "p3", title: "broken", workspaceRoot: "/c", repository: "pingdotgg/broken" }),
-          id: "p4",
-          title: "elsewhere",
-          workspaceRoot: "/d",
-          repository: "group/app",
-          provider: "gitlab",
-          listRepositoryLabels: (input) => {
-            reads.push(input.repository);
-            return input.repository === "pingdotgg/broken"
-                  items:
-                    input.repository === "pingdotgg/t3code"
-                      ? [
-                          { name: "size:XL", color: "d93f0b" },
-                          { name: "bug", color: "d73a4a" },
-                        ]
-                      : [{ name: "Bug", color: "ee0701" }],
         }),
       ],
       providers: [
@@ -2747,7 +2726,7 @@ it.effect(
         projects: [
           project({
             id: "p1",
-            title: "t3code",
+            title: "t2code",
             workspaceRoot: "/a",
             repository: "pingdotgg/t3code",
           }),

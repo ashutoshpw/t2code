@@ -1268,6 +1268,12 @@ export const ServerConfigSettingsUpdatedPayload = Schema.Struct({
 });
 export type ServerConfigSettingsUpdatedPayload = typeof ServerConfigSettingsUpdatedPayload.Type;
 
+export const ServerConfigEnvironmentLabelUpdatedPayload = Schema.Struct({
+  label: TrimmedNonEmptyString,
+});
+export type ServerConfigEnvironmentLabelUpdatedPayload =
+  typeof ServerConfigEnvironmentLabelUpdatedPayload.Type;
+
 export const ServerConfigStreamSnapshotEvent = Schema.Struct({
   version: Schema.Literal(1),
   type: Schema.Literal("snapshot"),
@@ -1390,6 +1396,13 @@ export const ServerConfigStreamCheckStampsUpdatedEvent = Schema.Struct({
 });
 export type ServerConfigStreamCheckStampsUpdatedEvent =
   typeof ServerConfigStreamCheckStampsUpdatedEvent.Type;
+export const ServerConfigStreamEnvironmentLabelUpdatedEvent = Schema.Struct({
+  version: Schema.Literal(1),
+  type: Schema.Literal("environmentLabelUpdated"),
+  payload: ServerConfigEnvironmentLabelUpdatedPayload,
+});
+export type ServerConfigStreamEnvironmentLabelUpdatedEvent =
+  typeof ServerConfigStreamEnvironmentLabelUpdatedEvent.Type;
 
 export const ServerConfigStreamEvent = Schema.Union([
   ServerConfigStreamSnapshotEvent,
@@ -1404,6 +1417,7 @@ export const ServerConfigStreamEvent = Schema.Union([
   ServerConfigStreamHostPressureUpdatedEvent,
   ServerConfigStreamDiscoveryUpdatedEvent,
   ServerConfigStreamCheckStampsUpdatedEvent,
+  ServerConfigStreamEnvironmentLabelUpdatedEvent,
 ]);
 export type ServerConfigStreamEvent = typeof ServerConfigStreamEvent.Type;
 

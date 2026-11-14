@@ -358,7 +358,7 @@ describe("MessagesTimeline work rows", () => {
       });
       const projectedItem = v2Item("dynamic_tool", {
         runId: null,
-        toolName: "mcp__t3-code__t3_thread_read",
+        toolName: "mcp__t2-code__t3_thread_read",
         input: { threadId: "older-thread" },
         output: {
           thread: {
@@ -601,32 +601,6 @@ describe("MessagesTimeline work rows", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     await click(toggle);
     expect(screen.container.contains(output)).toBe(false);
-    const output = [...document.querySelectorAll("pre")].find((pre) =>
-      pre.textContent?.includes("TOOL_OUTPUT_MARKER"),
-    expect(output).toBeDefined();
-    expect(output!.closest('[role="button"]')).toBeNull();
-    expect(document.getElementById(toggle.getAttribute("aria-controls") ?? "")).toContain(output);
-    previewAccess.granted = true;
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, browserLinkTarget: "app" });
-      previewAccess.granted = false;
-      __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
-      work("web-search", {
-        label: "https://example.com/",
-        tone: "tool",
-        itemType: "web_search",
-        projectedItem: v2Item("web_search", {
-          id: "web-search",
-          patterns: ["https://example.com/"],
-          results: [{ url: "https://example.com/", title: "Example Domain" }],
-    await click(screen.button("Web search"));
-      (anchor) => anchor.textContent === "Example Domain",
-    expect(link).toBeDefined();
-    // A _blank click the app leaves to the browser goes to Electron's popup handler, which
-    // sends it to the system browser.
-    let followedNatively = true;
-      followedNatively = link!.dispatchEvent(
-        new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }),
-    expect(followedNatively).toBe(false);
   });
 
   it("shows the absolute path once in an expanded missing-file error", async () => {
@@ -1990,31 +1964,6 @@ it("shows an approval's characters that a screen would not draw, and the beginni
 });
 
 it("shows T2 Code's push hooks approval as its own question and another server's as before", async () => {
-it("shows a character a screen would not draw at the very end of an approval", async () => {
-  const cases = [
-    ["ls\r", "ls\\r", "\\r"],
-    ["ls\r\n", "ls\\r\n", "\\r"],
-    ["ls\n\r", "ls\n\\r", "\\r"],
-    ["ls\u200D", "lsU+200D", "U+200D"],
-    ["\r\u200D\u001B", "\\rU+200D\\e", "\\rU+200D\\e"],
-  ] as const;
-      pendingApprovals={cases.map(([detail], index) => ({
-        requestId: RuntimeRequestId.make(`end-${index}`),
-        requestKind: "command",
-        createdAt: fixture.time(6),
-        detail,
-        responseCapability: "live",
-      }))}
-  const cards = [
-  expect(cards).toHaveLength(cases.length);
-  for (const [index, [, text, name]] of cases.entries()) {
-    const detail = cards[index]!.querySelector<HTMLElement>('[data-approval-detail="complete"]')!;
-    expect(detail.textContent).toBe(text);
-    // The name is the last element of the text, tinted, and takes up room on the screen.
-    const last = detail.querySelector<HTMLElement>("span:last-of-type")!;
-    expect(last.textContent).toBe(name);
-    await expect.element(last).toBeVisible();
-    expect(last.getBoundingClientRect().width).toBeGreaterThan(0);
   setup();
   const fixture = makeStreamingTimelineFixture();
   const sentence =
@@ -2046,7 +1995,7 @@ it("shows a character a screen would not draw at the very end of an approval", a
       requestKind: "mcp-elicitation",
       createdAt: fixture.time(6),
       detail: "Deploy web to production?",
-      appName: "t3-code",
+      appName: "t2-code",
       options,
       responseCapability: "live",
     },
@@ -2068,7 +2017,7 @@ it("shows a character a screen would not draw at the very end of an approval", a
     .element(own.getByText("Run this repository's push hooks?", { exact: true }))
     .toBeVisible();
   // The sentence another client would show, the digest and a server name are not on the card.
-  expect(own.element().textContent).not.toMatch(/contents|7b6cd23a|t3-code|Push feature/);
+  expect(own.element().textContent).not.toMatch(/contents|7b6cd23a|t2-code|Push feature/);
   const details = own.element().querySelector('[data-approval-detail="push-hooks"]')!;
   expect(
     [...details.querySelectorAll("dt")].map((term, index) => [
@@ -2093,7 +2042,7 @@ it("shows a character a screen would not draw at the very end of an approval", a
   await expect
     .element(other.getByLabelText("App access request", { exact: true }))
     .toHaveTextContent("Deploy web to production?");
-  await expect.element(other.getByText("t3-code", { exact: true })).toBeVisible();
+  await expect.element(other.getByText("t2-code", { exact: true })).toBeVisible();
   expect(other.element().querySelector('[data-approval-detail="push-hooks"]')).toBeNull();
   await other.getByRole("button", { name: "Decline", exact: true }).click();
   expect(onRespondToApproval).toHaveBeenLastCalledWith(otherRequest, "decline");

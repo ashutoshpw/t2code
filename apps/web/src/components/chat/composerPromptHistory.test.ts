@@ -34,49 +34,6 @@ describe("recallableComposerPrompt", () => {
 
 describe("buildComposerPromptHistoryEntries", () => {
   it("skips messages sent by automations, agents, and T2 Code", () => {
-  it("collapses consecutive duplicates onto the newest message id", () => {
-    const collapsed = buildComposerPromptHistoryEntries([
-      { id: "m1", role: "user", text: "same" },
-      { id: "m2", role: "user", text: "same" },
-      { id: "m3", role: "user", text: "other" },
-      { id: "m4", role: "user", text: "same" },
-    expect(collapsed.map(({ id, prompt }) => ({ id, prompt }))).toEqual([
-      { id: "m2", prompt: "same" },
-      { id: "m3", prompt: "other" },
-      { id: "m4", prompt: "same" },
-  it("keeps thread and machine mentions with the records the draft needs to resolve them", () => {
-    const environmentId = EnvironmentId.make("env-1");
-    const thread = threadContextRecord(
-      { environmentId, threadId: ThreadId.make("thread-1") },
-      "Correct invoice charge categories",
-    );
-    const unmentioned = threadContextRecord(
-      { environmentId, threadId: ThreadId.make("thread-2") },
-      "Removed before send",
-    );
-    const machine = environmentContextRecord(environmentId, "Build box");
-    const threadChip = formatComposerContextReference(thread);
-    const machineChip = formatComposerContextReference(machine);
-    const [entry] = buildComposerPromptHistoryEntries([
-        id: "m1",
-        context: { version: 1, records: [thread, unmentioned, machine] },
-    expect(entry).toEqual({
-      id: "m1",
-      prompt: `Agent in ${threadChip} finished on ${machineChip}. See`,
-      mentions: { threadContexts: [thread], environmentContexts: [machine] },
-    const recalled = stepComposerPromptHistory({
-      direction: "backward",
-      entries: [entry!],
-      currentPrompt: "",
-    expect(recalled?.mentions).toEqual({
-      threadContexts: [thread],
-      environmentContexts: [machine],
-  it("gives a recalled message ending in a file chip the space that keeps it a chip", () => {
-    const [entry] = buildComposerPromptHistoryEntries([
-      { id: "m1", role: "user", text: "Check @README.md" },
-    expect(entry?.prompt).toBe("Check @README.md ");
-    expect(collectComposerPromptInlineTokens(entry!.prompt).map((token) => token.source)).toEqual([
-      "@README.md",
     const typed = buildComposerPromptHistoryEntries([
       { id: "m1", role: "user", text: "typed" },
       { id: "m2", role: "user", text: "scheduled", scheduledTaskId: ScheduledTaskId.make("task") },

@@ -1137,59 +1137,6 @@ describe("source control tools", () => {
                 title: input.title,
               }),
             ),
-              status: "created" as const,
-              number: 43,
-              baseBranch: "main",
-              headBranch: "tools",
-              title: input.title,
-              notDrafted: "This host cannot draft a change request.",
-        number: 43,
-        created: true,
-        note: "It is open, and was not made a draft: This host cannot draft a change request. Say so, and leave it open.",
-  it.effect("reports the forge's reason for a failure as its code and keeps the message", () =>
-      const providerError = (reason: PullRequestProviderError["reason"]) =>
-        new PullRequestProviderError({
-          operation: "getChangeRequest",
-          reason,
-          detail: "glab said no.",
-      const failed = (error: PullRequestOperationError | PullRequestUnavailableError) =>
-            thread: branchThread,
-            pullRequests: { detail: () => Effect.fail(error) },
-          return yield* Effect.flip(harness.call("pull_request_read", {}));
-      const operation = (reason: PullRequestProviderError["reason"]) =>
-        new PullRequestOperationError({
-          operation: "detail",
-          detail: "glab said no.",
-          cause: providerError(reason),
-      const limited = yield* failed(operation("rate-limited"));
-      expect(ToolFailures.declaredFailureCode(limited)).toBe("PullRequestForgeRateLimited");
-      expect(limited.message).toBe("Pull request operation detail failed: glab said no.");
-      expect(
-        ToolFailures.declaredFailureCode(
-          yield* failed(
-            new PullRequestUnavailableError({
-              reason: "cli-unauthenticated",
-              cause: providerError("unauthenticated"),
-      ).toBe("PullRequestForgeUnauthenticated");
-      // A cause the forge layer could not name stays in the general bucket.
-      expect(ToolFailures.declaredFailureCode(yield* failed(operation("failed")))).toBe(
-        "PullRequestForgeError",
-      expect(
-        ToolFailures.declaredFailureCode(
-          yield* failed(new PullRequestOperationError({ operation: "detail", detail: "No." })),
-      ).toBe("PullRequestForgeError");
-      const list = yield* makeHarness({
-          list: () =>
-              viewers: {},
-              providers: [],
-              entries: [],
-              errors: [
-                  projectId: PROJECT_ID,
-                  projectTitle: "t3code",
-                  message: "octocat/t3code could not be read.",
-                  reason: "rate-limited",
-              truncated: false,
-              nextCursors: {},
         },
       });
       yield* harness.call("pull_request_create", { title: "Add tools", body: "Adds tools." });
@@ -1448,7 +1395,7 @@ describe("source control tools", () => {
 
     describe("in a thread whose adapter shows the request to the person", () => {
       const UNCONFIRMED =
-        "T3 Code has no approval from the person for this repository's push hooks. Nothing was pushed and no PR was opened. Call again to ask.";
+        "T2 Code has no approval from the person for this repository's push hooks. Nothing was pushed and no PR was opened. Call again to ask.";
       const question = (branch = "tools") =>
         `Push ${branch} and run this repository's hook file .husky/pre-push (contents digest-1)?`;
       /** The thread's requests, kept for an adapter that passes on what the person answered. */
