@@ -2,13 +2,10 @@ import { msg, T, useGT, useMessages } from "gt-react-native";
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { LegendList } from "@legendapp/list/react-native";
 import { useNavigation } from "@react-navigation/native";
-import { scheduledTaskWorktreeBaseRef } from "@t3tools/client-runtime/scheduled-task-worktree";
-import {
-  filterSearchableThreads,
-  threadTitleMatchesQuery,
-} from "@t3tools/client-runtime/state/thread-search";
-import { trimAsciiWhitespace } from "@t3tools/contracts";
-import { refSearchMatches } from "@t3tools/shared/git";
+import { scheduledTaskWorktreeBaseRef } from "@t2code/client-runtime/scheduled-task-worktree";
+import { filterSearchableThreads } from "@t2code/client-runtime/state/thread-search";
+import { trimAsciiWhitespace } from "@t2code/contracts";
+import { refSearchMatches } from "@t2code/shared/git";
 import * as Haptics from "expo-haptics";
 import { useMemo, useState } from "react";
 import { Platform } from "react-native";
@@ -232,12 +229,12 @@ export function ScheduledTaskThreadPickerRouteScreen() {
 
   if (!editor) return <MissingTaskDraft />;
 
-  const needle = query.trim();
+  const needle = query.trim().toLocaleLowerCase();
   const rows = [
     ...(needle
       ? []
       : [{ key: "new-thread", title: m(NEW_THREAD_DESTINATION_LABEL), thread: null }]),
-    ...(threadId !== null && threadTitleMatchesQuery(currentLabel, needle)
+    ...(threadId !== null && currentLabel.toLocaleLowerCase().includes(needle)
       ? [{ key: threadId, title: currentLabel, thread: null }]
       : []),
     ...filterSearchableThreads(shells)
@@ -246,7 +243,7 @@ export function ScheduledTaskThreadPickerRouteScreen() {
           thread.environmentId === environmentId &&
           thread.projectId === projectId &&
           thread.id !== threadId &&
-          threadTitleMatchesQuery(thread.title, needle),
+          thread.title.toLocaleLowerCase().includes(needle),
       )
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
       .map((thread) => ({
