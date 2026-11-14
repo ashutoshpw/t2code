@@ -6,13 +6,13 @@ import {
   cancelEnvironmentSpeechModelDownload,
   installEnvironmentSpeechModel,
   selectEnvironmentSpeechModel,
-} from "@t3tools/client-runtime/voice-input";
+} from "@t2code/client-runtime/voice-input";
 import {
   AuthSettingsWriteScope,
   type EnvironmentId,
   type EnvironmentSpeechModel,
-} from "@t3tools/contracts";
-import { speechModelDownloadPercent } from "@t3tools/shared/speech";
+} from "@t2code/contracts";
+import { speechModelDownloadPercent } from "@t2code/shared/speech";
 import { AsyncResult } from "effect/reactivity";
 import { type ReactNode, useEffect, useState } from "react";
 import { Platform, Text as NativeText, View } from "react-native";
@@ -329,7 +329,7 @@ export function LocalModelChoice(props: {
             ? gt`Local model · ${{ size: formatBytes(active.size) }}`
             : voice.canManage
               ? gt`No model installed · Choose one to download`
-              : gt`No model installed · Add one using ${{ product: "T3 Code" }} on ${{ environment: props.label }}`
+              : gt`No model installed · Add one using ${{ product: "T2 Code" }} on ${{ environment: props.label }}`
       }
       selected={props.selected}
       onPress={() => {

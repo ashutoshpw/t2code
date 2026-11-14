@@ -117,7 +117,6 @@ const permissionRequestCount = Math.max(
 const openCompactionPromptOrdinals = new Set(
   (process.env.T2_ACP_OPEN_COMPACTION_PROMPT_ORDINALS ?? "").split(",").map(Number),
 );
-const failSetConfigOption = process.env.T2_ACP_FAIL_SET_CONFIG_OPTION === "1";
 const failSetModeConfigOption = process.env.T2_ACP_FAIL_SET_MODE_CONFIG_OPTION === "1";
 const exitOnSetConfigOption = process.env.T2_ACP_EXIT_ON_SET_CONFIG_OPTION === "1";
 const omitModelConfigOption = process.env.T2_ACP_OMIT_MODEL_CONFIG_OPTION === "1";
