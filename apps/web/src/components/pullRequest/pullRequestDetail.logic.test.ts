@@ -1,4 +1,5 @@
 import { SourceControlProviderKind } from "@t2code/contracts";
+import { resolvePlanFollowUpSubmission } from "../../proposedPlan";
 import { serializeLegacyContextMessage } from "@t2code/shared/composerContextLegacySend";
 import {
   GitCommandError,
@@ -30,6 +31,7 @@ import {
   buildResolveConflictsPrompt,
   resolveThreadPanelPullRequestAction,
   buildPullRequestCommentContext,
+  buildPullRequestReferenceContext,
   buildFixFindingHandoff,
   canDeletePullRequestBranch,
   buildFixFindingsHandoff,
@@ -1112,6 +1114,27 @@ describe("asking about a change rather than working on it", () => {
     isDraft: false,
   };
 
+  it.each(["", "Please consider "])("preserves PR plan feedback with prose %j", (prose) => {
+    const comment = buildPullRequestReferenceContext(base);
+    const draftText = prose + formatInlineContextReference(reviewCommentContextReference(comment));
+    const submission = resolvePlanFollowUpSubmission({ draftText, planMarkdown: "# Plan" });
+    const context = buildMessageContext({
+      terminalContexts: [],
+      previewAnnotations: [],
+      reviewComments: [comment],
+    });
+    expect(submission).toEqual({ text: draftText, interactionMode: "plan" });
+    expect(context?.records[0]).toMatchObject({ pullRequest: base });
+    const legacyText = serializeLegacyContextMessage({
+      text: submission.text,
+      records: context!.records,
+    });
+    expect(legacyText).toContain(base.url);
+    expect(legacyText).toContain(prose);
+    expect(legacyText).not.toContain("PLEASE IMPLEMENT THIS PLAN");
+    expect(legacyText).not.toContain("t2-context://");
+  });
+
   it("builds a neutral composer reference without prescribing an action", () => {
     const context = buildPullRequestReferenceContext(base);
 
@@ -1171,14 +1194,6 @@ describe("asking about a change rather than working on it", () => {
       text: "what is this for?",
       diff: "+const answer = 42;",
     };
-    const legacyText = serializeLegacyContextMessage({
-      text: submission.text,
-      records: context!.records,
-    });
-    expect(legacyText).toContain(base.url);
-    expect(legacyText).toContain(prose);
-    expect(legacyText).not.toContain("PLEASE IMPLEMENT THIS PLAN");
-    expect(legacyText).not.toContain("t2-context://");
     const handoff = buildAddSelectionToAgentHandoff({
       ...base,
       comment,
@@ -2343,6 +2358,8 @@ describe("samePullRequestReadExceptStamps", () => {
     ).toBe(false);
     expect(samePullRequestReadExceptStamps(read, { ...read, draft: true })).toBe(false);
   });
+});
+describe("shouldLoadPullRequestActivity", () => {
   it("defers activity while viewing only the guide tab", () => {
     expect(pullRequestTabUsesActivity("guide")).toBe(false);
     expect(
@@ -2352,12 +2369,14 @@ describe("samePullRequestReadExceptStamps", () => {
       }),
     ).toBe(false);
   });
+
   it("loads activity for tabs that render comments, commits, or threads", () => {
     for (const activeTab of ["summary", "timeline", "code"] as const) {
       expect(pullRequestTabUsesActivity(activeTab)).toBe(true);
       expect(shouldLoadPullRequestActivity({ activeTab })).toBe(true);
     }
   });
+
   it("loads activity on guide when intent, timeline reveal, or a previously mounted activity tab requests it", () => {
     expect(
       shouldLoadPullRequestActivity({
@@ -2380,6 +2399,7 @@ describe("samePullRequestReadExceptStamps", () => {
       }),
     ).toBe(true);
   });
+
   it("defers activity while rendered inside a hidden background thread", () => {
     expect(
       shouldLoadPullRequestActivity({
@@ -2391,6 +2411,8 @@ describe("samePullRequestReadExceptStamps", () => {
       }),
     ).toBe(false);
   });
+});
+describe("shouldRefreshPullRequestActivityRead", () => {
   it("refreshes settled failures and expired successes while reusing fresh or in-flight reads", () => {
     const staleTimeMs = 60_000;
     const now = 100_000;
@@ -2427,9 +2449,6 @@ describe("samePullRequestReadExceptStamps", () => {
       ),
     ).toBe(false);
   });
-
-
-
-
-
 });
+
+

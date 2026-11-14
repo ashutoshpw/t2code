@@ -33,7 +33,7 @@ import { useOptionalSettingsScope, useSettingsScope } from "./SettingsScopeConte
 import { firstManagedDenial, usePrimaryManagedPolicy } from "~/state/managedPolicy";
 import { threadPopoutsSupported } from "~/threadPopoutStore";
 
-/** Features still settling in. */
+/** Features still settling in, and legacy behavior kept for people who rely on it. */
 export function LabsSettingsPanel() {
   const gt = useGT();
   return (
@@ -55,6 +55,7 @@ export function LabsSettingsPanel() {
         <FastWorktreeCheckoutRow />
         <AgentFeedbackRow />
       </SettingsSection>
+      <LegacyFeaturesSection />
     </SettingsPageContainer>
   );
 }
