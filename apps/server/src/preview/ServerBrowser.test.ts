@@ -121,17 +121,12 @@ function makeSession(viewport: { width: number; height: number }) {
       if (method === "Page.getFrameTree") return { frameTree: { frame: { id: "main" } } };
       if (method === "Page.createIsolatedWorld") {
         const worldContexts: Record<string, number> = {
-          "t3-preview-viewport": 9,
-          "t3-preview-title": 11,
-          "t3-preview": 1,
+          "t2-preview-viewport": 9,
+          "t2-preview-title": 11,
+          "t2-preview": 1,
         };
         return {
-          executionContextId:
-            (input as { worldName?: string }).worldName === "t2-preview-viewport"
-              ? 9
-              : (input as { worldName?: string }).worldName === "t2-preview"
-                ? 1
-                : 7,
+          executionContextId: worldContexts[(input as { worldName: string }).worldName] ?? 7,
         };
       }
       // A title watch answers at once and reports a change through its binding.
@@ -483,8 +478,13 @@ const dependencies = Layer.mergeAll(
         }),
       ),
     pointer: () => Effect.void,
-    viewerSize: () => Effect.void,
-    turn: () => Effect.void,
+    viewerSize: (_key, size) =>
+      Effect.sync(() => {
+        desktopViewerSizes.push(size && `${size.width}x${size.height}`);
+        desktopViewerSizeOffers.emit("offer");
+      }),
+    attachHost: () => Effect.die("mock desktop channel does not host remote browsers"),
+    turn: (threadId, active) => Effect.sync(() => desktopTurns.emit("turn", threadId, active)),
   }),
   PreviewAgentActivity.layer,
   fakeContextsLayer,
@@ -899,77 +899,90 @@ it.effect("viewer navigate Stop settles", () =>
   ).pipe(Effect.provide(layer)),
 );
 
-it.effect("saves a large recording as a binary download and removes its staged file", () =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const { broker, tabId } = yield* ready;
-      const fs = yield* FileSystem.FileSystem;
-      const bytes = 8 * 1024 * 1024;
-      const payload = Buffer.alloc(bytes, 0x5a);
-      let stagedPath: string | undefined;
-      const download = Promise.withResolvers<{ saveAs: (path: string) => Promise<void> }>();
-      const sandbox = NodeVM.createContext({
-        __t3Recorder: {
-          frame: async () => true,
-          stop: async () => ({ mimeType: "video/webm", count: 1, bytes }),
-          chunk: async () => {
-            throw new Error("Large recording used Base64 export");
+it.effect.each([{ truncated: false }])(
+  "saves a large recording as a binary download and removes its staged file (truncated: $truncated)",
+  ({ truncated }) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { broker, tabId } = yield* ready;
+        const fs = yield* FileSystem.FileSystem;
+        const bytes = 8 * 1024 * 1024;
+        const payload = Buffer.alloc(bytes, 0x5a);
+        let stagedPath: string | undefined;
+        const download = Promise.withResolvers<{ saveAs: (path: string) => Promise<void> }>();
+        const sandbox = NodeVM.createContext({
+          __t2Recorder: {
+            frame: async () => true,
+            stop: async () => ({ mimeType: "video/webm", count: 1, bytes }),
+            chunk: async () => {
+              throw new Error("Large recording used Base64 export");
+            },
+            download: () =>
+              download.resolve({
+                saveAs: async (path) => {
+                  stagedPath = path;
+                  await NodeFSP.writeFile(path, truncated ? payload.subarray(1) : payload);
+                },
+              }),
           },
-          download: () =>
-            download.resolve({
-              saveAs: async (path) => {
-                stagedPath = path;
-                await NodeFSP.writeFile(path, payload);
-              },
-            }),
-        },
-      });
-      encoderPageOverride = {
-        ...makeContext().page,
-        evaluate: async (script: string | ((arg: unknown) => unknown), arg?: unknown) =>
-          typeof script === "function"
-            ? NodeVM.runInContext(`(${script.toString()})`, sandbox)(arg)
-            : undefined,
-        waitForEvent: () => download.promise,
-      } as unknown as Page;
+        });
+        encoderPageOverride = {
+          ...makeContext().page,
+          evaluate: async (script: string | ((arg: unknown) => unknown), arg?: unknown) =>
+            typeof script === "function"
+              ? NodeVM.runInContext(`(${script.toString()})`, sandbox)(arg)
+              : undefined,
+          waitForEvent: () => download.promise,
+        } as unknown as Page;
 
-      yield* broker.invoke({ scope, tabId, operation: "recordingStart", input: {} });
-      const artifact = yield* broker.invoke<{ path: string; sizeBytes: number }>({
-        scope,
-        tabId,
-        operation: "recordingStop",
-        input: {},
-      });
-      expect(artifact.sizeBytes).toBe(bytes);
-      expect(Buffer.from(yield* fs.readFile(artifact.path)).equals(payload)).toBe(true);
-      expect(stagedPath).toBeDefined();
-      expect(yield* fs.exists(stagedPath!)).toBe(false);
-    }),
-  ).pipe(Effect.provide(layer)),
+        yield* broker.invoke({ scope, tabId, operation: "recordingStart", input: {} });
+        const stop = broker.invoke<{ path: string; sizeBytes: number }>({
+          scope,
+          tabId,
+          operation: "recordingStop",
+          input: {},
+        });
+        if (truncated) {
+          expect(yield* stop.pipe(Effect.flip)).toMatchObject({
+            _tag: "PreviewAutomationExecutionError",
+          });
+        } else {
+          const artifact = yield* stop;
+          expect(artifact.sizeBytes).toBe(bytes);
+          expect(Buffer.from(yield* fs.readFile(artifact.path)).equals(payload)).toBe(true);
+        }
+        expect(stagedPath).toBeDefined();
+        expect(yield* fs.exists(stagedPath!)).toBe(false);
+      }),
+    ).pipe(Effect.provide(layer)),
 );
 
-it.effect("saves the last page state when stopping a recording", () =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const { broker, tabId } = yield* ready;
-      const fs = yield* FileSystem.FileSystem;
-      yield* broker.invoke({ scope, tabId, operation: "recordingStart", input: {} });
+it.effect.each([{ refreshFails: false, expected: "final frame" }])(
+  "saves the last page state when stopping a recording ($refreshFails)",
+  ({ refreshFails, expected }) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { broker, tabId } = yield* ready;
+        const fs = yield* FileSystem.FileSystem;
+        yield* broker.invoke({ scope, tabId, operation: "recordingStart", input: {} });
 
-      const cdp = contexts[0]!.sessions[0]!;
-      const send = cdp.send.getMockImplementation()!;
-      cdp.send.mockImplementation((method, input) => {
-        if (method !== "Page.captureScreenshot") return send(method, input);
-        return Promise.resolve({ data: Buffer.from("final frame").toString("base64") });
-      });
-      const artifact = yield* broker.invoke<{ path: string }>({
-        scope,
-        tabId,
-        operation: "recordingStop",
-        input: {},
-      });
-      expect(yield* fs.readFileString(artifact.path)).toBe("final frame");
-    }),
-  ).pipe(Effect.provide(layer)),
+        const cdp = contexts[0]!.sessions[0]!;
+        const send = cdp.send.getMockImplementation()!;
+        cdp.send.mockImplementation((method, input) => {
+          if (method !== "Page.captureScreenshot") return send(method, input);
+          return refreshFails
+            ? Promise.reject(new Error("Page cannot capture a frame"))
+            : Promise.resolve({ data: Buffer.from("final frame").toString("base64") });
+        });
+        const artifact = yield* broker.invoke<{ path: string }>({
+          scope,
+          tabId,
+          operation: "recordingStop",
+          input: {},
+        });
+        expect(yield* fs.readFileString(artifact.path)).toBe(expected);
+      }),
+    ).pipe(Effect.provide(layer)),
 );
 
 it.effect("enforces provider ownership and explicit targets when a session has multiple tabs", () =>
