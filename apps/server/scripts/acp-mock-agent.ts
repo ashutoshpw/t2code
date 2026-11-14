@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @effect-diagnostics nodeBuiltinImport:off
+import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 
 import * as Effect from "effect/Effect";
@@ -155,6 +156,7 @@ let currentFast = false;
 let currentAgent = "";
 let authenticated = !requiresAuthentication;
 let promptCount = 0;
+let overlappingFirstPromptId: string | undefined;
 const cancelledSessions = new Set<string>();
 const sessionsLoading = new Set<string>();
 let configuredProvider: AcpSchema.ProviderCurrentConfig | null = null;
@@ -163,12 +165,23 @@ function writeJsonRpcNotification(method: string, params: unknown): void {
   process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", method, params })}\n`);
 }
 
+function logResidualCallbackResponse(kind: string): void {
+  if (!residualCallbackResponseLogPath) return;
+  NodeFS.appendFileSync(residualCallbackResponseLogPath, `${kind}\n`, "utf8");
+}
+
 process.once("SIGTERM", () => {
+  logExit("SIGTERM");
   process.exit(0);
 });
 
 process.once("SIGINT", () => {
+  logExit("SIGINT");
   process.exit(0);
+});
+
+process.once("exit", (code) => {
+  logExit(`exit:${code}`);
 });
 
 function configOptions(): ReadonlyArray<AcpSchema.SessionConfigOption> {
@@ -457,7 +470,7 @@ const grokAcpModels: ReadonlyArray<AcpCompat.ModelInfo> = [
       totalContextTokens: Number(process.env.T2_ACP_GROK_CONTEXT_TOKENS ?? 500_000),
       contextWindows: [256_000, 500_000],
       supportsReasoningEffort: true,
-      reasoningEffort: "high",
+      reasoningEffort: initialGrokReasoningEffort ?? "high",
       reasoningEfforts: [
         { id: "xhigh", value: "xhigh", label: "Extra High Effort", default: false },
         { id: "high", value: "high", label: "High Effort", default: true },
@@ -483,6 +496,7 @@ function modelState(): AcpCompat.SessionModelState {
 
 const program = Effect.gen(function* () {
   const agent = yield* EffectAcpAgent.AcpAgent;
+  const resumeRelease = yield* Deferred.make<void>();
   const nativeCancelRequested = yield* Deferred.make<void>();
   const nativeCancelRelease = yield* Deferred.make<void>();
   const delayedLoadReplied = yield* Deferred.make<void>();
@@ -644,6 +658,9 @@ const program = Effect.gen(function* () {
           content: { type: "text", text: "native-resume-started" },
         },
       });
+      if (waitForResumeRelease) {
+        yield* Deferred.await(resumeRelease);
+      }
       if (antigravityProfile) {
         if (antigravityResumeThoughtLevel) {
           currentAntigravityThoughtLevel = antigravityResumeThoughtLevel;
@@ -776,21 +793,23 @@ const program = Effect.gen(function* () {
     }),
   );
 
-  yield* agent.handleListSessions((request) =>
-    Effect.gen(function* () {
-      yield* requireAuthentication();
-      return {
-        sessions: [
-          {
-            sessionId,
-            cwd: request.cwd ?? process.cwd(),
-            title: "Mock session",
-            updatedAt: "1970-01-01T00:00:00.000Z",
-          },
-        ],
-      };
-    }),
-  );
+  if (!omitSessionListHandler) {
+    yield* agent.handleListSessions((request) =>
+      Effect.gen(function* () {
+        yield* requireAuthentication();
+        return {
+          sessions: [
+            {
+              sessionId,
+              cwd: request.cwd ?? process.cwd(),
+              title: "Mock session",
+              updatedAt: "1970-01-01T00:00:00.000Z",
+            },
+          ],
+        };
+      }),
+    );
+  }
 
   yield* agent.handleForkSession((request) =>
     Effect.gen(function* () {
@@ -905,6 +924,9 @@ const program = Effect.gen(function* () {
     Effect.gen(function* () {
       const cancelledSessionId = String(sessionId ?? "mock-session-1");
       cancelledSessions.add(cancelledSessionId);
+      if (exitOnCancel) {
+        return yield* Effect.sync(() => process.exit(0));
+      }
       if (completeFirstPromptOnCancel) {
         yield* Deferred.succeed(nativeCancelRequested, undefined);
         if (autoFinishCancel) {
@@ -917,6 +939,46 @@ const program = Effect.gen(function* () {
             content: { type: "text", text: "native-cancel-received" },
           },
         });
+      }
+      if (emitLateUpdateAfterCancel) {
+        yield* Effect.sleep("50 millis");
+        yield* Effect.sync(() => {
+          writeJsonRpcNotification("session/update", {
+            sessionId: cancelledSessionId,
+            update: {
+              sessionUpdate: "agent_message_chunk",
+              messageId: "mock-agent-message",
+              content: { type: "text", text: "late after cancel" },
+            },
+          });
+        });
+      }
+      if (emitTaskBackgroundedAfterCancel) {
+        yield* Effect.sync(() => {
+          writeJsonRpcNotification("_x.ai/task_backgrounded", {
+            sessionId: cancelledSessionId,
+            update: {
+              sessionUpdate: "task_backgrounded",
+              tool_call_id: "task-bg-1",
+              task_id: "task-bg-1",
+              command: "sleep 30",
+            },
+          });
+        });
+        yield* Effect.sleep("1200 millis").pipe(
+          Effect.andThen(
+            Effect.sync(() => {
+              writeJsonRpcNotification("_x.ai/task_completed", {
+                sessionId: cancelledSessionId,
+                update: {
+                  sessionUpdate: "task_completed",
+                  task_snapshot: { task_id: "task-bg-1", command: "sleep 30" },
+                },
+              });
+            }),
+          ),
+          Effect.forkDetach,
+        );
       }
     }),
   );
@@ -1469,6 +1531,88 @@ const program = Effect.gen(function* () {
         return yield* finishPrompt(requestedSessionId, "end_turn");
       }
 
+      if (residualCallbackTriggerPath !== undefined) {
+        yield* Effect.gen(function* () {
+          while (!(yield* Effect.sync(() => NodeFS.existsSync(residualCallbackTriggerPath)))) {
+            yield* Effect.sleep("20 millis");
+          }
+          yield* Effect.sync(() => {
+            writeJsonRpcNotification("session/update", {
+              sessionId: requestedSessionId,
+              update: {
+                sessionUpdate: "agent_message_chunk",
+                messageId: "mock-agent-message",
+                content: { type: "text", text: "residual assistant callback" },
+              },
+            });
+            writeJsonRpcNotification("session/update", {
+              sessionId: requestedSessionId,
+              update: {
+                sessionUpdate: "tool_call_update",
+                toolCallId: "residual-tool-call",
+                title: "Residual tool callback",
+                kind: "other",
+                status: "pending",
+                rawInput: {},
+              },
+            });
+            writeJsonRpcNotification("session/update", {
+              sessionId: requestedSessionId,
+              update: {
+                sessionUpdate: "plan_update",
+                plan: {
+                  type: "items",
+                  planId: "mock-plan",
+                  entries: [
+                    { content: "Residual plan callback", priority: "high", status: "pending" },
+                  ],
+                },
+              },
+            });
+          });
+          yield* agent.client
+            .requestPermission({
+              sessionId: requestedSessionId,
+              title: "Residual permission callback",
+              subject: {
+                type: "tool_call",
+                toolCall: {
+                  toolCallId: "residual-permission",
+                  title: "Residual permission callback",
+                },
+              },
+              options: [{ optionId: "allow", name: "Allow", kind: "allow_once" }],
+            })
+            .pipe(
+              Effect.exit,
+              Effect.tap(() => Effect.sync(() => logResidualCallbackResponse("permission"))),
+              Effect.ignore,
+              Effect.forkDetach,
+            );
+          yield* agent.client
+            .elicit({
+              sessionId: requestedSessionId,
+              message: "Residual elicitation callback",
+              mode: "form",
+              requestedSchema: {
+                type: "object",
+                properties: {
+                  approved: { type: "boolean", title: "Approved" },
+                },
+              },
+            })
+            .pipe(
+              Effect.exit,
+              Effect.tap(() => Effect.sync(() => logResidualCallbackResponse("elicitation"))),
+              Effect.ignore,
+              Effect.forkDetach,
+            );
+          if (exitAfterResidualCallbacks) {
+            yield* Effect.sleep("100 millis");
+            return yield* Effect.sync(() => process.exit(0));
+          }
+        }).pipe(Effect.forkDetach);
+      }
       if (completeFirstPromptOnCancel && promptCount === 1) {
         yield* agent.client.sessionUpdate({
           sessionId: requestedSessionId,
@@ -1572,11 +1716,13 @@ const program = Effect.gen(function* () {
           sessionId: requestedSessionId,
           update: {
             sessionUpdate: "tool_call_update",
-            toolCallId: "tracked-tool-call",
-            title: "git status",
-            kind: emitTrackedToolCallKindThenHang as AcpSchema.ToolKind,
+            toolCallId,
+            title: "Terminal",
+            kind: "execute",
             status: "pending",
-            rawInput: { command: "git status" },
+            rawInput: {
+              command: ["sleep", "120"],
+            },
           },
         });
         if (!failPrompt && promptCount !== failPromptOrdinal) return yield* Effect.never;
@@ -1754,6 +1900,17 @@ const program = Effect.gen(function* () {
         return yield* finishPrompt(requestedSessionId, "end_turn");
       }
 
+      if (emitUrlElicitation) {
+        yield* agent.client.elicit({
+          sessionId: requestedSessionId,
+          message: "Open authentication page",
+          mode: "url",
+          url: "https://example.com/auth",
+          elicitationId: "url-elicitation-1",
+        });
+        return yield* finishPrompt(requestedSessionId, "end_turn");
+      }
+
       if (emitToolCalls) {
         const toolCallId = "tool-call-1";
 
@@ -1782,11 +1939,15 @@ const program = Effect.gen(function* () {
 
         const permissionOptions: Array<AcpSchema.PermissionOption> = [
           { optionId: permissionOptionIds.allowOnce, name: "Allow once", kind: "allow_once" },
-          {
-            optionId: permissionOptionIds.allowAlways,
-            name: "Allow always",
-            kind: "allow_always" as const,
-          },
+          ...(omitAllowAlways
+            ? []
+            : [
+                {
+                  optionId: permissionOptionIds.allowAlways,
+                  name: "Allow always",
+                  kind: "allow_always" as const,
+                },
+              ]),
           { optionId: permissionOptionIds.rejectOnce, name: "Reject", kind: "reject_once" },
         ];
 
@@ -2257,6 +2418,9 @@ const program = Effect.gen(function* () {
         inherited: process.env.T2_ACP_RUNTIME_AMBIENT === "sentinel",
         explicit: process.env.T2_ACP_RUNTIME_EXPLICIT === "kept",
       });
+    }
+    if (method === "_test/release-resume") {
+      return Deferred.succeed(resumeRelease, undefined).pipe(Effect.as({}));
     }
     if (method === "_test/finish-cancel") {
       return Deferred.succeed(nativeCancelRelease, undefined).pipe(Effect.as({}));

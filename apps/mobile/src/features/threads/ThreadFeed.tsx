@@ -100,9 +100,11 @@ import {
   collectComposerContextReferences,
   replaceComposerContextReferences,
   formatComposerContextReference,
+  sanitizeComposerContextLabel,
 } from "@t2code/shared/composerContextReferences";
 import { composerFileLinksToPlainText } from "@t2code/shared/composerInlineTokens";
 import { ComposerContextSheet } from "../../components/ComposerContextSheet";
+import { composerContextEntry, spaceContextEntry } from "../../lib/composerSpaceContext";
 import { writeComposerContextClipboard } from "../../lib/composerContextClipboard";
 import type { CodexArtifactTemplate } from "@t2code/shared/codexArtifactTemplates";
 import { codexArtifactTemplatePresentationLabel } from "@t2code/shared/codexArtifactTemplatesCopy";
@@ -2863,11 +2865,10 @@ function UserMessageContent(props: UserMessageContentProps) {
       : label;
   };
   const text = replaceComposerContextReferences(liveText, (ref) => {
-    const available = props.context?.records.some((record) => record.contextId === ref.contextId);
-    const label = available
-      ? displayLabel(ref.label, ref.contextId)
-      : gt("{label} (unavailable)", { label: ref.label });
-    return `[${label}](${formatComposerContextHref(ref.kind, ref.contextId)})`;
+    const entry = composerContextEntry(ref.kind, ref.contextId, props.context);
+    const space = spaceContextEntry(entry);
+    const label = space?.label || (space && "title" in space ? space.title : displayLabel(ref.label, ref.contextId));
+    return `[${sanitizeComposerContextLabel(label, "Context")}${entry ? "" : gt(" (unavailable)")}](${formatComposerContextHref(ref.kind, ref.contextId)})`;
   });
   const onLinkPress = (href: string) => {
     const reference = parseComposerContextHref(href);
@@ -2958,6 +2959,11 @@ function UserMessageContent(props: UserMessageContentProps) {
       {selected ? (
         <ComposerContextSheet
           label={selected.label}
+          sourceCurrent={() =>
+            collectComposerContextReferences(props.text).some(
+              (reference) => reference.contextId === selected.contextId,
+            )
+          }
           environmentId={props.environmentId}
           records={props.context?.records}
           record={props.context?.records.find((record) => record.contextId === selected.contextId)}

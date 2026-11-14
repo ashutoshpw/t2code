@@ -1,5 +1,6 @@
 import { FilePasswordPrompt } from "../features/files/FilePasswordPrompt";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@t2code/client-runtime/errors";
+import { TrackedPdfPreview, type PdfTrackingOwner } from "./TrackedPdfPreview";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -49,11 +50,7 @@ const preparedPdfAtom = Atom.family((uri: string) =>
   ).pipe(Atom.withLabel(`android-pdf-preview:${uri}`)),
 );
 
-export function PdfPreview(props: { readonly uri: string }) {
-  return <PdfPreviewSession key={props.uri} uri={props.uri} />;
-}
-
-function PdfPreviewSession(props: { readonly uri: string }) {
+function UntrackedPdfPreview(props: { readonly uri: string }) {
   const gt = useGT();
   const atom = preparedPdfAtom(props.uri);
   const prepared = useAtomValue(atom);
@@ -118,5 +115,13 @@ function PdfPreviewSession(props: { readonly uri: string }) {
         />
       )}
     </View>
+  );
+}
+
+export function PdfPreview(props: { readonly uri: string; readonly tracking?: PdfTrackingOwner }) {
+  return props.tracking ? (
+    <TrackedPdfPreview uri={props.uri} owner={props.tracking} />
+  ) : (
+    <UntrackedPdfPreview uri={props.uri} />
   );
 }

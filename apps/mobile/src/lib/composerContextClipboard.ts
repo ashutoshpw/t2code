@@ -4,6 +4,10 @@ import { m } from "../i18n/messages";
 import {
   type ComposerContextClipboardFragment,
   type ComposerContextRecord,
+  type SpaceContextSelector,
+  ComposerContextId,
+  SPACE_CONTEXT_LIMITS,
+  PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
@@ -16,6 +20,9 @@ import {
   encodeComposerContextFragment,
 } from "@t2code/shared/composerContextClipboard";
 import {
+  collectComposerContextReferences,
+  formatComposerContextReference,
+  replaceComposerContextReferences,
   threadContextsOutsideEnvironment,
   threadLinkContextReferences,
 } from "@t2code/shared/composerContextReferences";
@@ -79,8 +86,8 @@ export async function importComposerContextClipboard(
   /** Server attachments the destination already sends, such as a queued edit's own files. */
   sentAttachmentIds: ReadonlySet<string> = new Set(),
 ) {
-  const copied =
-    decodeComposerContextFragment(input.fragment) ?? decodeComposerContextClipboardHtml(input.html);
+  const primary = decodeComposerContextFragment(input.fragment);
+  const copied = primary ?? decodeComposerContextClipboardHtml(input.html);
   // A thread link becomes a chip only where this agent can read its machine; others stay links.
   const threads = threadLinkContextReferences(
     input.text,
@@ -97,20 +104,82 @@ export async function importComposerContextClipboard(
     copied?.source ??
     (threads.records[0] ? { environmentId: threads.records[0].environmentId } : null);
   if (!source) return null;
-  const fragment = {
-    source,
-    records: [
-      ...(copied?.records ?? []).filter((record) =>
-        threads.records.every((thread) => thread.contextId !== record.contextId),
-      ),
-      ...threads.records,
-    ],
-  };
-  const selected = referencedComposerContext(threads.text, {
-    version: 1,
-    records: fragment.records,
-  });
+  const fragment = source ? { source, records: [...(copied?.records ?? []), ...threads.records], selectors: copied?.selectors } : null;
+  const references = collectComposerContextReferences(threads.text);
+  const spaceReferences = references.filter((ref) => ref.kind === "page" || ref.kind === "block");
+  if (!fragment) {
+    if (spaceReferences.length)
+      throw new Error("Spaces context cannot be hydrated. Copy the reference again.");
+    return null;
+  }
+  if (input.text.length > PROVIDER_SEND_TURN_MAX_INPUT_CHARS)
+    throw new Error("Context text is too large to paste.");
+  const selectors = fragment.selectors ?? [];
+  if (
+    new TextEncoder().encode(JSON.stringify(selectors)).byteLength >
+    SPACE_CONTEXT_LIMITS.maxEnvelopeBytes
+  )
+    throw new Error("Selector context is too large to paste.");
+  // Inspect raw identities before forward-compatible decoding can omit an unsupported record.
+  const rawText = primary
+    ? input.fragment
+    : decodeURIComponent(/data-t2-context-fragment=["']([^"']+)["']/.exec(input.html)?.[1] ?? "");
+  const raw: { records: readonly unknown[]; selectors?: readonly Record<string, unknown>[] } =
+    rawText ? JSON.parse(rawText) : { records: [] };
+  const rawEntries = [...raw.records, ...(raw.selectors ?? [])];
+  const rawIds = rawEntries.flatMap((entry) =>
+    typeof entry === "object" &&
+    entry !== null &&
+    "contextId" in entry &&
+    typeof entry.contextId === "string"
+      ? [entry.contextId]
+      : [],
+  );
+  if (new Set(rawIds).size !== rawIds.length)
+    throw new Error("Context contains duplicate or ambiguous identities.");
+  for (const selector of raw.selectors ?? []) {
+    const keys = new Set([
+      "version",
+      "selection",
+      "kind",
+      "contextId",
+      "label",
+      "environmentId",
+      "includeChildPages",
+      selector.kind === "page" ? "pageId" : "blockId",
+    ]);
+    if (Object.keys(selector).some((key) => !keys.has(key)))
+      throw new Error("This selector shape is not supported. Copy its completed context instead.");
+  }
+  const entries = [...fragment.records, ...selectors];
+  for (const ref of spaceReferences) {
+    if (
+      entries.filter((entry) => entry.contextId === ref.contextId && entry.kind === ref.kind)
+        .length !== 1
+    )
+      throw new Error("A Spaces reference is missing its context or selector.");
+  }
+  const selected = referencedComposerContext(threads.text, { version: 1, records: fragment.records });
   const imported = reidentifyComposerContext(threads.text, selected?.records ?? [], uuidv4);
+  const selectedSelectors = selectors.filter((selector) =>
+    references.some((ref) => ref.contextId === selector.contextId && ref.kind === selector.kind),
+  );
+  const importedSelectors: SpaceContextSelector[] = selectedSelectors.map((selector) => ({
+    ...selector,
+    contextId: ComposerContextId.make(uuidv4()),
+  }));
+  const selectorIds = new Map(
+    selectedSelectors.map((selector, index) => [
+      selector.contextId,
+      importedSelectors[index]!.contextId,
+    ]),
+  );
+  const text = replaceComposerContextReferences(imported.text, (ref) =>
+    formatComposerContextReference({
+      ...ref,
+      contextId: selectorIds.get(ref.contextId) ?? ref.contextId,
+    }),
+  );
   const skippedThreads =
     destinationEnvironmentId === undefined
       ? []
@@ -122,7 +191,10 @@ export async function importComposerContextClipboard(
         });
   const skippedIds = new Set(skippedThreads.map((record) => record.contextId));
   const retained = imported.context.records.filter((record) => !skippedIds.has(record.contextId));
-  if (existingContextCount + retained.length > COMPOSER_CONTEXT_MAX_RECORDS)
+  if (
+    existingContextCount + retained.length + importedSelectors.length >
+    COMPOSER_CONTEXT_MAX_RECORDS
+  )
     throw new Error(m(msg("Remove some context items from the draft before pasting more.")));
   const attachments: DraftComposerAttachment[] = [];
   const records: ComposerContextRecord[] = [];
@@ -152,8 +224,11 @@ export async function importComposerContextClipboard(
     // The last copy can be cancelled after its own check; a cancelled import must not return files nobody will release.
     checkAborted(signal);
     return {
-      text: imported.text,
+      text,
       context: { version: 1 as const, records },
+      ...(importedSelectors.length
+        ? { contextDraft: { selectors: importedSelectors, records: [] } }
+        : {}),
       attachments,
       failures,
       skippedThreads: skippedThreads.map((record) => record.title),
