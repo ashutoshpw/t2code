@@ -91,6 +91,7 @@ import { PreviewFileNotShown, PreviewUnreachable } from "./PreviewUnreachable";
 import type { MessageResolver } from "~/i18n/messages";
 import { revealInFileExplorerLabel } from "./fileExplorerLabel";
 import { Badge } from "~/components/ui/badge";
+import { PreviewHostBadge } from "~/browser/previewHostBadge";
 import { BrowserSurfaceSlot } from "~/browser/BrowserSurfaceSlot";
 import {
   alternatePreviewRuntime,
@@ -1003,14 +1004,17 @@ export function PreviewView({
             : undefined
         }
         leadingActions={
-          activeProfileId !== browserDefaults.profileId ? (
-            <SharedTooltipTrigger
-              render={<Badge variant="outline" className="max-w-28 shrink-0" />}
-              label={activeProfileName}
-            >
-              <span className="truncate">{activeProfileName}</span>
-            </SharedTooltipTrigger>
-          ) : null
+          <>
+            <PreviewHostBadge environmentId={threadRef.environmentId} />
+            {activeProfileId !== browserDefaults.profileId ? (
+              <SharedTooltipTrigger
+                render={<Badge variant="outline" className="max-w-28 shrink-0" />}
+                label={activeProfileName}
+              >
+                <span className="truncate">{activeProfileName}</span>
+              </SharedTooltipTrigger>
+            ) : null}
+          </>
         }
         trailingActions={
           moreMenuActions ? (
