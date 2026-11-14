@@ -49,6 +49,7 @@ import {
   flattenTemporaryWorktreeBranchName,
   formatGeneratedBranchName,
   isTemporaryWorktreeBranch,
+  WORKTREE_BRANCH_PREFIX,
 } from "@t2code/shared/git";
 
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
@@ -681,7 +682,10 @@ const make = Effect.gen(function* () {
             .generateBranchName({
               naming: {
                 mode: settings.branchNamingMode,
-                prefix: settings.branchNamePrefix,
+                prefix:
+                  settings.branchNamePrefix === WORKTREE_BRANCH_PREFIX
+                    ? settings.worktreeBranchPrefix
+                    : settings.branchNamePrefix,
                 instructions: settings.branchNameInstructions,
               },
               cwd,
@@ -716,7 +720,11 @@ const make = Effect.gen(function* () {
       let branch: string | null;
       if (generatedTemporaryBranch) {
         const uuid = yield* randomUuidV4;
-        branch = buildTemporaryWorktreeBranchName(() => uuid.replaceAll("-", ""));
+        const { worktreeBranchPrefix } = yield* serverSettings.getSettings;
+        branch = buildTemporaryWorktreeBranchName(
+          () => uuid.replaceAll("-", ""),
+          worktreeBranchPrefix,
+        );
         const settings = yield* serverSettings.getSettings.pipe(
           Effect.map((settings) => resolveProjectSettings(settings, input.projectId).settings),
           Effect.orElseSucceed(() => null),
@@ -724,7 +732,10 @@ const make = Effect.gen(function* () {
         if (settings?.branchNamingMode === "static") {
           branch = formatGeneratedBranchName(branch.slice(-8), {
             mode: "static",
-            prefix: settings.branchNamePrefix,
+            prefix:
+                  settings.branchNamePrefix === WORKTREE_BRANCH_PREFIX
+                    ? settings.worktreeBranchPrefix
+                    : settings.branchNamePrefix,
             instructions: "",
           });
         }
