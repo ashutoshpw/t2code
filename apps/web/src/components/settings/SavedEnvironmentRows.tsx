@@ -98,8 +98,6 @@ import {
 } from "../ServerUpdateAction";
 import { CloudEnvironmentConnectRows } from "../cloud/CloudEnvironmentConnectList";
 import { useT2ConnectAuthPrompt } from "../clerk/useT2ConnectAuthPrompt";
-import { useEnvironmentSessionState } from "~/state/session";
-import { Input } from "../ui/input";
 
 type SavedBackendListRowProps = {
   environment: EnvironmentPresentation;

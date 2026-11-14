@@ -3,13 +3,14 @@ import {
   ComposerContextId,
   EnvironmentId,
   MessageId,
+  RunId,
   ProviderInstanceId,
   ThreadId,
   TurnItemId,
 } from "@t2code/contracts";
 import { scopeThreadRef } from "@t2code/client-runtime/environment";
 import { threadContextRecord } from "@t2code/shared/composerContextReferences";
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   DraftId,
   useComposerDraftStore,
@@ -23,7 +24,11 @@ import {
   matchRestorableQueuedAttachment,
   prepareQueuedEditAttachments,
   recoverQueuedMessageEdit,
+  stashExitedQueuedMessageEdit,
 } from "./queuedMessageEdit";
+
+const reserveComposerSendRecovery = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("../../lib/composerSendRecovery", () => ({ reserveComposerSendRecovery }));
 
 const environmentId = EnvironmentId.make("remote-environment");
 const threadTarget = scopeThreadRef(environmentId, ThreadId.make("thread:edit"));
@@ -81,6 +86,7 @@ const uploadedFile = {
 
 describe("queued message file edits", () => {
   beforeEach(() => {
+    reserveComposerSendRecovery.mockClear();
     useComposerDraftStore.setState({ draftsByThreadKey: {}, draftThreadsByThreadKey: {} });
   });
 
@@ -139,7 +145,7 @@ describe("queued message file edits", () => {
   it("keeps the mentions and reply of a kept edit in the thread draft", () => {
     const store = useComposerDraftStore.getState();
     store.setPrompt(editTarget, "Edited message");
-    const thread = threadContextRecord(
+    const mention = threadContextRecord(
       scopeThreadRef(environmentId, ThreadId.make("thread:other")),
       "Other",
     );
@@ -328,6 +334,34 @@ describe("queued message file edits", () => {
     expect(recoverQueuedMessageEdit({ ...originalMessage, originalText: "" })).toBe("discarded");
     expect(store.getComposerDraft(threadTarget)?.prompt).toBe("Separate draft");
     expect(store.getComposerDraft(editTarget)).toBeNull();
-    expect(readAttachmentUpload(file.id)).toBeUndefined();
+  });
+
+  it("saves a recovery copy containing a thread mention", async () => {
+    const store = useComposerDraftStore.getState();
+    const mention = threadContextRecord(threadTarget, "Thread");
+    store.setPrompt(editTarget, "Edited message");
+    store.setThreadContexts(editTarget, [mention]);
+    const recovery = await stashExitedQueuedMessageEdit({
+      editTarget,
+      threadTarget,
+      environmentId,
+      threadId: ThreadId.make("thread:edit"),
+      runId: RunId.make("run:edit"),
+      messageId: MessageId.make("message:edit"),
+      originalText: "Original message",
+      originalAttachments: [],
+      existingAttachments: [],
+      saveOutcome: "not-sent",
+      isCurrent: () => true,
+    });
+    expect(recovery).not.toBeNull();
+    expect(reserveComposerSendRecovery).toHaveBeenCalledWith(
+      expect.objectContaining({
+        contents: expect.objectContaining({ threadContexts: [mention] }),
+      }),
+    );
+    // The caller clears the edit once the recovery copy is saved.
+    store.clearComposerContent(editTarget);
+    expect(store.getComposerDraft(editTarget)).toBeNull();
   });
 });

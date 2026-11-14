@@ -1,3 +1,4 @@
+export { draftFanoutSelectionsAtom } from "../../lib/composerFanout";
 import {
   CommandId,
   type EnvironmentId,
@@ -19,14 +20,13 @@ import {
 import { m } from "../../i18n/messages";
 import { readLocalApi } from "../../localApi";
 import {
+  awaitAttachmentUploads,
   getUploadedAttachments,
   refreshExpiredAttachmentUploads,
 } from "../../lib/attachmentUploadQueue";
 import { findRevertCheckpoint } from "../../session-logic";
 import { type ChatMessage } from "../../types";
 import { randomUUID } from "~/lib/utils";
-import { stackedThreadToast, toastManager } from "../ui/toast";
-import { newThreadId } from "~/lib/utils";
 import {
   type ComposerFileAttachment,
   type ComposerImageAttachment,
@@ -41,8 +41,6 @@ import { getComposerPromptInjectionState, getComposerProviderState } from "./com
 import {
   formatOutgoingPrompt,
   getAntigravitySendBlockReason,
-  cloneComposerImageForRetry,
-  type ComposerSendSnapshot,
   readFileAsDataUrl,
   prepareRevertedMessageAttachments,
   waitForRevertedMessage,
@@ -54,20 +52,16 @@ import { formatInlineContextReference } from "../../lib/composerContextReference
 
 // Kept per route so a send in flight, and the multiple-model selections, survive
 // ChatView remounting while the user navigates.
-export const draftFanoutSelectionsAtom = Atom.family((_routeKey: string) =>
-  Atom.make<ReadonlyArray<ModelSelection> | null>(null).pipe(Atom.keepAlive),
-);
 const draftSendStateByRouteKey = new Map<
   string,
   {
     readonly sendInFlight: { current: boolean };
-    readonly uncertainSubmissions: { current: Map<string, ThreadId> };
   }
 >();
 export function draftSendState(routeKey: string) {
   let state = draftSendStateByRouteKey.get(routeKey);
   if (!state) {
-    state = { sendInFlight: { current: false }, uncertainSubmissions: { current: new Map() } };
+    state = { sendInFlight: { current: false } };
     draftSendStateByRouteKey.set(routeKey, state);
   }
   return state;

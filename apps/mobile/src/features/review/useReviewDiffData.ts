@@ -3,6 +3,7 @@ import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { formatDiffCount } from "@t2code/client-runtime/diff-count";
 
 import { parseReviewInlineComments } from "./reviewCommentSelection";
+import { markReviewEvent, measureReviewWork } from "./reviewPerf";
 import { getCachedNativeReviewDiffData } from "./nativeReviewDiffAdapter";
 import { getCachedReviewParsedDiff } from "./reviewState";
 import {
@@ -314,12 +315,19 @@ export function useReviewDiffData(input: {
       return;
     }
 
+    markReviewEvent("parsed-diff-ready", {
+      sectionId: selectedSection?.id ?? null,
+      fileCount: parsedDiff.fileCount,
+      additions: parsedDiff.additions,
+      deletions: parsedDiff.deletions,
+      renderedItems: nativeReviewDiffData.rows.length,
+    });
     logReviewDiffDiagnostic("parsed diff files", {
       selectedSectionId: selectedSection?.id ?? null,
       fileCount: parsedDiff.fileCount,
       renderableFileCount: parsedDiff.files.length,
     });
-  }, [parsedDiff, selectedSection?.id]);
+  }, [nativeReviewDiffData.rows.length, parsedDiff, selectedSection?.id]);
 
   return {
     parsedDiff: fileFilter.parsed,
