@@ -15,8 +15,8 @@ import {
   ProviderInstanceId,
   type ServerSettings as ContractServerSettings,
   ThreadId,
-} from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@t2code/contracts";
+import * as HostProcess from "@t2code/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -833,9 +833,55 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("finds the cwd on a later line when the first records carry none", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("t3code-claude-home-");
-        const codexHomePath = yield* makeTempDir("t3code-codex-home-");
-        const workspace = yield* makeTempDir("t3code-workspace-");
+        const claudeHomePath = yield* makeTempDir("t2code-claude-home-");
+        const codexHomePath = yield* makeTempDir("t2code-codex-home-");
+        const workspace = yield* makeTempDir("t2code-workspace-");
+    it.effect.skipIf(!reftableSupported)(
+      "imports a reftable worktree's sessions on its checked-out branch",
+          const worktree = path.join(repo, ".claude", "worktrees", "feature");
+            const git = (...args: string[]) =>
+              NodeChildProcess.execFileSync("git", ["-C", repo, ...args], { stdio: "ignore" });
+            git("init", "--ref-format=reftable");
+            git(
+              "-c",
+              "user.name=Test",
+              "-c",
+              "user.email=test@example.com",
+              "-c",
+              "commit.gpgsign=false",
+              "commit",
+              "--allow-empty",
+              "-m",
+              "Initial commit",
+            git("worktree", "add", "-b", "feature", worktree);
+            filePath: path.join(claudeHomePath, "projects", "-slug", "in-worktree.jsonl"),
+              cwd: worktree,
+              sessionId: "in-worktree",
+              sessionId: "in-worktree",
+            mtimeMs: nowMs - 60 * 60 * 1000,
+          const outcomes = yield* runRecentThreadOutcomes({
+            workspaceRoot: repo,
+            outcomes.flatMap((outcome) =>
+              outcome._tag === "Importable" ? [outcome.worktree] : [],
+          ).toEqual([{ path: worktree, branch: "feature" }]);
+    it.effect("excludes sandboxes under the configured worktrees dir without .t3 in the path", () =>
+    it.effect("excludes sandboxes reached through a symlink into the worktrees dir", () =>
+        const symlinkCwd = path.join(linkParent, "innocent-project");
+        yield* fileSystem.symlink(worktreeCwd, symlinkCwd);
+          contents: claudeSessionLine(symlinkCwd),
+    it.effect("excludes sandboxes recorded by their real path when the base dir is a symlink", () =>
+        const realBaseDir = yield* fileSystem.realPath(yield* makeTempDir("t3code-scanner-base-"));
+        yield* fileSystem.symlink(realBaseDir, configBaseDir);
+        const worktreeCwd = path.join(realBaseDir, "worktrees", "t3code", "wt-4");
+    it.effect("offers an outside project reached through a link inside a symlinked base dir", () =>
+        const projectDir = yield* fileSystem.realPath(
+          yield* makeTempDir("t3code-scanner-project-"),
+        const realBaseDir = yield* fileSystem.realPath(yield* makeTempDir("t3code-scanner-base-"));
+        yield* fileSystem.symlink(realBaseDir, configBaseDir);
+        const projectLink = path.join(realBaseDir, "project-link");
+        yield* fileSystem.symlink(projectDir, projectLink);
+          contents: claudeSessionLine(projectLink),
+          { path: projectLink, threadCount: 1 },
 
         const contents = `{"type":"file-history-snapshot","messageId":"m1"}\n{"type":"queue-operation","operation":"enqueue"}\n${claudeSessionLine(workspace)}`;
         yield* writeTranscript({
@@ -1327,9 +1373,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("t3code-claude-home-");
-        const codexHomePath = yield* makeTempDir("t3code-codex-home-");
-        const workspace = yield* makeTempDir("t3code-workspace-");
+        const claudeHomePath = yield* makeTempDir("t2code-claude-home-");
+        const codexHomePath = yield* makeTempDir("t2code-codex-home-");
+        const workspace = yield* makeTempDir("t2code-workspace-");
         const threadId = "019a0000-0000-7000-8000-000000000001";
         const rolloutId = "019a0000-0000-7000-8000-000000000002";
         const prompt = (message: string) =>
@@ -1347,6 +1393,68 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
               role: "assistant",
               content: [{ type: "output_text", text: "Earlier reply" }],
             },
+    it.effect.each([{ layout: "plain" }, { layout: "symlinked into Downloads" }] as const)(
+      ({ layout }) =>
+          const nowMs = Date.parse("2026-11-08T12:00:00.000Z");
+          const homeDir = yield* makeTempDir("t3code-home-");
+          let configBaseDir = yield* makeTempDir("t3code-scanner-base-");
+          let realBaseDir = configBaseDir;
+          if (layout === "symlinked into Downloads") {
+            // A Downloads folder is scratch, so only the base's real spelling tells the sandbox apart.
+            yield* fileSystem.makeDirectory(realBaseDir, { recursive: true });
+            yield* fileSystem.symlink(realBaseDir, configBaseDir);
+          const projectDir = path.join(homeDir, "code", "my-project");
+          const sandboxDir = path.join(realBaseDir, "worktrees", "my-project", "wt-1");
+          yield* fileSystem.makeDirectory(projectDir, { recursive: true });
+          yield* fileSystem.makeDirectory(sandboxDir, { recursive: true });
+          const projectId = "019a5f00-0000-7000-8000-000000000101";
+          const chats = [
+              id: "019a5f00-0000-7000-8000-00000000010a",
+              cwd: projectDir,
+              message: "Started in the project",
+              id: "019a5f00-0000-7000-8000-00000000010b",
+              cwd: sandboxDir,
+          ];
+          const rolloutPaths: Array<string> = [];
+          for (const [index, chat] of chats.entries()) {
+            const filePath = path.join(
+              "2026",
+              "11",
+              "08",
+              `rollout-2026-11-08T08-0${index}-00-${chat.id}.jsonl`,
+            rolloutPaths.push(filePath);
+                  payload: { id: chat.id, cwd: chat.cwd },
+                encodeTranscriptRecord({ type: "turn_context", payload: { cwd: chat.cwd } }),
+                  payload: { type: "user_message", message: chat.message },
+              mtimeMs: nowMs - 60_000 + index,
+            const db = new NodeSqlite.DatabaseSync(path.join(codexHomePath, "state_5.sqlite"));
+            try {
+              db.exec(`
+              db.prepare("INSERT INTO projects VALUES (?, ?, '{}', 0, ?, ?)").run(
+                projectId,
+                "my-project",
+                nowMs,
+                nowMs,
+              db.prepare("INSERT INTO project_roots VALUES (?, 0, ?)").run(projectId, projectDir);
+              const insertThread = db.prepare("INSERT INTO threads VALUES (?, ?, ?, ?)");
+              for (const [index, chat] of chats.entries()) {
+                insertThread.run(chat.id, rolloutPaths[index]!, chat.cwd, projectId);
+            } finally {
+              db.close();
+          const threads = yield* runRecentThreads({
+            configBaseDir,
+            workspaceRoot: projectDir,
+          }).pipe(Effect.provideService(HostProcess.HomeDirectory, homeDir));
+          expect(threads.map((thread) => thread.title)).toEqual(["Started in the project"]);
+          const result = yield* runScan({ claudeHomePath, codexHomePath, configBaseDir }).pipe(
+            Effect.provideService(HostProcess.HomeDirectory, homeDir),
+          expect(result.candidates.map(({ path, threadCount }) => ({ path, threadCount }))).toEqual(
+            [{ path: projectDir, threadCount: 1 }],
+    it.effect("imports a rewound Codex thread with the history its new rollout inherits", () =>
+        const sessionsDir = path.join(codexHomePath, "sessions", "2026", "08", "24");
+        const reply = (text: string) =>
+              content: [{ type: "output_text", text }],
+        const keptHistory = [
           }),
         ]
           .map((record) => `${record}\n`)

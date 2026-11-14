@@ -16,7 +16,7 @@ import {
   formatLicenseBundles,
   thirdPartyLicenseEntryKey,
   type ThirdPartyLicenseEntry,
-} from "@t3tools/shared/thirdPartyLicenses";
+} from "@t2code/shared/thirdPartyLicenses";
 
 import { m } from "../../i18n/messages";
 import { Button } from "../ui/button";

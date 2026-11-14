@@ -1,7 +1,7 @@
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t2code/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentProject } from "@t2code/client-runtime/state/shell";
 import { type HomeProjectScope } from "../home/homeThreadList";
 import {
   getProjectScopeSelectionTarget,
@@ -91,6 +91,19 @@ describe("newTaskListEnvironmentId", () => {
     expect(newTaskListEnvironmentId(disabled, environments)).toBeNull();
     expect(newTaskListEnvironmentId(EnvironmentId.make("removed"), environments)).toBeNull();
     expect(newTaskListEnvironmentId(enabled, environments)).toBe(enabled);
+describe("newTaskFilteredProject", () => {
+  it("never starts in an archived copy of the filtered project", () => {
+      newTaskFilteredProject(
+        null,
+        new Set([mac.environmentId, server.environmentId]),
+      ),
+  it("prefers the remembered copy of the filtered project", () => {
+    const connected = new Set([mac.environmentId, server.environmentId]);
+    const filtered = (last?: { readonly environmentId: string; readonly projectId: string }) =>
+      newTaskFilteredProject(makeScope([mac, server]), null, connected, last);
+      environmentId: "server",
+    expect(filtered({ environmentId: "server", projectId: "other" })).toEqual({
+      environmentId: "mac",
   });
 });
 

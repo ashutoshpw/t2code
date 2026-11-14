@@ -4,8 +4,8 @@ import type {
   OrchestrationV2Subagent,
   OrchestrationV2ThreadProjection,
   ThreadId,
-} from "@t3tools/contracts";
-import { copySorted } from "@t3tools/shared/Array";
+} from "@t2code/contracts";
+import { copySorted } from "@t2code/shared/Array";
 
 import { resolveLinkedThreadOpen } from "../linkedThread.ts";
 import { isActiveSubagentStatus, isTerminalSubagentStatus } from "./subagentRuntime.ts";
