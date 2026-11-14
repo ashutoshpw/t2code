@@ -1,5 +1,5 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopeThreadRef } from "@t2code/client-runtime/environment";
 import {
   EnvironmentId,
   IssueTrackerKind,
@@ -16,8 +16,8 @@ import {
   type OrchestrationV2ProviderThread,
   type ProviderUploadFeedbackInput,
   type ThreadIssueLink,
-} from "@t3tools/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+} from "@t2code/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@t2code/contracts/settings";
 import type * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
@@ -175,9 +175,9 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
       pullRequests: [
         {
           host: "github.com",
-          repository: "pingdotgg/t3code",
+          repository: "pingdotgg/t2code",
           number: 124,
-          url: "https://github.com/pingdotgg/t3code/pull/124",
+          url: "https://github.com/pingdotgg/t2code/pull/124",
           source: "manual",
           linkedAt: "2026-01-01T00:00:00.000Z",
           snapshot: null,
@@ -243,9 +243,9 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
         ? []
         : [
             {
-              repository: "pingdotgg/t3code",
+              repository: "pingdotgg/t2code",
               number: 124,
-              url: "https://github.com/pingdotgg/t3code/pull/124",
+              url: "https://github.com/pingdotgg/t2code/pull/124",
               title: "Fix keyboard shortcuts",
               state: "open",
               isDraft: false,
@@ -1379,7 +1379,7 @@ it("/clear after an unresolved context reference shows plain send during a runni
   await using view = await renderRunningThread("clear-dangling-reference");
   await userEvent.click(view.editor);
   const clipboardData = new DataTransfer();
-  clipboardData.setData("text/plain", "[Reply](t3-context://v1/response/response_gone) ");
+  clipboardData.setData("text/plain", "[Reply](t2-context://v1/response/response_gone) ");
   view.editor
     .element()
     .dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));

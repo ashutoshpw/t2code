@@ -1,5 +1,5 @@
 import { RegistryContext } from "@effect/atom-react";
-import { scopeProjectRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopedThreadKey } from "@t2code/client-runtime/environment";
 import {
   DEFAULT_CLIENT_SETTINGS,
   EnvironmentId,
@@ -18,7 +18,7 @@ import {
   type ScopedThreadRef,
   type VcsListRefsResult,
   type VcsStatusResult,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import * as DateTime from "effect/DateTime";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
@@ -319,7 +319,7 @@ it("explains a branch diff whose only changes are hidden test files", async () =
   using context = setup("origin/orphan");
   using _hideTestFiles = {
     [Symbol.dispose]() {
-      window.localStorage.removeItem("t3code.diffHideTestFiles");
+      window.localStorage.removeItem("t2code.diffHideTestFiles");
     },
   };
   const path = "math.test.ts";
