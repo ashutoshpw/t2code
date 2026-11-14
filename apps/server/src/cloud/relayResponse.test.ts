@@ -59,6 +59,7 @@ it.effect(
       expect(error.message).not.toContain("unexpected response");
       expect(error.message).toMatch(/timed out|did not respond/i);
     }),
+);
 it.effect("reports the tunnel limit and relay trace instead of a generic 403", () =>
   Effect.gen(function* () {
     const error = yield* filterRelayResponse(
