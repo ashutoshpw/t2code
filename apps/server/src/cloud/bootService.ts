@@ -38,6 +38,7 @@ import {
   type PinnedRuntimePaths,
   type PinnedRuntimePreflightBlockedError,
   type PinnedRuntimeProgress,
+  resolvePinnedRuntimeEntryPath,
 } from "./pinnedRuntime.ts";
 import {
   SERVICE_LAUNCHER_PROTOCOL,
@@ -1091,6 +1092,7 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
         : {
             versionDir: launcherDir,
             entryPath: path.join(launcherDir, path.basename(runtimePaths.entryPath)),
+            legacyEntryPath: path.join(launcherDir, path.basename(runtimePaths.legacyEntryPath)),
             sentinelPath: path.join(launcherDir, path.basename(runtimePaths.sentinelPath)),
           };
     const plan: BootServicePlan = {
@@ -1139,13 +1141,30 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
       installBinDir || serviceUnitEnvironmentValueOf(unit, "T2CODE_INSTALL_BIN_DIR");
     return effectiveInstallBinDir ? { ...plan, installBinDir: effectiveInstallBinDir } : plan;
   };
-  // `__service-launcher` loads only Node built-ins, so the executable alone is the launcher.
-  const publishLauncher = Effect.tryPromise({
-    try: () =>
-      publishServiceLauncher(launcherPaths.versionDir, runtimePaths.entryPath, input.cliVersion),
-    catch: (cause) => new BootServiceInstallError({ cause }),
-  });
-
+  // The executable hosts the launcher as a hidden subcommand of itself, so
+  // the unit runs the pinned runtime directly. The entry path is resolved
+  // lazily: runtimes unpacked before the binary rename only carry `t3`.
+  const resolvedRuntimeEntry = resolvePinnedRuntimeEntryPath(fs, runtimePaths);
+  const publishLauncher = resolvedRuntimeEntry.pipe(
+    Effect.flatMap((entry) =>
+      Effect.tryPromise({
+        try: () => publishServiceLauncher(launcherPaths.versionDir, entry, input.cliVersion),
+        catch: (cause) => new BootServiceInstallError({ cause }),
+      }),
+    ),
+  );
+  const buildPlan = Effect.map(
+    resolvedRuntimeEntry,
+    (entry): BootServicePlan => ({
+      ...plan,
+      program: [
+        detectedManager?.launcherDir === undefined
+          ? entry
+          : path.join(launcherPaths.versionDir, path.basename(entry)),
+        "__service-launcher",
+      ],
+    }),
+  );
   const requireManager = Effect.suspend(() =>
     detectedManager === undefined
       ? new BootServiceUnsupportedError({ platform })
@@ -1544,13 +1563,16 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
             }
           }
           if (manager.launcherDir !== undefined) yield* publishLauncher;
-          const unit = manager.render(plan);
+          const resolvedEntry = yield* buildPlan.pipe(
+            Effect.mapError((cause) => new BootServiceInstallError({ cause })),
+          );
+          const unit = manager.render(resolvedEntry);
           yield* writeDurably(
             unitPath,
             manager.kind === "schtasks" ? encodeServiceTask(unit) : unit,
           );
           if (!start && manager.kind === "schtasks") yield* refreshWindowsTask(unit);
-          return plan;
+          return { ...plan, program: resolvedEntry.program };
         }),
       ),
     ).pipe(
@@ -1694,7 +1716,7 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
     }
     const runtimeCurrent = (paths: PinnedRuntimePaths) =>
       Effect.all([
-        fs.exists(paths.entryPath),
+        resolvePinnedRuntimeEntryPath(fs, paths).pipe(Effect.flatMap((entry) => fs.exists(entry))),
         fs.readFileString(paths.sentinelPath).pipe(Effect.option),
       ]).pipe(
         Effect.map(
