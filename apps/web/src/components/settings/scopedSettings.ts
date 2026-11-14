@@ -1,4 +1,4 @@
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@t2code/client-runtime/errors";
 import {
   ClientSettingsSchema,
   type ClientSettingsPatch,
@@ -796,10 +796,10 @@ async function persistScopedSettingsPlan(
             resolveVersionMismatch(environment.serverVersion) === null
               ? m(
                   msg(
-                    "This setting no longer exists in the T3 Code version this environment runs.",
+                    "This setting no longer exists in the T2 Code version this environment runs.",
                   ),
                 )
-              : m(msg("This environment does not support this setting. Update T3 Code on it.")),
+              : m(msg("This environment does not support this setting. Update T2 Code on it.")),
         },
       ];
     }
