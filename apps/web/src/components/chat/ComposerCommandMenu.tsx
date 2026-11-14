@@ -146,7 +146,7 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
     props.onHighlightedItemChange(itemId);
   };
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the highlighted menu item's DOM node into view
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- scrolls the highlighted menu item's DOM node into view
   useLayoutEffect(() => {
     const pointerHighlightedItemId = pointerHighlightedItemIdRef.current;
     pointerHighlightedItemIdRef.current = null;

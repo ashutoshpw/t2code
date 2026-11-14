@@ -6,15 +6,15 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
+import type { EnvironmentServerConfig } from "@t2code/client-runtime/connection";
 import {
   scopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
-} from "@t3tools/client-runtime/environment";
-import * as ThreadUndo from "@t3tools/client-runtime/state/thread-undo";
+} from "@t2code/client-runtime/environment";
+import * as ThreadUndo from "@t2code/client-runtime/state/thread-undo";
 import * as shelfHooks from "../state/olderSettledShelf";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentThreadShell } from "@t2code/client-runtime/state/shell";
 import {
   DEFAULT_CLIENT_SETTINGS,
   EnvironmentId,
@@ -24,9 +24,9 @@ import {
   RunId,
   ThreadId,
   type ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
-import { isMacPlatform } from "@t3tools/shared/keybindings";
+import { isMacPlatform } from "@t2code/shared/keybindings";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -78,7 +78,7 @@ vi.mock("../localApi", { spy: true });
 vi.mock("../state/terminalSessions", { spy: true });
 vi.mock(import("../state/server"), async (original) => {
   const { Atom } = await import("effect/reactivity");
-  const { compileResolvedKeybindingsConfig } = await import("@t3tools/shared/keybindings");
+  const { compileResolvedKeybindingsConfig } = await import("@t2code/shared/keybindings");
   // The desktop defaults: holding Mod alone already matches a thread jump.
   const keybindings = compileResolvedKeybindingsConfig([
     { key: "mod+1", command: "thread.jump.1" },
@@ -995,9 +995,9 @@ describe("sidebar thread card layout", () => {
           pullRequests: [
             {
               host: "github.com",
-              repository: "pingdotgg/t3code",
+              repository: "pingdotgg/t2code",
               number: 4242,
-              url: "https://github.com/pingdotgg/t3code/pull/4242",
+              url: "https://github.com/pingdotgg/t2code/pull/4242",
               source: "manual" as const,
               linkedAt: "2026-01-01T00:00:00.000Z",
               snapshot: null,
