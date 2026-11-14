@@ -2094,7 +2094,7 @@ it.effect.each([
                 "running",
               );
 
-              const result = yield* call("t3_thread_force_stop", { runId });
+              const result = yield* call("t2_thread_force_stop", { runId });
               assert.deepEqual(result.structuredContent, {
                 outcome: "released",
                 sharedWithThreadIds: [],
@@ -2108,7 +2108,7 @@ it.effect.each([
               const followUp = yield* call("t3_thread_send", { message: "follow-up" });
               assert.isNotTrue(followUp.isError);
               yield* worker.drain();
-              const retry = yield* call("t3_thread_force_stop", { runId });
+              const retry = yield* call("t2_thread_force_stop", { runId });
               assert.isTrue(retry.isError);
               const error = retry.content[0];
               assert.equal(
