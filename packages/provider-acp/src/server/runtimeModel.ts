@@ -1128,7 +1128,7 @@ function acpMcpFallbackInput(value: string | undefined): Record<string, unknown>
 
 // Known T2 inventory gates matches, so server-name separators can stay loose. Kiro titles "@t2-code/<tool>".
 const T2_MCP_TITLE_CALL =
-  /^(?:@|mcp[-_]{1,2})?t[23][-_ ]?code[-_.:/ ]{1,3}(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*)(?::.*)?$/i;
+  /^(?:@|mcp[-_]{1,2})?t2[-_ ]?code[-_.:/ ]{1,3}(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*)(?::.*)?$/i;
 
 /**
  * Gemini CLI titles injected MCP calls "<tool> (<server> MCP Server)" and
@@ -1136,10 +1136,10 @@ const T2_MCP_TITLE_CALL =
  * tool-first as "<tool>_t2-code".
  */
 const T2_MCP_TITLE_SUFFIX_CALL =
-  /^(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*?)(?: \(t[23][-_ ]?code MCP Server\)(?::|$)|[-_.]t[23][-_ ]?code$)/i;
+  /^(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*?)(?: \(t2[-_ ]?code MCP Server\)(?::|$)|[-_.]t2[-_ ]?code$)/i;
 
 function isT2McpServerName(server: string): boolean {
-  return /^t[23][-_ ]?code$/i.test(server);
+  return /^t2[-_ ]?code$/i.test(server);
 }
 
 /**
@@ -1291,7 +1291,7 @@ export function extractMcpToolCallIdentity(
     if (
       qualified?.[1] &&
       qualified[2] &&
-      /^editor_t[23]_?code_[0-9a-f]{8}$/.test(qualified[1]) &&
+      /^editor_t2_?code_[0-9a-f]{8}$/.test(qualified[1]) &&
       T2_MCP_TOOL_NAMES.has(qualified[2])
     ) {
       return { server: "t2-code", tool: qualified[2] };
