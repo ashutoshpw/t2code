@@ -230,7 +230,7 @@ export const repointLauncher = Effect.fn("cli.update.repoint_launcher")(function
   const remember = (launcher: string) =>
     recordPinnedRuntimeLauncher({ baseDir: input.baseDir, launcher }).pipe(
       Effect.mapError(
-        () => new CliUpdateError({ reason: `Could not record the t3 launcher at ${launcher}.` }),
+        () => new CliUpdateError({ reason: `Could not record the t2 launcher at ${launcher}.` }),
       ),
     );
 
@@ -280,16 +280,16 @@ export const findWindowsShim = Effect.fn("cli.update.find_windows_shim")(functio
     ...(environment["PATH"] ?? environment["Path"] ?? "").split(";"),
   ]
     .filter((entry) => entry.trim().length > 0)
-    .flatMap((directory) => ["t2.cmd", "t3.cmd"].map((name) => ({
-      shimPath: path.join(directory, name),
+    .map((directory) => ({
+      shimPath: path.join(directory, "t2.cmd"),
       parseTarget: windowsShimTarget,
-    })));
+    }));
   if (versionsDir !== undefined) {
     const recorded = yield* fs
       .readFileString(path.join(path.dirname(versionsDir), "launchers"))
       .pipe(Effect.orElseSucceed(() => ""));
     for (const shimPath of recorded.split(/\r?\n/)) {
-      if (path.isAbsolute(shimPath) && ["t2.cmd", "t3.cmd"].includes(path.basename(shimPath).toLowerCase())) {
+      if (path.isAbsolute(shimPath) && path.basename(shimPath).toLowerCase() === "t2.cmd") {
         candidates.push({ shimPath, parseTarget: generatedWindowsShimTarget });
       }
     }
