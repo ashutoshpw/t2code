@@ -32,7 +32,7 @@ import {
 import { useOptionalSettingsScope, useSettingsScope } from "./SettingsScopeContext";
 import { firstManagedDenial, usePrimaryManagedPolicy } from "~/state/managedPolicy";
 
-/** Features still settling in. */
+/** Features still settling in, and legacy behavior kept for people who rely on it. */
 export function LabsSettingsPanel() {
   const gt = useGT();
   return (
@@ -51,6 +51,7 @@ export function LabsSettingsPanel() {
         <FastWorktreeCheckoutRow />
         <AgentFeedbackRow />
       </SettingsSection>
+      <LegacyFeaturesSection />
     </SettingsPageContainer>
   );
 }

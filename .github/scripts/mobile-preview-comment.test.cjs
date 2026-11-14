@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
+process.env.T2CODE_EAS_PROJECT_ID = "test-project";
 const { main, mergeState, readState, render } = require("./mobile-preview-comment.cjs");
 
 const fingerprint = "c31608b37a8a2dca35ccee39cfd2ec7305042629";
@@ -93,7 +94,7 @@ test("publishing consolidates platform comments and preserves unrelated comments
       {
         id: 4,
         user: { login: "github-actions[bot]" },
-        body: "<!-- continuous-deploy-fingerprint-projectId:d763fcb8-d37c-41ea-a773-b54a0ab4a454 -->\nOld Expo preview",
+        body: "<!-- continuous-deploy-fingerprint-projectId:test-project -->\nOld Expo preview",
       },
     ],
     [
@@ -107,7 +108,7 @@ test("publishing consolidates platform comments and preserves unrelated comments
   ]);
   await main({
     env: {
-      GITHUB_REPOSITORY: "pingdotgg/t3code",
+      GITHUB_REPOSITORY: "ashutoshpw/t2code",
       PR: "1",
       GH_TOKEN: "test",
       ANDROID_FINGERPRINT: fingerprint,
@@ -131,7 +132,7 @@ test("publishing consolidates platform comments and preserves unrelated comments
   assert.equal(comments.get(3).user.login, "contributor");
   await main({
     env: {
-      GITHUB_REPOSITORY: "pingdotgg/t3code",
+      GITHUB_REPOSITORY: "ashutoshpw/t2code",
       PR: "1",
       GH_TOKEN: "test",
       ANDROID_FINGERPRINT: fingerprint,
