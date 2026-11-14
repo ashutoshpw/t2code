@@ -314,6 +314,7 @@ export default defineConfig({
         "error",
         { paths: [...RESTRICTED_IMPORT_PATHS, RESTRICTED_PULL_REQUEST_GLYPH_IMPORTS] },
       ],
+      "t2code/max-file-lines": "error",
       "t2code/no-global-process-runtime": "error",
       "t2code/no-inline-schema-compile": "error",
       "t2code/no-low-value-comments": "error",
@@ -329,6 +330,7 @@ export default defineConfig({
       "t2code/no-rpc-permission-bypass": ["error", { allowRawClientAccess: true }],
       "t2code/no-unscoped-has": "error",
       "t2code/no-wall-clock-in-tests": "error",
+      "t2code/no-workspace-imports-in-scripts-tests": "error",
       "t2code/namespace-node-imports": "error",
       "t2code/prefer-catch-tags": "error",
       "t2code/prefer-effect-fn": "error",
@@ -343,6 +345,11 @@ export default defineConfig({
           "packages/provider-testing/**",
         ],
         rules: { "t2code/prefer-effect-fn": "off" },
+      },
+      {
+        files: ["apps/server/src/**"],
+        excludeFiles: ["**/*.test.ts", "**/*.test.tsx"],
+        rules: { "t2code/no-throw-in-effect-generator": "error" },
       },
       {
         files: ["apps/web/**/*.test.{ts,tsx}"],
