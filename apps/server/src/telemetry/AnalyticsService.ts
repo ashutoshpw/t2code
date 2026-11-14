@@ -21,6 +21,7 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
 import packageJson from "../../package.json" with { type: "json" };
+import { envBooleanConfig, envStringConfig } from "@t2code/shared/legacyEnvConfig";
 import * as ServerConfig from "../config.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { getTelemetryIdentity, type TelemetryOwner } from "./Identify.ts";
@@ -68,13 +69,13 @@ function retryDelayMs(failures: number, random: number): number {
 }
 
 const TelemetryEnvConfig = Config.all({
-  ingestKey: Config.String("T2CODE_TELEMETRY_KEY").pipe(
+  ingestKey: envStringConfig("T2CODE_TELEMETRY_KEY").pipe(
     Config.withDefault("phc_XOWci4oZP4VvLiEyrFqkFjP4CZn55mjYYBMREK5Wd6m"),
   ),
-  ingestHost: Config.String("T2CODE_TELEMETRY_HOST").pipe(
+  ingestHost: envStringConfig("T2CODE_TELEMETRY_HOST").pipe(
     Config.withDefault("https://ingest.t2.codes"),
   ),
-  enabled: Config.Boolean("T2CODE_TELEMETRY_ENABLED").pipe(Config.option),
+  enabled: envBooleanConfig("T2CODE_TELEMETRY_ENABLED").pipe(Config.option),
   flushBatchSize: Config.Number("T2CODE_TELEMETRY_FLUSH_BATCH_SIZE").pipe(Config.withDefault(20)),
   maxBufferedEvents: Config.Number("T2CODE_TELEMETRY_MAX_BUFFERED_EVENTS").pipe(
     Config.withDefault(1_000),
