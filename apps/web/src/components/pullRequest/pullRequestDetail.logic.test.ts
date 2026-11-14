@@ -1531,5 +1531,3 @@ describe("pullRequestLinkSubject", () => {
     expect(excerpt(`${"<div>".repeat(10_000)}deep`)).toMatchObject({ excerpt: "deep" });
   });
 });
-
-
