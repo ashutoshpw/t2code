@@ -1,18 +1,21 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Act as the Vite plugin with a real ML-DSA key.
 import * as NodeCrypto from "node:crypto";
 import { assert, describe, it } from "@effect/vitest";
+import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import {
   DESKTOP_FRONTEND_HEADER,
   DESKTOP_FRONTEND_KEY,
   DESKTOP_FRONTEND_PROOF,
   DESKTOP_FRONTEND_WATCH_PATH,
   frontendProof,
-} from "@t3tools/shared/devProxy";
+} from "@t2code/shared/devProxy";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as TestClock from "effect/testing/TestClock";
 import { beforeEach, vi } from "vite-plus/test";
 
 const { handleMock, netFetchMock, unhandleMock } = vi.hoisted(() => ({

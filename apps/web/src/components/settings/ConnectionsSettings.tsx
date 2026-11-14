@@ -11,9 +11,7 @@ import {
   AuthAccessReadScope,
   AuthAccessWriteScope,
   AuthEnvironmentMaintainScope,
-  AuthDiagnosticsReadScope,
   AuthOrchestrationOperateScope,
-  AuthOrchestrationReadScope,
   AuthRelayReadScope,
   AuthRelayWriteScope,
   allowsPreviewTunnel,
@@ -1854,6 +1852,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             title={gt`No environment selected`}
             description={gt`Connect an environment to view its settings and access.`}
           />
+          <LocalEnvironmentSetting />
           {primaryEnvironment && primaryEnvironmentId ? (
             <SettingsRow
               title="Environment name"

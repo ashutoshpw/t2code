@@ -37,9 +37,9 @@ const EXTRA_OWNERS = [
     /^apps\/mobile\/src\/features\/(browser\/preview-stream|devices\/device-stream)\.browser\.ts$/,
     ["@t2code/mobile-nitro"],
   ],
-  [/^apps\/mobile\/modules\/(t3-highlights|t3-terminal)\//, ["@t2code/mobile-nitro"]],
+  [/^apps\/mobile\/modules\/(t2-highlights|t2-terminal)\//, ["@t2code/mobile-nitro"]],
   [
-    /^apps\/mobile\/modules\/t3-preview-tunnel\/ios\/T3SocksListener\.swift$/,
+    /^apps\/mobile\/modules\/t2-preview-tunnel\/ios\/T2SocksListener\.swift$/,
     ["@t2code/mobile-nitro"],
   ],
 ];
@@ -48,13 +48,13 @@ const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
 // These tests read other packages without declaring dependencies.
 const TEST_ONLY_DEPS = {
   // Evals import the server's source to test its real model-facing text.
-  "@t2code/evals": ["t2"],
+  "@t2code/evals": ["@t2code/cli"],
   "@t2code/provider-pi": ["@t2code/client-runtime"],
   "@t2code/scripts": [
     "@t2code/desktop",
     "@t2code/mobile",
     "@t2code/web",
-    "t2",
+    "@t2code/cli",
     "@t2code/provider-cursor",
   ],
 };
@@ -84,7 +84,7 @@ const DESKTOP_LAUNCH = [
 // The server package's suite runs sharded in test_server; listing it here
 // keeps the shared Test job from running it unsharded, which cannot fit the
 // job's timeout.
-const OWN_TEST_JOB = new Set(["t2", "@t2code/cli", "@t2code/web", "@t2code/monorepo"]);
+const OWN_TEST_JOB = new Set(["@t2code/cli", "@t2code/web", "@t2code/monorepo"]);
 
 function readWorkspace() {
   const patterns = [];
@@ -199,7 +199,7 @@ function decide(files, packages, full) {
       // Empty means every package the Test job covers.
       test_packages: everything ? "" : tested.map((pkg) => pkg.name).join(" "),
       test_web: has("@t2code/web"),
-      test_server: has("t2"),
+      test_server: has("@t2code/cli"),
       rust: everything || rust,
       release_smoke: scriptsChanged,
       mobile_native: files === null || files.some((file) => MOBILE_NATIVE.test(file)),
