@@ -47,6 +47,7 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   Bot,
   CircleDotIcon,
+  BookOpenIcon,
   Smartphone,
   ChevronDown,
   ChevronLeft,
@@ -620,6 +621,8 @@ function surfaceTitle(
   resolve: MessageResolver = m,
 ): string {
   switch (surface.kind) {
+    case "space-page":
+      return "Space page";
     case "diff":
       return resolve(msg("Diff"));
     case "files":
@@ -710,6 +713,8 @@ function SurfaceIcon({
   pullRequestStatusSeed: PullRequestTabStatusSeed | undefined;
 }) {
   switch (surface.kind) {
+    case "space-page":
+      return <BookOpenIcon className="size-3 shrink-0" />;
     case "preview":
       return <PreviewFavicon capturedUrl={previewCapturedUrl} url={previewUrl} />;
     case "diff":
