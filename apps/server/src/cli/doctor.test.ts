@@ -66,7 +66,7 @@ it.effect("doctor --dry-run leaves the data directory and uploads alone", () =>
         ConfigProvider.layer(
           ConfigProvider.fromEnv({
             env: {
-              T3CODE_PORT: "3773",
+              T2CODE_PORT: "3774",
               T2CODE_TRACE_FILE: path.join(baseDir, "trace", "trace.ndjson"),
             },
           }),
@@ -118,7 +118,7 @@ it.effect(
                     Effect.ensuring(Effect.sync(() => calls.push("resume"))),
                   ),
               }),
-              Layer.succeed(DatabaseMaintenance, {
+              Layer.succeed(DatabaseMaintenance.DatabaseMaintenance, {
                 inspect: () =>
                   Effect.succeed({
                     databaseBytes: 2000,
@@ -286,6 +286,9 @@ it.effect("doctor reports Spaces without creating chat or missing Spaces databas
     yield* inspect;
     assert.include(messages, "Database: not found.");
     assert.isTrue(messages.some((line) => /^Spaces database: [1-9].*WAL.*reclaimable/.test(line)));
+    assert.isTrue(
+      messages.some((line) => /^Spaces media: .*inventory pending.*collection blocked/.test(line)),
+    );
     assert.equal(Buffer.compare(yield* fs.readFile(spacesPath), before), 0);
     assert.isFalse(yield* fs.exists(chatPath));
   }).pipe(
@@ -321,6 +324,8 @@ it.effect("warns how long reclaiming can take and reports each step with its ela
     ).pipe(
       Effect.provide(
         Layer.mergeAll(
+          NodeServices.layer,
+          SpacesDatabaseTools.layer.pipe(Layer.provide(NodeServices.layer)),
           Layer.mock(BootService.BootService)({
             withStopped: (operation) =>
               Effect.sync(() => output.push("<pause>")).pipe(
@@ -328,7 +333,7 @@ it.effect("warns how long reclaiming can take and reports each step with its ela
                 Effect.ensuring(Effect.sync(() => output.push("<resume>"))),
               ),
           }),
-          Layer.succeed(DatabaseMaintenance, {
+          Layer.succeed(DatabaseMaintenance.DatabaseMaintenance, {
             inspect: () =>
               Effect.succeed({
                 databaseBytes: 12.8 * 1024 ** 3,
