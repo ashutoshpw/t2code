@@ -309,7 +309,7 @@ function createMultipleModelSend(
                   title,
                   modelSelection: attempt.selection,
                   runtimeMode,
-                  interactionMode: DEFAULT_INTERACTION_MODE,
+                  interactionMode: target.interactionMode,
                   branch: send.branch,
                   worktreePath: null,
                   createdAt: send.createdAt,

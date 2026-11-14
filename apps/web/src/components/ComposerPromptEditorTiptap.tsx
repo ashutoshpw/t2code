@@ -43,10 +43,6 @@ import {
   type ComposerContextClipboardFragment,
   type ServerProviderSkill,
 } from "@t2code/contracts";
-import type {
-  AssistantCitation,
-  ComposerContextClipboardFragment,
-  ServerProviderSkill,
 import {
   serializeAssistantCitation,
   withAssistantCitationComment,
