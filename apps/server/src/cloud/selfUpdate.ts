@@ -1,3 +1,4 @@
+import { NPM_PACKAGE_NAME } from "@t2code/shared/cliRelease";
 import {
   DESKTOP_UPDATE_IN_PROGRESS_MARKER_FILE,
   ServerSelfUpdateError,
@@ -96,7 +97,7 @@ export const pruneRuntimesOnStart = Effect.fn("cloud.server_self_update.prune_on
         ? Option.none<string>()
         : yield* fs.readFile(unitPath).pipe(Effect.map(decodeServiceUnit), Effect.option);
     const program = Option.flatMapNullishOr(unit, bootServiceProgramOf);
-    // The unit may name it through another spelling of a symlinked T3 home.
+    // The unit may name it through another spelling of a symlinked T2 home.
     const references = Option.isNone(program)
       ? []
       : [
