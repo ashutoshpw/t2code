@@ -16,6 +16,7 @@ import { Route as ConnectAgentRouteImport } from './routes/connect-agent'
 import { Route as GuestRouteImport } from './routes/guest'
 import { Route as PairRouteImport } from './routes/pair'
 import { Route as ScheduledTasksRouteImport } from './routes/scheduled-tasks'
+import { Route as SharedPageRouteImport } from './routes/shared-page'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as ChatIndexRouteImport } from './routes/_chat.index'
 import { Route as ChatIssuesRouteImport } from './routes/_chat.issues'
@@ -94,6 +95,11 @@ const PairRoute = PairRouteImport.update({
 const ScheduledTasksRoute = ScheduledTasksRouteImport.update({
   id: '/scheduled-tasks',
   path: '/scheduled-tasks',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SharedPageRoute = SharedPageRouteImport.update({
+  id: '/shared-page',
+  path: '/shared-page',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WelcomeRoute = WelcomeRouteImport.update({
@@ -342,6 +348,7 @@ export interface FileRoutesByFullPath {
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/scheduled-tasks': typeof ScheduledTasksRoute
+  '/shared-page': typeof SharedPageRoute
   '/welcome': typeof WelcomeRoute
   '/issues': typeof ChatIssuesRoute
   '/new': typeof ChatNewRoute
@@ -394,6 +401,7 @@ export interface FileRoutesByTo {
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/scheduled-tasks': typeof ScheduledTasksRoute
+  '/shared-page': typeof SharedPageRoute
   '/welcome': typeof WelcomeRoute
   '/issues': typeof ChatIssuesRoute
   '/new': typeof ChatNewRoute
@@ -447,6 +455,7 @@ export interface FileRoutesById {
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/scheduled-tasks': typeof ScheduledTasksRoute
+  '/shared-page': typeof SharedPageRoute
   '/welcome': typeof WelcomeRoute
   '/_chat/issues': typeof ChatIssuesRoute
   '/_chat/new': typeof ChatNewRoute
@@ -503,6 +512,7 @@ export interface FileRouteTypes {
     | '/guest'
     | '/pair'
     | '/scheduled-tasks'
+    | '/shared-page'
     | '/welcome'
     | '/issues'
     | '/new'
@@ -555,6 +565,7 @@ export interface FileRouteTypes {
     | '/guest'
     | '/pair'
     | '/scheduled-tasks'
+    | '/shared-page'
     | '/welcome'
     | '/issues'
     | '/new'
@@ -607,6 +618,7 @@ export interface FileRouteTypes {
     | '/guest'
     | '/pair'
     | '/scheduled-tasks'
+    | '/shared-page'
     | '/welcome'
     | '/_chat/issues'
     | '/_chat/new'
@@ -662,6 +674,7 @@ export interface RootRouteChildren {
   GuestRoute: typeof GuestRoute
   PairRoute: typeof PairRoute
   ScheduledTasksRoute: typeof ScheduledTasksRoute
+  SharedPageRoute: typeof SharedPageRoute
   WelcomeRoute: typeof WelcomeRoute
   ProjectsProjectKeyRoute: typeof ProjectsProjectKeyRoute
   ThreadsEnvironmentIdThreadIdRoute: typeof ThreadsEnvironmentIdThreadIdRoute
@@ -716,6 +729,13 @@ declare module '@tanstack/react-router' {
       path: '/scheduled-tasks'
       fullPath: '/scheduled-tasks'
       preLoaderRoute: typeof ScheduledTasksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shared-page': {
+      id: '/shared-page'
+      path: '/shared-page'
+      fullPath: '/shared-page'
+      preLoaderRoute: typeof SharedPageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/welcome': {
@@ -1172,6 +1192,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuestRoute: GuestRoute,
   PairRoute: PairRoute,
   ScheduledTasksRoute: ScheduledTasksRoute,
+  SharedPageRoute: SharedPageRoute,
   WelcomeRoute: WelcomeRoute,
   ProjectsProjectKeyRoute: ProjectsProjectKeyRoute,
   ThreadsEnvironmentIdThreadIdRoute: ThreadsEnvironmentIdThreadIdRoute,
