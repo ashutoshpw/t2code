@@ -686,7 +686,6 @@
     "./pull-request-references": {
       "types": "./src/pullRequestReferences.ts",
       "default": "./src/pullRequestReferences.ts"
-,
     },
     "./spaces": {
       "types": "./src/spaces/index.ts",
