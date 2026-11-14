@@ -103,6 +103,7 @@ import { mSource, msg, select, type Msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 import { bumpMcpGatewayRevision, mcpGatewayRevision } from "./mcpGatewayRevision.ts";
 
+// Exported server state includes this type in its inferred public return type.
 export type { ServerConfigProjection } from "./serverConfigProjection.ts";
 
 export function diagnosticsHistorySinceTimestamp(
@@ -303,7 +304,7 @@ export class ServerUpdateResumeTimeoutError extends Schema.TaggedError<ServerUpd
 
   get i18nMessage(): MarkedText {
     return [
-      msg`Could not confirm that the server resumed on t3@${{ version: this.targetVersion }}. Reconnect to check the update outcome.`,
+      msg`Could not confirm that the server resumed on @t2code/cli@${{ version: this.targetVersion }}. Reconnect to check the update outcome.`,
     ];
   }
 }
@@ -320,7 +321,7 @@ export class ServerUpdateProgressIncompleteError extends Schema.TaggedError<Serv
 
   get i18nMessage(): MarkedText {
     return [
-      msg`The t3@${{ version: this.targetVersion }} update ended before the server accepted the restart.`,
+      msg`The @t2code/cli@${{ version: this.targetVersion }} update ended before the server accepted the restart.`,
     ];
   }
 }
@@ -353,11 +354,11 @@ export class ServerUpdateTerminalError extends Schema.TaggedError<ServerUpdateTe
     const version = this.targetVersion;
     switch (this.status) {
       case "committed":
-        return [msg`The t3@${{ version }} update committed.`];
+        return [msg`The @t2code/cli@${{ version }} update committed.`];
       case "rolled-back":
-        return [msg`The t3@${{ version }} update rolled-back.`];
+        return [msg`The @t2code/cli@${{ version }} update rolled-back.`];
       case "failed":
-        return [msg`The t3@${{ version }} update failed.`];
+        return [msg`The @t2code/cli@${{ version }} update failed.`];
     }
   }
 }
