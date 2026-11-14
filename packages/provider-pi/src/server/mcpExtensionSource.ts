@@ -1,13 +1,8 @@
 // No T3 imports inside the string; resolve Pi and typebox from the user's Pi install.
-import {
-  T2_CODE_BROWSER_TOOL_INSTRUCTIONS,
-  T2_CODE_ORCHESTRATION_INSTRUCTIONS,
-} from "@t2code/provider-core/server/orchestrationInstructions";
+import { T2_CODE_ORCHESTRATION_INSTRUCTIONS } from "@t2code/provider-core/server/orchestrationInstructions";
 import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@t2code/provider-core/server/runtimeInstructions";
 
 export const PI_T2_MCP_EXTENSION_FILENAME = "pi-t2-mcp-extension.ts";
-
-export const T2_MCP_BROWSER_TOOLS_ENV = "T2_MCP_BROWSER_TOOLS";
 
 export const T2_MCP_URL_ENV = "T2_MCP_URL";
 export const T2_MCP_BEARER_ENV = "T2_MCP_BEARER_TOKEN";
@@ -31,8 +26,6 @@ const URL_ENV = ${JSON.stringify(T2_MCP_URL_ENV)};
 const TOKEN_ENV = ${JSON.stringify(T2_MCP_BEARER_ENV)};
 const RUNTIME_MODE_ENV = ${JSON.stringify(T2_PI_RUNTIME_MODE_ENV)};
 const EXTENSION_PATH_ENV = ${JSON.stringify(T2_PI_MCP_EXTENSION_PATH_ENV)};
-const BROWSER_TOOLS_ENV = ${JSON.stringify(T2_MCP_BROWSER_TOOLS_ENV)};
-const BROWSER_INSTRUCTIONS = ${JSON.stringify(T2_CODE_BROWSER_TOOL_INSTRUCTIONS.trim())};
 const ORCHESTRATION_INSTRUCTIONS = ${JSON.stringify(T2_CODE_ORCHESTRATION_INSTRUCTIONS.trim())};
 const PULL_REQUEST_LINKING_INSTRUCTIONS = ${JSON.stringify(PULL_REQUEST_LINKING_INSTRUCTIONS)};
 const SERVICE_TIER_COMMAND = ${JSON.stringify(PI_T2_SERVICE_TIER_COMMAND)};
@@ -666,7 +659,7 @@ export default async function t2McpExtension(pi: ExtensionAPI) {
   // Keep guidance in the system prompt so leading slash commands still expand.
   pi.on("before_agent_start", (event, ctx) => {
     reconcileDiscovery(ctx);
-    const instructions = ORCHESTRATION_INSTRUCTIONS + "\\n\\n" + PULL_REQUEST_LINKING_INSTRUCTIONS + (env(BROWSER_TOOLS_ENV) === "1" ? "\\n\\n" + BROWSER_INSTRUCTIONS : "");
+    const instructions = ORCHESTRATION_INSTRUCTIONS + "\\n\\n" + PULL_REQUEST_LINKING_INSTRUCTIONS;
     const sections = event.systemPromptOptions?.sections;
     if (sections && typeof sections === "object" && event.systemPromptOptions?.forceSystemPrompt === undefined) {
       // A full prompt override bypasses Pi's later section rendering.
