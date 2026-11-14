@@ -1,15 +1,16 @@
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
-import type { DraftId } from "~/composerDraftStore";
-import { useComposerDraftStore } from "~/composerDraftStore";
+import { type DraftId, useComposerDraftStore } from "~/composerDraftStore";
+
 import {
-  resolveEnvironmentMachineKind,
   type EnvironmentId,
   type EnvironmentMachineKind,
   type ResolvedKeybindingsConfig,
+  resolveEnvironmentMachineKind,
   type ScopedProjectRef,
-} from "@t3tools/contracts";
-import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { isScratchProject } from "@t3tools/client-runtime/state/projects";
+} from "@t2code/contracts";
+import { scopedProjectKey, scopeProjectRef } from "@t2code/client-runtime/environment";
+import { isScratchProject } from "@t2code/client-runtime/state/projects";
+
 import { T, useGT, Var } from "gt-react";
 import { FolderPlusIcon, ListTreeIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
@@ -24,14 +25,14 @@ import { moveDraftToProject } from "~/lib/moveDraftToProject";
 import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { useScratchProject } from "~/hooks/useScratchProject";
 import { useClientSettings } from "~/hooks/useSettings";
-import { isTriagePrompt } from "@t3tools/shared/triagePrompt";
+import { isTriagePrompt } from "@t2code/shared/triagePrompt";
 import {
   groupIconFallbacks,
   isPickableProjectMember,
   pickableProjectGroups,
   resolveProjectDisplayTitle,
   selectProjectGroupingSettings,
-} from "@t3tools/client-runtime/state/project-grouping";
+} from "@t2code/client-runtime/state/project-grouping";
 import {
   buildSidebarProjectPickerEntries,
   projectGroupsSpanEnvironments,

@@ -3,17 +3,17 @@ import {
   pullRequestLinkCommit,
   resolvePullRequestReviewAnchor,
   type PullRequestAnchor,
-} from "@t3tools/shared/pullRequestAnchor";
-import { PULL_REQUEST_ACTIVITY_STALE_TIME_MS } from "@t3tools/client-runtime/state/pull-requests";
-import { normalizeThreadPullRequestKey } from "@t3tools/client-runtime/thread-pull-requests";
+} from "@t2code/shared/pullRequestAnchor";
+import { PULL_REQUEST_ACTIVITY_STALE_TIME_MS } from "@t2code/client-runtime/state/pull-requests";
+import { normalizeThreadPullRequestKey } from "@t2code/client-runtime/thread-pull-requests";
 import { useAtomValue } from "@effect/atom-react";
 import { usePullRequestStack } from "~/state/usePullRequestStack";
-import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopeThreadRef } from "@t2code/client-runtime/environment";
 import {
   executeAtomQuery,
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@t2code/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
   AuthSourceControlWriteScope,
@@ -28,7 +28,7 @@ import {
   type PullRequestSummary,
   resolveEnvironmentMachineKind,
   type ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import {
   ArrowDownUpIcon,
   ArrowLeftIcon,
@@ -82,7 +82,7 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { PullRequestStackMenu } from "./PullRequestStackMenu";
 import { pullRequestCompletionScope } from "./PullRequestMarkdownTextarea";
 import { PullRequestChangeBreakdownStat } from "./PullRequestChangeBreakdownStat";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { sourceControlClients } from "@t2code/client-runtime/source-control-clients";
 import { PullRequestThreadLinks } from "./PullRequestThreadLinks";
 import { vcsEnvironment } from "~/state/vcs";
 import { RelativeTime } from "~/components/RelativeTime";
@@ -845,7 +845,8 @@ export function PullRequestDetailPanel({
   const revalidateActivity = useEffectEvent(() => {
     if (loadActivity) activityQuery.refresh();
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refreshes the activity query after commit when render counts a new detail revision
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- refreshes the activity query after commit when render counts a new detail revision
+  const revalidateActivity = useEffectEvent(() => activityQuery.refresh());
   useEffect(() => {
     if (activityRevalidations > 0) revalidateActivity();
   }, [activityRevalidations]);
@@ -1481,7 +1482,7 @@ export function PullRequestDetailPanel({
   };
 
   const findingsFetchAbortRef = useRef<AbortController | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- aborts an in-flight on-demand activity fetch when switching pull requests or unmounting
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- aborts an in-flight on-demand activity fetch when switching pull requests or unmounting
   useEffect(() => {
     return () => {
       findingsFetchAbortRef.current?.abort();

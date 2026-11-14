@@ -13,7 +13,7 @@ import {
   type RunId,
   type ServerProvider,
   T3_PROJECT_FILE_NAME,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import type { Tool } from "effect/ai";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
@@ -39,13 +39,13 @@ import * as GitVcsDriver from "../../../vcs/GitVcsDriver.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import * as DateTime from "effect/DateTime";
-import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
+import { resolveNewThreadModelSelection } from "@t2code/shared/usageLimits";
 import {
   resolveProjectFileBackedSetting,
   resolveProjectSettings,
-} from "@t3tools/shared/projectSettings";
-import { resolveProjectScripts } from "@t3tools/shared/projectScripts";
-import { parseT3ProjectFile } from "@t3tools/shared/t3ProjectFile";
+} from "@t2code/shared/projectSettings";
+import { resolveProjectScripts } from "@t2code/shared/projectScripts";
+import { parseT3ProjectFile } from "@t2code/shared/t3ProjectFile";
 import {
   providerOptionDescriptors,
   refuseAgentModePick,
@@ -331,7 +331,7 @@ const notifyWhenLaunchEnds = Effect.fn("mcp.notifyWhenLaunchEnds")(
 );
 
 const launchesThread = McpToolAccess.startsThreads(
-  (input: Tool.Parameters<typeof ProjectToolkit.tools.t3_thread_launch>) => input,
+  (input: Tool.Parameters<typeof ProjectToolkit.tools.t2_thread_launch>) => input,
   (input, { runtimeMode, interactionMode, linkOrigin }) =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
@@ -358,6 +358,108 @@ const launchesThread = McpToolAccess.startsThreads(
           : outputRequestProblem(input.outputSchema, {
               text: input.message ?? "",
               attachments: input.attachments,
+        const context = yield* readCaller();
+        const { caller } = context;
+        // A retry with the same key replays the first launch: the ids derive
+        // from the caller and the key, and the launch service replays a
+        // command it already accepted.
+        const commandId =
+          input.clientRequestId === undefined
+            ? yield* newCommandId()
+            : yield* launchCommandId(scope.requestNamespace, input.clientRequestId);
+        const threadId = ThreadId.make(commandId);
+        const messageId = MessageId.make(commandId);
+        const attachments = input.attachments ?? [];
+        if (input.generateTitle === true && !input.message?.trim() && attachments.length === 0)
+            message: "Title generation requires a message or attachments. No thread was created.",
+        const schemaProblem =
+          input.outputSchema === undefined
+            ? null
+            : outputRequestProblem(input.outputSchema, {
+                attachments: input.attachments,
+        if (schemaProblem !== null || (input.outputSchema !== undefined && !input.message?.trim()))
+            message: schemaProblem ?? "outputSchema needs a message that asks for the result.",
+        if (attachments.some((attachment) => !Claims.attachmentIsPendingUpload(attachment)))
+            message: "A new thread accepts only pending attachment uploads.",
+          input.scratch === true &&
+          (input.projectId !== undefined || input.workspaceStrategy !== undefined)
+              "scratch:true picks its own project and folder; omit projectId and workspaceStrategy.",
+        const projectId =
+          input.scratch === true
+            ? (yield* ManagedProjectFolders.ManagedProjectFolders.pipe(
+                Effect.flatMap((folders) => folders.ensureScratchProject),
+                Effect.mapError(
+                  (error) =>
+                    new OrchestratorMcpFailure({
+                      code: "orchestration_error",
+                      message: error.message,
+                    }),
+                ),
+              )).projectId
+            : yield* resolveProjectId(context, input.projectId);
+        // A retry of an accepted launch replays it: it keeps the model it started
+        // with and skips the checks only a new launch needs, which the project
+        // may no longer pass, such as a base branch deleted since.
+        const launched =
+          input.clientRequestId === undefined
+            ? null
+            : yield* context.threads.getThreadShell(threadId).pipe(Effect.mapError(unavailable));
+        const launchedModel =
+          launched === null || launched.deletedAt !== null ? undefined : launched.modelSelection;
+        const replaying = launchedModel !== undefined;
+        if (launched !== null && replaying && launched.projectId !== projectId)
+            message: "A launch retry must use the original project.",
+        const project =
+          replaying && input.workspaceStrategy?.type !== "existing_worktree"
+            : yield* Project.ProjectService.pipe(
+                Effect.flatMap((projects) => projects.getById(projectId)),
+                Effect.mapError(unavailable),
+                Effect.flatMap(
+                  Option.match({
+                    onNone: () =>
+                      Effect.fail(
+                        new OrchestratorMcpFailure({
+                          code: "invalid_request",
+                          message: "The project was not found.",
+                        }),
+                      ),
+                    onSome: Effect.succeed,
+                ),
+              );
+        const workspaceStrategy =
+          project !== undefined && input.workspaceStrategy?.type === "existing_worktree"
+            ? {
+                ...input.workspaceStrategy,
+                worktreePath: yield* projectWorktreePath(
+                  project.workspaceRoot,
+                  input.workspaceStrategy.worktreePath,
+                ),
+              }
+            : input.workspaceStrategy;
+        let validatedModelSelection = input.modelSelection;
+        if (!replaying && input.modelSelection !== undefined) {
+          const requestedSelection = input.modelSelection;
+          const { instanceId, model } = requestedSelection;
+          const registry = yield* ProviderRegistry.ProviderRegistry;
+          // The thread runs in this folder, whose own provider config can add models.
+          const cwd =
+            workspaceStrategy?.type === "existing_worktree"
+              ? workspaceStrategy.worktreePath
+              : project?.workspaceRoot;
+          const validateSelection = Effect.fn("mcp.validateLaunchModelSelection")(function* (
+            providers: ReadonlyArray<ServerProvider>,
+          ): Effect.fn.Return<ModelSelection, OrchestratorMcpFailure> {
+            const provider = OrchestrationMcp.withWorkspaceModels(providers, cwd).find(
+              (candidate) => candidate.instanceId === instanceId,
+            // Checked with the same provider snapshot that validates the options below.
+            yield* refuseAgentModePick({
+              callerRuntimeMode: context.limits.runtimeMode,
+              picked: requestedSelection.options,
+              descriptors: providerOptionDescriptors(provider),
+              held:
+                caller?.modelSelection.instanceId === instanceId
+                  ? caller.modelSelection.options
+                  : undefined,
             });
       if (schemaProblem !== null || (input.outputSchema !== undefined && !input.message?.trim()))
         return yield* new OrchestratorMcpFailure({
@@ -674,7 +776,7 @@ const launchesThread = McpToolAccess.startsThreads(
 );
 
 export const layer = McpToolAccess.toLayer(ProjectToolkit, {
-  t3_thread_launch: McpToolAccess.afterForwarding(
+  t2_thread_launch: McpToolAccess.afterForwarding(
     launchesThread,
     (input, environmentId, launched) =>
       Effect.gen(function* () {
@@ -705,7 +807,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
           threads,
           caller.id,
           (group) =>
-            forwarding.value.call(scope, ThreadToolkit.tools.t3_thread_group, environmentId, {
+            forwarding.value.call(scope, ThreadToolkit.tools.t2_thread_group, environmentId, {
               threadId: launched.threadId,
               action: "group",
               group,

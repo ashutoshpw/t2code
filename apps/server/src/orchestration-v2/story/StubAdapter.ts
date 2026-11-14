@@ -9,8 +9,8 @@ import {
   ProviderTurnId,
   type RunId,
   type ThreadId,
-} from "@t3tools/contracts";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+} from "@t2code/contracts";
+import type * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
 import type * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

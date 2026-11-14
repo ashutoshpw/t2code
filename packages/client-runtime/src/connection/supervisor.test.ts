@@ -4,7 +4,7 @@ import {
   WS_METHODS,
   type ServerConfig,
   type ServerConfigStreamEvent,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import { RelayClientTracer } from "@t3tools/shared/relayTracing";
 import * as Cause from "effect/Cause";
@@ -2178,8 +2178,8 @@ describe("EnvironmentSupervisor routes", () => {
             connectionId: "bearer:tailnet-ip",
             environmentId: TARGET.environmentId,
             label: TARGET.label,
-            httpBaseUrl: "http://100.100.1.2:3773/",
-            wsBaseUrl: "ws://100.100.1.2:3773/",
+            httpBaseUrl: "http://100.100.1.2:3772/",
+            wsBaseUrl: "ws://100.100.1.2:3772/",
             network: "tailscale",
           }),
         ),
@@ -2264,8 +2264,8 @@ describe("EnvironmentSupervisor routes", () => {
               connectionId: "bearer:backup",
               environmentId: TARGET.environmentId,
               label: TARGET.label,
-              httpBaseUrl: "http://100.100.1.2:3773/",
-              wsBaseUrl: "ws://100.100.1.2:3773/",
+              httpBaseUrl: "http://100.100.1.2:3772/",
+              wsBaseUrl: "ws://100.100.1.2:3772/",
               network: "tailscale",
             }),
           ),

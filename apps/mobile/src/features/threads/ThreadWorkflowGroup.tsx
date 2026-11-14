@@ -1,14 +1,20 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
+import { scopeThreadRef } from "@t2code/client-runtime/environment";
+import { resolveProviderInstanceDisplayName } from "@t2code/client-runtime/state/provider-instance-display";
 import {
   isActiveSubagentStatus,
   type RuntimeSubagent,
   type SubagentWorkflowGroup,
-} from "@t3tools/client-runtime/state/subagentRuntime";
-import type { ThreadSubagentOverviewRow } from "@t3tools/client-runtime/state/thread-subagents";
-import { ThreadId, type EnvironmentId, type OrchestrationV2Subagent } from "@t3tools/contracts";
-import { deriveSubagentElapsedMs } from "@t3tools/shared/orchestrationTiming";
-import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
+} from "@t2code/client-runtime/state/subagentRuntime";
+import type { ThreadSubagentOverviewRow } from "@t2code/client-runtime/state/thread-subagents";
+import { ThreadId, type EnvironmentId, type OrchestrationV2Subagent } from "@t2code/contracts";
+import { deriveSubagentElapsedMs } from "@t2code/shared/orchestrationTiming";
+import { formatDuration } from "@t2code/shared/orchestrationTimingCopy";
+import {
+  ThreadId,
+  type EnvironmentId,
+  type OrchestrationV2Subagent,
+  type ServerProvider,
+} from "@t2code/contracts";
 import { T, useGT, useMessages, select } from "gt-react-native";
 import { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";

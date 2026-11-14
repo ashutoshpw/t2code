@@ -1,6 +1,6 @@
 import * as NodeURL from "node:url";
-import { toolOutputImages } from "@t3tools/shared/toolOutput";
-import { T3_MCP_TOOL_NAMES } from "@t3tools/shared/t3McpToolPresentation";
+import { toolOutputImages } from "@t2code/shared/toolOutput";
+import { T3_MCP_TOOL_NAMES } from "@t2code/shared/t3McpToolPresentation";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
@@ -26,7 +26,7 @@ import {
   type OrchestrationV2ProviderThread,
   type OrchestrationV2ProviderTurn,
   type ProviderReplayEntry,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -41,23 +41,23 @@ import * as Stream from "effect/Stream";
 import * as Exit from "effect/Exit";
 import { TestClock } from "effect/testing";
 
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
-import { htmlRenderFromToolItem, sentMessageFromToolItem } from "@t3tools/shared/toolOutput";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
+import type * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
+import * as McpProviderSessions from "@t2code/provider-core/server/McpProviderSessions";
+import { buildRuntimeInstructions } from "@t2code/provider-core/server/runtimeInstructions";
+import { htmlRenderFromToolItem, sentMessageFromToolItem } from "@t2code/shared/toolOutput";
+import * as IdAllocator from "@t2code/provider-core/server/IdAllocator";
+import * as ProviderContinuationRequests from "@t2code/provider-core/server/ProviderContinuationRequests";
 import {
   OPENCODE_2_STILL_STOPPING,
   OPENCODE_PROVIDER,
   t3McpServerName,
-} from "@t3tools/provider-opencode/testing";
+} from "@t2code/provider-opencode/testing";
 import { resolveAttachmentPath } from "../../attachmentStore.ts";
 import { openCode2ReplayRuntime } from "./OpenCode2AdapterV2.testkit.ts";
 import {
   makeProviderReplayGate,
   type ProviderReplayGate,
-} from "@t3tools/provider-testing/replayGate";
+} from "@t2code/provider-testing/replayGate";
 
 const SESSION = "ses_f148ca2deffeJcwCnRQtb0YFNX";
 const WORK = "/work/opencode2";
@@ -920,7 +920,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
           ],
           { replayGate: gate },
         );
-        const items: Array<import("@t3tools/contracts").OrchestrationV2TurnItem> = [];
+        const items: Array<import("@t2code/contracts").OrchestrationV2TurnItem> = [];
         const shellStarted = yield* Deferred.make<void>();
         const terminal = yield* runtime.events.pipe(
           Stream.tap((e) =>
@@ -2614,6 +2614,70 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
   );
 
   it.effect.each([503])(
+  it.effect("keeps owned work through a stalled reconciliation without releasing its server", () =>
+      const borrowers = { current: 0 };
+          borrowers,
+        Stream.tap((event) => Effect.sync(() => collected.push(event))),
+      yield* TestClock.adjust("3 minutes");
+      assert.isFalse(collected.some((event) => event.type === "turn.terminal"));
+      assert.equal(borrowers.current, 1);
+      yield* Fiber.join(ended);
+  // regression: #39120 a live owned server failed after five stalled event subscriptions
+  it.effect("keeps owned work through more than five stalled event subscriptions", () =>
+      let subscriptions = 0;
+      const [exit, ...restored] = reconnected({}, "succeeded");
+          exit!,
+          ...Array.from({ length: 5 }, () => out("event.subscribe")),
+          ...restored,
+            path === "/api/event"
+              ? Effect.suspend(() => {
+                  subscriptions += 1;
+                  return subscriptions >= 2 && subscriptions <= 6 ? Effect.never : Effect.void;
+                })
+      // Each stalled subscription waits out its 10s deadline before the next attempt.
+      for (let attempt = 0; attempt < 8; attempt++) yield* TestClock.adjust("15 seconds");
+      assert.equal(subscriptions, 7);
+  it.effect("reconciles a session deleted after the active snapshot", () =>
+      const otherId = "ses_other_stalled_session";
+      const otherPrompt = "msg_other_stalled_prompt";
+      const history = (sessionID: string, id: string) => [
+        out("message.list", { sessionID, order: "desc", limit: "50" }),
+          data: [{ id, time: { created: 1 }, text: "hi", type: "user" }],
+      const requests = (sessionID: string) => [
+        out("permission.list", { sessionID }),
+        out("session.form.list", { sessionID }),
+        out("session.get", { sessionID: otherId }),
+        replyData("session.get", sessionInfo({ id: otherId })),
+        ...requests(otherId),
+          sessionID: otherId,
+        out("session.prompt", { sessionID: otherId, id: otherPrompt, text: "<any>" }),
+          id: otherPrompt,
+          sessionID: otherId,
+        { type: "runtime_exit", status: "success" },
+        out("event.subscribe"),
+        replyData("session.active", {
+          [SESSION]: { type: "running" },
+          [otherId]: { type: "running" },
+        out("message.list", { sessionID: SESSION, order: "desc", limit: "50" }),
+            message: "Deleted during recovery",
+        ...history(otherId, otherPrompt),
+        ...requests(otherId),
+        event("session.execution.succeeded", { sessionID: otherId }),
+      const other = yield* runtime.resumeThread({
+          id: ProviderThreadId.make("provider-thread:other"),
+          nativeThreadRef: { driver: OPENCODE_PROVIDER, nativeId: otherId, strength: "strong" },
+      const terminals = yield* runtime.events.pipe(
+        Stream.filter((event) => event.type === "turn.terminal"),
+        ...turnInput(other),
+        runId: RunId.make("run:other"),
+        attemptId: RunAttemptId.make("attempt:other"),
+      const ended = yield* Fiber.join(terminals);
+        ended.map((event) => event.status),
+      assert.equal(ended[0]?.threadDisposition, "broken");
+      assert.sameMembers(
+        ended.map((event) => event.providerThreadId),
+        [thread.id, other.id],
+  it.effect.each([503, 429])(
     "recovers an owned server after more than five HTTP %s reconciliation replies",
     (status) =>
       Effect.gen(function* () {
@@ -3486,6 +3550,13 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
   it.effect("stores a shell command that exits non-zero as failed", () =>
     Effect.gen(function* () {
       const tool = { sessionID: SESSION, assistantMessageID: "msg_assistant", id: "call-exit" };
+      // Subagent sessions call the root thread's server, which records under the root thread.
+      const message = "Subagent mid-turn note";
+      yield* mcpSessions.recordToolResult(
+        "send_to_user",
+        { message },
+        { sentMessage: message },
+      const script = toolOf(MIDDLE, "call-execute-child");
       const { runtime, thread } = yield* resumed([
         out("session.prompt", { sessionID: SESSION, text: "<any>" }),
         promptAccepted,
@@ -3778,7 +3849,38 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
     }),
   );
 
-  // regression: #16142 OpenCode 2 threads were missing T3 Code's MCP tools
+  // regression: #16142 OpenCode 2 threads were missing T2 Code's MCP tools
+  it.effect("removes a thread's MCP server whose add the session closing cut short", () =>
+      yield* setUserTools(["docs"], []);
+      const adding = yield* Deferred.make<void>();
+          userToolRules(["docs"], []),
+            path.endsWith(userMcpName("docs"))
+              ? Deferred.succeed(adding, undefined).pipe(
+                  Effect.flatMap((first) => (first ? Effect.never : Effect.void)),
+                )
+      yield* runtime.startTurn(turnInput(thread)).pipe(Effect.forkScoped);
+      yield* Deferred.await(adding);
+  it.effect("registers a long thread id's MCP server under a name OpenCode accepts", () =>
+      const child = ThreadId.make(
+        "thread:delegated-task:command%3Amcp%3A48bef2bf-6d0e-4f7a-9c3b-2e5d8a1f7c40%3Adelegate-task%3Asubproject-b-round1",
+        threadId: child,
+      yield* Effect.addFinalizer(() => mcpSessions.clear(child));
+              { action: `${server}_*`, resource: "*", effect: "allow" },
+              { action: "t3u-*", resource: "*", effect: "deny" },
+        out("mcp.add", {
+          server,
+          "location[directory]": WORK,
+          config: {
+            type: "remote",
+            headers: { Authorization: "Bearer thread-credential" },
+            oauth: false,
+        reply("mcp.add", null),
+        out("mcp.remove", { server, "location[directory]": WORK }),
+        reply("mcp.remove", null),
+        providerThread: { ...providerThread(yield* DateTime.now), appThreadId: child },
+        threadId: child,
+        .startTurn({ ...turnInput(thread), threadId: child })
+      yield* TestClock.adjust("250 millis");
   it.effect("names each thread's MCP server within OpenCode's limits, one name per thread", () =>
     Effect.gen(function* () {
       const project = "thread:project:ce04e4e2-6c29-4ff0-a1d7-b089dd63e258";
@@ -4671,7 +4773,8 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
         out("session.form.list", { sessionID: OTHER }),
         replyData("session.form.list", []),
         ...promptInto(SESSION, "msg_recorded_turn_a"),
-        out("session.instructions.entry.put", { sessionID: OTHER, key: "t3-code", value: "<any>" }),
+        out("session.instructions.entry.put", { sessionID: OTHER, key: "t2-code", value: "<any>" }),
+        ...steerInto(SESSION, "msg_recorded_steer_a"),
         reply("session.instructions.entry.put", null),
         ...promptInto(OTHER, "msg_recorded_turn_b"),
         event("session.execution.succeeded", { sessionID: SESSION }),

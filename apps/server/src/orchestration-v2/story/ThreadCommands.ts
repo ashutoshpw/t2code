@@ -16,7 +16,7 @@ import {
   type RuntimeMode,
   RuntimeRequestId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import * as Effect from "effect/Effect";
 
 import type * as Orchestrator from "../Orchestrator.ts";

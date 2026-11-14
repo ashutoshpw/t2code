@@ -4,8 +4,8 @@ import type {
   PullRequestMergeMethod,
   PullRequestRef,
   PullRequestUpdateMethod,
-} from "@t3tools/contracts";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+} from "@t2code/contracts";
+import { squashAtomCommandFailure } from "@t2code/client-runtime/state/runtime";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -14,8 +14,8 @@ import {
   MessageSquareIcon,
   PlayIcon,
 } from "lucide-react";
-import { msg, Select, select, T, useGT } from "gt-react";
-import { useState, type ReactNode } from "react";
+import { msg, select, Select, T, useGT } from "gt-react";
+import { type ReactNode, useState } from "react";
 
 import { AnimatedWidth } from "~/components/AnimatedWidth";
 import { m } from "~/i18n/messages";

@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { ProviderInstanceId } from "@t3tools/contracts";
+import { ProviderInstanceId } from "@t2code/contracts";
 import * as DateTime from "effect/DateTime";
 
 import { Provider, Story, Thread } from "../Story.ts";

@@ -6,6 +6,83 @@ import * as NodePath from "node:path";
 import * as NodeVM from "node:vm";
 
 import { assert, it } from "vite-plus/test";
+import { assert, describe, it } from "vite-plus/test";
+import {
+  makeDevelopmentEnvironmentScript,
+  makeDevelopmentLauncherScript,
+  resolveElectronBinaryPath,
+  resolveMacLauncherPaths,
+  writeDevelopmentLauncherScript,
+} from "./electron-launcher.mjs";
+describe("electron development launcher", () => {
+  it("uses captured values only as fallbacks for a live runner environment", () => {
+    const environmentScript = makeDevelopmentEnvironmentScript({
+      VITE_DEV_SERVER_URL: "http://127.0.0.1:8526",
+    });
+    assert.include(
+      environmentScript,
+      "if [ -z \"${VITE_DEV_SERVER_URL:-}\" ]; then export VITE_DEV_SERVER_URL='http://127.0.0.1:8526'; fi",
+    assert.include(
+      environmentScript,
+    assert.notInclude(environmentScript, "\nexport VITE_DEV_SERVER_URL=");
+  it("keeps the launcher script free of volatile environment values", () => {
+    const script = makeDevelopmentLauncherScript({
+      electronBinaryPath: "/repo/node_modules/electron/Electron",
+      mainEntryPath: "/repo/apps/desktop/dist-electron/main.cjs",
+      desktopRoot: "/repo/apps/desktop",
+      environmentFilePath: "/repo/apps/desktop/.electron-runtime/dev-environment.sh",
+    });
+    assert.include(
+      script,
+      "if [ -f '/repo/apps/desktop/.electron-runtime/dev-environment.sh' ]; then . '/repo/apps/desktop/.electron-runtime/dev-environment.sh'; fi",
+    assert.notInclude(script, "VITE_DEV_SERVER_URL");
+    assert.include(
+      script,
+      "exec '/repo/node_modules/electron/Electron' --t2code-dev-root='/repo/apps/desktop' '/repo/apps/desktop/dist-electron/main.cjs' \"$@\"",
+  it("repairs Electron before loading the package entrypoint", () => {
+    const calls = [];
+    const electronPath = resolveElectronBinaryPath({
+      ensureRuntime: () => {
+        calls.push("ensure");
+      createRequire: () => (specifier) => {
+        calls.push(`require:${specifier}`);
+        return "/repo/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron";
+      moduleUrl: import.meta.url,
+    });
+    assert.equal(
+      electronPath,
+      "/repo/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron",
+    assert.deepEqual(calls, ["ensure", "require:electron"]);
+  it("keeps the native Electron executable name inside the branded macOS bundle", () => {
+    const paths = resolveMacLauncherPaths(
+      "/repo/apps/desktop/.electron-runtime/T2 Code (Dev).app",
+      "T2 Code (Dev)",
+    assert.equal(paths.launcherExecutableName, "T2 Code (Dev) Launcher");
+    assert.equal(
+      paths.launcherBinaryPath,
+      "/repo/apps/desktop/.electron-runtime/T2 Code (Dev).app/Contents/MacOS/T2 Code (Dev) Launcher",
+    assert.equal(
+      paths.runtimeElectronBinaryPath,
+      "/repo/apps/desktop/.electron-runtime/T2 Code (Dev).app/Contents/MacOS/Electron",
+    const script = makeDevelopmentLauncherScript({
+      electronBinaryPath: paths.runtimeElectronBinaryPath,
+      mainEntryPath: "/repo/apps/desktop/dist-electron/main.cjs",
+      desktopRoot: "/repo/apps/desktop",
+      environmentFilePath: "/repo/apps/desktop/.electron-runtime/dev-environment.sh",
+    });
+    assert.include(
+      script,
+      "exec '/repo/apps/desktop/.electron-runtime/T2 Code (Dev).app/Contents/MacOS/Electron'",
+    assert.notInclude(script, "node_modules/electron");
+  it("restores execute permissions on an unchanged launcher", () => {
+    const launcherPath = NodePath.join(directory, "launcher");
+    try {
+      writeDevelopmentLauncherScript(launcherPath, "/runtime/Electron");
+      NodeFS.chmodSync(launcherPath, 0o644);
+      assert.isFalse(writeDevelopmentLauncherScript(launcherPath, "/runtime/Electron"));
+      assert.equal(NodeFS.statSync(launcherPath).mode & 0o777, 0o755);
+    } finally {
+      NodeFS.rmSync(directory, { recursive: true, force: true });
 
 // Supply inert imports so the real startup runs without launching Electron or signalling processes.
 async function runDevElectronStartup({

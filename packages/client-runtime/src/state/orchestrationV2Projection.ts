@@ -12,17 +12,17 @@ import type {
   OrchestrationV2TurnItem,
   PlanId,
   TurnItemId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import type * as DateTime from "effect/DateTime";
 import {
   restoreSubagentBodies,
   restoreTurnItemBodies,
   type DedupedBodySource,
-} from "@t3tools/shared/orchestrationV2DedupedBodies";
+} from "@t2code/shared/orchestrationV2DedupedBodies";
 import {
   createOrchestrationV2TurnItemVisibility,
   isOrchestrationV2TurnItemVisible,
-} from "@t3tools/shared/orchestrationV2Timeline";
+} from "@t2code/shared/orchestrationV2Timeline";
 
 export type ApplyOrchestrationV2ProjectionEventOptions = {
   readonly partialTimeline?: boolean;

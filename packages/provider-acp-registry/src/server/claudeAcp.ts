@@ -1,7 +1,13 @@
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import type { AcpToolCallState } from "@t3tools/provider-acp/server/runtimeModel";
-import type { AcpAdapterV2SubagentUpdate } from "@t3tools/provider-acp/server/adapter";
+import type { AcpToolCallState } from "@t2code/provider-acp/server/runtimeModel";
+import type { AcpAdapterV2SubagentUpdate } from "@t2code/provider-acp/server/adapter";
+import type * as AcpSchema from "effect-acp/compat";
+import {
+  acpUnfinishedStopMessage,
+  type AcpAdapterV2SubagentUpdate,
+  type AcpSubagentSessionEvent,
+} from "@t2code/provider-acp/server/adapter";
 
 const decodeAgentInput = Schema.decodeUnknownOption(
   Schema.Struct({

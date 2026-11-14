@@ -91,7 +91,32 @@ it.effect("answers device calls with T3's handlers over the case's world", () =>
   }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
 
-it.effect("gives a native subagent T3's SubagentStart context instead of T3's append", () =>
+it.effect("gives a native subagent T2's SubagentStart context instead of T2's append", () =>
+it.effect("keeps a POSIX case's launcher paths on a Windows evaluator host", () =>
+      opened.agentDevice.command,
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NodePath.layerWin32)),
+  ),
+    const stopped = (devices ?? []).map((device) => ({ ...device, booted: false }));
+    const tools = yield* makeDeviceTools({ devices: stopped, deviceHosts }, base.environment);
+    const before = json((yield* tools.call("device_list", {})).text);
+    assert.isFalse(before.devices.find((d: { id: string }) => d.id === IPHONE).booted);
+    const after = json((yield* tools.call("device_list", {})).text);
+    assert.isTrue(after.devices.find((d: { id: string }) => d.id === IPHONE).booted);
+  assert.isDefined(deviceFailure(screenshotFailure));
+  assert.isUndefined(deviceFailure({ error: "Synthetic hub is unavailable", isError: true }));
+  assert.isUndefined(deviceFailure("default"));
+            { tool: "device_list", input: {}, result: "default" },
+      mocks: { device_screenshot: screenshotFailure },
+    assert.throws(() => buildMessages(sample), /run withDevices/);
+    const shown = JSON.stringify(buildMessages(sample));
+    const [launcher = ""] = sample.devices?.launchers ?? [];
+    assert.include(shown, launcher);
+    assert.notInclude(shown, `"content":"default"`);
+    assert.isFalse((yield* tools.call("device_screenshot", {})).isError);
+    const mock = deviceFailure(testCase.setup.mocks?.device_screenshot);
+    assert.isTrue((yield* tools.call("device_screenshot", {}, mock)).isError);
   Effect.gen(function* () {
     const subagentContext = yield* Effect.promise(() => t3SubagentContext(model));
     const native = {

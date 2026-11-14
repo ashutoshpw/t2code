@@ -20,7 +20,7 @@ import {
   type ServerProvider,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -47,9 +47,9 @@ import { CodexProviderCapabilitiesV2 } from "../orchestration-v2/Adapters/CodexA
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
+import * as ProviderContinuationRequests from "@t2code/provider-core/server/ProviderContinuationRequests";
 import * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as ThreadSearch from "../orchestration-v2/ThreadSearch.ts";
@@ -2323,7 +2323,7 @@ const followUpsBehindEachOther = Effect.fnUntraced(function* (
   }
   const send = (message: string, mode?: "queue") =>
     a
-      .call("t3_thread_send", {
+      .call("t2_thread_send", {
         environmentId: box.environmentId,
         threadId: remoteThreadId,
         message,
@@ -2490,6 +2490,13 @@ it.effect("a follow-up queued there runs here once its run starts there", () =>
       expect(Option.isSome(started)).toBe(true);
       const projection = yield* a.orchestrator.getThreadProjection(parentThreadId);
       expect(projection.nodes.find((node) => node.id === queued)?.status).toBe("running");
+      yield* Ref.set(thread.holdFirstStop, true);
+        commandId: CommandId.make("command:stop:delayed-first"),
+      yield* Deferred.await(thread.stopStarted);
+      // Work starts after the first Stop landed there, but before its acknowledgement returns.
+        message: "Run another check.",
+        commandId: CommandId.make("command:stop:delayed-second"),
+      const pending = yield* a.threads.getThreadRecords(parentThreadId, ["subagents"]);
       expect(
         projection.turnItems.find((item) => item.type === "subagent" && item.subagentId === queued)
           ?.status,
