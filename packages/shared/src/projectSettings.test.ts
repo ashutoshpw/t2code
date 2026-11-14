@@ -295,16 +295,16 @@ describe("resolveNewThreadEnvMode", () => {
   });
 
   it("treats a backslash in a POSIX projects root as part of a folder name", () => {
-    const posixRoot = { ...newProject, newProjectsRoot: "/tmp/t3\\demo/projects" };
+    const posixRoot = { ...newProject, newProjectsRoot: "/tmp/t2\\demo/projects" };
     expect(
-      resolveNewThreadEnvMode({ ...posixRoot, workspaceRoot: "/tmp/t3\\demo/projects/child" }),
+      resolveNewThreadEnvMode({ ...posixRoot, workspaceRoot: "/tmp/t2\\demo/projects/child" }),
     ).toBe("local");
     expect(
-      resolveNewThreadEnvMode({ ...posixRoot, workspaceRoot: "/tmp/t3\\demo/projects/a/nested" }),
+      resolveNewThreadEnvMode({ ...posixRoot, workspaceRoot: "/tmp/t2\\demo/projects/a/nested" }),
     ).toBe("worktree");
   });
 
-  it("lets a project override, or a t3.json the environment defers to, keep worktree mode", () => {
+  it("lets a project override, or a t2.json the environment defers to, keep worktree mode", () => {
     for (const projectSettings of [
       resolveProjectSettings(
         {
