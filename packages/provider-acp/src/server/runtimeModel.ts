@@ -1130,11 +1130,6 @@ function acpMcpFallbackInput(value: string | undefined): Record<string, unknown>
 const T2_MCP_TITLE_CALL =
   /^(?:@|mcp[-_]{1,2})?t2[-_ ]?code[-_.:/ ]{1,3}(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*)(?::.*)?$/i;
 
-/**
- * Gemini CLI titles injected MCP calls "<tool> (<server> MCP Server)" and
- * qwen-code appends ": <args json>" to the same template; Auggie namespaces
- * tool-first as "<tool>_t2-code".
- */
 const T2_MCP_TITLE_SUFFIX_CALL =
   /^(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*?)(?: \(t2[-_ ]?code MCP Server\)(?::|$)|[-_.]t2[-_ ]?code$)/i;
 
@@ -1184,12 +1179,7 @@ function unwrapT2ToolCallProxy(
   };
 }
 
-/**
- * ACP has no typed MCP tool-call item, so agents surface MCP calls in agent-specific shapes:
- * codex-acp tags execute calls with `rawInput.server`/`rawInput.tool`, while agents on T2's
- * terminal fallback run the `acp-mcp-call <tool>` CLI through their command or an embedded client
- * terminal.
- */
+/** ACP lacks typed MCP calls; recognize provider metadata and terminal fallback commands. */
 export function extractMcpToolCallIdentity(
   toolCall: AcpToolCallState,
   options?: {
