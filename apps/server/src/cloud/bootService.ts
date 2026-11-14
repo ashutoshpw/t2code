@@ -33,7 +33,6 @@ import {
   pinnedRuntimePaths,
   pinnedRuntimeVersionsDir,
   PinnedRuntimeInstallError,
-  resolvePinnedRuntimeEntryPath,
 } from "./pinnedRuntime.ts";
 import {
   SERVICE_LAUNCHER_PROTOCOL,
@@ -1077,13 +1076,7 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
       installBinDir || serviceUnitEnvironmentValueOf(unit, "T2CODE_INSTALL_BIN_DIR");
     return effectiveInstallBinDir ? { ...plan, installBinDir: effectiveInstallBinDir } : plan;
   };
-  // The executable hosts the launcher as a hidden subcommand of itself, so
-  // the unit runs the pinned runtime directly. The entry path is resolved
-  // lazily: runtimes unpacked before the binary rename only carry `t3`.
-  const buildPlan = Effect.map(
-    resolvePinnedRuntimeEntryPath(fs, runtimePaths),
-    (entry): BootServicePlan => ({ ...plan, program: [entry, "__service-launcher"] }),
-  );
+
   const requireManager = Effect.suspend(() =>
     detectedManager === undefined
       ? new BootServiceUnsupportedError({ platform })
@@ -1494,16 +1487,13 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
               return yield* new BootServiceUpdatePendingError();
             }
           }
-          const resolvedEntry = yield* buildPlan.pipe(
-            Effect.mapError((cause) => new BootServiceInstallError({ cause })),
-          );
-          const unit = manager.render(resolvedEntry);
+          const unit = manager.render(plan);
           yield* writeDurably(
             unitPath,
             manager.kind === "schtasks" ? encodeServiceTask(unit) : unit,
           );
           if (!start && manager.kind === "schtasks") yield* refreshWindowsTask(unit);
-          return { ...plan, program: resolvedEntry.program };
+          return plan;
         }),
       ),
     ).pipe(
@@ -1642,7 +1632,7 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
     }
     const [unit, runtimeEntryExists, runtimeSentinel, stateText] = yield* Effect.all([
       readUnit(),
-      resolvePinnedRuntimeEntryPath(fs, runtimePaths).pipe(Effect.flatMap((entry) => fs.exists(entry))),
+      fs.exists(runtimePaths.entryPath),
       fs.readFileString(runtimePaths.sentinelPath).pipe(Effect.option),
       fs.readFileString(statePath).pipe(Effect.option),
     ]);
