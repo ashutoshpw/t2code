@@ -509,7 +509,7 @@ export class CloudLink extends Context.Service<
       | HttpClientError.HttpClientError
     >;
   }
->()("t3/cloud/CloudLink") {}
+>()("@t2code/cli/cloud/CloudLink") {}
 
 const make = Effect.gen(function* () {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
@@ -825,6 +825,9 @@ const make = Effect.gen(function* () {
         yield* secrets.set(CLOUD_ENDPOINT_RUNTIME_CONFIG, stringToBytes(endpointRuntimeJson));
       }
       yield* synchronizeCurrentEnvironmentLabelWithRelay().pipe(
+        Effect.provideService(ServerSecretStore.ServerSecretStore, secrets),
+        Effect.provideService(ServerEnvironment.ServerEnvironment, environment),
+        Effect.provideService(HttpClient.HttpClient, httpClient),
         Effect.catch((cause) =>
           Effect.logWarning("failed to synchronize environment label after relay configuration", {
             cause,
