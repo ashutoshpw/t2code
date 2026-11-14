@@ -17,12 +17,15 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import * as Runtime from "../../lib/runtime";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { relayEnvironmentDiscovery } from "../../state/relay";
+import { cloudDebugLog } from "./cloudDebugLog";
 
 const managedRelayAtomRuntime = Atom.runtime(Runtime.layer);
 
 const managedRelayQueryManager = createManagedRelayQueryManager(managedRelayAtomRuntime, {
   onHostLinked: (registry) =>
     void runAtomCommand(registry, relayEnvironmentDiscovery.refreshAfterMutation, undefined),
+  onQueryEvent: (event) =>
+    cloudDebugLog(`query:${event.operation}:${event.stage}:${event.phase}`, { ...event }),
 });
 
 const managedRelayMutationScheduler = createAtomCommandScheduler();
