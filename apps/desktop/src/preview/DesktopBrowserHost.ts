@@ -53,6 +53,8 @@ const ERR_ABORTED = -3;
 export interface DesktopBrowserTabKey {
   readonly threadId: string;
   readonly tabId: string;
+  /** Which server this tab belongs to; bundled tabs omit it. */
+  readonly transportId?: string | undefined;
 }
 
 export interface DesktopBrowserTabDebugger {
@@ -65,6 +67,12 @@ export interface DesktopBrowserTabDebugger {
 }
 
 const keyOf = ({ threadId, tabId }: DesktopBrowserTabKey) => `${threadId}\u0000${tabId}`;
+
+/** Tabs of the bundled server cross the bootstrap fds; every remote server gets its own id. */
+const FD_TRANSPORT = "fd";
+const turnKey = (transport: string, threadId: string) => `${transport}\u0000${threadId}`;
+const transportOf = (key: DesktopBrowserTabKey) => key.transportId ?? FD_TRANSPORT;
+const hostedKeyOf = (key: DesktopBrowserTabKey) => `${transportOf(key)}\u0000${keyOf(key)}`;
 
 const trackFrameSession = (
   tab: {
@@ -117,6 +125,7 @@ const watchFrameDetach =
 
 interface AttachedTab {
   readonly key: DesktopBrowserTabKey;
+  readonly transport: string;
   readonly debuggee: DesktopBrowserTabDebugger;
   relay: CdpRelayConnection | null;
   screenshotTurn: object | null;
@@ -168,11 +177,18 @@ interface AttachedTab {
   stopWaiting: (() => void) | null;
 }
 
+interface OutboxedEvent {
+  readonly transport: string;
+  readonly event: DesktopBrowserEventType;
+}
+
 export class DesktopBrowserHost extends Context.Service<
   DesktopBrowserHost,
   {
+    /** Bundled-server frames; `eventsFor` carries every transport. */
     readonly events: Stream.Stream<Uint8Array>;
-    readonly handleCommandLine: (line: string) => Effect.Effect<void>;
+    readonly eventsFor: (transport: string) => Stream.Stream<Uint8Array>;
+    readonly handleCommandLine: (line: string, transport?: string) => Effect.Effect<void>;
     readonly attach: (key: DesktopBrowserTabKey, debuggee: DesktopBrowserTabDebugger) => void;
     readonly detach: (key: DesktopBrowserTabKey) => void;
     readonly loadFailed: (key: DesktopBrowserTabKey, failure: PreviewAutomationLoadError) => void;
@@ -185,6 +201,7 @@ export class DesktopBrowserHost extends Context.Service<
     readonly placeDownload: (source: Electron.WebContents, item: Electron.DownloadItem) => boolean;
     readonly pointers: Stream.Stream<{
       readonly key: DesktopBrowserTabKey;
+      readonly transport: string;
       readonly phase: "move" | "click";
       readonly x: number;
       readonly y: number;
@@ -198,9 +215,10 @@ export class DesktopBrowserHost extends Context.Service<
 >()("@t2code/desktop/preview/DesktopBrowserHost") {}
 
 export const make = Effect.gen(function* () {
-  const outbox = yield* PubSub.unbounded<DesktopBrowserEventType>();
+  const outbox = yield* PubSub.unbounded<OutboxedEvent>();
   const pointers = yield* PubSub.sliding<{
     readonly key: DesktopBrowserTabKey;
+    readonly transport: string;
     readonly phase: "move" | "click";
     readonly x: number;
     readonly y: number;
@@ -218,7 +236,8 @@ export const make = Effect.gen(function* () {
   const shownTabs = new Map<string, boolean>();
   const drawnTabs = new Set<string>();
   const drawWaiters = new Map<string, Set<() => void>>();
-  const emit = (event: DesktopBrowserEventType) => runFork(PubSub.publish(outbox, event));
+  const emit = (tab: AttachedTab, event: DesktopBrowserEventType) =>
+    runFork(PubSub.publish(outbox, { transport: tab.transport, event }));
 
   const nextScreenshot = (tab: AttachedTab) => {
     tab.screenshotTurn = null;
@@ -309,9 +328,9 @@ export const make = Effect.gen(function* () {
           return;
         }
         // The agent pauses to think between steps; its tab stays focused until the turn ends.
-        if (tab.agentUsed && agentTurns.has(tab.key.threadId)) return;
+        if (tab.agentUsed && agentTurns.has(turnKey(tab.transport, tab.key.threadId))) return;
         tab.agentUsed = false;
-        if (tabs.get(keyOf(tab.key)) === tab) setFocusEmulation(tab, false);
+        if (tabs.get(hostedKeyOf(tab.key)) === tab) setFocusEmulation(tab, false);
       }),
     );
   };
@@ -323,7 +342,7 @@ export const make = Effect.gen(function* () {
    */
   const syncPainting = (tab: AttachedTab) => {
     const active =
-      tabs.get(keyOf(tab.key)) === tab &&
+      tabs.get(hostedKeyOf(tab.key)) === tab &&
       (tab.screencasts.size > 0 ||
         tab.capturing.size > 0 ||
         tab.frameStalled ||
@@ -358,7 +377,7 @@ export const make = Effect.gen(function* () {
           for (const waits of tab.frameWaits) if (!waits()) tab.frameWaits.delete(waits);
           if (
             tab.frameWaits.size === 0 ||
-            tabs.get(keyOf(tab.key)) !== tab ||
+            tabs.get(hostedKeyOf(tab.key)) !== tab ||
             webContents.isDestroyed()
           ) {
             endNudging(tab);
@@ -420,7 +439,7 @@ export const make = Effect.gen(function* () {
    */
   const whenDrawn = (tab: AttachedTab) =>
     new Promise<void>((resolve) => {
-      const id = keyOf(tab.key);
+      const id = hostedKeyOf(tab.key);
       const waiters = drawWaiters.get(id) ?? new Set();
       drawWaiters.set(id, waiters);
       const done = () => {
@@ -439,7 +458,7 @@ export const make = Effect.gen(function* () {
     syncPainting(tab);
     const sendNudged = () => nudgedUntilSettled(tab, () => tab.capturing.has(sent), send);
     // Sent at once when already drawn, so it keeps its place among the commands after it.
-    return (drawnTabs.has(keyOf(tab.key)) ? sendNudged() : whenDrawn(tab).then(sendNudged)).finally(
+    return (drawnTabs.has(hostedKeyOf(tab.key)) ? sendNudged() : whenDrawn(tab).then(sendNudged)).finally(
       () => {
         tab.capturing.delete(sent);
         syncPainting(tab);
@@ -486,10 +505,10 @@ export const make = Effect.gen(function* () {
    * may never settle; the turn's end ends every focus hold. The agent also sends on its own extra
    * session, so this cannot spare other sessions; a viewer's screencast still holds.
    */
-  const endAgentTurn = (threadId: string) => {
-    agentTurns.delete(threadId);
+  const endAgentTurn = (transport: string, threadId: string) => {
+    agentTurns.delete(turnKey(transport, threadId));
     for (const tab of tabs.values()) {
-      if (tab.key.threadId !== threadId) continue;
+      if (tab.transport !== transport || tab.key.threadId !== threadId) continue;
       tab.agentUsed = false;
       // Still sent in turn, so the queue keeps moving, but no longer kept focused.
       for (const waiting of tab.waitingScreenshots) waiting.held = false;
@@ -504,7 +523,7 @@ export const make = Effect.gen(function* () {
     const routeKeys = routeKeysToFrame(debuggee, tab.frameSessions, watchFrameDetach(tab));
     // Read when the pointer queue reaches the event: a guest the window shows routes its own input.
     const routeMouse: PointerRoute = (params) =>
-      shownTabs.get(keyOf(tab.key)) === true ? Promise.resolve(null) : routeHidden(params);
+      shownTabs.get(hostedKeyOf(tab.key)) === true ? Promise.resolve(null) : routeHidden(params);
     // The annotation overlay lives in the guest and takes any input sent there as the
     // person's at this window, so relayed input waits until they finish.
     const annotated = (method: string) =>
@@ -634,14 +653,14 @@ export const make = Effect.gen(function* () {
         },
       },
       (message) => {
-        if (tab.relay === relay && tabs.get(keyOf(tab.key)) === tab) {
-          emit({ type: "cdp", ...tab.key, message });
+        if (tab.relay === relay && tabs.get(hostedKeyOf(tab.key)) === tab) {
+          emit(tab, { type: "cdp", ...tab.key, message });
         }
       },
       // Announcing the tab again would reconnect Playwright, and the page could
       // replay the same oversized event, so the tab stays detached.
       () => {
-        if (tab.relay !== relay || tabs.get(keyOf(tab.key)) !== tab) return;
+        if (tab.relay !== relay || tabs.get(hostedKeyOf(tab.key)) !== tab) return;
         // Disabling auto-attach detaches child sessions and releases their debugger pauses.
         void debuggee
           .sendCommand("Target.setAutoAttach", {
@@ -673,7 +692,7 @@ export const make = Effect.gen(function* () {
   };
 
   const detach = (key: DesktopBrowserTabKey) => {
-    const id = keyOf(key);
+    const id = hostedKeyOf(key);
     const tab = tabs.get(id);
     if (!tab) return;
     tabs.delete(id);
@@ -689,15 +708,18 @@ export const make = Effect.gen(function* () {
     tab.frameSessions.clear();
     for (const listener of listeners) listener();
     syncPainting(tab);
-    if (announced) emit({ type: "detached", ...key });
+    if (announced)
+      emit(tab, { type: "detached", threadId: tab.key.threadId, tabId: tab.key.tabId });
   };
 
   const attach = (key: DesktopBrowserTabKey, debuggee: DesktopBrowserTabDebugger) => {
-    const id = keyOf(key);
+    const transport = transportOf(key);
+    const id = `${transport}\u0000${keyOf(key)}`;
     if (tabs.get(id)?.debuggee.webContents === debuggee.webContents) return;
     detach(key);
     const tab: AttachedTab = {
       key,
+      transport,
       debuggee,
       relay: null,
       screenshotTurn: null,
@@ -742,9 +764,10 @@ export const make = Effect.gen(function* () {
     debuggee.debugger.on("message", tab.onMessage);
     debuggee.webContents.on("did-navigate", tab.onNewDocument);
     const announce = () => {
-      emit({ type: "attached", ...key });
+      emit(tab, { type: "attached", threadId: key.threadId, tabId: key.tabId });
       const shown = shownTabs.get(id);
-      if (shown !== undefined) emit({ type: "shown", ...key, shown });
+      if (shown !== undefined)
+        emit(tab, { type: "shown", threadId: key.threadId, tabId: key.tabId, shown });
     };
     if (!debuggee.webContents.isLoadingMainFrame()) {
       announce();
@@ -786,18 +809,20 @@ export const make = Effect.gen(function* () {
   };
 
   const setShown = (key: DesktopBrowserTabKey, shown: boolean | undefined) => {
-    const id = keyOf(key);
+    const id = hostedKeyOf(key);
     if (shown === undefined) {
       shownTabs.delete(id);
       return;
     }
     if (shownTabs.get(id) === shown) return;
     shownTabs.set(id, shown);
-    if (tabs.get(id)?.stopWaiting === null) emit({ type: "shown", ...key, shown });
+    const tab = tabs.get(id);
+    if (tab !== undefined)
+      emit(tab, { type: "shown", threadId: key.threadId, tabId: key.tabId, shown });
   };
 
   const setCaptureDrawn = (key: DesktopBrowserTabKey, drawn: boolean | undefined) => {
-    const id = keyOf(key);
+    const id = hostedKeyOf(key);
     if (!drawn) {
       drawnTabs.delete(id);
       return;
@@ -808,23 +833,24 @@ export const make = Effect.gen(function* () {
   };
 
   const loadFailed: DesktopBrowserHost["Service"]["loadFailed"] = (key, failure) => {
-    if (tabs.has(keyOf(key))) emit({ type: "loadFailed", ...key, ...failure });
+    const tab = tabs.get(hostedKeyOf(key));
+    if (tab !== undefined) emit(tab, { type: "loadFailed", ...key, ...failure });
   };
 
-  const handleCommandLine = (line: string) =>
+  const handleCommandLine = (line: string, transport = FD_TRANSPORT) =>
     Effect.sync(() => {
       const command = decodeCommand(line);
       if (Option.isNone(command)) return;
       if (command.value.type === "turn") {
-        if (command.value.active) agentTurns.add(command.value.threadId);
-        else endAgentTurn(command.value.threadId);
+        if (command.value.active) agentTurns.add(turnKey(transport, command.value.threadId));
+        else endAgentTurn(transport, command.value.threadId);
         return;
       }
-      const tab = tabs.get(keyOf(command.value));
+      const tab = tabs.get(`${transport}\u0000${keyOf(command.value)}`);
       if (!tab) return;
       if (command.value.type === "pointer") {
         const { threadId, tabId, phase, x, y } = command.value;
-        runFork(PubSub.publish(pointers, { key: { threadId, tabId }, phase, x, y }));
+        runFork(PubSub.publish(pointers, { key: { threadId, tabId }, transport, phase, x, y }));
         return;
       }
       if (command.value.type === "release") {
@@ -845,39 +871,65 @@ export const make = Effect.gen(function* () {
     return tab !== undefined && performance.now() - tab.agentLedAt <= AGENT_INPUT_WINDOW_MS;
   };
 
-  const announceAll = Effect.suspend(() => {
-    // A new backend: the old one's turns ended without telling us.
-    agentTurns.clear();
-    return Effect.forEach(
-      [...tabs.values()],
-      (tab) => {
-        dropRelay(tab);
-        // Announced once its first page is up.
-        if (tab.stopWaiting !== null) return Effect.void;
-        const shown = shownTabs.get(keyOf(tab.key));
-        return PubSub.publish(outbox, { type: "attached", ...tab.key }).pipe(
-          Effect.andThen(
-            shown !== undefined
-              ? PubSub.publish(outbox, { type: "shown", ...tab.key, shown })
-              : Effect.void,
-          ),
-        );
-      },
-      { discard: true },
+  const announce = (transport: string) =>
+    Effect.suspend(() =>
+      Effect.forEach(
+        [...tabs.values()].filter((tab) => tab.transport === transport),
+        (tab) => {
+          dropRelay(tab);
+          // Announced once its first page is up.
+          if (tab.stopWaiting !== null) return Effect.void;
+          const shown = shownTabs.get(hostedKeyOf(tab.key));
+          return PubSub.publish(outbox, {
+            transport,
+            event: {
+              type: "attached",
+              threadId: tab.key.threadId,
+              tabId: tab.key.tabId,
+            },
+          }).pipe(
+            Effect.andThen(
+              shown !== undefined
+                ? PubSub.publish(outbox, {
+                    transport,
+                    event: {
+                      type: "shown",
+                      threadId: tab.key.threadId,
+                      tabId: tab.key.tabId,
+                      shown,
+                    },
+                  })
+                : Effect.void,
+            ),
+          );
+        },
+        { discard: true },
+      ),
     );
-  });
+
+  const eventsFor = (transport: string) =>
+    Stream.unwrap(
+      Effect.gen(function* () {
+        const subscription = yield* PubSub.subscribe(outbox);
+        // A new backend: the old one's turns ended without telling us.
+        const prefix = turnKey(transport, "");
+        for (const turn of agentTurns) {
+          if (turn.startsWith(prefix)) endAgentTurn(transport, turn.slice(prefix.length));
+        }
+        // Subscribes before announcing, so no attach falls between the two.
+        yield* announce(transport);
+        return Stream.fromSubscription(subscription).pipe(
+          Stream.filter((outboxed) => outboxed.transport === transport),
+          Stream.map((outboxed) => lineEncoder.encode(`${encodeEvent(outboxed.event)}\n`)),
+        );
+      }),
+    );
 
   return DesktopBrowserHost.of({
     pointers: Stream.fromPubSub(pointers),
     painting: Stream.fromPubSub(painting),
-    // Subscribes before announcing, so no attach falls between the two.
-    events: Stream.unwrap(
-      Effect.gen(function* () {
-        const subscription = yield* PubSub.subscribe(outbox);
-        yield* announceAll;
-        return Stream.fromSubscription(subscription);
-      }),
-    ).pipe(Stream.map((event) => lineEncoder.encode(`${encodeEvent(event)}\n`))),
+    events: eventsFor(FD_TRANSPORT),
+    eventsFor,
     handleCommandLine,
     attach,
     detach,
