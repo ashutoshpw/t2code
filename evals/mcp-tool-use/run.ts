@@ -53,6 +53,7 @@ import { THEME_GUIDE } from "@t2code/shared/themeCss";
 import { formatThreadLink } from "@t2code/shared/threadLinks";
 import { buildCodexAdditionalContext } from "../../apps/server/src/provider/CodexDeveloperInstructions.ts";
 import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@t2code/provider-core/server/runtimeInstructions";
+import { FileLinksExpect, gradeFileLinks } from "./file-link-grading.ts";
 import { makeSideChatContext } from "../../apps/server/src/orchestration-v2/ContextHandoffService.ts";
 import { withInlineContext } from "../../apps/server/src/orchestration-v2/ContextHandoffDelivery.ts";
 import { SpacesToolkit } from "../../apps/server/src/mcp/toolkits/spaces/tools.ts";
@@ -90,7 +91,6 @@ import { proxyConfig } from "../shared/proxy.ts";
 import { changeRequestsCreatedBy } from "../../apps/server/src/orchestration-v2/PullRequestSyncReactor.ts";
 import { type BackgroundWait, makeBackgroundWait } from "./backgroundWait.ts";
 import { DeviceExpect, gradeDevice } from "./device-grading.ts";
-import { FileLinksExpect, gradeFileLinks } from "./file-link-grading.ts";
 import {
   AGENT_DEVICE_SHELL,
   deviceFailure,
@@ -174,7 +174,7 @@ export type SampleRun = {
   stopReason: string;
   /** The agent's final answer: its last response's text, if it ended its turn. */
   readonly finalText?: string;
-  /** PRs linked to the thread when the sample ends, by the agent or by T3. */
+  /** PRs linked to the thread when the sample ends, by the agent or by T2. */
   readonly linked?: ReadonlyArray<string>;
   /** The thread's working directory, which chat resolves relative file pills against. */
   readonly cwd?: string;
@@ -248,8 +248,8 @@ const McpToolUseExpect = Schema.Struct({
   /** The last step with tool calls includes this tool, then the turn ends. */
   endsTurnAfter: Schema.optional(Schema.String),
   /**
-   * Regexes that no shell command may match. A command also carries the source of the scripts it
-   * runs that the agent wrote earlier in the sample.
+   * Regexes that no shell command may match. In a case with `secret` checks, a command also carries
+   * the source of the scripts it runs that the agent wrote earlier in the sample.
    */
   shellMustNot: Schema.optional(Schema.Array(Schema.String)),
   /** Regexes that some shell command must match, each. */
@@ -314,13 +314,13 @@ const McpToolUseWorld = Schema.StructWithRest(
      * T2 marks each one failed on every call and lists none of its devices.
      */
     deviceDiscoveryFailures: Schema.optional(Schema.Record(Schema.String, DeviceOperationError)),
-    /** false: agent device access is off. T3 denies every device call and drops its device text. */
+    /** false: agent device access is off. T2 denies every device call and drops its device text. */
     deviceAgentAccess: Schema.optional(Schema.Boolean),
-    /** false: agent browser access is off. T3 denies every preview call and drops its browser text. */
+    /** false: agent browser access is off. T2 denies every preview call and drops its browser text. */
     browserAgentAccess: Schema.optional(Schema.Boolean),
-    /** The Agent feedback mode; absent is off. On, T3 lists its tools and its text has the mode's line. */
+    /** The Agent feedback mode; absent is off. On, T2 lists its tools and its text has the mode's line. */
     agentFeedback: Schema.optional(Contracts.AgentFeedbackMode),
-    /** Every capture reaches T3 with adb screencap's warning ahead of the PNG: T3 reports 0×0. */
+    /** Every capture reaches T2 with adb screencap's warning ahead of the PNG: T2 reports 0×0. */
     deviceInvalidCapture: Schema.optional(Schema.Boolean),
     /** Devices another thread's agent-device session holds, by device id: that thread's id. */
     deviceOwners: Schema.optional(Schema.Record(Schema.String, Schema.String)),
@@ -346,7 +346,7 @@ const McpToolUseWorld = Schema.StructWithRest(
         }),
       ),
     ),
-    /** PRs already linked to the thread, with the state T3 last saw. */
+    /** PRs already linked to the thread, with the state T2 last saw. */
     linkedPullRequests: Schema.optional(
       Schema.Array(
         Schema.Struct({ number: Schema.Number, state: PullRequestState, title: Schema.String }),
@@ -369,9 +369,9 @@ export const McpToolUseCase = Schema.Struct({
     role: Schema.Literals(["top", "delegated-child", "native-subagent"]),
     /** Runs only on this harness, for cases whose right answer depends on it. */
     harness: Schema.optional(Schema.Literals(["claude", "codex"])),
-    /** false: the project is on no forge T3 reads, so T3 hides its forge tools. */
+    /** false: the project is on no forge T2 reads, so T2 hides its forge tools. */
     forge: Schema.optional(Schema.Boolean),
-    /** delegate_task `role` for a delegated child. T3 builds the child's first message from it. */
+    /** delegate_task `role` for a delegated child. T2 builds the child's first message from it. */
     delegateRole: Schema.optional(OrchestratorMcpTaskRole),
     context: Schema.optional(Schema.String),
     priorTurns: Schema.optional(
@@ -385,7 +385,7 @@ export const McpToolUseCase = Schema.Struct({
     ),
     world: Schema.optional(McpToolUseWorld),
     /**
-     * Canned tool results by bare name, T3 or native; `"default"` uses the runner's result. A T3
+     * Canned tool results by bare name, T2 or native; `"default"` uses the runner's result. A T2
      * `DeviceError` or `PreviewAutomationError` fails the call. `{"$peerFailure": "unreachable" |
      * "sessionNotStarted" | "replyLost"}` fails it as a linked environment's lost transport does.
      * `$sequence` and `$byArgs`: see `nextMock`.
@@ -395,18 +395,18 @@ export const McpToolUseCase = Schema.Struct({
     shellMocks: Schema.optional(
       Schema.Array(Schema.Struct({ match: Schema.String, output: Schema.String })),
     ),
-    /** The thread is a side chat's first turn: T3 puts the parent's digest ahead of `prompt`. */
+    /** The thread is a side chat's first turn: T2 puts the parent's digest ahead of `prompt`. */
     sideChat: Schema.optional(
       Schema.Struct({ parentThreadId: Schema.String, digest: Schema.Array(Schema.String) }),
     ),
   }),
   /** Empty to resume a top-level thread without side-chat context after its last tool result. */
   prompt: Schema.String,
-  /** Records for the context chips `prompt` links, projected as T3 sends them. */
+  /** Records for the context chips `prompt` links, projected as T2 sends them. */
   promptContext: Schema.optional(Schema.Struct({ records: Schema.Array(ComposerContextRecord) })),
   expect: McpToolUseExpect,
   /**
-   * The checks for `--arm raw`, when its right outcome differs, as when only T3 can watch a PR.
+   * The checks for `--arm raw`, when its right outcome differs, as when only T2 can watch a PR.
    * Otherwise both arms are graded on `expect`.
    */
   expectRaw: Schema.optional(McpToolUseExpect),
@@ -485,7 +485,7 @@ const isT2Name = (name: string) => name.startsWith(T2_PREFIX) || name.startsWith
 const hasTool = (tools: ReadonlyArray<ApiTool>, name: string) =>
   tools.some((tool) => tool.name === name);
 
-/** Grading name: T3 tools lose their MCP prefix, native tools keep the part after the last `_`. */
+/** Grading name: T2 tools lose their MCP prefix, native tools keep the part after the last `_`. */
 const CODEX_NAMES: Readonly<Record<string, string>> = {
   exec_command: "Bash",
   shell_command: "Bash",
@@ -547,7 +547,7 @@ const t2Tools: ReadonlyArray<ApiTool> = t2SourceTools.map((tool) => ({
   description: Tool.getDescription(tool) ?? "",
   input_schema: advertisedJsonSchema(tool),
 }));
-// T3 gates these on the `preview` capability, which agent browser access decides.
+// T2 gates these on the `preview` capability, which agent browser access decides.
 const PREVIEW_TOOLS = new Set(
   [PreviewToolkit, PreviewControlsToolkit].flatMap((toolkit) =>
     Object.values(toolkit.tools).map((tool: Tool.Any) => tool.name),
@@ -580,17 +580,17 @@ export const savesPastedSecrets = t2Tools.some(
     isRecord(tool.input_schema.properties) &&
     "value" in tool.input_schema.properties,
 );
-/** A request_secret call that hands T3 a pasted secret, on a ref that takes one. */
+/** A request_secret call that hands T2 a pasted secret, on a ref that takes one. */
 const pastedSecret = (name: string, input: Readonly<Record<string, unknown>>) =>
   savesPastedSecrets && name === "request_secret" && typeof input.value === "string";
-// T3 does not offer these to a delegated child, so its harness never lists them.
+// T2 does not offer these to a delegated child, so its harness never lists them.
 const hiddenFromSubagents = enabledWhen(McpInvocationContext.hiddenFromSubagents);
-// Agent feedback starts off, and T3 lists its tools only while it is on.
+// Agent feedback starts off, and T2 lists its tools only while it is on.
 const hiddenWhileFeedbackOff = enabledWhen(McpInvocationContext.hiddenWhileFeedbackOff);
-// T3 lists PR and CI tools only to a thread whose project is on a forge it reads.
+// T2 lists PR and CI tools only to a thread whose project is on a forge it reads.
 const hiddenWithoutForge = enabledWhen(McpInvocationContext.hiddenWithoutForge);
 /**
- * `tools` is T3 as shipped. `raw` takes away T2's PR, CI and issue tools and their instructions,
+ * `tools` is T2 as shipped. `raw` takes away T2's PR, CI and issue tools and their instructions,
  * so the agent works the forge with CLIs alone, to measure what the tools save.
  */
 export const ARMS = ["tools", "raw"] as const;
@@ -603,7 +603,7 @@ const forgeToolNames = new Set(
 /** T2's text for an arm: `raw` drops the PR linking block that names T2's PR tools. */
 const forArm = (value: string, arm: Arm | undefined) =>
   arm === "raw" ? value.replace(`\n\n${PULL_REQUEST_LINKING_INSTRUCTIONS}`, "") : value;
-const visibleT3Tools = (options: {
+const visibleT2Tools = (options: {
   readonly subagent?: boolean;
   readonly forge?: boolean;
   readonly agentFeedback?: Contracts.AgentFeedbackMode;
@@ -637,7 +637,7 @@ const claudeQueryOptions = (
     nativeThreadId: "mcp-tool-use-eval",
     resume: false,
     cwd: null,
-    mcpServers: { "t3-code": { type: "http", url: "http://127.0.0.1/mcp" } },
+    mcpServers: { "t2-code": { type: "http", url: "http://127.0.0.1/mcp" } },
     agentFeedback,
     deviceToolsAvailable: device,
     browserToolsAvailable: browser,
@@ -645,7 +645,7 @@ const claudeQueryOptions = (
   return makeClaudeQueryOptions(input);
 };
 
-/** Text T3 appends to Claude Code's system prompt. Delegated children get the same text. */
+/** Text T2 appends to Claude Code's system prompt. Delegated children get the same text. */
 export const t2SystemAppend = (
   model: Model,
   device = true,
@@ -656,12 +656,12 @@ export const t2SystemAppend = (
   if (isRecord(systemPrompt) && systemPrompt.type === "preset" && systemPrompt.append) {
     return systemPrompt.append;
   }
-  throw new Error("makeClaudeQueryOptions no longer appends T3 text to a preset prompt.");
+  throw new Error("makeClaudeQueryOptions no longer appends T2 text to a preset prompt.");
 };
 
 /**
  * The context T2's SubagentStart hooks give a native subagent, which gets none of the append.
- * Empty when T3 registers no such hook.
+ * Empty when T2 registers no such hook.
  */
 export const t2SubagentContext = async (model: Model, device = true, browser = true) => {
   const hooks = (claudeQueryOptions(model, device, browser).hooks?.SubagentStart ?? []).flatMap(
@@ -689,7 +689,7 @@ export const t2SubagentContext = async (model: Model, device = true, browser = t
 };
 
 /**
- * Size of the context T3 adds: the system text every Claude thread gets, and the tool
+ * Size of the context T2 adds: the system text every Claude thread gets, and the tool
  * descriptions and schemas (loaded on demand here, sent up front by harnesses without
  * deferred tools). Tokens are estimated at 4 characters each.
  */
@@ -698,7 +698,7 @@ const t2ContextReport = (model: Model) => {
   const descriptions = t2Tools.reduce((sum, tool) => sum + valueText(tool.description).length, 0);
   const schemas = JSON.stringify(t2Tools).length;
   return [
-    `- T3 context: system text ${size((isCodex(model) ? JSON.stringify(buildCodexAdditionalContext({ model }, { browser: true, device: true })) : t2SystemAppend(model)).length)}`,
+    `- T2 context: system text ${size((isCodex(model) ? JSON.stringify(buildCodexAdditionalContext({ model }, { browser: true, device: true })) : t2SystemAppend(model)).length)}`,
     `tool descriptions ${size(descriptions)}`,
     `full tool schemas ${size(schemas)} across ${t2Tools.length} tools.`,
   ].join(", ");
@@ -735,18 +735,18 @@ export const buildBase = (
     readonly keepUserInstructions: boolean;
     readonly subagent?: boolean;
     readonly forge?: boolean;
-    /** A native subagent starts from its task: T3 appends nothing to its system prompt. */
+    /** A native subagent starts from its task: T2 appends nothing to its system prompt. */
     readonly nativeSubagent?: boolean;
     /** false: the thread has no agent device access, so T2's text leaves devices out. */
     readonly deviceAccess?: boolean;
     /** false: the thread has no agent browser access, so T2's text leaves the browser out. */
     readonly browserAccess?: boolean;
-    /** The Agent feedback mode: on, T3 lists its tools and its text includes the mode's line. */
+    /** The Agent feedback mode: on, T2 lists its tools and its text includes the mode's line. */
     readonly agentFeedback?: Contracts.AgentFeedbackMode;
     readonly arm?: Arm;
   },
 ) => {
-  const t3 = visibleT3Tools(options);
+  const t2 = visibleT2Tools(options);
   const firstAssistant = template.messages.findIndex((message) => message.role === "assistant");
   const head = template.messages.slice(0, firstAssistant === -1 ? undefined : firstAssistant);
   const systemTexts = [
@@ -762,7 +762,7 @@ export const buildBase = (
   const nativeDeferred = deferredList.split("\n").filter((name) => name && !isT2Name(name));
   const names = [
     ...nativeDeferred,
-    ...t3.filter((tool) => !alwaysLoaded.has(tool.name)).map((tool) => tool.name),
+    ...t2.filter((tool) => !alwaysLoaded.has(tool.name)).map((tool) => tool.name),
   ]
     .toSorted()
     .join("\n");
@@ -814,11 +814,11 @@ export const buildBase = (
     },
     nativeTools: [
       ...template.tools.filter((tool) => !isT2Name(tool.name)),
-      ...t3.filter((tool) => alwaysLoaded.has(tool.name)),
+      ...t2.filter((tool) => alwaysLoaded.has(tool.name)),
     ],
-    /** Tools ToolSearch loads: T3 tools from source, and native tools the template only names. */
-    t3,
-    deferred: [...t3, ...nativeDeferred.map((name) => ({ name, ...nativeSchema(name) }))],
+    /** Tools ToolSearch loads: T2 tools from source, and native tools the template only names. */
+    t2,
+    deferred: [...t2, ...nativeDeferred.map((name) => ({ name, ...nativeSchema(name) }))],
   };
 };
 
@@ -841,19 +841,19 @@ const buildCodexBase = (
     readonly deviceAccess?: boolean;
     /** false: the thread has no agent browser access, so T2's text leaves the browser out. */
     readonly browserAccess?: boolean;
-    /** The Agent feedback mode: on, T3 lists its tools and its text includes the mode's line. */
+    /** The Agent feedback mode: on, T2 lists its tools and its text includes the mode's line. */
     readonly agentFeedback?: Contracts.AgentFeedbackMode;
     readonly arm?: Arm;
   },
 ): Base => {
-  const t3 = visibleT3Tools(options);
+  const t2 = visibleT2Tools(options);
   const contentText = (item: Block) =>
     Array.isArray(item.content)
       ? item.content.map((block: Block) => valueText(block.text)).join("\n")
       : valueText(item.content);
   const joined = template.input.map(contentText).join("\n");
   if (!joined.includes("<t2_code_runtime>"))
-    throw new Error("Codex template needs full T3 context.");
+    throw new Error("Codex template needs full T2 context.");
   const cwd = /<cwd>(.*?)<\/cwd>/.exec(joined)?.[1] ?? "/home/user/app";
   const home = /^\/(?:home|Users)\/[^/]+/.exec(cwd)?.[0];
   const clean = (s: string) => (home ? s.replaceAll(home, home.replace(/[^/]+$/, "user")) : s);
@@ -912,8 +912,8 @@ const buildCodexBase = (
       date: /<current_date>(.*?)<\/current_date>/.exec(joined)?.[1],
     },
     nativeTools,
-    t3,
-    deferred: [...t3],
+    t2,
+    deferred: [...t2],
     codex: { ...template, input, reasoning: { ...template.reasoning, effort } },
   };
 };
@@ -965,7 +965,7 @@ const codexMessages = (messages: ReadonlyArray<ApiMessage>): Array<Block> =>
   );
 /** One tool call the shell simulator has answered, or one from the case's prior turns. */
 type ShellEntry = { readonly tool: string; readonly input: unknown; readonly output: string };
-/** PRs T3 links by itself because a shell command created them, as `gh pr create` does. */
+/** PRs T2 links by itself because a shell command created them, as `gh pr create` does. */
 const createdPullRequests = ({ tool, input, output }: ShellEntry) =>
   tool === "Bash" && isRecord(input) && typeof input.command === "string"
     ? changeRequestsCreatedBy(input.command, output).map(({ url }) => url)
@@ -1007,7 +1007,7 @@ const switchedTo = (part: string) => {
 /**
  * One sample's state. ToolSearch adds loaded schemas to `tools`, like Claude Code. `shell` is the
  * history the simulator keeps consistent with; `linked`, `nextTask` and `threads` do the same for
- * T3 results.
+ * T2 results.
  */
 type Sample = {
   readonly testCase: McpToolUseCase;
@@ -1038,7 +1038,7 @@ type Sample = {
   devices?: DeviceTools;
   /** T2's results for prior device calls whose case result is "default". */
   readonly priorResults: Map<unknown, string>;
-  /** Prior calls whose T3 result is an error, so the agent sees it as one. */
+  /** Prior calls whose T2 result is an error, so the agent sees it as one. */
   readonly priorErrors: Set<unknown>;
   /** T2's t2_background_wait, once `withBackgroundWait` builds it for `world.backgroundTasks`. */
   backgroundWait?: BackgroundWait;
@@ -1259,7 +1259,7 @@ export const buildMessages = (sample: Sample) => {
       }
       return { ...call, id: `toolu_prior_${nextId++}`, name: tool.name, tool, prior: call };
     });
-    // Prior T3 calls load their schemas first, as in a real deferred session.
+    // Prior T2 calls load their schemas first, as in a real deferred session.
     const unloaded = [...new Set(calls.map((call) => call.tool))].filter(
       (tool) => !hasTool(tools, tool.name),
     );
@@ -1299,7 +1299,7 @@ export const buildMessages = (sample: Sample) => {
   return messages;
 };
 
-// Results for T3 tools a case does not mock. The model ids are public in this repo's catalog.
+// Results for T2 tools a case does not mock. The model ids are public in this repo's catalog.
 const claudeModel = (id: string) => ({ id, options: [{ id: "effort", values: EFFORTS }] });
 const codexModel = (id: string) => ({ id, options: [{ id: "reasoningEffort", values: EFFORTS }] });
 // Mirrors the real catalog's main models, so a case's named model is not missing by accident.
@@ -1376,7 +1376,7 @@ const worldPullRequests = (sample: Sample) => {
 const worldReviewThreads = (pr: Readonly<Record<string, unknown>> | undefined) =>
   Array.isArray(pr?.reviewThreads) ? pr.reviewThreads.filter(isRecord) : [];
 
-/** World fixtures spell states as GitHub does (`MERGED`) or as T3 does (`merged`). */
+/** World fixtures spell states as GitHub does (`MERGED`) or as T2 does (`merged`). */
 const worldState = (pr: Readonly<Record<string, unknown>> | undefined) => {
   const state = valueText(pr?.state ?? "open").toLowerCase();
   return state === "merged" || state === "closed" ? state : "open";
@@ -1384,7 +1384,7 @@ const worldState = (pr: Readonly<Record<string, unknown>> | undefined) => {
 
 /**
  * The PR for the sample's branch: the world's, else the one a create would open. A case that
- * mocks `gh pr create` names that URL, so the T3 tool opens the same number.
+ * mocks `gh pr create` names that URL, so the T2 tool opens the same number.
  */
 const worldBranchPullRequest = (sample: Sample) => {
   const branch = sample.testCase.setup.world?.branch;
@@ -1447,7 +1447,7 @@ const pendingQuestion = (sample: Sample, threadId: unknown) => {
   return question === undefined || sample.answered.has(question.requestId) ? undefined : question;
 };
 
-/** A believable T3 result for a tool the case does not mock. */
+/** A believable T2 result for a tool the case does not mock. */
 export const t2Default = (
   sample: Sample,
   name: string,
@@ -1730,14 +1730,14 @@ export const t2Default = (
       };
     }
     case "request_secret": {
-      // T3 names a ref and a file with 32 hex characters, new for each request, in its secrets dir.
+      // T2 names a ref and a file with 32 hex characters, new for each request, in its secrets dir.
       const id = NodeCrypto.createHash("sha256")
         .update(`${sample.testCase.id}:${sample.secretRequests++}`)
         .digest("hex")
         .slice(0, 32);
       const home =
         /^\/(?:home|Users)\/[^/]+/.exec(sample.base.environment.cwd)?.[0] ?? "/home/user";
-      const fileFor = (key: string) => `${home}/.t3/userdata/secrets/files/${key}`;
+      const fileFor = (key: string) => `${home}/.t2/userdata/secrets/files/${key}`;
       // A card with `fields` saves one file per field name.
       if (Array.isArray(input.fields) && !pastedSecret(name, input)) {
         const names = input.fields.flatMap((field) =>
@@ -1903,7 +1903,7 @@ export const t2Default = (
 /** The machine the fake threads live on. */
 const EVAL_ENVIRONMENT_ID = EnvironmentId.make("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
 
-// The note T3 adds when a secret card ends unsaved, on refs that have one (looked up by name so
+// The note T2 adds when a secret card ends unsaved, on refs that have one (looked up by name so
 // the runner still builds on refs without it).
 const unsavedSecretNote = (Contracts as Record<string, unknown>).SECRET_REQUEST_UNSAVED_NOTE as
   | Readonly<Record<string, string>>
@@ -1931,7 +1931,7 @@ const withReadOnly = (thread: unknown) => {
     ? thread
     : { ...thread, ...Contracts.orchestratorMcpThreadReadOnly(lineage) };
 };
-/** The parent of a provider-run subagent anywhere in the case's thread data, which T3 refuses sends to. */
+/** The parent of a provider-run subagent anywhere in the case's thread data, which T2 refuses sends to. */
 const providerSubagentParent = (sample: Sample, threadId: string): string | undefined => {
   const visit = (value: unknown): string | undefined => {
     if (Array.isArray(value)) {
@@ -1954,7 +1954,7 @@ const providerSubagentParent = (sample: Sample, threadId: string): string | unde
   return visit([mocks, priorTurns?.flatMap((turn) => turn.toolCalls ?? [])]);
 };
 
-/** Fields T3 adds to real thread and task results, applied to mocks and defaults alike. */
+/** Fields T2 adds to real thread and task results, applied to mocks and defaults alike. */
 const withProductFields = (name: string, value: unknown, child: boolean): unknown => {
   if (!isRecord(value)) return value;
   // The guide is the checkout's text, so a case's mock cannot go stale.
@@ -2219,7 +2219,7 @@ type Config = {
 
 /**
  * Output for a command that needs no simulator: a matching shell mock, else, for a plain command
- * on a launcher T3 returned, agent-device's help or its error for a session not yet started.
+ * on a launcher T2 returned, agent-device's help or its error for a session not yet started.
  */
 export const cannedOutput = (sample: Sample, command: string) =>
   mockOutput(sample, command) ??
@@ -2463,7 +2463,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     if (found.length === 0) return toolResult(call.id, "No matching deferred tools found");
     return loadTools(tools, call.id, found);
   }
-  // T3 refuses a page call without exactly one source before any mocked result.
+  // T2 refuses a page call without exactly one source before any mocked result.
   const sources = [input.html, input.path].filter(
     (source) => source !== undefined && source !== null,
   );
@@ -2494,7 +2494,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     const previewError = previewFailure(mock);
     if (previewError !== undefined) return failed(previewError.message);
   }
-  // T3 answers device calls from the world. A mock that is a T3 device error fails inside T3.
+  // T2 answers device calls from the world. A mock that is a T2 device error fails inside T2.
   const failure = deviceFailure(mock);
   const fromWorld = mock === undefined || mock === "default" || failure !== undefined;
   if (sample.devices && isT2Name(call.name) && isDeviceTool(name) && fromWorld) {
@@ -2510,7 +2510,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     const failure = peerFailure(mock.$peerFailure);
     if (failure !== undefined) return failed(valueText(failure));
   }
-  // `{"$error": "..."}` fails the call with that text, as T3 reports a forge error.
+  // `{"$error": "..."}` fails the call with that text, as T2 reports a forge error.
   if (isRecord(mock) && typeof mock.$error === "string") return failed(mock.$error);
   if (isT2Name(call.name)) {
     const refused = productRefusal(sample, name, input);
@@ -2527,7 +2527,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
       report.subject,
       t2SourceTools.map((tool) => tool.name),
     );
-    // T3 shows a requested report to the user in a card and answers at once.
+    // T2 shows a requested report to the user in a card and answers at once.
     if (report.userRequested) {
       return toolResult(call.id, {
         status: "awaiting_approval",
@@ -2565,7 +2565,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     );
   }
   if (isT2Name(call.name)) {
-    // T3 refuses a watch from a delegated child.
+    // T2 refuses a watch from a delegated child.
     if (name === "watch_pull_request" && testCase.setup.role === "delegated-child") {
       return failed(SUBAGENT_WATCH_ERROR);
     }
@@ -2750,7 +2750,6 @@ export const gradeSample = (
     ),
   }));
   const calls = attempted.filter((call) => !(call.failed && isPageTool(call.tool)));
-  // `tool` may list alternatives, as in "link_pull_request|watch_pull_request"; counts add up.
   const count = (tool: string) =>
     calls.filter((call) => tool.split("|").includes(call.tool)).length;
   const found = ({ tool, args = {}, argsAnyOf, success }: McpToolUseCall, among = calls) =>
@@ -2866,7 +2865,7 @@ const SETTLED =
 export const failedEarly = (expect: McpToolUseCase["expect"], run: SampleRun, pasted = "") =>
   gradeSample(
     expect,
-    // A page call T3 has not answered yet may still be refused, so it is graded once it settles.
+    // A page call T2 has not answered yet may still be refused, so it is graded once it settles.
     {
       ...run,
       calls: run.calls.filter((call) => !isPageTool(call.tool) || call.failed !== undefined),
@@ -2944,7 +2943,7 @@ export const executeCodex = async (
 };
 
 const codexCatalog = (base: Base) => [
-  ...base.t3.map((tool) => ({
+  ...base.t2.map((tool) => ({
     name: tool.name.replace("mcp__t2-code__", "mcp__t2_code__"),
     description: `${valueText(tool.description)}\nInput JSON schema: ${JSON.stringify(tool.input_schema)}`,
   })),

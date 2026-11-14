@@ -588,7 +588,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       </Tooltip>
     </ComposerJoinedActions>
   );
- const sendLaterMenu =
+  const sendLaterMenu =
     onSendLater && !showResume && !isEditingQueuedMessage ? (
       <Menu>
         <MenuTrigger
