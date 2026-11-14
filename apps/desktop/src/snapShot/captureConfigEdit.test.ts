@@ -7,7 +7,7 @@ import {
 } from "./captureConfigEdit.ts";
 import { readKdlNodes } from "./captureConfigKdl.ts";
 
-const app = "com.t3tools.T3Code";
+const app = "t2code";
 const binding = captureConfigBinding("niri", app, "Ctrl+Shift+2");
 
 describe("Niri capture config edits", () => {
@@ -101,6 +101,10 @@ describe("Hyprland capture config edits", () => {
     expect(() =>
       editCaptureConfig("bind = SHIFT CTRL, 2, exec, kitty\n", "hyprland", app, "install"),
     ).toThrow("already used");
+  });
+  it("leaves commented bindings alone", () => {
+    const before = "# bind = CTRL SHIFT, 2, global, t2code:capture-window\n";
+    expect(editCaptureConfig(before, "hyprland", app, "remove").after).toBe(before);
   });
   it.each([
     "return {}",

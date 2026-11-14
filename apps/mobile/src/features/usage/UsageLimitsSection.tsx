@@ -1,7 +1,7 @@
-import { environmentIdsKey, resetCreditFailureText } from "@t3tools/client-runtime/state/usage";
+import { environmentIdsKey, resetCreditFailureText } from "@t2code/client-runtime/state/usage";
 import * as Dialog from "../../components/ui/Dialog";
 import { RegistryContext, useAtomMount, useAtomValue } from "@effect/atom-react";
-import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
+import { normalizeProviderAccentColor } from "@t2code/client-runtime/state/provider-instance-display";
 import {
   AuthProvidersManageScope,
   type EnvironmentId,
@@ -10,15 +10,15 @@ import {
   type ServerProvider,
   type ServerProviderResetCredits,
   type ServerProviderUsageWindow,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import {
   type ResetCreditChoice,
   paceOf,
   paceRemainingPercent,
   remainingPercent,
   resetCountdown,
-} from "@t3tools/shared/usageLimits";
-import { formatDuration, limitsNotice, resetCreditChoices } from "@t3tools/shared/usageLimitsCopy";
+} from "@t2code/shared/usageLimits";
+import { formatDuration, limitsNotice, resetCreditChoices } from "@t2code/shared/usageLimitsCopy";
 import { msg, T, useGT, useMessages, Var } from "gt-react-native";
 import { type ReactNode, use, useContext, useRef, useState } from "react";
 import { Atom } from "effect/reactivity";

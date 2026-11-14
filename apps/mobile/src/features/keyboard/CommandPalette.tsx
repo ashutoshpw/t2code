@@ -8,9 +8,9 @@ import {
   threadSearchSubject,
   type EnvironmentThreadSearchMatch,
   type ShownOrder,
-} from "@t3tools/client-runtime/state/thread-search";
-import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
-import { THREAD_JUMP_KEYBINDING_COMMANDS } from "@t3tools/contracts";
+} from "@t2code/client-runtime/state/thread-search";
+import { isShownUnderParent } from "@t2code/client-runtime/state/threads";
+import { THREAD_JUMP_KEYBINDING_COMMANDS } from "@t2code/contracts";
 import {
   foldSearchQuery,
   PALETTE_MESSAGE_LIMIT,
@@ -18,8 +18,8 @@ import {
   splitSearchText,
   pickedQuery,
   threadRecentUse,
-} from "@t3tools/shared/paletteSearch";
-import { searchMatchHintLabel } from "@t3tools/shared/paletteSearchCopy";
+} from "@t2code/shared/paletteSearch";
+import { searchMatchHintLabel } from "@t2code/shared/paletteSearchCopy";
 import { T, useGT, useMessages } from "gt-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -56,8 +56,8 @@ import { useThreadSearch } from "../../state/queries";
 import { requestThreadMessageJump } from "../threads/threadMessageJump";
 import { useCanShareWithGuest } from "../threads/useCanShareWithGuest";
 import { useCanMoveThreads } from "../../state/threadHandoff";
-import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
-import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
+import { threadCanStartHandoff } from "@t2code/client-runtime/state/peerLinks";
+import { threadRuntimeCanArchive } from "@t2code/client-runtime/state/models";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { serverEnvironment } from "../../state/server";

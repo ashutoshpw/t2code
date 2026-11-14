@@ -1,4 +1,4 @@
-import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
+import { managedCapabilityDenial } from "@t2code/client-runtime/contract-labels";
 import { SessionPermissions } from "./SessionPermissions";
 import {
   ChevronRightIcon,
@@ -15,7 +15,7 @@ import {
   connectReachabilityHelpUrl,
   formatConnectReachable,
   resolveEnvironmentMachineKind,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import {
   connectionRoutes,
   hasSavedBearerRoute,
@@ -24,7 +24,7 @@ import {
   environmentMcpUrl,
   localEnvironmentMcpUrl,
   type ConnectionCatalogEntry,
-} from "@t3tools/client-runtime/connection";
+} from "@t2code/client-runtime/connection";
 import * as Option from "effect/Option";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { m, type MessageResolver } from "../../i18n/messages";

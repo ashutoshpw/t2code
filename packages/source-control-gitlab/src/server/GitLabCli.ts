@@ -16,18 +16,18 @@ import {
   type SourceControlRepositoryVisibility,
   type VcsError,
   type VcsProcessExitFailureKind,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { parseGitRemoteHost } from "@t3tools/source-control-core/shared/definition";
-import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
+import * as HostProcess from "@t2code/shared/HostProcess";
+import { parseGitRemoteHost } from "@t2code/source-control-core/shared/definition";
+import * as SourceControlHost from "@t2code/source-control-core/server/SourceControlHost";
 import {
   decodeGitLabMergeRequestJson,
   decodeGitLabMergeRequestListJson,
   type NormalizedGitLabMergeRequestRecord,
   withSourceProjectPath,
 } from "./gitLabMergeRequests.ts";
-import * as SourceControlProvider from "@t3tools/source-control-core/server/SourceControlProvider";
+import * as SourceControlProvider from "@t2code/source-control-core/server/SourceControlProvider";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 const isVcsProcessExitError = Schema.is(VcsProcessExitError);

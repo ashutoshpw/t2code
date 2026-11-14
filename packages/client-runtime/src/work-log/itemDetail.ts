@@ -2,22 +2,22 @@ import type {
   AssetResource,
   OrchestrationV2FileSearchResult,
   OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { commandItemOutput } from "@t3tools/shared/commandOutput";
-import { MCP_APP_OUTPUT_KEY } from "@t3tools/shared/mcpApp";
+} from "@t2code/contracts";
+import { EnvironmentId, ThreadId } from "@t2code/contracts";
+import { commandItemOutput } from "@t2code/shared/commandOutput";
+import { MCP_APP_OUTPUT_KEY } from "@t2code/shared/mcpApp";
 import {
   isJavaScriptReplTool,
   truncatedCommandNotificationPrefix,
-} from "@t3tools/shared/toolActivity";
+} from "@t2code/shared/toolActivity";
 import {
   compactDynamicToolOutput,
   mcpToolResultOutput,
   toolOutputImageBlocks,
   toolOutputImages,
-} from "@t3tools/shared/toolOutput";
-import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
-import { replaceThreadLinks, threadLinkCandidates } from "@t3tools/shared/threadLinks";
+} from "@t2code/shared/toolOutput";
+import { resolveT3McpToolId } from "@t2code/shared/t3McpToolPresentation";
+import { replaceThreadLinks, threadLinkCandidates } from "@t2code/shared/threadLinks";
 import * as DateTime from "effect/DateTime";
 
 const MAX_TEXT_BLOCK_DEPTH = 4;

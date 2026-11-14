@@ -16,7 +16,7 @@ import {
   type ChatAttachment,
   type ComposerContextRecord,
   type OrchestrationMessageContext,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 
 import { selectThreadModel } from "./thread-model-selection";
 import { scopedThreadKey } from "../lib/scopedEntities";

@@ -2,9 +2,9 @@
 import * as NodeFS from "node:fs";
 import * as NodeNet from "node:net";
 
-import { T3_CONNECT_TROUBLESHOOTING_SECTIONS } from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { SpawnExecutableResolution, type SpawnExecutableResolver } from "@t3tools/shared/shell";
+import { T3_CONNECT_TROUBLESHOOTING_SECTIONS } from "@t2code/contracts";
+import * as HostProcess from "@t2code/shared/HostProcess";
+import { SpawnExecutableResolution, type SpawnExecutableResolver } from "@t2code/shared/shell";
 import { describe, expect, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";

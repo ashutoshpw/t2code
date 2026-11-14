@@ -28,7 +28,7 @@ vi.mock("../state/assets", async () => {
   };
 });
 
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t2code/contracts";
 
 import { ProjectFavicon } from "./ProjectFavicon";
 

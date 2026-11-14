@@ -1,5 +1,5 @@
-import { enumerateHourStarts, formatHourShort, makeWindow } from "@t3tools/shared/usageFormat";
-import type { ModelTotals } from "@t3tools/shared/usageMerge";
+import { enumerateHourStarts, formatHourShort, makeWindow } from "@t2code/shared/usageFormat";
+import type { ModelTotals } from "@t2code/shared/usageMerge";
 import { describe, expect, it } from "vite-plus/test";
 
 import { breakdownHourLabel, cacheHitRate, costPerMillionTokens } from "./usageBreakdown";

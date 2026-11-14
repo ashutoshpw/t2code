@@ -12,16 +12,7 @@ import {
 } from "./appLinking";
 
 describe("shouldHandleAppLink", () => {
-  it.each([
-    "t3code://",
-    "t3code:///",
-    "t3code-dev://",
-    "t3code-preview://",
-    "t2code://",
-    "t2code:///",
-    "t2code-dev://",
-    "t2code-preview://",
-  ])(
+  it.each(["t2code://", "t2code:///", "t2code-dev://", "t2code-preview://"])(
     "ignores scheme-only URL %s",
     (url) => {
       expect(shouldHandleAppLink(url, true)).toBe(false);

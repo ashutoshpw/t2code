@@ -1,5 +1,5 @@
-import { EnvironmentId } from "@t3tools/contracts";
-import { environmentIdsKey, refreshUsageLimits } from "@t3tools/client-runtime/state/usage";
+import { EnvironmentId } from "@t2code/contracts";
+import { environmentIdsKey, refreshUsageLimits } from "@t2code/client-runtime/state/usage";
 import * as Cause from "effect/Cause";
 import { AsyncResult, AtomRegistry } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
