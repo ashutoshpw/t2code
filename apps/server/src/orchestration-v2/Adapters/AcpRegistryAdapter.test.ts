@@ -13,253 +13,93 @@ import {
   ProviderSessionId,
   ThreadId,
 } from "@t2code/contracts";
-import * as AcpRegistryRuntimeCoordinator from "@t2code/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
+import { pendingBackgroundTurnItems } from "@t2code/shared/orchestrationV2PendingBackgroundWork";
+import { resolveSelfInvocation, selfInvocationArgs } from "@t2code/shared/nodeRuntime";
+import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
+import * as DateTime from "effect/DateTime";
+import * as Queue from "effect/Queue";
+import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Path from "effect/Path";
+import * as Schema from "effect/Schema";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as EffectAcpErrors from "effect-acp/errors";
+
+import { makeProviderFailure } from "@t2code/provider-core/server/failure";
+import * as McpProviderSessions from "@t2code/provider-core/server/McpProviderSessions";
+import * as TestProviderHost from "@t2code/provider-testing/TestProviderHost";
+import {
+  makeProviderReplayGate,
+  type ProviderReplayGate,
+} from "@t2code/provider-testing/replayGate";
+import type { ProviderContinuationRequest } from "@t2code/provider-core/server/ProviderContinuationRequests";
+import * as ServerSettings from "../../serverSettings.ts";
+import type { AcpRegistryLiveConfiguration } from "@t2code/provider-acp-registry/testing";
 import * as AcpRegistrySupport from "@t2code/provider-acp-registry/server/AcpRegistrySupport";
+import * as AcpRegistryRuntimeCoordinator from "@t2code/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
+import { ACP_SESSION_MODE_OPTION_ID } from "@t2code/provider-acp/server/sessionConfig";
+import * as AcpSessionRuntime from "@t2code/provider-acp/server/AcpSessionRuntime";
+import { t2AcpPromptWithInstructions } from "@t2code/provider-core/server/orchestrationInstructions";
+import { buildRuntimeInstructions } from "@t2code/provider-core/server/runtimeInstructions";
+import * as IdAllocator from "@t2code/provider-core/server/IdAllocator";
+import {
+  decodeAcpReplayTranscript,
+  makeAcpReplayCompletenessAssertion,
+  makeAcpReplayRuntime,
+  makeTurnInput,
+} from "./AcpAdapter.testkit.ts";
+import * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
 import { AcpRegistryAdapterDriver } from "@t2code/provider-acp-registry/server";
-import { AcpRegistryDriver } from "@t2code/provider-acp-registry/server/driver";
 import {
   ACP_REGISTRY_PROVIDER,
   makeAcpRegistryAdapter,
-  type AcpRegistryLiveConfiguration,
 } from "@t2code/provider-acp-registry/testing";
-import { ACP_SESSION_MODE_OPTION_ID } from "@t2code/provider-acp/server/sessionConfig";
-import {
-  acpRequestError,
-  acpTransportError,
-  defaultAcpInitializeResult,
-  makeFakeAcpRuntime,
-  type FakeAcpRuntimeAttachment,
-  type FakeAcpRuntimeController,
-  type FakeAcpRuntimeOptions,
-} from "@t2code/provider-acp/testing";
-import { makeProviderFailure } from "@t2code/provider-core/server/failure";
-import * as McpProviderSessions from "@t2code/provider-core/server/McpProviderSessions";
-import { t2AcpPromptWithInstructions } from "@t2code/provider-core/server/orchestrationInstructions";
-import * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
-import type { ProviderContinuationRequest } from "@t2code/provider-core/server/ProviderContinuationRequests";
-import * as ProviderEventLoggers from "@t2code/provider-core/server/ProviderEventLoggers";
-import { buildRuntimeInstructions } from "@t2code/provider-core/server/runtimeInstructions";
-import * as AdapterHarness from "@t2code/provider-testing/adapterHarness";
-import { resolveSelfInvocation, selfInvocationArgs } from "@t2code/shared/nodeRuntime";
-import { pendingBackgroundTurnItems } from "@t2code/shared/orchestrationV2PendingBackgroundWork";
-import * as Deferred from "effect/Deferred";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as Fiber from "effect/Fiber";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
-import * as Path from "effect/Path";
-import * as Queue from "effect/Queue";
-import * as Schema from "effect/Schema";
-import * as TestClock from "effect/testing/TestClock";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import type * as EffectAcpSchema from "effect-acp/compat";
 
 const decodeAcpRegistryAdapterSettings = Schema.decodeUnknownEffect(
-  AcpRegistryAdapterV2Driver.configSchema,
+  AcpRegistryAdapterDriver.configSchema,
 );
 
-const decodeRegistrySettings = Schema.decodeUnknownEffect(AcpRegistryDriver.configSchema);
-const layerTest = Layer.mergeAll(
-  DocumentText.layer,
-  AcpRegistrySupport.layerFromHost.pipe(Layer.provide(FetchHttpClient.layer)),
-).pipe(Layer.provideMerge(AdapterHarness.testLayer()));
+const layerHost = TestProviderHost.layer().pipe(
+  Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+);
 
-const ROOT = "claude-session";
-const END_TURN = { stopReason: "end_turn" as const };
-const CLAUDE_V2_INIT = defaultAcpInitializeResult({
-  protocolVersion: 2,
-  agentInfo: { name: "@agentclientprotocol/claude-agent-acp", version: "0.90.0" },
-  agentCapabilities: { loadSession: true },
-});
-const COPILOT_INIT = defaultAcpInitializeResult({
-  protocolVersion: 1,
-  agentInfo: { name: "Copilot", version: "1.0.114" },
-  agentCapabilities: { loadSession: true },
-});
-const AGY_INIT = defaultAcpInitializeResult({
-  protocolVersion: 1,
-  agentInfo: { name: "Antigravity ACP Server", version: "1.5.9" },
-  agentCapabilities: { loadSession: true },
-});
-
-const startResult = (sessionId: string, initializeResult = CLAUDE_V2_INIT) => ({
-  sessionId,
-  initializeResult,
-  sessionSetupResult: { sessionId },
-  modelConfigId: undefined,
-});
-
-const selectOpt = (
-  id: string,
-  category: string,
-  currentValue: string,
-  values: ReadonlyArray<string>,
-): EffectAcpSchema.SessionConfigOption => ({
-  id,
-  name: id,
-  category,
-  type: "select",
-  currentValue,
-  options: values.map((value) => ({ value, name: value })),
-});
-
-const toSessionUpdate = (update: Record<string, unknown>): EffectAcpSchema.SessionUpdate =>
-  (update.sessionUpdate === "subagent_update" || update.sessionUpdate === "session_message"
-    ? { sessionUpdate: "_t2_unknown", originalSessionUpdate: update.sessionUpdate, raw: update }
-    : update) as unknown as EffectAcpSchema.SessionUpdate;
-
-const u = {
-  chunk: (text: string, messageId?: string) => ({
-    sessionUpdate: "agent_message_chunk",
-    ...(messageId ? { messageId } : {}),
-    content: { type: "text", text },
-  }),
-  user: (messageId: string, text: string) => ({
-    sessionUpdate: "user_message",
-    messageId,
-    content: [{ type: "text", text }],
-  }),
-  tool: (toolCallId: string, fields: Record<string, unknown>) => ({
-    sessionUpdate: "tool_call_update",
-    toolCallId,
-    ...fields,
-  }),
-  toolCall: (toolCallId: string, fields: Record<string, unknown>) => ({
-    sessionUpdate: "tool_call",
-    toolCallId,
-    ...fields,
-  }),
-  toolChunk: (toolCallId: string, text: string) => ({
-    sessionUpdate: "tool_call_content_chunk",
-    toolCallId,
-    content: { type: "content", content: { type: "text", text } },
-  }),
-  bash: (id: string, command: string, extra?: Record<string, unknown>) => ({
-    sessionUpdate: "tool_call_update",
-    toolCallId: id,
-    name: "Bash",
-    title: command,
-    kind: "execute",
-    status: "in_progress",
-    rawInput: { command },
-    ...extra,
-  }),
-  read: (id: string, filePath = "package.json", status = "in_progress") => ({
-    sessionUpdate: "tool_call_update",
-    toolCallId: id,
-    name: "Read",
-    title: `Read ${filePath}`,
-    kind: "read",
-    status,
-    rawInput: { file_path: filePath },
-  }),
-  child: (
-    sessionId: string,
-    state?: string | Record<string, unknown>,
-    extra?: Record<string, unknown>,
-  ) => ({
-    sessionUpdate: "subagent_update",
-    sessionId,
-    ...(typeof state === "string" ? { state: { state } } : state ? { state } : {}),
-    ...extra,
-  }),
-  msg: (id: string, sender: string, recipient: string, text = id) => ({
-    sessionUpdate: "session_message",
-    messageId: id,
-    senderSessionId: sender,
-    recipientSessionId: recipient,
-    content: [{ type: "text", text }],
-  }),
-  state: (state: string, extra?: Record<string, unknown>) => ({
-    sessionUpdate: "state_update",
-    state,
-    ...extra,
-  }),
-  idle: (stopReason = "end_turn", extra?: Record<string, unknown>) => ({
-    sessionUpdate: "state_update",
-    state: "idle",
-    stopReason,
-    ...extra,
-  }),
-  info: (title: string, extra?: Record<string, unknown>) => ({
-    sessionUpdate: "session_info_update",
-    title,
-    ...extra,
-  }),
-  usage: (
-    used: number,
-    size: number,
-    cost?: { readonly amount: number; readonly currency: string },
-  ) => ({
-    sessionUpdate: "usage_update",
-    used,
-    size,
-    ...(cost ? { cost } : {}),
-  }),
-  term: (terminalId: string, fields: Record<string, unknown>) => ({
-    sessionUpdate: "terminal_update",
-    terminalId,
-    ...fields,
-  }),
-  termChunk: (terminalId: string, text: string) => ({
-    sessionUpdate: "terminal_output_chunk",
-    terminalId,
-    data: Buffer.from(text).toString("base64"),
-  }),
-};
-
-type TargetedUpdate = readonly [string, Record<string, unknown>];
-type EmitItem = Record<string, unknown> | TargetedUpdate;
-const isTargeted = (item: EmitItem): item is TargetedUpdate => Array.isArray(item);
-
-const emit = (ctrl: FakeAcpRuntimeController, ...items: ReadonlyArray<EmitItem>) =>
-  Effect.forEach(
-    items,
-    (item) =>
-      isTargeted(item)
-        ? ctrl.emitSessionUpdate(toSessionUpdate(item[1]), item[0])
-        : ctrl.emitSessionUpdate(toSessionUpdate(item)),
-    { discard: true },
-  );
-
-const emitPrompt =
-  (...items: ReadonlyArray<EmitItem>) =>
-  (_p: unknown, _o: unknown, ctrl: FakeAcpRuntimeController) =>
-    emit(ctrl, ...items).pipe(Effect.as(END_TURN));
-
-const copilotEvt = (
-  ctrl: FakeAcpRuntimeController,
-  type: string,
-  data: Record<string, unknown> = {},
-  sessionId = "copilot-session",
-) => ctrl.emitExtNotification("github.com/copilot/sessionEvent", { sessionId, type, data });
-
-const claudeAccept = (n: number): ReadonlyArray<EmitItem> => [
-  u.user(`user-${n}`, "test prompt"),
-  u.state("running"),
-];
-
-const claudeChild = (isAsync = true): ReadonlyArray<EmitItem> => [
-  u.tool("agent-1", {
-    name: "Agent",
-    title: "Review",
-    kind: "think",
-    status: "in_progress",
-    rawInput: {
-      prompt: "Review the code",
-      description: "Review",
-      ...(isAsync ? { run_in_background: true } : {}),
-    },
-  }),
-  u.child("child-1", "running"),
-  ["child-1", u.msg("agent-1", ROOT, "child-1", "Review the code")],
-  ...(isAsync
-    ? [
-        u.tool("agent-1", {
-          status: "completed",
-          _meta: { claudeCode: { toolResponse: { isAsync: true } } },
+const layerRegistry = Layer.succeed(
+  HttpClient.HttpClient,
+  HttpClient.make((request) =>
+    Effect.succeed(
+      HttpClientResponse.fromWeb(
+        request,
+        Response.json({
+          version: "1.0.0",
+          agents: [
+            {
+              id: "fixture-agent",
+              name: "Fixture Agent",
+              version: "1.0.0",
+              description: "ACP V2 adapter fixture",
+              distribution: {
+                binary: {
+                  "darwin-aarch64": {
+                    archive: "https://registry.test/unused",
+                    cmd: "fixture-agent",
+                    args: [],
+                  },
+                  "linux-x86_64": {
+                    archive: "https://registry.test/unused",
+                    cmd: "fixture-agent",
+                    args: [],
+                  },
+                },
+              },
+            },
+          ],
         }),
       ),
     ),
@@ -420,9 +260,7 @@ const openClaudeReplaySession = Effect.fn("openClaudeReplaySession")(function* (
       : yield* makeReplay(replacementEntries, "replacement");
   let started = false;
   let retiredRuntimes = 0;
-  let spawnCount = 0;
-
-  const adapter = yield* makeAcpRegistryAdapter({
+  const adapterOptions = {
     selfInvocation: yield* resolveSelfInvocation(),
     instanceId,
     settings: yield* decodeAcpRegistryAdapterSettings(
@@ -451,43 +289,16 @@ const openClaudeReplaySession = Effect.fn("openClaudeReplaySession")(function* (
               retiredRuntimes += 1;
             }),
           ),
-        );
-        return fake.attach(runtimeInput);
-      }),
-  }).pipe(Effect.provide(coordinatorLayer));
-
-  const modelSelection: ModelSelection = options.modelSelection ?? {
-    instanceId,
-    model: options.storedModel ?? "default",
-    ...(options.storedOptions === undefined ? {} : { options: options.storedOptions }),
-  };
-
-  const harness = yield* AdapterHarness.open(adapter, {
-    threadId,
-    providerSessionId: ProviderSessionId.make("session-acp-registry-test"),
-    modelSelection,
-    runtimeMode: options.runtimeMode ?? "approval-required",
-    cwd,
-  });
-  const thread = options.ensureThread === false ? undefined : yield* harness.ensureThread();
-
-  const awaitMarker = (title: string, target?: FakeAcpRuntimeController) =>
-    emit(target ?? controllers.at(-1)!, u.info(title)).pipe(
-      Effect.andThen(
-        harness.awaitEventOf(
-          "provider_thread.updated",
-          (e) => e.providerThread.nativeMetadata?.title === title,
-          `marker ${title}`,
         ),
       );
     },
   };
-  const adapter = yield* makeAcpRegistryAdapterV2(adapterOptions).pipe(
+  const adapter = yield* makeAcpRegistryAdapter(adapterOptions).pipe(
     Effect.provide(layerInjectedRuntimeCatalog),
   );
   const threadId = ThreadId.make("thread-claude-lifecycle");
   const modelSelection = { instanceId, model: "default" } as const;
-  const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+  const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
     runtimeMode,
     interactionMode: "default",
     cwd: replayDir,
@@ -505,7 +316,7 @@ const openClaudeReplaySession = Effect.fn("openClaudeReplaySession")(function* (
       "Claude ACP v2 must report background work after foreground idle",
     );
   }
-  const events = yield* Queue.unbounded<ProviderAdapter.ProviderAdapterV2Event>();
+  const events = yield* Queue.unbounded<ProviderAdapter.ProviderAdapterEvent>();
   yield* runtime.events.pipe(
     Stream.runForEach((event) => Queue.offer(events, event)),
     Effect.forkScoped,
@@ -515,7 +326,7 @@ const openClaudeReplaySession = Effect.fn("openClaudeReplaySession")(function* (
   const turnInput = (
     ordinal: number,
     options: { readonly continuation?: boolean } = {},
-  ): ProviderAdapter.ProviderAdapterV2TurnInput => ({
+  ): ProviderAdapter.ProviderAdapterTurnInput => ({
     appThread: {
       createdBy: "user",
       creationSource: "web",
@@ -557,9 +368,9 @@ const openClaudeReplaySession = Effect.fn("openClaudeReplaySession")(function* (
     modelSelection,
     runtimePolicy,
   });
-  const until = (predicate: (event: ProviderAdapter.ProviderAdapterV2Event) => boolean) =>
+  const until = (predicate: (event: ProviderAdapter.ProviderAdapterEvent) => boolean) =>
     Effect.gen(function* () {
-      const seen: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
+      const seen: Array<ProviderAdapter.ProviderAdapterEvent> = [];
       while (true) {
         const event = yield* Queue.take(events);
         seen.push(event);
@@ -599,6 +410,52 @@ const openClaudeReplaySession = Effect.fn("openClaudeReplaySession")(function* (
       ),
   };
 });
+
+const claudeMarker = (title: string) =>
+  claudeFrames.update(CLAUDE_ROOT_SESSION, {
+    sessionUpdate: "session_info_update",
+    title,
+  });
+const claudeChild = [
+  claudeFrames.update(CLAUDE_ROOT_SESSION, {
+    sessionUpdate: "tool_call_update",
+    toolCallId: "agent-1",
+    name: "Agent",
+    title: "Review",
+    kind: "think",
+    status: "in_progress",
+    rawInput: { prompt: "Review the code", description: "Review", run_in_background: true },
+  }),
+  claudeFrames.childState(CLAUDE_ROOT_SESSION, "child-1", "running"),
+  claudeFrames.update("child-1", {
+    sessionUpdate: "session_message",
+    messageId: "agent-1",
+    senderSessionId: CLAUDE_ROOT_SESSION,
+    recipientSessionId: "child-1",
+    content: [{ type: "text", text: "Review the code" }],
+  }),
+  claudeFrames.update(CLAUDE_ROOT_SESSION, {
+    sessionUpdate: "tool_call_update",
+    toolCallId: "agent-1",
+    status: "completed",
+    _meta: { claudeCode: { toolResponse: { isAsync: true } } },
+  }),
+];
+
+const claudeUnrelatedChildren = [
+  claudeFrames.childState("unknown-parent", "unrelated-child", "running"),
+  claudeFrames.update("unrelated-child", {
+    sessionUpdate: "session_message",
+    messageId: "agent-1",
+    senderSessionId: "unknown-parent",
+    content: [{ type: "text", text: "Unrelated delegation" }],
+  }),
+  claudeFrames.update("unlinked-child", {
+    sessionUpdate: "agent_message_chunk",
+    messageId: "unlinked-reply",
+    content: { type: "text", text: "Unlinked output" },
+  }),
+];
 
 describe("AcpRegistryAdapter", () => {
   it.effect.each([
@@ -863,7 +720,7 @@ describe("AcpRegistryAdapter", () => {
       );
       const instanceId = ProviderInstanceId.make("acp-registry-stored-picks");
       let published: AcpRegistryLiveConfiguration | undefined;
-      const adapter = yield* makeAcpRegistryAdapterV2({
+      const adapter = yield* makeAcpRegistryAdapter({
         selfInvocation: yield* resolveSelfInvocation(),
         instanceId,
         settings: yield* decodeAcpRegistryAdapterSettings({
@@ -899,7 +756,7 @@ describe("AcpRegistryAdapter", () => {
         ),
       );
       const threadId = ThreadId.make("thread-acp-registry-stored-picks");
-      const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+      const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
         runtimeMode: "approval-required",
         interactionMode: "default",
         cwd: replayDir,
@@ -1393,24 +1250,21 @@ describe("AcpRegistryAdapter", () => {
         environment: NodeJS.ProcessEnv = {},
       ) {
         let launched: NodeJS.ProcessEnv | undefined;
-        const instanceId = ProviderInstanceId.make("acp-registry-launch-env");
-        const catalog = yield* AcpRegistrySupport.AcpRegistryCatalog;
+        const instanceId = ProviderInstanceId.make("acp-registry-launch-environment");
         const adapter = yield* makeAcpRegistryAdapter({
           selfInvocation: yield* resolveSelfInvocation(),
           instanceId,
           settings: yield* decodeAcpRegistryAdapterSettings(config),
           environment,
         }).pipe(
-          Effect.provideService(
-            AcpRegistrySupport.AcpRegistryCatalog,
-            AcpRegistrySupport.AcpRegistryCatalog.of({
-              ...catalog,
-              resolve: (_s, _c, env) => {
-                launched = env;
+          Effect.provide(
+            Layer.mock(AcpRegistrySupport.AcpRegistryCatalog)({
+              resolve: (_settings, _cwd, launchEnvironment) => {
+                launched = launchEnvironment;
                 return Effect.fail(
                   new AcpRegistrySupport.AcpRegistryError({
                     reason: "runner_unavailable",
-                    detail: "recorded",
+                    detail: "Recorded the launch environment.",
                   }),
                 );
               },
@@ -1484,18 +1338,13 @@ describe("AcpRegistryAdapter", () => {
   it.effect("never steers Copilot by cancelling its prompt", () =>
     Effect.gen(function* () {
       const steering = Effect.fn("steering")(function* (config: Record<string, unknown>) {
-        const adapter = yield* AcpRegistryAdapterDriver.create({
-          instanceId: ProviderInstanceId.make("acp-registry-steering"),
-          displayName: undefined,
-          environment: [],
-          enabled: true,
-          config: yield* decodeRegistrySettings(config),
-        }).pipe(
-          Effect.provideService(
-            ProviderEventLoggers.ProviderEventLoggers,
-            ProviderEventLoggers.NoOpProviderEventLoggers,
-          ),
-        );
+        const instanceId = ProviderInstanceId.make("acp-registry-steering");
+        const adapter = yield* makeAcpRegistryAdapter({
+          selfInvocation: yield* resolveSelfInvocation(),
+          instanceId,
+          settings: yield* decodeAcpRegistryAdapterSettings(config),
+          environment: {},
+        }).pipe(Effect.provide(layerInjectedRuntimeCatalog));
         const { turns } = yield* adapter.getCapabilities();
         return {
           supportsInterrupt: turns.supportsInterrupt,
@@ -1545,7 +1394,7 @@ describe("AcpRegistryAdapter", () => {
           browserToolsAvailable: false,
         };
         yield* mcpSessions.set({ ...mcpSession, authorizationHeader: "Bearer opened-token" });
-        const adapter = yield* makeAcpRegistryAdapterV2({
+        const adapter = yield* makeAcpRegistryAdapter({
           selfInvocation,
           instanceId,
           settings: yield* decodeAcpRegistryAdapterSettings(config),
@@ -1572,7 +1421,7 @@ describe("AcpRegistryAdapter", () => {
           ),
         );
         const modelSelection = { instanceId, model: "default" } as const;
-        const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+        const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
           runtimeMode: "full-access",
           interactionMode: "default",
           cwd: process.cwd(),
@@ -1646,7 +1495,7 @@ describe("AcpRegistryAdapter", () => {
           ...stdio(authorization)[0]!,
           env: [
             ...stdio(authorization)[0]!.env,
-            { name: "T2_ACP_MCP_TOOL_EXPOSURE", value: "deferred-proxy" },
+            { name: "T3_ACP_MCP_TOOL_EXPOSURE", value: "deferred-proxy" },
           ],
         },
       ];
@@ -1693,7 +1542,7 @@ describe("AcpRegistryAdapter", () => {
         expectedAgyStdio,
       );
       // Command Code cannot start the stdio bridge on Windows: it spawns MCP commands through
-      // cmd.exe, which splits the unquoted T2 executable path at the space.
+      // cmd.exe, which splits the unquoted T3 executable path at the space.
       const commandCode = {
         source: "local",
         commandPath: "C:\\tools\\cmdc.exe",
@@ -1752,7 +1601,7 @@ describe("AcpRegistryAdapter", () => {
           Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, capturingSpawner),
         );
       const adapter = yield* withCapturedSpawns(
-        makeAcpRegistryAdapterV2({
+        makeAcpRegistryAdapter({
           selfInvocation,
           instanceId,
           settings: yield* decodeAcpRegistryAdapterSettings({ agentId: "claude-acp" }),
@@ -1774,7 +1623,7 @@ describe("AcpRegistryAdapter", () => {
         ),
       );
       const modelSelection = { instanceId, model: "default" } as const;
-      const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+      const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
         runtimeMode: "full-access",
         interactionMode: "default",
         cwd: process.cwd(),
@@ -1795,7 +1644,7 @@ describe("AcpRegistryAdapter", () => {
       assert.equal(agentEnvironment?.T2CODE_THREAD_ID, "thread-acp-registry-thread-env");
       assert.equal(agentEnvironment?.T2_ACP_MCP_ENDPOINT, endpoint);
       assert.equal(agentEnvironment?.T2_ACP_MCP_AUTHORIZATION, "Bearer thread-env-token");
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.provide(layerTest), Effect.scoped),
   );
 
   it.effect.each(["before", "after"] as const)(
@@ -3798,7 +3647,7 @@ describe("AcpRegistryAdapter", () => {
         : [[...failedPrompt, ...completedPrompt]];
       let spawned = 0;
       const instanceId = ProviderInstanceId.make("copilot-lost-session");
-      const adapter = yield* makeAcpRegistryAdapterV2({
+      const adapter = yield* makeAcpRegistryAdapter({
         selfInvocation: yield* resolveSelfInvocation(),
         instanceId,
         settings: yield* decodeAcpRegistryAdapterSettings({ agentId: "github-copilot-cli" }),
@@ -3827,7 +3676,7 @@ describe("AcpRegistryAdapter", () => {
       }).pipe(Effect.provide(layerInjectedRuntimeCatalog));
       const threadId = ThreadId.make("thread-copilot-lost-session");
       const modelSelection = { instanceId, model: "default" } as const;
-      const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+      const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
         runtimeMode: "approval-required",
         interactionMode: "default",
         cwd: replayDir,

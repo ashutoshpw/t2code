@@ -1,5 +1,5 @@
 import { ReadAloudSettingsSection } from "./ReadAloudSettingsSection";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@t2code/client-runtime/errors";
 
 import {
   cancelEnvironmentSpeechModelDownload,
@@ -13,8 +13,8 @@ import {
   unloadEnvironmentSpeechModel,
   updateEnvironmentSpeechAcceleration,
   updateEnvironmentSpeechModelUnloadTimeout,
-} from "@t3tools/client-runtime/voice-input";
-import type { PreparedConnection } from "@t3tools/client-runtime/connection";
+} from "@t2code/client-runtime/voice-input";
+import type { PreparedConnection } from "@t2code/client-runtime/connection";
 import {
   AuthFilesystemReadScope,
   AuthSettingsWriteScope,
@@ -31,17 +31,17 @@ import {
   type SpeechCustomWords,
   type SpeechModelUnloadTimeout,
   type VoiceShortcutMode,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import * as Option from "effect/Option";
-import { createModelSelection, pickModelSelection } from "@t3tools/shared/model";
-import { resolveSpeechPostProcessingModelSelection } from "@t3tools/shared/serverSettings";
+import { createModelSelection, pickModelSelection } from "@t2code/shared/model";
+import { resolveSpeechPostProcessingModelSelection } from "@t2code/shared/serverSettings";
 import {
   cloudSpeechLanguages,
   chooseSetupSpeechModel,
   recommendSpeechModels,
   speechModelDownloadPercent,
   type SpeechRecommendationRole,
-} from "@t3tools/shared/speech";
+} from "@t2code/shared/speech";
 import {
   AudioLinesIcon,
   CheckIcon,
@@ -802,7 +802,7 @@ function SpeechModelMemoryRow({
     Extract<EnvironmentSpeechStatus, { supported: true }>["modelLoadState"] | null
   >();
   const advancedOpen = useAdvancedSettingsOpen();
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- model memory changes on the environment while Advanced is open
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- model memory changes on the environment while Advanced is open
   useEffect(() => {
     if (controlsDisabled || !advancedOpen) return;
     const controller = new AbortController();

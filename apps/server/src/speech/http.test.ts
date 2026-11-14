@@ -1,4 +1,4 @@
-import { encodeSpeechPcmRequest } from "@t3tools/shared/speech";
+import { encodeSpeechPcmRequest } from "@t2code/shared/speech";
 // oxlint-disable effecttsgo/global-fetch-in-effect -- real HTTP streaming boundary test.
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
@@ -21,7 +21,7 @@ import {
   EnvironmentAuthenticatedPrincipal,
   type EnvironmentSpeechModel,
   EnvironmentVoiceHttpApi,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";

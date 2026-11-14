@@ -489,13 +489,16 @@ const makeLazy = Effect.gen(function* () {
     }
     openedDatabase = database;
     try {
+      // foreign_keys is per-connection, so both pragmas run on every open.
+      await database.execAsync("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
       const schema = await database.getFirstAsync<{ readonly user_version: number }>(
         "PRAGMA user_version",
       );
       if ((schema?.user_version ?? 0) > DATABASE_SCHEMA_VERSION)
         throw new Error("The mobile database was created by a newer app");
-      await database.withExclusiveTransactionAsync(async (transaction) => {
-        await transaction.execAsync(`
+      if ((schema?.user_version ?? 0) < DATABASE_SCHEMA_VERSION) {
+        await database.withExclusiveTransactionAsync(async (transaction) => {
+          await transaction.execAsync(`
               CREATE TABLE IF NOT EXISTS client_cache (
                 environment_id TEXT NOT NULL,
                 kind TEXT NOT NULL,
@@ -546,8 +549,7 @@ const makeLazy = Effect.gen(function* () {
                 CHECK (LENGTH(CAST(payload AS BLOB)) = payload_bytes)
               ) WITHOUT ROWID;
             `);
-      });
-      if ((schema?.user_version ?? 0) < DATABASE_SCHEMA_VERSION) {
+        });
         const migrated =
           (schema?.user_version ?? 0) >= 1 || (await migrateLegacyFileCaches(database));
         if (migrated) await database.execAsync(`PRAGMA user_version = ${DATABASE_SCHEMA_VERSION};`);
@@ -587,34 +589,29 @@ const makeLazy = Effect.gen(function* () {
   return {
     readyPromise,
     service: MobileDatabase.of({
-    loadSpaceMediaRecords: Effect.tryPromise({
-      try: () => readSpaceMedia(database),
-      catch: databaseError("load-space-media"),
-    }),
-    writeSpaceMediaRecord: Effect.fn("MobileDatabase.writeSpaceMediaRecord")((record, expected) =>
-      Effect.tryPromise({
-        try: () => mutateSpaceMedia(database, record, expected),
-        catch: databaseError("write-space-media"),
-      }),
-    ),
-    removeSpaceMediaRecord: Effect.fn("MobileDatabase.removeSpaceMediaRecord")((record) =>
-      Effect.tryPromise({
-        try: () => mutateSpaceMedia(database, record, record.sequence, true),
-        catch: databaseError("write-space-media"),
-      }),
-    ),
-    loadSpaceStructureJournal: Effect.fn("MobileDatabase.loadSpaceStructureJournal")(
-      (environmentId) =>
-        Effect.tryPromise({
-          try: async () =>
-            (await readSpaceStructure(database, structureKey(environmentId)))?.journal ?? null,
-          catch: databaseError("load-space-structure"),
-        }),
-    ),
-    writeSpaceStructureJournal: Effect.fn("MobileDatabase.writeSpaceStructureJournal")(
-      (environmentId, journal) =>
-        Effect.tryPromise({
-          try: async () => {
+      loadSpaceMediaRecords: withDatabase("load-space-media", (database) =>
+        readSpaceMedia(database),
+      ),
+      writeSpaceMediaRecord: Effect.fn("MobileDatabase.writeSpaceMediaRecord")((record, expected) =>
+        withDatabase("write-space-media", (database) =>
+          mutateSpaceMedia(database, record, expected),
+        ),
+      ),
+      removeSpaceMediaRecord: Effect.fn("MobileDatabase.removeSpaceMediaRecord")((record) =>
+        withDatabase("write-space-media", (database) =>
+          mutateSpaceMedia(database, record, record.sequence, true),
+        ),
+      ),
+      loadSpaceStructureJournal: Effect.fn("MobileDatabase.loadSpaceStructureJournal")(
+        (environmentId) =>
+          withDatabase("load-space-structure", async (database) => {
+            const record = await readSpaceStructure(database, structureKey(environmentId));
+            return record?.journal ?? null;
+          }),
+      ),
+      writeSpaceStructureJournal: Effect.fn("MobileDatabase.writeSpaceStructureJournal")(
+        (environmentId, journal) =>
+          withDatabase("write-space-structure", async (database) => {
             const key = structureKey(environmentId);
             const payload = JSON.stringify(decodeSpaceStructureJournal(journal, key));
             const bytes = new TextEncoder().encode(payload).byteLength;
@@ -648,19 +645,16 @@ const makeLazy = Effect.gen(function* () {
                 Date.now(),
               );
             });
-          },
-          catch: databaseError("write-space-structure"),
+          }),
+      ),
+      loadSpacePageDraft: Effect.fn("MobileDatabase.loadSpacePageDraft")((key) =>
+        withDatabase("load-space-draft", async (database) => {
+          const record = await readSpaceDraft(database, draftKey(key));
+          return record?.draft ?? null;
         }),
-    ),
-    loadSpacePageDraft: Effect.fn("MobileDatabase.loadSpacePageDraft")((key) =>
-      Effect.tryPromise({
-        try: async () => (await readSpaceDraft(database, draftKey(key)))?.draft ?? null,
-        catch: databaseError("load-space-draft"),
-      }),
-    ),
-    writeSpacePageDraft: Effect.fn("MobileDatabase.writeSpacePageDraft")((key, draft) =>
-      Effect.tryPromise({
-        try: async () => {
+      ),
+      writeSpacePageDraft: Effect.fn("MobileDatabase.writeSpacePageDraft")((key, draft) =>
+        withDatabase("write-space-draft", async (database) => {
           const checkedKey = draftKey(key);
           const payload =
             draft === null ? null : JSON.stringify(decodeSpaceDocumentDraft(draft, checkedKey));
@@ -701,14 +695,11 @@ const makeLazy = Effect.gen(function* () {
               Date.now(),
             );
           });
-        },
-        catch: databaseError("write-space-draft"),
-      }),
-    ),
-    loadCache: Effect.fn("MobileDatabase.loadCache")(function* (environmentId, kind, cacheKey) {
-      const now = yield* Clock.currentTimeMillis;
-      const row = yield* Effect.tryPromise({
-        try: () =>
+        }),
+      ),
+      loadCache: Effect.fn("MobileDatabase.loadCache")(function* (environmentId, kind, cacheKey) {
+        const now = yield* Clock.currentTimeMillis;
+        const row = yield* withDatabase("load-cache", (database) =>
           database.getFirstAsync<{ readonly payload: string }>(
             `SELECT payload
                    FROM client_cache
@@ -854,35 +845,13 @@ const makeLazy = Effect.gen(function* () {
   };
 });
 
-function makeUnavailable(error: MobileDatabaseError): MobileDatabase["Service"] {
-  const fail = Effect.fail(error);
-  return MobileDatabase.of({
-    loadSpaceMediaRecords: fail,
-    writeSpaceMediaRecord: () => fail,
-    removeSpaceMediaRecord: () => fail,
-    loadSpaceStructureJournal: () => fail,
-    writeSpaceStructureJournal: () => fail,
-    loadSpacePageDraft: () => fail,
-    writeSpacePageDraft: () => fail,
-    loadCache: Effect.fn("MobileDatabase.loadCache")(() => fail),
-    listCache: Effect.fn("MobileDatabase.listCache")(() => fail),
-    saveCache: Effect.fn("MobileDatabase.saveCache")(() => fail),
-    removeCache: Effect.fn("MobileDatabase.removeCache")(() => fail),
-    clearCacheKind: Effect.fn("MobileDatabase.clearCacheKind")(() => fail),
-    clearEnvironmentCache: Effect.fn("MobileDatabase.clearEnvironmentCache")(() => fail),
-    clearAllCaches: fail,
-    inspectCaches: fail,
-    loadPreferencesJson: fail,
-    savePreferencesJson: Effect.fn("MobileDatabase.savePreferencesJson")(() => fail),
-  });
-}
-
 export const make = makeLazy.pipe(
   Effect.flatMap(({ readyPromise, service }) =>
-    Effect.promise(() => readyPromise).pipe(
-      Effect.map((ready) => (ready._tag === "Success" ? service : makeUnavailable(ready.error))),
-    ),
+    Effect.promise(() => readyPromise).pipe(Effect.as(service)),
   ),
 );
 
-export const layer = Layer.effect(MobileDatabase, make);
+export const layer = Layer.effect(
+  MobileDatabase,
+  makeLazy.pipe(Effect.map(({ service }) => service)),
+);

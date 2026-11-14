@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
+import { scopeThreadRef } from "@t2code/client-runtime/environment";
+import { parseThreadKey, threadKey } from "@t2code/client-runtime/state/entities";
 import { pipe } from "effect/Function";
 import { Atom } from "effect/reactivity";
 import type {
