@@ -22,7 +22,7 @@ Install the `t2code` CLI first ([Command line](./install.md#command-line)), then
 
 ## Local network access
 
-New services bind to localhost only. Run `t2code up --lan` (sets `T2CODE_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `t2code up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `T2CODE_HOST` overrides `T2CODE_LAN`. Hosted `app.t2.codes` always uses T3 Connect.
+New services bind to localhost only. Run `t2code up --lan` (sets `T2CODE_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `t2code up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `T2CODE_HOST` overrides `T2CODE_LAN`. Hosted `app.t2.codes` always uses T2 Connect.
 
 ## Configure the service environment
 
@@ -84,7 +84,7 @@ Run `t2code service status` on the host to see the log path and health checks:
 | `service-disabled` / `service-stopped` | Check the log and `systemctl --user status t3code.service`, then run `t2code service install`.                                                      |
 | `restart-pending`                      | Run `t2code service restart` to switch to the newly installed version.                                                                              |
 
-For T3 Connect issues, see [T3 Connect troubleshooting](./t3-connect-troubleshooting.md).
+For T2 Connect issues, see [T2 Connect troubleshooting](./t3-connect-troubleshooting.md).
 
 ## Reclaim database space
 
