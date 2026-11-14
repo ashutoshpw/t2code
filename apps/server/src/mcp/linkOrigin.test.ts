@@ -216,7 +216,7 @@ const layerTools = Layer.mergeAll(
     }),
   ),
   Layer.provide(
-    ServerConfig.layerTest(process.cwd(), { prefix: "t3-link-origin-" }).pipe(
+    ServerConfig.layerTest(process.cwd(), { prefix: "t2-link-origin-" }).pipe(
       Layer.provide(NodeServices.layer),
     ),
   ),
@@ -790,7 +790,7 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
         },
       });
 
-      const answered = yield* call(trusted, "t3_pending_request", {
+      const answered = yield* call(trusted, "t2_pending_request", {
         action: "respond",
         threadId,
         requestId,
