@@ -76,16 +76,16 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
   const [tunnelLimit, setTunnelLimit] = useState<number | null>(null);
 
   const reportUpdateFailure = (cause: unknown, reason?: string) => {
-    const message = thrownErrorMessage(cause, m) ?? m(msg("Could not update T3 Connect access."));
+    const message = thrownErrorMessage(cause, m) ?? m(msg("Could not update T2 Connect access."));
     const traceId = findErrorTraceId(cause);
-    console.error("[t3-connect] Could not update T3 Connect", { message, traceId, cause });
+    console.error("[t3-connect] Could not update T2 Connect", { message, traceId, cause });
     setOperationError(
       traceId ? m(msg("{message} Trace ID: {traceId}", { message, traceId })) : message,
     );
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: m(msg("Could not update T3 Connect")),
+        title: m(msg("Could not update T2 Connect")),
         description: reason ?? relayFailureReason(cause) ?? message,
         ...(traceId
           ? {
@@ -155,7 +155,8 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
 
     // A failed mutation may have partially applied, so refresh server state on every exit.
     if (!wantsLink) {
-      // Unlink needs no relay token; failed token reads must still allow it.
+      // Unlink works without a relay token — a failed token read must not
+      // leave the user unable to turn T2 Connect off.
       const unlinkResult = await unlinkEnvironment({
         target,
         clerkToken: tokenResult._tag === "Success" ? (tokenResult.value ?? null) : null,
@@ -187,7 +188,7 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
       }
       const clerkToken = tokenResult.value;
       if (!clerkToken) {
-        reportUpdateFailure(new Error(m(msg("Sign in to T3 Connect before enabling this."))));
+        reportUpdateFailure(new Error(m(msg("Sign in to T2 Connect before enabling this."))));
         return false;
       }
       if (cloudChangeReplacesLink(currentLinkState, relayProviderKind, desired)) {
