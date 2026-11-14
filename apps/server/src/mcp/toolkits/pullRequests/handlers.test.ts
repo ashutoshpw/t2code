@@ -71,7 +71,7 @@ const invocation = (
 
 function makeProject(
   repositoryIdentity: OrchestrationProjectShell["repositoryIdentity"] = {
-    canonicalKey: "github.com/ashutoshpw/t2code",
+    canonicalKey: "github.com/t2tools/t2code",
     locator: {
       source: "git-remote",
       remoteName: "origin",
@@ -125,9 +125,9 @@ function makeLink(
   const { headBranch, baseBranch, ...rest } = overrides;
   return {
     host: "github.com",
-    repository: "ashutoshpw/t2code",
+    repository: "t2tools/t2code",
     number,
-    url: `https://github.com/ashutoshpw/t2code/pull/${number}`,
+    url: `https://github.com/t2tools/t2code/pull/${number}`,
     source: "manual",
     linkedAt: "2026-08-10T00:00:00.000Z",
     snapshot:
@@ -292,7 +292,7 @@ describe("pull request toolkit handlers", () => {
       });
       expect(result).toEqual({
         host: "github.com",
-        repository: "ashutoshpw/t2code",
+        repository: "t2tools/t2code",
         number: 123,
         url: "https://github.com/T2Tools/T2Code/pull/123/files",
         alreadyLinked: false,
@@ -302,7 +302,7 @@ describe("pull request toolkit handlers", () => {
           type: "thread.pull-request.link",
           threadId: THREAD_ID,
           host: "github.com",
-          repository: "ashutoshpw/t2code",
+          repository: "t2tools/t2code",
           number: 123,
           source: "agent",
         },
@@ -314,7 +314,7 @@ describe("pull request toolkit handlers", () => {
     Effect.gen(function* () {
       const harness = yield* makeHarness();
       const result = yield* harness.call("watch_pull_request", {
-        url: "https://github.com/ashutoshpw/t2code/pull/9",
+        url: "https://github.com/t2tools/t2code/pull/9",
       });
       expect(result).toMatchObject({ number: 9, watching: false, wasWatching: false });
       expect(yield* Ref.get(harness.commands)).toMatchObject([
@@ -322,7 +322,7 @@ describe("pull request toolkit handlers", () => {
           type: "thread.pull-request.watch",
           number: 9,
           watching: true,
-          link: { url: "https://github.com/ashutoshpw/t2code/pull/9", source: "agent" },
+          link: { url: "https://github.com/t2tools/t2code/pull/9", source: "agent" },
         },
       ]);
     }),
@@ -350,11 +350,11 @@ describe("pull request toolkit handlers", () => {
         ]),
       });
       const error = yield* harness
-        .call("watch_pull_request", { repository: "ashutoshpw/t2code", number: 1 })
+        .call("watch_pull_request", { repository: "t2tools/t2code", number: 1 })
         .pipe(Effect.flip);
       expect(error).toMatchObject({ _tag: "PullRequestNotOpenError", state: "merged" });
       expect(
-        yield* harness.call("unwatch_pull_request", { repository: "ashutoshpw/t2code", number: 3 }),
+        yield* harness.call("unwatch_pull_request", { repository: "t2tools/t2code", number: 3 }),
       ).toMatchObject({ wasWatching: true });
       expect(yield* Ref.get(harness.commands)).toMatchObject([
         { type: "thread.pull-request.watch", number: 3, watching: false },
@@ -538,7 +538,7 @@ describe("pull request toolkit handlers", () => {
           command.type === "thread.pull-request.link" ? "already linked" : null,
       });
       const result = yield* harness.call("link_pull_request", {
-        url: "https://github.com/ashutoshpw/t2code/pull/123",
+        url: "https://github.com/t2tools/t2code/pull/123",
       });
       expect(result.alreadyLinked).toBe(true);
     }),
@@ -554,17 +554,17 @@ describe("pull request toolkit handlers", () => {
             : null,
       });
       const linked = yield* harness.call("unlink_pull_request", {
-        repository: "ashutoshpw/t2code",
+        repository: "t2tools/t2code",
         number: 5,
       });
       expect(linked).toEqual({
         host: "github.com",
-        repository: "ashutoshpw/t2code",
+        repository: "t2tools/t2code",
         number: 5,
         wasLinked: true,
       });
       const missing = yield* harness.call("unlink_pull_request", {
-        url: "https://github.com/ashutoshpw/t2code/pull/9",
+        url: "https://github.com/t2tools/t2code/pull/9",
       });
       expect(missing.wasLinked).toBe(false);
       expect(yield* Ref.get(harness.commands)).toMatchObject([
@@ -647,7 +647,7 @@ describe("pull request toolkit handlers", () => {
       makeThread([
         makeLink(42, {
           host: "forge.example",
-          url: "http://forge.example:3000/ashutoshpw/t2code/pulls/42",
+          url: "http://forge.example:3000/t2tools/t2code/pulls/42",
         }),
       ]),
     );
@@ -669,9 +669,9 @@ describe("pull request toolkit handlers", () => {
       expect(result.pullRequests.map((entry) => entry.number)).toEqual([1, 2, 3, 10]);
       expect(result.pullRequests[2]).toEqual({
         host: "github.com",
-        repository: "ashutoshpw/t2code",
+        repository: "t2tools/t2code",
         number: 3,
-        url: "https://github.com/ashutoshpw/t2code/pull/3",
+        url: "https://github.com/t2tools/t2code/pull/3",
         source: "agent",
         watching: false,
         state: "open",
@@ -702,7 +702,7 @@ describe("listThreadPullRequests", () => {
       kind: "native" as const,
       id: "stack-1",
       number: 1,
-      url: "https://github.com/ashutoshpw/t2code/stack/1",
+      url: "https://github.com/t2tools/t2code/stack/1",
       base: "main",
       layers: [
         { number: 1, headBranch: "a", state: "open" as const },
@@ -839,7 +839,7 @@ describe("pull request guide tools", () => {
         const result = yield* harness.call("write_pull_request_guides", {
           pullRequests: [
             { url: "https://github.com/acme/web/pull/7" },
-            { repository: "ashutoshpw/t2code", number: 12 },
+            { repository: "t2tools/t2code", number: 12 },
             { url: "https://github.com/someone/else/pull/1" },
             { url: "https://github.com/someone/web/pull/3" },
           ],
@@ -848,7 +848,7 @@ describe("pull request guide tools", () => {
           result.guides.map((guide) => [guide.repository, guide.number, guide.outcome]),
         ).toEqual([
           ["acme/web", 7, "started"],
-          ["ashutoshpw/t2code", 12, "started"],
+          ["t2tools/t2code", 12, "started"],
           ["someone/else", 1, "failed"],
           ["someone/web", 3, "started"],
         ]);
@@ -869,8 +869,8 @@ describe("pull request guide tools", () => {
       const result = yield* harness.call("write_pull_request_guides", {
         pullRequests: [
           { url: "https://example.com/not-a-pull-request" },
-          { repository: "ashutoshpw/t2code" },
-          { repository: "ashutoshpw/t2code", number: 5 },
+          { repository: "t2tools/t2code" },
+          { repository: "t2tools/t2code", number: 5 },
         ],
       });
       expect(result.guides.map((guide) => guide.outcome)).toEqual(["failed", "failed", "started"]);
