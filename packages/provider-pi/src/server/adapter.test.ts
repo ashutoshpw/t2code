@@ -2245,164 +2245,143 @@ describe("PiAdapterV2", () => {
       );
       assert.deepEqual(forkedEntries(), ["u3"]);
 
-      // An adopted wake precedes its T3 turn, but follows turn 1 and its steer.
-      fake.queueEntries(UNCAPTURED_TREE);
-      yield* rollBackToFirst(uncapturedTurns(id));
-      assert.deepEqual(forkedEntries(), ["u3", "u2"]);
-    }),
+      // An adopted wake precedes its T2 turn, but follows turn 1 and its steer.
+      fake.queueEntries(UNCAPTURED_TURN_TREE);
+      yield* rollBackToFirst(uncapturedTurns(providerThread.id));
+      assert.deepEqual(forkedEntries(), ["u2"]);
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
-  // Basic handoff/retry/inherited rollback scenarios live in rollback.test.ts; keep unique edge cases here.
-  piEach(
-    [
-      "adopted prompt",
-      "label before the discarded prompt",
-      "conflicting prior fork",
-      "dangling checkpoint parent",
-      "different branch attached after recovery",
-    ] as const,
-    "restores a legacy checkpoint after a %s",
-    (scenario) =>
-      Effect.gen(function* () {
-        const dir = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped();
-        const [original, switched, priorFork] = [
-          `${dir}/z-original.jsonl`,
-          `${dir}/current.jsonl`,
-          `${dir}/fork.jsonl`,
-        ];
-        const retained = TURN_ONE_ENTRIES;
-        const labelled = scenario === "label before the discarded prompt";
-        const conflicting = scenario === "conflicting prior fork";
-        const changedBranch = scenario === "different branch attached after recovery";
-        const handoff = sessionMessage(
-          "u3",
-          scenario === "dangling checkpoint parent" ? "a1b" : null,
-          "user",
-          180,
-        );
-        const extra = sessionMessage("other", "a1b", "assistant", 45);
-        const discarded = sessionMessage("discarded", labelled ? "label" : "a1b", "user", 160);
-        const label = {
-          type: "label",
-          id: "label",
-          parentId: "a1b",
-          targetId: "a1",
-          label: "keep",
-        };
-        const tree = yield* makeSessionTreeFake({
-          initialFile: switched,
-          forkFile: priorFork,
-          persistFork: true,
-          leafIdFor: (file, entries) =>
-            changedBranch && file === original ? "other" : (entries.at(-1)?.id ?? null),
-          initialSessions: [
-            [
-              original,
-              changedBranch
-                ? [...retained, extra, discarded]
-                : labelled
-                  ? [...retained, label, discarded]
-                  : retained,
-            ],
-            [
-              switched,
-              scenario === "dangling checkpoint parent"
-                ? [...retained.slice(1), handoff]
-                : [handoff],
-            ],
-            ...(conflicting ? ([[priorFork, [...retained, extra]]] as const) : []),
+  it.effect("preserves inherited history when rolling back an uncaptured first turn", () =>
+    Effect.gen(function* () {
+      const fake = yield* makeFakePi;
+      const { runtime } = yield* openRuntime(fake);
+      const providerThread = yield* runtime.ensureThread({
+        threadId: THREAD_ID,
+        modelSelection: modelSelection("default"),
+        runtimePolicy,
+      });
+      const rollBackToStart = (startedAt: number) =>
+        runtime.rollbackThread({
+          providerThread: { ...providerThread, createdAt: at(50) },
+          target: {
+            type: "thread_start",
+            checkpointId: CheckpointId.make("checkpoint-start"),
+            appRunOrdinal: 0,
+          },
+          providerThreadTurns: [
+            {
+              ...uncapturedTurns(providerThread.id)[1]!,
+              ordinal: 1,
+              startedAt: at(startedAt),
+            },
           ],
         });
-        const { harness, thread } = yield* openPi({ fake: tree.fake });
-        const providerThread = thread.currentProviderThread();
-        const [first, next] = uncapturedTurns(providerThread.id);
-        const target = { ...first!, startedAt: at(scenario === "adopted prompt" ? 20 : 0) };
-        const boundary: OrchestrationV2ProviderTurn = {
-          ...next!,
-          nativeTurnRef: piRef("u3"),
-          nativeThreadRef: piRef(switched),
-        };
-        const rewind = harness.session.rollbackThread({
-          providerThread: { ...providerThread, createdAt: at(0) },
-          target: turnCheckpoint(target, "legacy-checkpoint"),
-          providerThreadTurns: [target, boundary],
-        });
-        const reqs = () => tree.sessionRequests.map(({ type, value }) => ({ type, value }));
-        if (conflicting || changedBranch) {
-          assert.equal((yield* rewind.pipe(Effect.result))._tag, "Failure");
-          assert.deepEqual(
-            reqs(),
-            changedBranch ? [{ type: "switch_session", value: original }] : [],
-          );
-          return;
-        }
-        const expected = labelled ? priorFork : original;
-        const expectedReqs = [
-          { type: "switch_session" as const, value: original },
-          ...(labelled ? [{ type: "fork" as const, value: "discarded" }] : []),
-        ];
-        const assertRestored = ({ providerThread: r }: Effect.Success<typeof rewind>) => {
-          assert.equal(r.nativeThreadRef?.nativeId, expected);
-          assert.equal(r.nativeConversationHeadRef?.nativeId, labelled ? "label-copy" : "a1b");
-          assert.equal(tree.liveFile(), expected);
-          assert.deepEqual(
-            tree.sessions.get(tree.liveFile())?.filter(({ type }) => type !== "label"),
-            retained,
-          );
-        };
-        assertRestored(yield* rewind);
-        assert.deepEqual(reqs(), expectedReqs);
-        if (labelled) {
-          assertRestored(yield* rewind);
-          assert.deepEqual(reqs(), expectedReqs);
-        }
-      }),
+      const forkedEntries = () =>
+        fake
+          .allRequests()
+          .filter((request) => request.type === "fork")
+          .map((request) => request.entryId);
+
+      const entries = {
+        entries: [
+          ...TURN_ONE_ENTRIES,
+          sessionMessage("u2", "a1b", "user", 100),
+          sessionMessage("a2", "u2", "assistant", 120),
+          sessionMessage("u3", "a2", "user", 160),
+          sessionMessage("a3", "u3", "assistant", 180),
+        ],
+        leafId: "a3",
+      };
+
+      // The adopted wake precedes T2's first turn; its steer must be discarded with it.
+      fake.queueEntries(entries);
+      yield* rollBackToStart(150);
+      assert.deepEqual(forkedEntries(), ["u2"]);
+
+      fake.queueEntries(entries);
+      yield* rollBackToStart(100);
+      assert.deepEqual(forkedEntries(), ["u2", "u2"]);
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
-  piEach(
-    [
-      ["strong", 2, "command", false, true],
-      ["strong", 2, "prompt", true, true],
-      ["command", 2, "prompt", false, false],
-      ["weak", 2, "prompt", false, false],
-      ["command", 1, "prompt", false, false],
-      ["weak", 1, "prompt", true, true],
-    ] as const,
-    "restores the Pi checkpoint after a session round trip %j",
-    ([checkpoint, ordinal, handoff, returnedPrompt, discarded]) =>
-      Effect.gen(function* () {
-        const { fake, thread } = yield* openPi();
-        const providerThread = thread.currentProviderThread();
-        const sessionFile = providerThread.nativeThreadRef!.nativeId!;
-        const forkFile = "/fake/rewound.jsonl";
-        const mk = (
-          ord: number,
-          ref: OrchestrationV2ProviderTurn["nativeTurnRef"],
-          file = sessionFile,
-        ) =>
-          piTurn(providerThread.id, ord, ref, {
-            nativeThreadRef: piRef(file),
-            startedAt: at(ord * 50 - 50),
-            completedAt: at(ord * 50),
-          });
-        const target = mk(
-          ordinal,
-          checkpoint === "strong"
-            ? piRef("u2")
-            : checkpoint === "weak"
-              ? piRef("uncaptured", "weak")
-              : null,
-        );
-        const retained =
-          ordinal === 1 || checkpoint === "command"
-            ? TURN_ONE_ENTRIES
-            : [
-                ...TURN_ONE_ENTRIES,
-                sessionMessage("u2", "a1b", "user", 60),
-                sessionMessage("a2", "u2", "assistant", 80),
-              ];
-        const head = retained.at(-1)!.id;
-        const discardedEntries = discarded
+  it.effect.each([
+    {
+      checkpoint: "strong",
+      ordinal: 2,
+      handoff: "command",
+      returnedPrompt: false,
+      discarded: true,
+    },
+    { checkpoint: "strong", ordinal: 2, handoff: "prompt", returnedPrompt: true, discarded: true },
+    {
+      checkpoint: "command",
+      ordinal: 2,
+      handoff: "prompt",
+      returnedPrompt: false,
+      discarded: false,
+    },
+    { checkpoint: "weak", ordinal: 2, handoff: "prompt", returnedPrompt: false, discarded: false },
+    {
+      checkpoint: "command",
+      ordinal: 1,
+      handoff: "prompt",
+      returnedPrompt: false,
+      discarded: false,
+    },
+    { checkpoint: "weak", ordinal: 1, handoff: "prompt", returnedPrompt: true, discarded: true },
+  ] as const)("restores the Pi checkpoint after a session round trip %j", (scenario) =>
+    Effect.gen(function* () {
+      const fake = yield* makeFakePi;
+      const { runtime } = yield* openRuntime(fake);
+      const providerThread = yield* runtime.ensureThread({
+        threadId: THREAD_ID,
+        modelSelection: modelSelection("default"),
+        runtimePolicy,
+      });
+      const ref = (nativeId: string, strength: "strong" | "weak" = "strong") => ({
+        driver: PI_PROVIDER,
+        nativeId,
+        strength,
+      });
+      const sessionFile = providerThread.nativeThreadRef!.nativeId!;
+      const forkFile = "/fake/rewound.jsonl";
+      const turn = (
+        ordinal: number,
+        nativeTurnRef: OrchestrationV2ProviderTurn["nativeTurnRef"],
+        file = sessionFile,
+      ): OrchestrationV2ProviderTurn => ({
+        id: ProviderTurnId.make(`turn-${ordinal}`),
+        providerThreadId: providerThread.id,
+        nodeId: NodeId.make(`node-${ordinal}`),
+        runAttemptId: null,
+        nativeTurnRef,
+        nativeThreadRef: ref(file),
+        ordinal,
+        status: "completed",
+        startedAt: at(ordinal * 50 - 50),
+        completedAt: at(ordinal * 50),
+      });
+      const target = turn(
+        scenario.ordinal,
+        scenario.checkpoint === "strong"
+          ? ref("u2")
+          : scenario.checkpoint === "weak"
+            ? ref("uncaptured", "weak")
+            : null,
+      );
+      const retained =
+        scenario.ordinal === 1 || scenario.checkpoint === "command"
+          ? TURN_ONE_ENTRIES
+          : [
+              ...TURN_ONE_ENTRIES,
+              sessionMessage("u2", "a1b", "user", 60),
+              sessionMessage("a2", "u2", "assistant", 80),
+            ];
+      const retainedHead = retained.at(-1)!.id;
+      const entries = [
+        ...retained,
+        ...(scenario.discarded
           ? [
               sessionMessage("discarded", head, "user", 110),
               sessionMessage("discarded-answer", "discarded", "assistant", 120),

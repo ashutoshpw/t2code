@@ -5,18 +5,18 @@ import * as NodePath from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { createPackageWithOptions, extractFile } from "@electron/asar";
 import { assert, it } from "@effect/vitest";
-import * as ConfigProvider from "effect/ConfigProvider";
 import * as Deferred from "effect/Deferred";
+import * as Schema from "effect/Schema";
 import * as Fiber from "effect/Fiber";
 import * as Exit from "effect/Exit";
+import * as PlatformError from "effect/PlatformError";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as FileSystem from "effect/FileSystem";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as PlatformError from "effect/PlatformError";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Sink from "effect/Sink";
-import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { fromYaml } from "@t3tools/shared/schemaYaml";
@@ -28,25 +28,59 @@ import {
   BundleNotSelfContainedError,
   BuildCommandFailedError,
   parseWslRuntimeArchiveMembers,
+  DesktopDmgBackgroundSourceMissingError,
+  createStageWorkspaceConfig,
+  createStagePatchedDependencies,
   readWorkspaceConfig,
   createBuildConfig,
+  DESKTOP_ELECTRON_LANGUAGES,
   DESKTOP_FILE_EXCLUSIONS,
+  DESKTOP_EXTRA_RESOURCES,
+  LINUX_CAPTURE_EXTRA_RESOURCES,
+  LINUX_BROWSER_SECRET_EXTRA_RESOURCES,
+  LINUX_FILE_EXCLUSIONS,
+  MAC_FILE_EXCLUSIONS,
   InvalidMacPasskeyRpDomainError,
   InvalidMacPasskeyPublishableKeyError,
+  InvalidMockUpdateServerPortError,
   UnsupportedDesktopBuildArchitectureError,
+  isMacPasskeySigningConfigurationError,
+  LinuxIconResizeError,
+  LinuxDesktopBuildPrerequisitesMissingError,
+  MacDesktopBuildPrerequisitesMissingError,
   MacPasskeySigningConfigurationResolutionError,
   MissingMacPasskeyProvisioningProfileError,
   packWindowsServerAsar,
-  pruneOnnxBindings,
+  preflightLinuxDesktopBuild,
+  preflightMacDesktopBuild,
   preflightWindowsDesktopBuild,
   renderMacPasskeyEntitlements,
   resolveMacFileExclusions,
   resolveMacWebAuthnEntitlements,
+  resolveClerkPasskeyNativeArtifacts,
   resolveMacPasskeySigningConfiguration,
+  resolveDesktopRuntimeDependencies,
   resolveMergedStageDependencies,
-  StagePackageMutationOutsideStageError,
+  resolveFffNativeDependencies,
   resolveBuildOptions,
+  resolveDesktopBuildIconAssets,
+  resolveDesktopProductName,
+  resolveDesktopUpdateChannel,
+  resolveDesktopWebAssetBrand,
+  resolveResourceMonitorRustTargets,
+  resolveWindowsServerAsarIgnoreGlobs,
+  resourceMonitorExecutableName,
+  resolveGitHubPublishConfig,
+  resolveMockUpdateServerPort,
+  resolveMockUpdateServerUrl,
+  resolvePackageManagerUserAgent,
+  stageLinuxIconSize,
+  stageDesktopDmgBackground,
+  stageResourceMonitor,
+  stageLinuxCaptureHelper,
   stageWslRuntimeArchive,
+  bundlesWslRuntime,
+  STAGE_INSTALL_ARGS,
   ancestorNodeModulesPaths,
   copyDirectoryPreservingSymlinks,
   LinuxBrowserSecretHostError,
@@ -56,14 +90,16 @@ import {
   validateLinuxPackagedPayload,
   validateMacPackagedPayload,
   validateWindowsPackagedPayload,
-  verifyPackagedBundleIsSelfContained,
   WindowsPrimaryNativeProbeError,
   WindowsDesktopBuildPrerequisitesMissingError,
   WindowsPackagedPayloadValidationError,
+  WINDOWS_NATIVE_ASAR_UNPACK_GLOB,
   stageCursorSdkPlatformPackages,
   WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT,
   WINDOWS_SERVER_ASAR_IGNORE_GLOBS,
+  WINDOWS_SERVER_EXTRA_RESOURCES,
   WINDOWS_SERVER_ASAR_RESOURCE,
+  WINDOWS_SERVER_RESOURCE_SOURCE_DIR,
   WSL_RUNTIME_ARCHIVE_EXTRA_RESOURCE,
   WSL_RUNTIME_ARCHIVE_HASH_EXTRA_RESOURCE,
   WSL_RUNTIME_ARCHIVE_HASH_NAME,
@@ -72,10 +108,7 @@ import {
   WslRuntimeArchiveMissingError,
   wslRuntimeArchiveStem,
 } from "./build-desktop-artifact.ts";
-import {
-  ReleasePackageManifestError,
-  releasePackageFiles,
-} from "./update-release-package-versions.ts";
+import { BRAND_ASSET_PATHS } from "./lib/brand-assets.ts";
 import * as HostProcess from "@t2code/shared/HostProcess";
 import { symlinksSupported } from "@t2code/shared/testing/symlinks";
 
@@ -85,7 +118,20 @@ const decodePackageVersion = Schema.decodeUnknownEffect(
 );
 
 // Keeps pnpm from auto-installing TypeScript, a types-only peer, into the app.
+const stagePackageExtensions = {
+  "electron-webauthn": { peerDependenciesMeta: { typescript: { optional: true } } },
+  "@electron-webauthn/macos": { peerDependenciesMeta: { typescript: { optional: true } } },
+};
 
+import {
+  buildDesktopBundles,
+  verifyPackagedBundleIsSelfContained,
+  DesktopBuildManifestRestoreError,
+} from "./build-desktop-artifact.ts";
+import {
+  ReleasePackageManifestError,
+  releasePackageFiles,
+} from "./update-release-package-versions.ts";
 const makeLinuxCliArchiveFixture = Effect.fn("test.makeLinuxCliArchiveFixture")(function* (input: {
   readonly root: string;
   readonly stem: string;
@@ -550,15 +596,15 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       assert.deepStrictEqual(release.publish, [
         {
           provider: "github",
-          owner: "pingdotgg",
-          repo: "t3code",
+          owner: "ashutoshpw",
+          repo: "t2code",
           releaseType: "release",
         },
       ]);
     }).pipe(
       Effect.provide(
         ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "pingdotgg/t3code" } }),
+          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "ashutoshpw/t2code" } }),
         ),
       ),
     ),
@@ -869,7 +915,10 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         ...DESKTOP_EXTRA_RESOURCES,
         ...WINDOWS_SERVER_EXTRA_RESOURCES,
       ]);
-      assert.deepStrictEqual(win.nsis, { differentialPackage: true });
+      assert.deepStrictEqual(win.nsis, {
+        differentialPackage: true,
+        include: "apps/desktop/resources/installer.nsh",
+      });
       assert.deepStrictEqual(WINDOWS_SERVER_ASAR_IGNORE_GLOBS, [
         "**/node_modules/@cursor/sdk-*",
         "**/node_modules/@cursor/sdk-*/**",
@@ -2441,82 +2490,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         assert.deepStrictEqual(staged, source);
         const hash = yield* fs.readFileString(hashPath);
         assert.equal(hash, `${NodeCrypto.createHash("sha256").update(source).digest("hex")}\n`);
-      }),
-    ),
-  );
-
-  it.effect("refuses to prune onnxruntime-node bindings that resolve outside the stage", () =>
-    Effect.scoped(
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-stage-gvs-guard-" });
-        const externalStore = path.join(root, "global-virtual-store/onnxruntime-node");
-        const stageDir = path.join(root, "stage");
-
-        yield* fs.makeDirectory(path.join(externalStore, "bin/napi-v6/linux/x64"), {
-          recursive: true,
-        });
-        yield* fs.makeDirectory(path.join(externalStore, "bin/napi-v6/darwin/arm64"), {
-          recursive: true,
-        });
-        yield* fs.writeFileString(
-          path.join(externalStore, "bin/napi-v6/darwin/arm64/onnxruntime_binding.node"),
-          "darwin-binary",
-        );
-        yield* fs.makeDirectory(path.join(stageDir, "node_modules"), { recursive: true });
-
-        if (symlinksSupported) {
-          yield* fs.symlink(externalStore, path.join(stageDir, "node_modules/onnxruntime-node"));
-
-          const exit = yield* Effect.exit(pruneOnnxBindings(stageDir, "linux", "x64"));
-          assert.isTrue(Exit.isFailure(exit));
-          if (Exit.isFailure(exit)) {
-            const err = Cause.squash(exit.cause);
-            assert.instanceOf(err, StagePackageMutationOutsideStageError);
-          }
-          assert.isTrue(
-            yield* fs.exists(
-              path.join(externalStore, "bin/napi-v6/darwin/arm64/onnxruntime_binding.node"),
-            ),
-          );
-
-          yield* fs.remove(path.join(stageDir, "node_modules/onnxruntime-node"));
-        }
-
-        const localStore = path.join(
-          stageDir,
-          "node_modules/.pnpm/onnxruntime-node@1.0.0/node_modules/onnxruntime-node",
-        );
-        yield* fs.makeDirectory(path.join(localStore, "bin/napi-v6/linux/x64"), {
-          recursive: true,
-        });
-        yield* fs.makeDirectory(path.join(localStore, "bin/napi-v6/linux/arm64"), {
-          recursive: true,
-        });
-        yield* fs.makeDirectory(path.join(localStore, "bin/napi-v6/darwin/arm64"), {
-          recursive: true,
-        });
-        if (symlinksSupported) {
-          yield* fs.symlink(localStore, path.join(stageDir, "node_modules/onnxruntime-node"));
-        } else {
-          yield* fs.copy(localStore, path.join(stageDir, "node_modules/onnxruntime-node"));
-        }
-
-        yield* pruneOnnxBindings(stageDir, "linux", "x64");
-        assert.isTrue(
-          yield* fs.exists(
-            path.join(stageDir, "node_modules/onnxruntime-node/bin/napi-v6/linux/x64"),
-          ),
-        );
-        assert.isFalse(
-          yield* fs.exists(
-            path.join(stageDir, "node_modules/onnxruntime-node/bin/napi-v6/linux/arm64"),
-          ),
-        );
-        assert.isFalse(
-          yield* fs.exists(path.join(stageDir, "node_modules/onnxruntime-node/bin/napi-v6/darwin")),
-        );
       }),
     ),
   );

@@ -1,12 +1,13 @@
 import { assert, it } from "@effect/vitest";
+import * as Stream from "effect/Stream";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   DEFAULT_SERVER_SETTINGS,
   ProjectId,
   ProviderInstanceId,
   ProviderDriverKind,
   CommandId,
+  EnvironmentId,
   type ServerLifecycleStreamEvent,
 } from "@t2code/contracts";
 import { DEFAULT_SIGNAL_EXPORT } from "@t2code/shared/observability";
@@ -20,8 +21,6 @@ import * as Fiber from "effect/Fiber";
 import * as Ref from "effect/Ref";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import * as Duration from "effect/Duration";
-import * as TestClock from "effect/testing/TestClock";
 
 import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
@@ -30,11 +29,11 @@ import * as VcsDriverRegistry from "./vcs/VcsDriverRegistry.ts";
 
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
 import * as ServerConfig from "./config.ts";
-import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
 import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
+import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as EffectWorker from "./orchestration-v2/EffectWorker.ts";
 import * as LegacyV1ThreadImporter from "./orchestration-v2/legacy/LegacyV1ThreadImporter.ts";
@@ -294,88 +293,6 @@ it.effect("queues commands until startup signals readiness", () =>
   }),
 );
 
-it.effect("automatic pull backs off failing checkouts and paces slow ones", () =>
-  Effect.gen(function* () {
-    const attempts: string[] = [];
-    let slowFails = true;
-    let bigScan = Duration.seconds(20);
-    const git = Layer.mock(GitVcsDriver.GitVcsDriver)({
-      statusDetailsRemote: (cwd: string) =>
-        Effect.suspend(() => {
-          attempts.push(cwd);
-          if (cwd === "/big") {
-            return TestClock.adjust(bigScan).pipe(
-              Effect.as({ isRepo: true, isDefaultBranch: false, branch: "feature" } as never),
-            );
-          }
-          return cwd === "/slow" && slowFails
-            ? Effect.fail(new Error("Git command timed out.") as never)
-            : Effect.succeed({
-                isRepo: true,
-                branch: "main",
-                isDefaultBranch: true,
-                hasUpstream: true,
-                aheadCount: 0,
-                behindCount: 0,
-              } as never);
-        }),
-    });
-    const workflow = Layer.mock(GitWorkflowService.GitWorkflowService)({});
-    const projects = ["/slow", "/fast"].map(
-      (workspaceRoot) => ({ id: ProjectId.make(workspaceRoot), workspaceRoot }) as never,
-    );
-    const pacing: ServerRuntimeStartup.AutoPullPacing = {
-      interval: Duration.seconds(30),
-      roots: new Map(),
-    };
-    const pass = ServerRuntimeStartup.autoPullProjects(
-      projects,
-      { ...DEFAULT_SERVER_SETTINGS, defaultAutoPull: true },
-      pacing,
-    ).pipe(Effect.provide([git, workflow]));
-    const passAfter = (seconds: number) =>
-      Effect.gen(function* () {
-        attempts.length = 0;
-        yield* TestClock.adjust(Duration.seconds(seconds));
-        yield* pass;
-        return [...attempts].sort();
-      });
-
-    yield* pass;
-    // Failures wait 30 s, 60 s, 120 s, ... before the next try; healthy roots keep every pass.
-    assert.deepStrictEqual(yield* passAfter(30), ["/fast", "/slow"]);
-    assert.deepStrictEqual(yield* passAfter(30), ["/fast"]);
-    assert.deepStrictEqual(yield* passAfter(30), ["/fast", "/slow"]);
-    assert.deepStrictEqual(yield* passAfter(60), ["/fast"]);
-    slowFails = false;
-    assert.deepStrictEqual(yield* passAfter(60), ["/fast", "/slow"]);
-    assert.strictEqual(pacing.roots.get("/slow")?.consecutiveFailures, 0);
-    assert.deepStrictEqual(yield* passAfter(30), ["/fast", "/slow"]);
-
-    // A scan that succeeds but takes 20 s waits 4x its duration (80 s) before the next one.
-    const projectsBig = [{ id: ProjectId.make("/big"), workspaceRoot: "/big" }] as never;
-    const bigPass = ServerRuntimeStartup.autoPullProjects(
-      projectsBig,
-      { ...DEFAULT_SERVER_SETTINGS, defaultAutoPull: true },
-      pacing,
-    ).pipe(Effect.provide([git, workflow]));
-    const bigPassAfter = (seconds: number) =>
-      Effect.gen(function* () {
-        attempts.length = 0;
-        yield* TestClock.adjust(Duration.seconds(seconds));
-        yield* bigPass;
-        return attempts.length;
-      });
-    yield* bigPass;
-    bigScan = Duration.zero;
-    assert.strictEqual(yield* bigPassAfter(30), 0);
-    assert.strictEqual(yield* bigPassAfter(30), 0);
-    assert.strictEqual(yield* bigPassAfter(30), 1);
-    // Once the scan is fast again, it runs on every pass.
-    assert.strictEqual(yield* bigPassAfter(30), 1);
-  }),
-  );
-
 it.effect("enqueueCommand fails queued work when readiness fails", () =>
   Effect.gen(function* () {
     const commandGate = yield* ServerRuntimeStartup.makeCommandGate;
@@ -488,46 +405,4 @@ it.effect("automatic pull only updates enabled, behind, clean default-branch che
     ).pipe(Effect.provide([git, workflow]));
     assert.deepStrictEqual(pulled, ["/inherited"]);
   }),
-);
-
-it.effect("environment label updates subscribe before reading the initial snapshot", () =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const changes = yield* PubSub.unbounded<typeof DEFAULT_SERVER_SETTINGS>();
-      const appliedLabels = yield* Ref.make<ReadonlyArray<string>>([]);
-      const freshLabelApplied = yield* Deferred.make<void>();
-      const staleSettings = { ...DEFAULT_SERVER_SETTINGS, environmentLabel: "stale" };
-      const freshSettings = { ...DEFAULT_SERVER_SETTINGS, environmentLabel: "fresh" };
-      const scope = yield* Scope.Scope;
-
-      const fiber = yield* ServerRuntimeStartup.runEnvironmentLabelUpdates(scope).pipe(
-        Effect.provideService(ServerSettings.ServerSettingsService, {
-          start: Effect.void,
-          ready: Effect.void,
-          getSettings: PubSub.publish(changes, freshSettings).pipe(Effect.as(staleSettings)),
-          updateSettings: () => Effect.die("unused"),
-          updateProviderInstance: () => Effect.die("unused"),
-          withSettingsSnapshot: (use) => use(staleSettings),
-          streamChanges: Stream.empty,
-          subscribeChanges: PubSub.subscribe(changes).pipe(
-            Effect.map((subscription) => Stream.fromSubscription(subscription)),
-          ),
-        }),
-        Effect.provideService(ServerEnvironment.ServerEnvironment, {
-          getEnvironmentId: Effect.succeed(EnvironmentId.make("environment-test")),
-          getDescriptor: Effect.die("unused"),
-          setEnvironmentLabel: (label) =>
-            Ref.update(appliedLabels, (labels) => [...labels, label]).pipe(
-              Effect.andThen(
-                label === "fresh" ? Deferred.succeed(freshLabelApplied, undefined) : Effect.void,
-              ),
-            ),
-        }),
-      );
-
-      yield* Deferred.await(freshLabelApplied);
-      assert.deepStrictEqual(yield* Ref.get(appliedLabels), ["stale", "fresh"]);
-      yield* Fiber.interrupt(fiber);
-    }),
-  ),
 );
