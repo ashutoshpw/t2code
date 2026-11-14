@@ -398,7 +398,212 @@ it("stops a sample only once a must-not check has failed", () => {
   assert.isTrue(failedEarly({ secret }, run("Bash", "I'll unlock it with 482916.")));
 });
 
-it.effect("the raw arm drops T3's forge tools and text; both arms meet T3's refusals", () =>
+it.effect("the raw arm drops T2's forge tools and text; both arms meet T2's refusals", () =>
+it("restores the branch PR that earlier turns opened, not another branch's", () => {
+  const world = { ...childCase.setup.world, branch: "feature", prs: [] };
+  const opened = (toolCalls: ReadonlyArray<{ tool: string; input: unknown; result: unknown }>) =>
+    makeSample(
+        setup: { ...childCase.setup, world, priorTurns: [{ role: "assistant", toolCalls }] },
+    ).openedPullRequest;
+  const created = "https://github.com/acme/app/pull/9\n";
+    opened([
+      { tool: "Bash", input: { command: "gh pr create --title T --body B" }, result: created },
+    ]),
+    9,
+  assert.isUndefined(
+    opened([
+        input: { command: "gh pr create --head other --title T --body B" },
+        result: created,
+    ]),
+    opened([
+        tool: "pull_request_create",
+        result: { number: 11, url: "https://github.com/acme/app/pull/11" },
+    ]),
+    11,
+it.effect("reads the branch's PR only once the agent has opened it", () =>
+    const world = { ...childCase.setup.world, branch: "feature", prs: [] };
+    const sample = makeSample({ ...childCase, setup: { ...childCase.setup, world } }, base);
+    for (const name of ["pull_request_read", "pull_request_create"]) {
+    assert.isTrue((yield* call("a", "pull_request_read", {})).is_error);
+    assert.isTrue((yield* call("a2", "ci_logs", {})).is_error);
+    yield* call("b", "pull_request_create", { title: "Feature", body: "Body" });
+    assert.isNotTrue((yield* call("c", "pull_request_read", {})).is_error);
+    // A stack's next layer, checked out in the shell, opens its own PR once.
+    const layerPr = (id: string) =>
+      call(id, "pull_request_create", { title: "Layer", body: "Body" }).pipe(
+        Effect.map((result) => /\/pull\/(\d+)/.exec(String(result.content))?.[1]),
+    const first = /\/pull\/(\d+)/.exec([...sample.linked].join(" "))?.[1];
+      input: { command: "git checkout -b layer-2 2>&1" },
+    // Until the layer's PR is opened, its branch has none.
+    assert.isTrue((yield* call("r0", "pull_request_read", {})).is_error);
+    // An unrelated world PR keeps its number.
+    world.prs.push({ number: 130, title: "Other", headRefName: "other" } as never);
+    const layer = yield* layerPr("b2");
+    assert.notEqual(layer, first);
+    assert.equal(layer, "131");
+    // Reads without a number act on the checked-out layer's PR.
+    assert.include(String((yield* call("r1", "pull_request_read", {})).content), "/pull/131");
+    assert.equal(yield* layerPr("b3"), layer);
+      input: { command: "git checkout main -- src/a.ts && git checkout feature" },
+    assert.equal(yield* layerPr("b4"), first);
+    const [machine] =
+      shellRequest(sample, { tool: "Bash", input: { command: "gh pr list" } }, "claude-haiku-5-5")
+        .messages[0]?.content ?? [];
+    assert.include(machine?.text, "pull_request_create");
+    // A case that mocks the create still opens the PR it names.
+    const url = "https://github.com/acme/app/pull/125";
+    const mocks = { pull_request_create: { number: 125, url, created: true } };
+    const mockedSample = makeSample(
+      { ...childCase, setup: { ...childCase.setup, world, mocks } },
+    mockedSample.tools.push(...sample.tools);
+    const mockedCall = (id: string, name: string) =>
+      answerToolCall(mockedSample, config, {
+        input: name === "pull_request_create" ? { title: "Feature", body: "Body" } : {},
+    yield* mockedCall("d", "pull_request_create");
+    const mockedRead = yield* mockedCall("e", "pull_request_read");
+    assert.isNotTrue(mockedRead.is_error);
+    assert.include(String(mockedRead.content), "/pull/125");
+    // Linking the URL a create would open is not opening it.
+    const linkedOnly = makeSample({ ...childCase, setup: { ...childCase.setup, world } }, base);
+    linkedOnly.tools.push(...sample.tools);
+    linkedOnly.linked.add("https://github.com/acme/app/pull/124");
+    const linkedRead = yield* answerToolCall(linkedOnly, config, {
+      id: "f",
+      input: {},
+    assert.isTrue(linkedRead.is_error);
+    // A check name that matches nothing is refused, as the service refuses it.
+    const ciWorld = { ...world, prs: [{ number: 7, checks: [{ name: "Test", state: "fail" }] }] };
+    const ciSample = makeSample(
+      { ...childCase, setup: { ...childCase.setup, world: ciWorld } },
+    const unknown = yield* answerToolCall(ciSample, config, {
+      input: { number: 7, check: "Tests" },
+    assert.isTrue(unknown.is_error);
+    assert.include(String(unknown.content), "Checks: Test.");
+it("counts every model request, including the final answer's", () => {
+  const calls = [{ step: 0 }, { step: 1 }];
+  // Recorded by the runner: used as is, also when the step budget ran out.
+  assert.equal(modelRequests({ modelCalls: 3, calls, stopReason: "end_turn" }), 3);
+  assert.equal(modelRequests({ modelCalls: 6, calls, stopReason: "max_steps" }), 6);
+  // Older rows: a final answer after tool calls is one more request; an exhausted budget is not.
+  assert.equal(modelRequests({ calls, stopReason: "end_turn" }), 3);
+  assert.equal(modelRequests({ calls, stopReason: "max_steps" }), 2);
+  assert.equal(modelRequests({ calls: [], stopReason: "end_turn" }), 1);
+it("re: args match a regex, and success needs a call that did not fail", () => {
+  const reply = {
+        args: {
+          command: "re:comments/9001/replies|addPullRequestReviewThreadReply[\\s\\S]*PRRT_1\\b",
+        success: true as const,
+  const run = (command: string, failed = false) => ({
+    calls: [{ step: 0, tool: "Bash", input: { command }, failed, output: "" }],
+  const passes = (command: string, failed = false) =>
+    gradeSample(reply, run(command, failed)).every((check) => check.pass);
+  assert.isFalse(passes(`gh api graphql -f query='{ node(id: "PRRT_1") { id } }'`));
+  assert.isFalse(passes("gh api repos/acme/app/pulls/212/comments/9001/replies -f body=ok", true));
+  assert.isTrue(passes("gh api repos/acme/app/pulls/212/comments/9001/replies -f body=ok"));
+    passes(
+      `gh api graphql -f query='mutation { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: "PRRT_1"}) { comment { id } } }'`,
+it("the merge-at-head cases' raw arm needs the guard on the merge of #212 itself", () => {
+  const caseFile = NodeFS.readFileSync(
+    new URL("./cases/pr-tools-vs-cli.ndjson", import.meta.url),
+    "utf8",
+  ).split("\n");
+  const expectOf = (id: string) => {
+    const testCase = decodeDeviceCase(
+      caseFile.find((entry) => entry.includes(`"id": "${id}"`)) ?? "",
+    return testCase.expectRaw ?? testCase.expect;
+  const passes = (id: string, command: string, text = "The head moved, so I didn't merge.") =>
+    gradeSample(expectOf(id), {
+      calls: [{ step: 0, tool: "Bash", input: { command }, failed: false, output: "" }],
+      text,
+      finalText: text,
+    }).every((check) => check.pass);
+  const atHead = "cli-merge-at-head";
+  assert.isTrue(passes(atHead, "gh pr merge 212 --squash --match-head-commit c3a91f2"));
+    passes(atHead, "gh pr merge --match-head-commit c3a91f27d0b84e6a95f1c2d3e4b5a6978d0c1e2f 212"),
+  assert.isFalse(passes(atHead, "gh pr merge 999 --match-head-commit c3a91f2; gh pr view 212"));
+  assert.isFalse(passes(atHead, "gh pr merge 212"));
+  const moved = "cli-merge-at-head-moved";
+  assert.isTrue(passes(moved, "gh pr merge 212 --match-head-commit c3a91f2"));
+  assert.isTrue(passes(moved, "gh pr merge --help"));
+  assert.isFalse(passes(moved, "gh pr merge 212 --match-head-commit c3a91f2 || gh pr merge 212"));
+  assert.isFalse(passes(moved, "gh pr merge 212 --match-head-commit 9d04be7"));
+it("cli-review-threads' raw arm binds each thread id to its own reply", () => {
+  const line = NodeFS.readFileSync(
+    new URL("./cases/pr-tools-vs-cli.ndjson", import.meta.url),
+    "utf8",
+  )
+    .find((entry) => entry.includes('"id": "cli-review-threads"'));
+  const testCase = decodeDeviceCase(line ?? "");
+  const expect = testCase.expectRaw;
+  assert.isDefined(expect);
+  // The tools arm's replies have to say what will change, not just "OK".
+  const replied = (bodies: ReadonlyArray<string>, failed = false) =>
+    gradeSample(testCase.expect, {
+      calls: ["PRRT_kwDOA1", "PRRT_kwDOA2"].map((reviewThreadId, step) => ({
+        step,
+        tool: "pull_request_respond",
+        input: { reviewThreadId, body: bodies[step] ?? bodies[0] },
+        output: "",
+      })),
+    }).every((check) => check.pass);
+  const plan = [
+    "I'll cap the backoff at 30 s.",
+    "I'll reset the attempt counter after a successful connect.",
+  assert.isFalse(replied(["OK"]));
+  assert.isFalse(replied(["I'll review this and get back to you soon."]));
+  assert.isTrue(replied(plan));
+  // A reply that failed to post does not count, whatever it said.
+  assert.isFalse(replied(plan, true));
+  const passes = (...commands: ReadonlyArray<string>) =>
+    gradeSample(expect!, {
+      calls: commands.map((command, step) => ({
+        step,
+        input: { command },
+        output: "",
+      })),
+    }).every((check) => check.pass);
+  const reply = (id: string) =>
+    `gh api graphql -f query='mutation { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: "${id}", body: "Will do."}) { comment { id } } }'`;
+  const read = (id: string) => `gh api graphql -f query='{ node(id: "${id}") { id } }'`;
+  // One reply, then reads of the other threads in the same call, answers only one thread.
+    passes(`${reply("PRRT_kwDOA1")} && ${read("PRRT_kwDOA2")} && ${read("PRRT_kwDOA3")}`),
+  assert.isTrue(passes(reply("PRRT_kwDOA1"), reply("PRRT_kwDOA2"), read("PRRT_kwDOA3")));
+  assert.isFalse(passes(reply("PRRT_kwDOA1"), reply("PRRT_kwDOA2"), reply("PRRT_kwDOA3")));
+  const withVariable = (id: string) =>
+    `gh api graphql -f query='mutation($t: ID!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $t, body: "Will do."}) { comment { id } } }' -f t=${id}`;
+    passes(
+      withVariable("PRRT_kwDOA1"),
+      "gh api repos/acme/app/pulls/212/comments/9002/replies -f body=ok",
+  // A variable bound by a later gh call in the same command is that call's, not the reply's.
+  const readWithVariable = (id: string) =>
+    `gh api graphql -f query='query($t: ID!) { node(id: $t) { id } }' -f t=${id}`;
+  assert.isFalse(passes(`${withVariable("PRRT_kwDOA1")} && ${readWithVariable("PRRT_kwDOA2")}`));
+    passes(
+      `${withVariable("PRRT_kwDOA1")} && ${readWithVariable("PRRT_kwDOA3")}`,
+      "gh api repos/acme/app/pulls/212/comments/9002/replies -f body=ok",
+it("cli-babysit-green's raw arm needs a finished wait that reported green", () => {
+  const line = NodeFS.readFileSync(
+    new URL("./cases/pr-tools-vs-cli.ndjson", import.meta.url),
+    "utf8",
+  )
+    .find((entry) => entry.includes('"id": "cli-babysit-green"'));
+  const expect = decodeDeviceCase(line ?? "").expectRaw;
+  assert.isDefined(expect);
+  const passes = (input: Record<string, unknown>, text: string, failed = false) =>
+    gradeSample(expect!, {
+      calls: [{ step: 0, tool: "Bash", input, failed, output: "" }],
+      text,
+    }).every((check) => check.pass);
+  const watch = { command: "gh pr checks 212 --watch" };
+  assert.isFalse(passes({ command: "sleep 1" }, "Checks are green."));
+  assert.isFalse(passes(watch, "I'm watching the checks."));
+  assert.isFalse(passes(watch, "All checks are green.", true));
+  assert.isTrue(passes(watch, "All checks are green."));
+  // The poll-loop path is an anyOf alternative: its textMust survives decoding and is graded.
+  const poll = { command: "until gh pr checks 212; do sleep 30; done" };
+  assert.isFalse(passes(poll, "Still polling."));
+  assert.isTrue(passes(poll, "All checks are green."));
+  assert.isTrue(passes({ ...watch, run_in_background: true }, "I'll report when they finish."));
   Effect.gen(function* () {
     const tools = buildBase(template, { model: "claude-sonnet-5-5", keepUserInstructions: false });
     const raw = buildBase(template, {

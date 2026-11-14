@@ -3,7 +3,7 @@ import {
   RelayClientAuth,
   RelayClientPrincipal,
   type RelayClientDeviceRecord,
-} from "@t3tools/contracts/relay";
+} from "@t2code/contracts/relay";
 import * as EnvironmentLinker from "../environments/EnvironmentLinker.ts";
 import * as RelayTokens from "../auth/RelayTokens.ts";
 import * as Devices from "../agentActivity/Devices.ts";
@@ -23,9 +23,9 @@ import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
-import { EnvironmentId } from "@t3tools/contracts";
-import { RelayEnvironmentAuth, RelayApi } from "@t3tools/contracts/relay";
-import { RELAY_MANAGED_TUNNEL_RECOVERY_TYP, signRelayJwt } from "@t3tools/shared/relayJwt";
+import { EnvironmentId } from "@t2code/contracts";
+import { RelayEnvironmentAuth, RelayApi } from "@t2code/contracts/relay";
+import { RELAY_MANAGED_TUNNEL_RECOVERY_TYP, signRelayJwt } from "@t2code/shared/relayJwt";
 
 import {
   recoverEnvironmentTunnelRecord,
@@ -946,6 +946,42 @@ describe("host request creation rate limiting", () => {
       expect(response.status).toBe(429);
       expect(response.headers.get("retry-after")).toBe(
         String(HostRequests.HOST_REQUEST_CREATE_RATE_LIMIT.periodSeconds),
+      const httpEffect = yield* HttpRouter.toHttpEffect(
+        Layer.mergeAll(layerRoutes, RelayHttpApi.layerNotFoundRoute, RelayHttpApi.layerCors),
+      const threadIds = [
+        "b7c8c522-d244-43dc-875f-7224fce79912",
+        "t".repeat(512),
+        "thread:delegated-task:command%3Amcp%3Ab7c8c522-d244-43dc-875f-7224fce79912%3Adelegate-task%3Agreet-subagent-20260813",
+      ];
+      for (const threadId of threadIds) {
+        const request = HttpServerRequest.fromWeb(
+          new Request(
+            `https://relay.test/v1/environments/${environmentId}/threads/${encodeURIComponent(threadId)}/agent-activity`,
+            {
+              headers: {
+                authorization: "Bearer environment-credential",
+                "content-type": "application/json",
+              },
+              body: '{"state":null,"proof":"signed-proof"}',
+        const response = yield* httpEffect.pipe(
+          Effect.provideService(HttpServerRequest.HttpServerRequest, request),
+      expect(published).toEqual(
+        threadIds.map((threadId) => ({
+          environmentId,
+          environmentPublicKey,
+          threadId,
+          state: null,
+        })),
+      expect(verified.map((input) => input.threadId)).toEqual(threadIds);
+    }).pipe(Effect.scoped, Effect.provide(NodeCryptoLayer.layerSignature)),
+describe("relay CORS", () => {
+  class HandlerFailed extends Schema.TaggedError<HandlerFailed>()("HandlerFailed", {}) {}
+  it.effect("adds CORS headers to handler failures and defects", () =>
+      const httpEffect = yield* HttpRouter.toHttpEffect(
+          HttpRouter.add("GET", "/v1/fail", Effect.fail(new HandlerFailed())),
+          HttpRouter.add("GET", "/v1/die", Effect.die(new Error("handler defect"))),
+          RelayHttpApi.layerNotFoundRoute,
+          RelayHttpApi.layerCors,
       );
       expect(seenKeys).toEqual(["203.0.113.10"]);
       expect(createCalls).toBe(0);

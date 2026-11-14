@@ -2,9 +2,9 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { saveMobilePreferences, usageLimitsShowUsedAtom } from "../../state/preferences";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { EnvironmentId } from "@t3tools/contracts";
-import { providerClients } from "@t3tools/client-runtime/provider-clients";
-import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
+import { EnvironmentId } from "@t2code/contracts";
+import { providerClients } from "@t2code/client-runtime/provider-clients";
+import { normalizeProviderAccentColor } from "@t2code/client-runtime/state/provider-instance-display";
 import {
   collectHttpQuotaSources,
   collectLimitAccounts,
@@ -12,7 +12,7 @@ import {
   remainingPercent,
   usageLimitDisplayPercent,
   type LimitPool,
-} from "@t3tools/shared/usageLimits";
+} from "@t2code/shared/usageLimits";
 import {
   collectExternalUsageLinks,
   collectLimitNotices,
@@ -23,8 +23,8 @@ import {
   ledgerScheduleLines,
   ledgerStatus,
   ledgerTotal,
-} from "@t3tools/shared/usageLimitsCopy";
-import { filterLedgerRows, type LedgerRow } from "@t3tools/shared/usageLimitLedger";
+} from "@t2code/shared/usageLimitsCopy";
+import { filterLedgerRows, type LedgerRow } from "@t2code/shared/usageLimitLedger";
 import { T, useGT, useMessages, Var } from "gt-react-native";
 import { use, useState } from "react";
 import { Pressable, View } from "react-native";

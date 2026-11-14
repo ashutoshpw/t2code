@@ -4,9 +4,9 @@ import type {
   EnvironmentId,
   ScopedThreadRef,
   SnapShotSource,
-} from "@t3tools/contracts";
-import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
-import { voiceMessageDuration } from "@t3tools/shared/speech";
+} from "@t2code/contracts";
+import { formatAttachmentSize } from "@t2code/client-runtime/state/attachments";
+import { voiceMessageDuration } from "@t2code/shared/speech";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { T, useGT, useMessages, plural, part } from "gt-react";
 import {

@@ -1,4 +1,4 @@
-import { SourceControlProviderKind } from "@t3tools/contracts";
+import { SourceControlProviderKind } from "@t2code/contracts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as KeyValueStore from "effect/persistence/KeyValueStore";
@@ -16,26 +16,26 @@ import type {
   OrchestrationProjectShell,
   PullRequestReviewCapabilities,
   PullRequestReviewerCapabilities,
-} from "@t3tools/contracts";
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
-import type { ServerSettings } from "@t3tools/contracts";
+} from "@t2code/contracts";
+import { DEFAULT_SERVER_SETTINGS } from "@t2code/contracts/settings";
+import type { ServerSettings } from "@t2code/contracts";
 import * as ServerSettingsService from "../serverSettings.ts";
-import { ProjectId, PullRequestOperationError } from "@t3tools/contracts";
+import { ProjectId, PullRequestOperationError } from "@t2code/contracts";
 
 import * as ProjectService from "../project/ProjectService.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as PullRequestFilesViewed from "../persistence/PullRequestFilesViewed.ts";
 import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
 import * as SourceControlProviderRegistry from "../sourceControl/SourceControlProviderRegistry.ts";
-import type { SourceControlProvider } from "@t3tools/source-control-core/server/SourceControlProvider";
-import { isSshRemoteUrl } from "@t3tools/shared/sourceControl";
-import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
-import { fakePullRequestProvider } from "@t3tools/source-control-testing/fakeSourceControlDriver";
+import type { SourceControlProvider } from "@t2code/source-control-core/server/SourceControlProvider";
+import { isSshRemoteUrl } from "@t2code/shared/sourceControl";
+import * as SourceControlRateLimit from "@t2code/source-control-core/server/SourceControlRateLimit";
+import { fakePullRequestProvider } from "@t2code/source-control-testing/fakeSourceControlDriver";
 import {
   PullRequestProviderError,
   type ProviderChangeRequest,
   type PullRequestProviderApi,
-} from "@t3tools/source-control-core/server/PullRequestProvider";
+} from "@t2code/source-control-core/server/PullRequestProvider";
 import * as PullRequestProviderRegistry from "./PullRequestProviderRegistry.ts";
 import * as PullRequestService from "./PullRequestService.ts";
 import * as PullRequestReadCache from "./PullRequestReadCache.ts";
@@ -811,6 +811,27 @@ it.effect("routing verifies the current account on the requested host without ca
           workspaceRoot: "/a",
           repository: "acme/web",
           host: "github.example.test",
+          id: "p5",
+          workspaceRoot: "/e",
+          repository: "pingdotgg/t3code",
+          title: "uploadthing",
+          repository: "pingdotgg/ut",
+        project({ id: "p3", title: "broken", workspaceRoot: "/c", repository: "pingdotgg/broken" }),
+          id: "p4",
+          title: "elsewhere",
+          workspaceRoot: "/d",
+          repository: "group/app",
+          provider: "gitlab",
+          listRepositoryLabels: (input) => {
+            reads.push(input.repository);
+            return input.repository === "pingdotgg/broken"
+                  items:
+                    input.repository === "pingdotgg/t3code"
+                      ? [
+                          { name: "size:XL", color: "d93f0b" },
+                          { name: "bug", color: "d73a4a" },
+                        ]
+                      : [{ name: "Bug", color: "ee0701" }],
         }),
       ],
       providers: [

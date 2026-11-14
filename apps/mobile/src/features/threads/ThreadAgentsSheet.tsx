@@ -1,13 +1,13 @@
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentThreadShell } from "@t2code/client-runtime/state/shell";
 import {
   deriveThreadSubagentsOverview,
   hasAnyThreadSubagents,
   subagentThreadTarget,
   type SubagentThreadTarget,
   type ThreadSubagentOverviewRow,
-} from "@t3tools/client-runtime/state/thread-subagents";
-import type { SubagentWorkflowGroup } from "@t3tools/client-runtime/state/subagentRuntime";
+} from "@t2code/client-runtime/state/thread-subagents";
+import type { SubagentWorkflowGroup } from "@t2code/client-runtime/state/subagentRuntime";
 import {
   isOrchestrationV2WorkActive,
   type EnvironmentId,
@@ -15,9 +15,9 @@ import {
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2ThreadShell,
   type ThreadId,
-} from "@t3tools/contracts";
-import { deriveSubagentElapsedMs } from "@t3tools/shared/orchestrationTiming";
-import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
+} from "@t2code/contracts";
+import { deriveSubagentElapsedMs } from "@t2code/shared/orchestrationTiming";
+import { formatDuration } from "@t2code/shared/orchestrationTimingCopy";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import * as DateTime from "effect/DateTime";
 import { Atom } from "effect/reactivity";
@@ -434,7 +434,7 @@ function AgentRow(props: {
         <>
           <Text
             textRole="label"
-            className={cn("shrink-0 font-t3-medium", SUBAGENT_TONE_TEXT_CLASS[presentation.tone])}
+            className={cn("shrink-0 font-t2-medium", SUBAGENT_TONE_TEXT_CLASS[presentation.tone])}
           >
             {presentation.statusLabel}
           </Text>

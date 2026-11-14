@@ -1,8 +1,8 @@
 import {
   makeThreadRequestsResolvedAnnouncer,
   userInputDraftKey,
-} from "@t3tools/client-runtime/state/thread-requests";
-import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
+} from "@t2code/client-runtime/state/thread-requests";
+import { scopedThreadKey, scopeProjectRef } from "@t2code/client-runtime/environment";
 import {
   ApprovalRequestId,
   EnvironmentId,
@@ -10,8 +10,8 @@ import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   RuntimeRequestId,
   ThreadId,
-} from "@t3tools/contracts";
-import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
+} from "@t2code/contracts";
+import { threadContextRecord } from "@t2code/shared/composerContextReferences";
 import { beforeEach, expect, it, onTestFinished, vi } from "vite-plus/test";
 import {
   addPreparingComposerImages,
@@ -19,6 +19,7 @@ import {
   countPreparingComposerImages,
 } from "./components/chat/preparingComposerImages";
 import { DraftId, queuedRunEditDraftId, useComposerDraftStore } from "./composerDraftStore";
+
 import { formatInlineContextReference } from "./lib/composerContextReferences";
 import { threadContextReference } from "./lib/composerContextRecords";
 import {

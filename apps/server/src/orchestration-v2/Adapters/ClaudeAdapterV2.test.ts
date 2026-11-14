@@ -44,23 +44,23 @@ import {
   RunAttemptId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import type * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
-import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
-import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
-import type * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
+} from "@t2code/contracts";
+import * as IdAllocator from "@t2code/provider-core/server/IdAllocator";
+import * as McpProviderSessions from "@t2code/provider-core/server/McpProviderSessions";
+import * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
+import type * as ProviderContinuationRequests from "@t2code/provider-core/server/ProviderContinuationRequests";
+import * as ProviderEventLoggers from "@t2code/provider-core/server/ProviderEventLoggers";
+import { makeProviderFailure } from "@t2code/provider-core/server/failure";
+import type * as McpProviderSession from "@t2code/provider-core/server/mcpSession";
 import {
   T3_CODE_BROWSER_TOOL_INSTRUCTIONS,
   T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
-} from "@t3tools/provider-core/server/orchestrationInstructions";
-import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { formatClaudeResumeCompactionQuestion } from "@t3tools/shared/claudeCompaction";
-import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
-import { mcpAppFromToolItem, toolOutputImages } from "@t3tools/shared/toolOutput";
+} from "@t2code/provider-core/server/orchestrationInstructions";
+import * as AdapterHarness from "@t2code/provider-testing/adapterHarness";
+import * as HostProcess from "@t2code/shared/HostProcess";
+import { formatClaudeResumeCompactionQuestion } from "@t2code/shared/claudeCompaction";
+import { backgroundWorkHoldsCompletion } from "@t2code/shared/orchestrationV2PendingBackgroundWork";
+import { mcpAppFromToolItem, toolOutputImages } from "@t2code/shared/toolOutput";
 import { Tool } from "effect/ai";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -3434,7 +3434,7 @@ describe("ClaudeAdapterV2 skills, steering & model/selection updates", () => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const homePath = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skill-dispatch-" });
+      const homePath = yield* fs.makeTempDirectoryScoped({ prefix: "t2-claude-skill-dispatch-" });
       for (const [name, userOnly] of [
         ["interrogate", true],
         ["implement", true],
@@ -7840,6 +7840,18 @@ describe("ClaudeAdapterV2 background tasks, wakes, ScheduleWakeup, Monitor, Stop
               status: "Claude Code process exited with code 1",
               guidance: "Check the server logs for the provider's output, then retry the turn.",
               cause: new Error("Claude Code process exited with code 1"),
+        const nativeIds = ["native-thread-roster-a", "native-thread-roster-b"] as const;
+        let allocateIndex = 0;
+        // A shared queue would hide sibling process death on replacement.
+        const processQueues: Array<{
+          readonly nativeThreadId: string;
+          readonly queue: Queue.Queue<SDKMessage>;
+        }> = [];
+            allocateSessionId: Effect.sync(() => {
+              const next =
+                nativeIds[allocateIndex] ?? `native-thread-roster-extra-${allocateIndex}`;
+              allocateIndex += 1;
+              return next;
             }),
           });
 

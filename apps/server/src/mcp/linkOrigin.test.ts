@@ -19,7 +19,7 @@ import {
   ThreadId,
   type ThreadGroup,
   TurnItemId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -34,9 +34,9 @@ import * as ServerConfig from "../config.ts";
 import { CodexProviderCapabilitiesV2 } from "../orchestration-v2/Adapters/CodexAdapterV2.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
-import { makeSubagentChildThread } from "@t3tools/provider-core/server/subagentProjection";
+import { makeSubagentChildThread } from "@t2code/provider-core/server/subagentProjection";
 import * as ThreadForkService from "../orchestration-v2/ThreadForkService.ts";
 import * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
@@ -475,7 +475,7 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
       const groupOf = (threadId: ThreadId) =>
         projections.getThreadShell(threadId).pipe(Effect.map((shell) => shell?.group ?? null));
       const listed = (scope: McpInvocationContext.McpInvocationScope) =>
-        call(scope, "t3_thread_list", { allProjects: true }).pipe(
+        call(scope, "t2_thread_list", { allProjects: true }).pipe(
           Effect.map((result) =>
             (
               result.structuredContent as {
@@ -502,7 +502,7 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
 
       // Off: no offered tool names groups, a direct call finds no tool, and a launch groups nothing.
       const whileOff = yield* offered(agent(false));
-      assert.isTrue(whileOff.some((tool) => tool.name === "t3_thread_organize"));
+      assert.isTrue(whileOff.some((tool) => tool.name === "t2_thread_organize"));
       assert.deepEqual(
         whileOff
           .filter((tool) =>
@@ -511,7 +511,7 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
           .map((tool) => tool.name),
         [],
       );
-      const direct = yield* call(agent(false), "t3_thread_group", {
+      const direct = yield* call(agent(false), "t2_thread_group", {
         action: "group",
         group: { id: "sneaky", name: "Sneaky" },
       }).pipe(Effect.flip);
@@ -533,7 +533,7 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
         });
 
       // On: a launch puts the parent and the new thread in one group named after the parent.
-      assert.isTrue((yield* offered(agent(true))).some((tool) => tool.name === "t3_thread_group"));
+      assert.isTrue((yield* offered(agent(true))).some((tool) => tool.name === "t2_thread_group"));
       const retry = { clientRequestId: "first-worker" };
       const first = yield* launch(agent(true), "First worker", retry);
       const group = yield* groupOf(parent);

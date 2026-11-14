@@ -1,4 +1,4 @@
-import type { DesktopBridge } from "@t3tools/contracts";
+import type { DesktopBridge } from "@t2code/contracts";
 
 import { focusedThreadPopout } from "../threadPopoutStore";
 

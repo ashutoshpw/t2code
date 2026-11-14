@@ -1,6 +1,6 @@
-import { pullRequestReferenceHostTarget } from "@t3tools/client-runtime/change-request-links";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ProjectId, type ScopedThreadRef } from "@t3tools/contracts";
+import { pullRequestReferenceHostTarget } from "@t2code/client-runtime/change-request-links";
+import { scopeProjectRef } from "@t2code/client-runtime/environment";
+import { EnvironmentId, ProjectId, type ScopedThreadRef } from "@t2code/contracts";
 import { AsyncResult, type AtomRegistry } from "effect/reactivity";
 
 import {

@@ -7,7 +7,7 @@ import * as NodePath from "node:path";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import { ProviderSessionId, ThreadId } from "@t3tools/contracts";
+import { ProviderSessionId, ThreadId } from "@t2code/contracts";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Deferred from "effect/Deferred";
@@ -19,11 +19,11 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { vi } from "vite-plus/test";
 
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { AgentScope } from "@t3tools/shared/AgentScope";
-import { ProviderEventLoggers } from "@t3tools/provider-core/server/ProviderEventLoggers";
-import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
-import { signalProcessGroup } from "@t3tools/provider-core/server/processGroup";
+import * as HostProcess from "@t2code/shared/HostProcess";
+import { AgentScope } from "@t2code/shared/AgentScope";
+import { ProviderEventLoggers } from "@t2code/provider-core/server/ProviderEventLoggers";
+import { makeProviderFailure } from "@t2code/provider-core/server/failure";
+import { signalProcessGroup } from "@t2code/provider-core/server/processGroup";
 import * as PortScanner from "../../preview/PortScanner.ts";
 import {
   ClaudeAgentSdkQueryRunner,
@@ -280,12 +280,80 @@ it.effect.each([["times out a CLI that never boots", "5 minutes", false]] as con
           initializationResult: () => {
             waiting.resolve();
             return booted.promise;
+it.effect.each([true, false])("only retries after confirmed process exit: %s", (exits) =>
+    const cleanupProgress = Promise.withResolvers<"kill" | "retry">();
+    const events = new NodeEvents.EventEmitter();
+    const stdin = new NodeStream.PassThrough();
+    const stdout = new NodeStream.PassThrough();
+    const child = {
+      stdin,
+      stdout,
+      killed: false,
+      exitCode: null,
+      kill: vi.fn(() => {
+        cleanupProgress.resolve("kill");
+        return true;
+      on: events.on.bind(events),
+      once: events.once.bind(events),
+      off: events.off.bind(events),
+    } satisfies ClaudeSdk.SpawnedProcess;
+    const signal = yield* Effect.abortSignal;
+    const querySpy = vi.spyOn(ClaudeSdk, "query").mockImplementation(({ options }) => {
+      if (first) {
+        options?.spawnClaudeCodeProcess?.({ command: "claude", args: [], env: {}, signal });
+      } else {
+        cleanupProgress.resolve("retry");
+    yield* Effect.addFinalizer(() =>
+        querySpy.mockRestore();
+        stdin.destroy();
+        stdout.destroy();
+        options: { ...resumedMcpQueryInput.options, spawnClaudeCodeProcess: () => child },
+      .pipe(Effect.exit, Effect.forkChild);
+    assert.equal(yield* Effect.promise(() => cleanupProgress.promise), "kill");
+    assert.deepEqual(child.kill.mock.calls, [["SIGKILL"]]);
+    if (exits) events.emit("exit", null, "SIGKILL");
+    else yield* TestClock.adjust("10 seconds");
+    assert.equal(Exit.isSuccess(result), exits);
+    if (Exit.isSuccess(result)) yield* result.value.close;
+    assert.equal(querySpy.mock.calls.length, exits ? 2 : 1);
+it.effect("stops retrying MCP registration after two timeouts and reports the cause", () =>
+    const firstRegistration = Promise.withResolvers<void>();
+    const secondRegistration = Promise.withResolvers<void>();
+      const started = querySpy.mock.calls.length === 1 ? firstRegistration : secondRegistration;
+          started.resolve();
+          return new Promise<ClaudeSdk.McpSetServersResult>(() => {});
+    const opening = yield* runner.open(resumedMcpQueryInput).pipe(Effect.result, Effect.forkChild);
+    yield* Effect.promise(() => firstRegistration.promise);
+    yield* Effect.promise(() => secondRegistration.promise);
+    assert.equal(result._tag, "Failure");
+    if (result._tag !== "Failure") return;
+    assert.equal(disposed.mock.calls.length, 2);
+    assert.equal(
+      makeProviderFailure({
+        cause: { _tag: "ProviderAdapterTurnStartError", cause: result.failure },
+      }).message,
+      "Claude timed out while registering its MCP tools. Retry the turn; if it keeps failing, check Claude and the server logs.",
+it.effect("cancels a stalled registration without retrying or retaining its prompt queue", () =>
+          initializationResult: async () => ({}),
+          setMcpServers: () => {
+            registrationStarted.resolve();
+            return new Promise<ClaudeSdk.McpSetServersResult>(() => {});
+          [Symbol.asyncDispose]: disposed,
+    yield* Fiber.interrupt(opening);
+    const prompt = querySpy.mock.calls[0]![0].prompt;
+    if (typeof prompt === "string") throw new Error("Expected streaming input");
+    assert.isTrue((yield* Effect.promise(() => prompt[Symbol.asyncIterator]().next())).done);
+it.effect("reports MCP startup after the CLI boots, while it registers the servers", () =>
+    const steps: Array<string> = [];
+          initializationResult: async () => {
+            steps.push("booted");
+            return {};
           },
           // The CLI answers control requests only after it has booted.
           setMcpServers: async () => {
             waiting.resolve();
             await booted.promise;
-            return { added: ["t3-code"], removed: [], errors: {} };
+            return { added: ["t2-code"], removed: [], errors: {} };
           },
           close: vi.fn(),
           [Symbol.asyncDispose]: async () => {},
@@ -298,6 +366,47 @@ it.effect.each([["times out a CLI that never boots", "5 minutes", false]] as con
         .open({ ...resumedMcpQueryInput, options: { ...options, sessionId: resume } })
         .pipe(Effect.result, Effect.forkChild);
       yield* Effect.promise(() => attempts[0]!.promise);
+            steps.push("registered");
+    const { resume, ...options } = resumedMcpQueryInput.options;
+      options: { ...options, sessionId: resume },
+      onStartupPhase: (phase) => Effect.sync(() => steps.push(phase ?? "ended")),
+    yield* session.close;
+    assert.deepEqual(steps, ["booted", "mcp", "registered", "ended"]);
+it.effect("retries a fresh session once after MCP registration times out", () =>
+    const { resume, ...options } = resumedMcpQueryInput.options;
+    const phases: Array<string> = [];
+        options: { ...options, sessionId: resume },
+        onStartupPhase: (phase) => Effect.sync(() => phases.push(phase ?? "ended")),
+      .pipe(Effect.result, Effect.forkChild);
+    // The replacement CLI boots without the timed-out attempt's phase.
+    assert.deepEqual(phases, ["mcp", "ended", "mcp", "ended"]);
+    assert.equal(result._tag, "Success");
+    if (result._tag === "Success") yield* result.success.close;
+    // A fresh ID may already have a transcript, so the retry must not open it as fresh again.
+    const retry = querySpy.mock.calls[1]![0].options;
+    assert.isFalse(retry?.sessionId === resume && retry?.resume === undefined);
+  ["opens after a slow CLI boot", "120 seconds", true],
+  ["times out a CLI that never boots", "5 minutes", false],
+] as const)("%s", ([, bootWait, boots]) =>
+    const attempts = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+    const booted = Promise.withResolvers<void>();
+      const waiting = attempts[querySpy.mock.calls.length - 1]!;
+        initializationResult: () => {
+          waiting.resolve();
+          return booted.promise;
+        // The CLI answers control requests only after it has booted.
+        setMcpServers: async () => {
+          waiting.resolve();
+          await booted.promise;
+        [Symbol.asyncDispose]: async () => {},
+    const { resume, ...options } = resumedMcpQueryInput.options;
+      .open({ ...resumedMcpQueryInput, options: { ...options, sessionId: resume } })
+      .pipe(Effect.result, Effect.forkChild);
+    yield* Effect.promise(() => attempts[0]!.promise);
+    yield* TestClock.adjust(bootWait);
+    if (boots) booted.resolve();
+    else {
+      yield* Effect.promise(() => attempts[1]!.promise);
       yield* TestClock.adjust(bootWait);
       if (boots) booted.resolve();
       else {

@@ -14,9 +14,9 @@ import {
   ProviderTurnId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import { AgentScope } from "@t3tools/shared/AgentScope";
+} from "@t2code/contracts";
+import * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
+import { AgentScope } from "@t2code/shared/AgentScope";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";

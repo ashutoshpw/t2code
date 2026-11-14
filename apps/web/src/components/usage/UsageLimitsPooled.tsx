@@ -6,12 +6,12 @@ import {
   collectLimitPools,
   remainingPercent,
   usageLimitDisplayPercent,
-} from "@t3tools/shared/usageLimits";
+} from "@t2code/shared/usageLimits";
 import {
   collectExternalUsageLinks,
   collectLimitNotices,
   formatResetsIn,
-} from "@t3tools/shared/usageLimitsCopy";
+} from "@t2code/shared/usageLimitsCopy";
 import { T, useGT, useMessages } from "gt-react";
 import { AlertTriangleIcon, ExternalLinkIcon } from "lucide-react";
 import { useNowMinute } from "../../hooks/useNowMinute";

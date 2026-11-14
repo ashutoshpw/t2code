@@ -1,9 +1,10 @@
-import { foldSearchText } from "@t3tools/shared/path";
+import { foldSearchText } from "@t2code/shared/path";
 import {
   displayedPlanMarkdown,
   proposedPlanTitle,
   proposedPlanTitleMarkdown,
-} from "@t3tools/shared/proposedPlanText";
+} from "@t2code/shared/proposedPlanText";
+import { displayedPlanMarkdown, proposedPlanTitle } from "@t2code/shared/proposedPlanText";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "./i18n/messages";

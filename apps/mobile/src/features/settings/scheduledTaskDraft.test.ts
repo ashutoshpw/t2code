@@ -7,7 +7,7 @@ import {
   ScheduledTaskId,
   ThreadId,
   type ScheduledTask,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import {
   changeDraftProject,
   editDraft,

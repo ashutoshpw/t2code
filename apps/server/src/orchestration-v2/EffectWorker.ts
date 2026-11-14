@@ -1,5 +1,5 @@
-import { CommandId, type RunId } from "@t3tools/contracts";
-import { causeErrorTag, errorTag } from "@t3tools/shared/observability";
+import { CommandId, type RunId } from "@t2code/contracts";
+import { causeErrorTag, errorTag } from "@t2code/shared/observability";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
