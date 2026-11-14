@@ -300,7 +300,7 @@ it.live.skipIf(HostProcess.Platform.defaultValue() === "win32")(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-discovery-login-shell-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t2-discovery-login-shell-" });
       const home = path.join(root, "home");
       const fakebin = path.join(home, "fakebin");
       const loginShell = path.join(root, "loginsh");
