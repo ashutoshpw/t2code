@@ -20,12 +20,9 @@ import type { PreparedTurnAttachments } from "../lib/attachmentUpload";
 
 const harness = vi.hoisted(() => ({
   canOperate: true,
-  threadState: null as unknown as import("effect/reactivity").Atom.Writable<{
-    readonly data: import("effect/Option").Option<{
-      readonly messages: ReadonlyArray<{ readonly id: string }>;
-    }>;
-    readonly sequence: number;
-  }>,
+  threadProjection: null as unknown as import("effect/reactivity").Atom.Writable<{
+    readonly projection: { readonly messages: ReadonlyArray<{ readonly id: string }> };
+  } | null>,
   manager: null as unknown as ReturnType<
     typeof import("./thread-outbox-manager").createThreadOutboxManager
   >,
@@ -103,14 +100,12 @@ vi.mock("./git", () => ({ gitEnvironment: {} }));
 
 vi.mock("./threads", async () => {
   const { Atom } = await import("effect/reactivity");
-  const Option = await import("effect/Option");
-  harness.threadState = Atom.make({
-    data: Option.none<{ readonly messages: ReadonlyArray<{ readonly id: string }> }>(),
-    sequence: 0,
-  }).pipe(Atom.keepAlive);
+  harness.threadProjection = Atom.make<{
+    readonly projection: { readonly messages: ReadonlyArray<{ readonly id: string }> };
+  } | null>(null).pipe(Atom.keepAlive);
   return {
     threadEnvironment: {},
-    environmentThreadDetails: { stateAtom: () => harness.threadState },
+    environmentThreadDetails: { threadAtom: () => harness.threadProjection },
   };
 });
 
@@ -222,7 +217,7 @@ function remainingMessages(): ReadonlyArray<QueuedThreadMessage> {
 
 beforeEach(() => {
   appAtomRegistry.set(acknowledgedThreadMessagesAtom, []);
-  appAtomRegistry.set(harness.threadState, { data: Option.none(), sequence: 0 });
+  appAtomRegistry.set(harness.threadProjection, null);
   harness.canOperate = true;
   harness.draftFile.setDocument({ schemaVersion: 1, drafts: {} });
 });

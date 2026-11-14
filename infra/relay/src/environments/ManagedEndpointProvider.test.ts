@@ -3,8 +3,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 
 import { describe, expect, it } from "@effect/vitest";
 import * as Alchemy from "alchemy";
-import * as Cloudflare from "@alchemy.run/cloudflare";
-import * as ZeroTrust from "@distilled.cloud/cloudflare/zero-trust";
+import * as Cloudflare from "alchemy/Cloudflare";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -72,6 +71,7 @@ interface AllocationCall {
     | "markReady"
     | "claimRelease"
     | "claimDeprovision"
+    | "remove"
     | "removeClaimed";
   readonly input: unknown;
 }
@@ -369,6 +369,11 @@ function makeAllocations(calls: AllocationCall[] = []) {
         mutate(allocationKey(input), (current) => current);
         return allocations.get(allocationKey(input))?.generation ?? null;
       }),
+    remove: (input) =>
+      Effect.sync(() => {
+        calls.push({ operation: "remove", input });
+        allocations.delete(allocationKey(input));
+      }),
     removeClaimed: (input) =>
       Effect.sync(() => {
         calls.push({ operation: "removeClaimed", input });
@@ -387,13 +392,10 @@ function makeTunnelLimits(
   result: ManagedTunnelLimits.ManagedTunnelLimitExceeded | null = null,
 ) {
   return ManagedTunnelLimits.ManagedTunnelLimits.of({
-    withCapacity: (input, reserve) =>
-      Effect.gen(function* () {
+    ensureCapacity: (input) =>
+      Effect.suspend(() => {
         calls.push(input);
-        if (result !== null) {
-          return yield* result;
-        }
-        return yield* reserve;
+        return result === null ? Effect.void : Effect.fail(result);
       }),
     getOverride: () => Effect.die("unused"),
   });
@@ -1044,6 +1046,7 @@ describe("ManagedEndpointProvider", () => {
         "createRecord",
         "updateRecord",
       ]);
+      expect(allocationCalls.map((call) => call.operation)).not.toContain("remove");
       const claims = allocationCalls.filter((call) => call.operation === "claimRelease");
       expect(claims.map((call) => (call.input as { markReleased?: boolean }).markReleased)).toEqual(
         [undefined, undefined],
@@ -1060,7 +1063,7 @@ describe("ManagedEndpointProvider", () => {
       const key = { userId: "user_ABC", environmentId: "env_ABC" } as const;
       yield* provider.provision({
         ...key,
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
       });
       expect(yield* provider.release({ ...key, markReleased: true })).toBe(true);
       expect((yield* allocations.get(key))?.tunnelReleasedAt).toBe("2026-06-02T00:00:00.000Z");
@@ -1225,7 +1228,7 @@ describe("ManagedEndpointProvider", () => {
     return Effect.gen(function* () {
       const provider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
       const key = { userId: "user_ABC", environmentId: "env_ABC" } as const;
-      const origin = { localHttpHost: "127.0.0.1", localHttpPort: 3772 } as const;
+      const origin = { localHttpHost: "127.0.0.1", localHttpPort: 3773 } as const;
       const provisioned = yield* provider.provision({ ...key, origin });
       const reconcile = provider.reconcileOrigin({
         ...key,
