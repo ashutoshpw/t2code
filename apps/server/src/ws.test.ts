@@ -176,6 +176,7 @@ import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
 import * as FeedbackStore from "./feedback/FeedbackStore.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import * as GuestShareService from "./guest/GuestShareService.ts";
+import * as SpacePageShareService from "./spaces/PageShareService.ts";
 import * as HomeWidgets from "./homeWidgets.ts";
 import * as IssueService from "./issue/IssueService.ts";
 import * as IssueTrackerConnections from "./issue/IssueTrackerConnections.ts";
@@ -649,6 +650,7 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(FeedbackStore.FeedbackStore)({}),
   Layer.mock(SecretResolver.SecretResolver)({}),
   Layer.mock(GuestShareService.GuestShareService)({}),
+  Layer.mock(SpacePageShareService.SpacePageShareService)({}),
   Layer.mock(ServerLifecycleEvents.ServerLifecycleEvents)({}),
   Layer.mock(ServerRuntimeStartup.ServerRuntimeStartup)({}),
   Layer.mock(ServerSelfUpdate.ServerSelfUpdate)({}),
