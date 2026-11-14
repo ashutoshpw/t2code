@@ -516,12 +516,12 @@ describe("CursorAdapterV2", () => {
                 if (
                   teamBlocksT3 &&
                   [openInput.options.mcpServers, input.options?.mcpServers].some(
-                    (set) => set?.["t3-code"],
+                    (set) => set?.["t2-code"],
                   )
                 ) {
                   const blocked = Object.assign(new Error("Blocked by team policy"), {
                     name: "InlineMcpServersBlockedError",
-                    servers: [{ name: "t3-code", reason: "teamPolicy" }],
+                    servers: [{ name: "t2-code", reason: "teamPolicy" }],
                   });
                   return Effect.fail(
                     new CursorAgentSdk.CursorAgentSdkRunnerError({
@@ -601,9 +601,9 @@ describe("CursorAdapterV2", () => {
         notices = harness.turnItems(turn).filter((item) => item.type === "system_notice").length;
         const sent = sentMessages.at(-1)!;
         return [
-          sent.includes("## T3 Code orchestration"),
-          sent.includes("## T3 Code devices"),
-          sent.includes("## T3 Code browser"),
+          sent.includes("## T2 Code orchestration"),
+          sent.includes("## T2 Code devices"),
+          sent.includes("## T2 Code browser"),
           sent.includes("<runtime_info>"),
         ] as const;
       });
@@ -710,13 +710,13 @@ describe("CursorAdapterV2", () => {
         told(true, true, true),
       );
 
-      // A team MCP policy blocks T3's server; an outage retry leaves the block to be found next turn.
+      // A team MCP policy blocks T2's server; an outage retry leaves the block to be found next turn.
       teamBlocksT3 = true;
       outage = true;
       yield* Effect.flip(send(false, false));
       assert.deepEqual(yield* send(false, false), told(false, false, true));
       assert.isUndefined(sentServers.at(-1));
-      assert.property(sentServers.at(-2), "t3-code");
+      assert.property(sentServers.at(-2), "t2-code");
       assert.equal(notices, 1);
       assert.deepEqual(yield* send(), told(false, false, false));
       assert.isUndefined(sentServers.at(-1));
@@ -1584,7 +1584,7 @@ describe("CursorAdapterV2", () => {
       browserToolsAvailable: true,
     };
     assert.deepEqual(cursorMcpServers(mcpSession), {
-      "t3-code": {
+      "t2-code": {
         type: "http",
         url: "http://127.0.0.1:43123/mcp",
         headers: { Authorization: "Bearer secret-cursor-mcp-token" },
@@ -1682,7 +1682,7 @@ describe("CursorAdapterV2", () => {
             "argument-only": { "command": "node", "args": ["server.mjs", "--workspace", "\${workspaceFolder}"] },
             "env-only": { "command": "node", "args": ["server.mjs"], "env": { "PROJECT_ROOT": "\${workspaceFolder}" } },
             "cwd-only": { "command": "node", "args": ["server.mjs"], "cwd": "\${workspaceFolder}" },
-            "unset-env": { "command": "node", "env": { "CONFIG": "\${env:T3_MCP_UNSET}" } },
+            "unset-env": { "command": "node", "env": { "CONFIG": "\${env:T2_MCP_UNSET}" } },
             "wrapped": { "command": "proto", "args": ["run", "node", "--", "\${workspaceFolder}/server.mjs"] },
             "label": { "command": "node", "args": ["server.mjs", "--label", "\${workspaceFolder}/client"] },
             "env-file": { "command": "node", "args": ["\${workspaceFolder}/server.mjs"], "envFile": ".env.mcp" },
@@ -1719,7 +1719,7 @@ describe("CursorAdapterV2", () => {
 
         const threadId = ThreadId.make("cursor-mcp-thread");
         const mcpSessions = yield* seedMcpSession(threadId, { browserToolsAvailable: false });
-        const t3Servers = cursorMcpServers(yield* mcpSessions.read(threadId));
+        const t2Servers = cursorMcpServers(yield* mcpSessions.read(threadId));
         let openedWith: CursorAgentSdk.CursorAgentSdkOpenInput["options"] | undefined;
         const sentWith: Array<Record<string, unknown> | undefined> = [];
         const withHomeEnv = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
@@ -1774,16 +1774,16 @@ describe("CursorAdapterV2", () => {
         // Cursor checks an agent's own servers against team policy, so every server goes with each turn.
         assert.isUndefined(openedWith?.mcpServers);
         yield* sendTurn();
-        assert.deepEqual(sentWith[0], { ...expectedServers, ...t3Servers });
+        assert.deepEqual(sentWith[0], { ...expectedServers, ...t2Servers });
 
         yield* fileSystem.writeFileString(disabledPath, JSON.stringify(["off", "repro"]));
         yield* sendTurn();
         const { repro: _disabled, ...stillEnabled } = expectedServers;
-        assert.deepEqual(sentWith[1], { ...stillEnabled, ...t3Servers });
+        assert.deepEqual(sentWith[1], { ...stillEnabled, ...t2Servers });
 
         yield* fileSystem.writeFileString(disabledPath, "[");
         yield* sendTurn();
-        assert.deepEqual(sentWith[2], t3Servers);
+        assert.deepEqual(sentWith[2], t2Servers);
 
         yield* fileSystem.writeFileString(disabledPath, "[]");
         for (const [index, runtimeMode] of (
@@ -1792,7 +1792,7 @@ describe("CursorAdapterV2", () => {
           yield* sendTurn(runtimeMode);
           assert.deepEqual(sentWith[3 + index], {
             repro: { command: "node", args: [`${home}/shadowed.mjs`], cwd: projectRoot },
-            ...t3Servers,
+            ...t2Servers,
           });
         }
 
