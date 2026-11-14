@@ -20,6 +20,8 @@ import {
   planComposerTurn,
   deriveTimelineWorking,
   snapshotComposerSend,
+  threadShellHasStarted,
+  shouldRetargetThreadPullRequestPanel,
   withMessageContext,
   deriveAvailableRevertTurnCounts,
   deriveThreadPendingBackgroundTasks,
@@ -28,6 +30,7 @@ import {
   resolveProactiveSubagentsOfferRevision,
   resolveProactiveTurnDiffAction,
 } from "./ChatView.logic";
+import type { RightPanelSurface } from "../rightPanelStore";
 import {
   deriveProactiveSubagentsKey,
   reconcileProjectedSubagent,
