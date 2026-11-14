@@ -26,7 +26,7 @@ import {
 } from "../provider/codexLaunchArgs.ts";
 import { codexAppServerEnvironment, probeCodexCliVersion } from "../provider/CodexProvider.ts";
 import * as TextGenerationOperations from "@t2code/provider-core/server/textGenerationOperations";
-import { codexAppServerEnvironment } from "../provider/CodexProvider.ts";
+
 import {
   normalizeCliError,
   toJsonSchemaObject,
@@ -137,7 +137,7 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
   ): Effect.Effect<string, TextGenerationError> =>
     fileSystem
       .makeTempFile({
-        prefix: `t3code-${prefix}-${process.pid}-`,
+        prefix: `t2code-${prefix}-${process.pid}-`,
       })
       .pipe(
         // Codex cannot open a path that runs through a symlinked temp directory (Arch's /tmp),
