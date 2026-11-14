@@ -1,6 +1,6 @@
-import type { ChatAttachment } from "@t3tools/contracts";
+import type { ChatAttachment } from "@t2code/contracts";
 import { useGT, useMessages } from "gt-react";
-import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
+import { formatAttachmentSize } from "@t2code/client-runtime/state/attachments";
 
 import { useTheme } from "~/hooks/useTheme";
 import { cn } from "~/lib/utils";
