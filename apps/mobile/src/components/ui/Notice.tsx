@@ -18,7 +18,7 @@ export function Notice(props: {
 }) {
   const gt = useGT();
   const danger = props.tone === "danger";
-  // oxlint-disable-next-line t2code/react-effect-budget -- announces the message to VoiceOver through AccessibilityInfo
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- announces the message to VoiceOver through AccessibilityInfo
   useEffect(() => {
     // Live regions reach TalkBack; VoiceOver needs an explicit announcement.
     if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(props.message);

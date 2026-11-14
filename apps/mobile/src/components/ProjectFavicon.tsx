@@ -23,7 +23,7 @@ import {
   resolveProjectIconSymbol,
   type ProjectIconGlyph,
 } from "../lib/projectIcon";
-import { resolveProjectFaviconColorScheme } from "@t3tools/shared/projectFaviconColorScheme";
+import { resolveProjectFaviconColorScheme } from "@t2code/shared/projectFaviconColorScheme";
 
 import {
   beginProjectFaviconRequest,
@@ -193,7 +193,7 @@ function ProjectFaviconImage(props: {
   const faviconRequest = createProjectFaviconRequest(props.cacheKey, props.faviconUrl);
   // Registers with the module-level loader before the Image's native onLoad/onError can fire,
   // so stale loads for a superseded URL under the same cacheKey are ignored.
-  // oxlint-disable-next-line t2code/react-effect-budget -- marks this favicon URL as the current request in the module registry before the native Image reports load or error
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- marks this favicon URL as the current request in the module registry before the native Image reports load or error
   useLayoutEffect(() => {
     if (faviconRequest === null) return;
     return beginProjectFaviconRequest(faviconRequest);

@@ -74,7 +74,7 @@ export function AssistantSelectionToolbar({
     toolbar.style.top = `${position.y}px`;
   });
 
-  // oxlint-disable-next-line t2code/react-effect-budget -- subscribes to document selectionchange and keydown to track text selections in the viewport
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- subscribes to document selectionchange and keydown to track text selections in the viewport
   useEffect(() => {
     if (!viewport) return;
     const clear = () => setSelection(null);

@@ -132,7 +132,7 @@ import { isThreadNavigationShortcut } from "~/keybindings";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { hasCommandForKeyDown } from "~/shortcuts/dispatcher";
-import { fileDisplayName } from "@t3tools/shared/path";
+import { fileDisplayName } from "@t2code/shared/path";
 import { WorkspaceEntryTooltip } from "./chat/WorkspaceEntryIcon";
 import { FileTagChipContent } from "./chat/FileTagChip";
 import { SkillChipPopover, skillPopoverDescription } from "./chat/SkillInlineText";
@@ -1811,7 +1811,7 @@ function ComposerPromptEditorTiptapInner(
   };
   const onClipboardPasteCaptureStable = useStableCallback(onClipboardPasteCapture);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pauses native caret blinking after 15s idle in the focused editor DOM
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- pauses native caret blinking after 15s idle in the focused editor DOM
   useEffect(() => {
     if (editor) return installSteadyIdleCaret(editor);
   }, [editor]);
@@ -1846,7 +1846,7 @@ function ComposerPromptEditorTiptapInner(
   }, [disabled, editor]);
 
   // Push attributes before layout measurements; Tiptap updates them later in a passive effect.
-  // oxlint-disable-next-line t2code/react-effect-budget -- pushes DOM attributes into the ProseMirror view before layout measurements read them
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- pushes DOM attributes into the ProseMirror view before layout measurements read them
   useLayoutEffect(() => {
     if (!editor?.isInitialized) return;
     editor.view.setProps({ attributes: editorAttributes });
@@ -1910,7 +1910,7 @@ function ComposerPromptEditorTiptapInner(
 
   // The one place the controlled value reaches the editor. Imperative handlers compare against
   // the committed value, so it is recorded here even before the editor exists.
-  // oxlint-disable-next-line t2code/react-effect-budget -- writes the controlled value and cursor into the Tiptap document before paint
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- writes the controlled value and cursor into the Tiptap document before paint
   useLayoutEffect(() => {
     latestValueRef.current = value;
     if (!editor) return;
@@ -2066,7 +2066,7 @@ function ComposerPromptEditorTiptapInner(
   );
 
   // Reconcile loaded or switched provider skills and models without rebuilding citation node views.
-  // oxlint-disable-next-line t2code/react-effect-budget -- replaces skill and model chip nodes in the Tiptap document when the provider skill or model list loads or changes
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- replaces skill and model chip nodes in the Tiptap document when the provider skill or model list loads or changes
   useEffect(() => {
     if (!editor || literalText) return;
     const replacements = skillChipReplacements(
