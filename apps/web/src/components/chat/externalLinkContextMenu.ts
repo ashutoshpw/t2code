@@ -3,7 +3,7 @@ import { msg } from "gt-react";
 
 import { m } from "../../i18n/messages";
 
-type ExternalLinkContextMenuAction =
+export type ExternalLinkContextMenuAction =
   | "open-in-preview"
   | "open-external"
   | "copy-link"
