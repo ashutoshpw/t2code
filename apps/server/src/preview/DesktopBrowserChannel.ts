@@ -331,8 +331,8 @@ const make = Effect.gen(function* () {
     get available() {
       return active !== null;
     },
-    awaitAttached: (key, timeout) =>
-      Effect.scoped(
+    awaitAttached: Effect.fn("DesktopBrowserChannel.awaitAttached")(function* (key, timeout) {
+      return yield* Effect.scoped(
         Effect.gen(function* () {
           const subscription = yield* PubSub.subscribe(changes);
           if (attachedTabs.has(keyOf(key))) return true;
@@ -344,7 +344,8 @@ const make = Effect.gen(function* () {
             Effect.map((result) => Option.getOrElse(result, () => false)),
           );
         }),
-      ),
+      );
+    }),
     detached: Stream.fromPubSub(changes).pipe(
       Stream.filter((change) => !change.attached),
       Stream.map((change) => change.key),
@@ -374,8 +375,12 @@ const make = Effect.gen(function* () {
     }),
     loadFailure: (key) => loadFailures.get(keyOf(key)),
     endpoint,
-    pointer: (key, pointer) => send({ type: "pointer", ...key, ...pointer }),
-    viewerSize: (key, size) => send({ type: "viewerSize", ...key, size }),
+    pointer: Effect.fn("DesktopBrowserChannel.pointer")((key, pointer) =>
+      send({ type: "pointer", ...key, ...pointer }),
+    ),
+    viewerSize: Effect.fn("DesktopBrowserChannel.viewerSize")((key, size) =>
+      send({ type: "viewerSize", ...key, size }),
+    ),
     turn: Effect.fn("DesktopBrowserChannel.turn")(function (threadId, active) {
       return send({ type: "turn", threadId, active });
     }),
