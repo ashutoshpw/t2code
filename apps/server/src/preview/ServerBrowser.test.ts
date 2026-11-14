@@ -555,6 +555,7 @@ const dependencies = Layer.mergeAll(
         desktopViewerSizes.push(size && `${size.width}x${size.height}`);
         desktopViewerSizeOffers.emit("offer");
       }),
+    attachHost: () => Effect.die("mock desktop channel does not host remote browsers"),
     turn: (threadId, active) => Effect.sync(() => desktopTurns.emit("turn", threadId, active)),
   }),
   PreviewAgentActivity.layer,
