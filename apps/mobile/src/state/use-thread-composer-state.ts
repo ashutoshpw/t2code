@@ -108,7 +108,6 @@ import {
   useComposerDraftSettings,
 } from "./use-composer-drafts";
 import { isClearComposerCommand, parseSideChatCommand } from "@t2code/shared/composerTrigger";
-import { orchestrationV2WorktreePending } from "@t2code/shared/orchestrationV2ThreadError";
 import {
   compactionBlocksSteering,
   resolveComposerDispatchMode,
@@ -205,31 +204,6 @@ function activeComposerDraftKey(thread: {
   const threadKey = scopedThreadKey(thread.environmentId, thread.id);
   const edit = getQueuedRunEdit(threadKey);
   return edit === null ? threadKey : queuedEditDraftKey(threadKey, edit.runId);
-}
-
-async function enqueueComposerOutboxSend(
-  preparing: { current: boolean },
-  threadKey: string,
-  draft: ReturnType<typeof getComposerDraftSnapshot>,
-  messageId: MessageId,
-  enqueue: () => ReturnType<typeof enqueueThreadOutboxMessage>,
-): Promise<MessageId | null> {
-  preparing.current = true;
-  try {
-    await enqueue();
-  } catch (error) {
-    setThreadComposerError(
-      threadKey,
-      error instanceof Error ? error.message : "Failed to save the queued message.",
-    );
-    return null;
-  } finally {
-    preparing.current = false;
-  }
-  if (sameComposerDraftState(getComposerDraftSnapshot(threadKey), draft))
-    clearComposerDraftContent(threadKey, { deferAttachmentCleanup: true });
-  scheduleUnusedComposerAttachmentCleanup(draft.attachments);
-  return messageId;
 }
 
 export function useThreadDraftForThread(input: {
@@ -681,7 +655,6 @@ export function useThreadComposerState(input: {
     ) => Promise<boolean | "responded">,
     onWillEnqueue?: () => void,
   ) => {
-    if (preparingSendRef.current) return null;
     if (
       selectedThreadShell &&
       selectedEnvironmentRuntime?.connectionState === "connected" &&

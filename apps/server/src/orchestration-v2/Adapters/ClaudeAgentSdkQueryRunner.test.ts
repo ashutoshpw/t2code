@@ -124,7 +124,7 @@ it.effect("forked Claude sessions keep their compaction chain", () =>
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const configDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-claude-fork-compact-",
+        prefix: "t2-claude-fork-compact-",
       });
       const uuid = (n: number) => `bbbbbbbb-0000-4000-8000-00000000000${n}`;
       const turn = (id: number, parent: string | null, role: "user" | "assistant") => ({
@@ -225,7 +225,7 @@ const resumedMcpQueryInput = {
     tools: [],
     permissionMode: "default",
     mcpServers: {
-      "t3-code": {
+      "t2-code": {
         type: "http",
         url: "http://localhost:3772/mcp",
         headers: { Authorization: "Bearer test-mcp-credential" },
@@ -238,7 +238,7 @@ it.effect("resumes a session whose history exceeds the status-probe output limit
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const configDir = yield* fileSystem.makeTempDirectoryScoped({
-      prefix: "t3-claude-large-history-",
+      prefix: "t2-claude-large-history-",
     });
     yield* writeClaudeSession(configDir, [
       sessionEntry("aaaaaaaa-0000-4000-8000-000000000001", null, {
@@ -276,7 +276,7 @@ it.effect("reopens a stalled MCP registration before delivering the resumed prom
       return new Promise<ClaudeSdk.McpSetServersResult>(() => {});
     });
     const secondRegistration = vi.fn(async () => ({
-      added: ["t3-code"],
+      added: ["t2-code"],
       removed: [],
       errors: {},
     }));
@@ -393,7 +393,7 @@ it.effect.each([true, false])("only retries after confirmed process exit: %s", (
           registrationStarted.resolve();
           return first
             ? new Promise<ClaudeSdk.McpSetServersResult>(() => {})
-            : Promise.resolve({ added: ["t3-code"], removed: [], errors: {} });
+            : Promise.resolve({ added: ["t2-code"], removed: [], errors: {} });
         },
         close: vi.fn(),
         [Symbol.asyncDispose]: disposed,
@@ -508,7 +508,7 @@ it.effect("reports MCP startup after the CLI boots, while it registers the serve
           },
           setMcpServers: async () => {
             steps.push("registered");
-            return { added: ["t3-code"], removed: [], errors: {} };
+            return { added: ["t2-code"], removed: [], errors: {} };
           },
           close: vi.fn(),
           [Symbol.asyncDispose]: async () => {},
@@ -540,7 +540,7 @@ it.effect("retries a fresh session once after MCP registration times out", () =>
           registrationStarted.resolve();
           return first
             ? new Promise<ClaudeSdk.McpSetServersResult>(() => {})
-            : Promise.resolve({ added: ["t3-code"], removed: [], errors: {} });
+            : Promise.resolve({ added: ["t2-code"], removed: [], errors: {} });
         },
         close: vi.fn(),
         [Symbol.asyncDispose]: disposed,
@@ -591,7 +591,7 @@ it.effect.each([
         setMcpServers: async () => {
           waiting.resolve();
           await booted.promise;
-          return { added: ["t3-code"], removed: [], errors: {} };
+          return { added: ["t2-code"], removed: [], errors: {} };
         },
         close: vi.fn(),
         [Symbol.asyncDispose]: async () => {},
@@ -683,7 +683,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("Claude CLI pro
               Layer.succeed(AgentScope, {
                 ...AgentScope.defaultValue(),
                 wrap: ({ command, args }) =>
-                  Effect.succeed({ command, args, unit: "t3code-claude-test.scope" }),
+                  Effect.succeed({ command, args, unit: "t2code-claude-test.scope" }),
                 stop: (unit) => Deferred.succeed(stopped, unit).pipe(Effect.asVoid),
               }),
             ),
@@ -693,7 +693,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("Claude CLI pro
       yield* Effect.promise(() => leftoverStarted);
       yield* session.close;
       yield* Effect.promise(() => leftoverStopped);
-      assert.strictEqual(yield* Deferred.await(stopped), "t3code-claude-test.scope");
+      assert.strictEqual(yield* Deferred.await(stopped), "t2code-claude-test.scope");
     }),
   );
 

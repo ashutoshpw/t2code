@@ -46,7 +46,7 @@
     "sync:pierre-icons": "node scripts/sync-pierre-file-icons.mjs",
     "generate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-uniwind-themes.mts",
     "generate:highlights": "node scripts/generate-highlights.mts",
-    "generate:nitro": "cd modules/t3-highlights && nitrogen",
+    "generate:nitro": "cd modules/t2-highlights && nitrogen",
     "eas-build-on-success": "node scripts/upload-sourcemaps.mts build",
     "test": "vp test run --project unit --project react",
     "typecheck": "effect-tsgo tsrs --noEmit"
@@ -128,7 +128,7 @@
     "react-native-enriched-markdown": "file:deps/react-native-enriched-markdown-1.2.0-t3.19-9a8bc858.tgz",
     "react-native-gesture-handler": "~3.5.0",
     "react-native-image-viewing": "^0.2.2",
-    "react-native-keyboard-controller": "1.23.0",
+    "react-native-keyboard-controller": "1.22.8",
     "react-native-nitro-modules": "0.37.2",
     "react-native-pdf-jsi": "6.1.0",
     "react-native-reanimated": "4.8.0",
