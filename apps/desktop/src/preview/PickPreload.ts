@@ -1,6 +1,6 @@
 // oxlint-disable effecttsgo/global-date, effecttsgo/global-timers -- This isolated Electron preload does not run inside an Effect runtime.
 import { ipcRenderer } from "electron";
-import { matchesKeybindingShortcut } from "@t3tools/shared/keybindingMatching";
+import { matchesKeybindingShortcut } from "@t2code/shared/keybindingMatching";
 import type {
   DesktopPreviewAnnotationTheme,
   DesktopPreviewAnnotationVoiceConfig,
@@ -52,8 +52,8 @@ import {
   START_PICK_CHANNEL,
   THUMB_PRESS_CHANNEL,
 } from "./GuestProtocol.ts";
-const OVERLAY_ATTRIBUTE = "data-t3code-annotation-ui";
-const INPUT_LAYER_ATTRIBUTE = "data-t3code-annotation-input";
+const OVERLAY_ATTRIBUTE = "data-t2code-annotation-ui";
+const INPUT_LAYER_ATTRIBUTE = "data-t2code-annotation-input";
 const Z_INDEX_OVERLAY = 2147483646;
 const PRIMARY = "var(--t2-primary)";
 const PRIMARY_FILL = "color-mix(in srgb, var(--t2-primary) 10%, transparent)";
@@ -603,7 +603,7 @@ function startAnnotation(
   root.style.cssText = "pointer-events:none";
   const cursorSheet = new CSSStyleSheet();
   cursorSheet.replaceSync(
-    `[${OVERLAY_ATTRIBUTE}]::backdrop { display:none !important; } html[data-t3code-annotation-tool] body, html[data-t3code-annotation-tool] body * { cursor: crosshair !important; } [${OVERLAY_ATTRIBUTE}], [${OVERLAY_ATTRIBUTE}] * { cursor: default !important; } [${OVERLAY_ATTRIBUTE}] input[type=number]::-webkit-inner-spin-button, [${OVERLAY_ATTRIBUTE}] input[type=number]::-webkit-outer-spin-button { appearance:none; margin:0; }`,
+    `[${OVERLAY_ATTRIBUTE}]::backdrop { display:none !important; } html[data-t2code-annotation-tool] body, html[data-t2code-annotation-tool] body * { cursor: crosshair !important; } [${OVERLAY_ATTRIBUTE}], [${OVERLAY_ATTRIBUTE}] * { cursor: default !important; } [${OVERLAY_ATTRIBUTE}] input[type=number]::-webkit-inner-spin-button, [${OVERLAY_ATTRIBUTE}] input[type=number]::-webkit-outer-spin-button { appearance:none; margin:0; }`,
   );
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, cursorSheet];
   shadowRoot.appendChild(root);
@@ -879,7 +879,7 @@ function startAnnotation(
     voiceStatus.setAttribute("aria-label", state.status ?? "Voice input");
     voiceStatus.setAttribute("aria-live", recording ? "off" : "polite");
     voiceStatusText.textContent = state.status;
-    voiceStatusText.style.color = state.phase === "error" ? "var(--t3-destructive)" : "";
+    voiceStatusText.style.color = state.phase === "error" ? "var(--t2-destructive)" : "";
     voiceStatusText.hidden = recording;
     waveform.hidden = !recording;
     voiceElapsed.hidden = !recording;
@@ -1045,7 +1045,7 @@ function startAnnotation(
     }
     if (tool !== "select") clearHoverOutline();
     if (tool !== "marquee") marqueeBox.style.display = "none";
-    document.documentElement.setAttribute("data-t3code-annotation-tool", tool);
+    document.documentElement.setAttribute("data-t2code-annotation-tool", tool);
   };
 
   const longhandsOf = (property: string): string[] => {
@@ -1824,7 +1824,7 @@ function startAnnotation(
     ipcRenderer.off(ANNOTATION_CAPTURED_CHANNEL, onCaptured);
     ipcRenderer.off(ANNOTATION_VOICE_STATE_CHANNEL, onVoiceState);
     if (elapsedTimer !== null) clearInterval(elapsedTimer);
-    document.documentElement.removeAttribute("data-t3code-annotation-tool");
+    document.documentElement.removeAttribute("data-t2code-annotation-tool");
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
       (sheet) => sheet !== cursorSheet,
     );
