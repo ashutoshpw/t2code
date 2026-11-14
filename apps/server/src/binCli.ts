@@ -6,12 +6,14 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Layer from "effect/Layer";
 import * as References from "effect/References";
 import * as Runtime from "effect/Runtime";
 import { Argument, Command } from "effect/cli";
 import * as CliError from "effect/cli/CliError";
 
+import { legacyEnvDeprecationMessage, legacyEnvProvider } from "@t2code/shared/legacyT3Identity";
 import * as NetService from "@t2code/shared/Net";
 import packageJson from "../package.json" with { type: "json" };
 import { acpMcpBridgeCommand, acpMcpCallCommand } from "./cli/acpMcpBridge.ts";
@@ -19,7 +21,7 @@ import { authCommand } from "./cli/auth.ts";
 import { environmentCommand } from "./cli/environment.ts";
 import { appCommand } from "./cli/app.ts";
 import { browserCommand } from "./cli/browser.ts";
-import { execProviderGlobalFlag } from "./cli/exec.ts";
+import { execCommand, execProviderGlobalFlag } from "./cli/exec.ts";
 import { pairCommand } from "./cli/pair.ts";
 import { hasCloudPublicConfig } from "./cloud/publicConfig.ts";
 import { extendConnectionAttemptTimeout, keepOutboundFetchOnHttp1 } from "./outboundHttp.ts";
@@ -128,11 +130,25 @@ export const makeCli = ({ cloudEnabled = hasCloudPublicConfig } = {}) =>
       doctorCommand,
       policyCommand,
       triageCommand,
+      execCommand,
       cloudEnabled ? connectCommand : connectUnavailableCommand,
     ]),
   );
 
 export const cli = makeCli();
+
+const layerLegacyEnvConfig = Layer.unwrap(
+  Effect.sync(() => {
+    const { provider, usedLegacyNames } = legacyEnvProvider(process.env);
+    const layer = ConfigProvider.layer(provider);
+    return usedLegacyNames.length === 0
+      ? layer
+      : Layer.merge(
+          layer,
+          Layer.effectDiscard(Effect.logWarning(legacyEnvDeprecationMessage(usedLegacyNames))),
+        );
+  }),
+);
 
 export function runCli() {
   extendConnectionAttemptTimeout();
@@ -154,7 +170,7 @@ export function runCli() {
           }),
     ),
     Effect.scoped,
-    Effect.provide(layerCliRuntime),
+    Effect.provide(Layer.mergeAll(layerCliRuntime, layerLegacyEnvConfig)),
     // runMain reports a fatal error with console.log, which corrupts `--json` output on stdout.
     Effect.tapCause((cause) =>
       Cause.hasInterruptsOnly(cause) || !Runtime.getErrorReported(Cause.squash(cause))

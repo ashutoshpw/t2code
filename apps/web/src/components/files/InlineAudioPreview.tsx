@@ -1,6 +1,5 @@
 import type { AssetResource, EnvironmentId } from "@t2code/contracts";
 import { use, useEffect, useRef, useState } from "react";
-import { useEffect, useRef, useState } from "react";
 
 import { useAssetUrlState } from "~/assets/assetUrls";
 
@@ -48,7 +47,7 @@ export function InlineAudioPreview(props: {
         : `${asset.url}${asset.url.includes("?") ? "&" : "?"}file-revision=${encodeURIComponent(fileRevision)}`;
   const failed = asset._tag === "Failure" || (src !== undefined && failedSrc === src);
 
-  // oxlint-disable-next-line t2code/react-effect-budget -- IntersectionObserver defers loading the audio until the element scrolls into view
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- IntersectionObserver defers loading the audio until the element scrolls into view
   useEffect(() => {
     const element = container.current;
     if (!element) return;
