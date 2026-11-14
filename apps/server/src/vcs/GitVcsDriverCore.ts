@@ -98,10 +98,10 @@ function filterPrivateCheckpointRefs(stdout: string): string {
 }
 
 const DEFAULT_TIMEOUT_MS = 30_000;
-/** T3's record of the branch, named as on the host, that a branch was cut from. */
+/** T2's record of the branch, named as on the host, that a branch was cut from. */
 const branchBaseConfigKey = (branch: string) => `branch.${branch}.t2-merge-base`;
 /**
- * Where T3 kept that record before it had a key of its own, for every host alike: the GitHub
+ * Where T2 kept that record before it had a key of its own, for every host alike: the GitHub
  * CLI's key, which branches cut before then still carry instead.
  */
 const legacyBranchBaseConfigKey = (branch: string) => `branch.${branch}.gh-merge-base`;
@@ -4830,7 +4830,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         const lockPath = `${indexPath}.lock`;
         const directory = yield* fileSystem.makeTempDirectoryScoped({
           directory: path.dirname(indexPath),
-          prefix: "t3code-commit-index-",
+          prefix: "t2code-commit-index-",
         });
         const copy = path.join(directory, "index");
         // Git owns writes to the scratch index. Hold the real lock across the snapshot and install.
@@ -8196,7 +8196,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
               },
             ]
           : [];
-      // A refresh coalesces into a snapshot that still misses a branch created outside T3 Code
+      // A refresh coalesces into a snapshot that still misses a branch created outside T2 Code
       // without a checkout, so a refreshed query reads its exact name from Git.
       const queriedName = input.refresh === true ? input.query : undefined;
       const unlistedQueriedBranch: ReadonlyArray<VcsRef> =
@@ -8312,7 +8312,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
 
   // A checkout stamps most files in the second it writes the index, and Git re-reads every file
   // stamped in the index's own second or later ("racily clean") on each status, diff and add.
-  // T3's own git calls never rewrite a worktree's index, so refresh it once.
+  // T2's own git calls never rewrite a worktree's index, so refresh it once.
   const refreshNewWorktreeIndex = Effect.fn("refreshNewWorktreeIndex")(function* (
     worktreePath: string,
     beforeReturning: boolean,
@@ -9131,7 +9131,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
           yield* executeGit(
             "GitVcsDriver.refreshCheckedOutBranch.keepPrevious",
             input.cwd,
-            ["update-ref", "refs/t3code/pre-refresh", headCommit],
+            ["update-ref", "refs/t2code/pre-refresh", headCommit],
             { fallbackErrorDetail: "git failed to record the previous checkout commit" },
           );
         }
