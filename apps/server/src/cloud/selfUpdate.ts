@@ -1,3 +1,4 @@
+import { NPM_PACKAGE_NAME } from "@t2code/shared/cliRelease";
 import {
   DESKTOP_UPDATE_IN_PROGRESS_MARKER_FILE,
   ServerSelfUpdateError,
@@ -122,7 +123,7 @@ export const pruneRuntimes = Effect.fn("cloud.server_self_update.prune")(functio
     references,
   });
   if (removed.length > 0) {
-    yield* Effect.logInfo("Removed unused t3 runtimes.", { versions: removed });
+    yield* Effect.logInfo("Removed unused t2 runtimes.", { versions: removed });
   }
   return removed;
 });
