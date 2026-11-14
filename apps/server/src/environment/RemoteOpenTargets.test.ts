@@ -138,6 +138,7 @@ const prefsJson = (prefs: { readonly RunSSH: boolean; readonly WantRunning: bool
 const STATUS_UP = { exitCode: 0, stdout: TAILSCALE_STATUS_JSON };
 const TAILSCALE_UP = { status: STATUS_UP, prefs: prefsJson({ RunSSH: false, WantRunning: true }) };
 const TAILSCALE_SSH = { status: STATUS_UP, prefs: prefsJson({ RunSSH: true, WantRunning: true }) };
+const TAILSCALE_DOWN = { status: { exitCode: 1, stdout: "" }, prefs: { exitCode: 1, stdout: "" } };
 
 describe("RemoteOpenTargets", () => {
   it.effect.each([
@@ -162,7 +163,7 @@ describe("RemoteOpenTargets", () => {
         sshd: { ipv4: false, ipv6: false },
         tailscale: TAILSCALE_UP,
         hostname: "bb-1",
-        username: "t3-user",
+        username: "t2-user",
       });
       expect(targets).toEqual([]);
     }),
@@ -174,11 +175,37 @@ describe("RemoteOpenTargets", () => {
         sshd: { ipv4: false, ipv6: false },
         tailscale: TAILSCALE_SSH,
         hostname: "bb-1",
+        username: "t2-user",
+      });
+      expect(targets).toEqual([
+        { kind: "tailscale", host: "bb-1.tail1234.ts.net", username: "t2-user" },
+      ]);
+    }),
+  );
+
+  it.effect("advertises the tailnet name when sshd listens only on the tailnet address", () =>
+    Effect.gen(function* () {
+      const targets = yield* resolveTargets({
+        sshd: { ipv4: false, ipv6: false, tailnet: true },
+        tailscale: TAILSCALE_UP,
+        hostname: "bb-1",
         username: "t3-user",
       });
       expect(targets).toEqual([
         { kind: "tailscale", host: "bb-1.tail1234.ts.net", username: "t3-user" },
       ]);
+    }),
+  );
+
+  it.effect("ignores a stored RunSSH after `tailscale down`", () =>
+    Effect.gen(function* () {
+      const targets = yield* resolveTargets({
+        sshd: { ipv4: false, ipv6: false },
+        tailscale: { status: STATUS_UP, prefs: prefsJson({ RunSSH: true, WantRunning: false }) },
+        hostname: "bb-1",
+        username: null,
+      });
+      expect(targets).toEqual([]);
     }),
   );
 
