@@ -12,7 +12,16 @@ import {
 } from "./appLinking";
 
 describe("shouldHandleAppLink", () => {
-  it.each(["t3code://", "t3code:///", "t3code-dev://", "t3code-preview://"])(
+  it.each([
+    "t3code://",
+    "t3code:///",
+    "t3code-dev://",
+    "t3code-preview://",
+    "t2code://",
+    "t2code:///",
+    "t2code-dev://",
+    "t2code-preview://",
+  ])(
     "ignores scheme-only URL %s",
     (url) => {
       expect(shouldHandleAppLink(url, true)).toBe(false);
@@ -25,6 +34,9 @@ describe("shouldHandleAppLink", () => {
     "t3code://pair?pairingUrl=x",
     "t3code-dev://settings/usage?tab=limits",
     "https://app.t3.codes/threads/env/thread?prompt=Fix%20expo-development-client%20and%20t3code://expo-sharing",
+    "t2code://threads/env-1/thread-1",
+    "t2code://pair?pairingUrl=x",
+    "t2code-dev://settings/usage?tab=limits",
   ])("handles path-bearing URL %s", (url) => {
     expect(shouldHandleAppLink(url, true)).toBe(true);
   });
