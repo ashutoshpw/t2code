@@ -39,6 +39,7 @@ export function LabsSettingsPanel() {
     <SettingsPageContainer>
       <SettingsSection id="beta" title={gt("Beta")}>
         <BoringSidebarRow />
+        <SpacesRow />
         {/* Clerk is only mounted when this build has T2 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
         <LinkedEnvironmentsRow />
@@ -381,7 +382,7 @@ function FastWorktreeCheckoutRow() {
       {...searchableSetting("worktree-fast-checkout")}
       settingKeys={["fastWorktreeCheckout"]}
       description={gt(
-        "On a Mac, clone new worktrees from a checkout cached in the T3 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
+        "On a Mac, clone new worktrees from a checkout cached in the T2 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
       )}
       control={
         <ScopedSwitch
@@ -461,6 +462,40 @@ function AgentFeedbackRow() {
             ))}
           </SelectPopup>
         </Select>
+      }
+    />
+  );
+}
+
+function SpacesRow() {
+  const gt = useGT();
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const { connectedEnvironments } = useSettingsScope();
+  const supported =
+    connectedEnvironments.length > 0 &&
+    connectedEnvironments.every(
+      (environment) => environment.serverConfig?.environment.capabilities.spacesSettings === true,
+    );
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("spaces")}
+      settingKeys={["spacesEnabled"]}
+      description={
+        supported
+          ? gt("Browse pages in this environment. Turning Spaces off keeps its data.")
+          : gt("Update every selected environment to enable Spaces.")
+      }
+      control={
+        <ScopedSwitch
+          settingKeys={["spacesEnabled"]}
+          checked={settings.spacesEnabled}
+          disabled={!supported}
+          aria-label={gt("Spaces")}
+          onCheckedChange={(checked) => updateSettings({ spacesEnabled: Boolean(checked) })}
+        />
       }
     />
   );
