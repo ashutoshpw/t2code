@@ -265,6 +265,7 @@ const KEYBINDING_GROUPS = [
     title: msg("Navigation"),
     prefixes: [
       "navigation",
+      "spaces",
       "sidebar",
       "rightPanel",
       "commandPalette",
@@ -472,6 +473,7 @@ export function buildKeybindingCommandOptions(
 }
 
 const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
+  "spaces.open": msg("Open Spaces"),
   "workspace.focusNext": msg("Focus Next Workspace Area"),
   "workspace.focusPrevious": msg("Focus Previous Workspace Area"),
   "composer.sendAlternate": msg("Composer: Opposite Queue or Steer Action"),

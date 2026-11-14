@@ -5,6 +5,8 @@ import {
 } from "@t2code/client-runtime/environment";
 import { EnvironmentId, RunId, ThreadId, type ScopedThreadRef } from "@t2code/contracts";
 import { msg } from "gt-react";
+import * as Schema from "effect/Schema";
+import { SpacePageNavigationTarget, spacePageSurfaceId } from "@t2code/client-runtime/spaces";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -20,6 +22,9 @@ import {
 import type { ThreadPanelPresentation } from "./rightPanelLayout";
 import type { ChatFileAttachment } from "./types";
 
+const decodeSpacePageTarget = Schema.decodeSync(SpacePageNavigationTarget);
+const decodeSpacePageTargetOption = Schema.decodeOption(SpacePageNavigationTarget);
+
 const RIGHT_PANEL_KINDS = [
   "diff",
   "files",
@@ -32,6 +37,7 @@ const RIGHT_PANEL_KINDS = [
   "issue",
   "thread",
   "linked-thread",
+  "space-page",
 ] as const;
 export type RightPanelKind = (typeof RIGHT_PANEL_KINDS)[number];
 
@@ -109,7 +115,8 @@ export type RightPanelSurface =
    */
   | ThreadSurface
   /** A linked environment's thread, read through `viaEnvironmentId`; it has no thread here. */
-  | LinkedThreadSurface;
+  | LinkedThreadSurface
+  | { id: `space-page:${string}`; kind: "space-page"; target: SpacePageNavigationTarget };
 
 export type ThreadSurface = { id: `thread:${string}`; kind: "thread"; threadId: ThreadId };
 
@@ -130,7 +137,7 @@ export function decodeThreadSurface(surface: object): ThreadSurface | null {
 }
 
 const RIGHT_PANEL_STORAGE_KEY = "t2code:right-panel-state:v2";
-const RIGHT_PANEL_STORAGE_VERSION = 16;
+const RIGHT_PANEL_STORAGE_VERSION = 17;
 
 export const PULL_REQUESTS_PANEL_REF = scopeThreadRef(
   EnvironmentId.make("pull-requests-panel"),
@@ -187,7 +194,7 @@ interface RightPanelStoreState {
     ref: ScopedThreadRef,
     kind: Exclude<
       RightPanelKind,
-      "file" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread"
+      "file" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread" | "space-page"
     >,
   ) => void;
   /** Opens a side chat or subagent of `ref`'s environment as a tab; `ref` itself has no tab. */
@@ -208,6 +215,11 @@ interface RightPanelStoreState {
     keepSource?: boolean,
   ) => void;
   openAttachment: (ref: ScopedThreadRef, attachment: ChatFileAttachment) => void;
+  openSpacePage: (ref: ScopedThreadRef, target: SpacePageNavigationTarget) => void;
+  updateSpacePageLocation: (
+    ref: ScopedThreadRef,
+    target: Omit<SpacePageNavigationTarget, "blockId">,
+  ) => void;
   openPullRequest: (
     ref: ScopedThreadRef,
     target: {
@@ -263,7 +275,7 @@ interface RightPanelStoreState {
     ref: ScopedThreadRef,
     kind: Exclude<
       RightPanelKind,
-      "file" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread"
+      "file" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread" | "space-page"
     >,
   ) => void;
   setThreadPanelOpen: (
@@ -289,7 +301,7 @@ const DEFAULT_THREAD_PANEL_VISIBILITY: ThreadPanelVisibility = {
 const singletonSurface = (
   kind: Exclude<
     RightPanelKind,
-    "file" | "preview" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread"
+    "file" | "preview" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread" | "space-page"
   >,
 ): RightPanelSurface => {
   switch (kind) {
@@ -622,6 +634,17 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                       const decoded = decodeLinkedThreadSurface(surface);
                       return decoded === null ? [] : [decoded];
                     }
+                    if (surface.kind === "space-page") {
+                      const decoded = decodeSpacePageTargetOption(surface.target);
+                      if (decoded._tag === "None") return [];
+                      return [
+                        {
+                          id: spacePageSurfaceId(decoded.value),
+                          kind: "space-page",
+                          target: decoded.value,
+                        },
+                      ];
+                    }
                     if (
                       (surface.kind === "file" || surface.kind === "files") &&
                       "folderTrail" in surface &&
@@ -942,6 +965,38 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               ? current.surfaces.filter((entry) => entry.id !== "browser:new")
               : current.surfaces;
             return upsertSurface({ ...current, surfaces: withoutPlaceholder }, surface);
+          }),
+        ),
+      updateSpacePageLocation: (ref, target) =>
+        set((state) =>
+          automaticUpdate(state, scopedThreadKey(ref), (current) => {
+            const id = spacePageSurfaceId(target);
+            const surface = current.surfaces.find((entry) => entry.id === id);
+            if (surface?.kind !== "space-page" || surface.target.spaceId === target.spaceId)
+              return current;
+            return {
+              ...current,
+              surfaces: current.surfaces.map((entry) =>
+                entry.id === id
+                  ? { ...surface, target: { ...surface.target, spaceId: target.spaceId } }
+                  : entry,
+              ),
+            };
+          }),
+        ),
+      openSpacePage: (ref, target) =>
+        set((state) =>
+          userAction(state, scopedThreadKey(ref), (current) => {
+            const surface = {
+              id: spacePageSurfaceId(target),
+              kind: "space-page" as const,
+              target: decodeSpacePageTarget(target),
+            };
+            const next = upsertSurface(current, surface);
+            return {
+              ...next,
+              surfaces: next.surfaces.map((entry) => (entry.id === surface.id ? surface : entry)),
+            };
           }),
         ),
       openPullRequest: (ref, target) =>
