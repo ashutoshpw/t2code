@@ -11,7 +11,7 @@ import type {
   ModelSelection,
   ProjectId,
   RuntimeMode,
-  ServerConfig as T3ServerConfig,
+  ServerConfig as T2ServerConfig,
 } from "@t2code/contracts";
 import {
   isManagedDriverAllowed,
@@ -57,11 +57,11 @@ export type ModelOption = {
   readonly capabilities: ModelCapabilities | null;
   readonly selection: ModelSelection;
   readonly providerUpdateRequired?: ProviderUpdateRequired;
-  readonly providerSubProviders?: T3ServerConfig["providers"][number]["subProviders"];
+  readonly providerSubProviders?: T2ServerConfig["providers"][number]["subProviders"];
 };
 
 type ProviderUpdateRequired = Pick<
-  T3ServerConfig["providers"][number],
+  T2ServerConfig["providers"][number],
   "driver" | "updateRequiredModels" | "versionAdvisory"
 >;
 
@@ -86,7 +86,7 @@ function providerDisplayLabel(provider: {
 }
 
 function isProviderEnabledForProject(
-  config: T3ServerConfig | null | undefined,
+  config: T2ServerConfig | null | undefined,
   provider:
     | { readonly instanceId: ModelSelection["instanceId"]; readonly enabled: boolean }
     | undefined,
@@ -101,7 +101,7 @@ function isProviderEnabledForProject(
 }
 
 function isProjectDisabledOverride(
-  config: T3ServerConfig | null | undefined,
+  config: T2ServerConfig | null | undefined,
   instanceId: ModelSelection["instanceId"],
   projectId: ProjectId | null,
 ): boolean {
@@ -115,7 +115,7 @@ function isProjectDisabledOverride(
 }
 
 function isDisabledForProject(
-  config: T3ServerConfig | null | undefined,
+  config: T2ServerConfig | null | undefined,
   provider:
     | { readonly instanceId: ModelSelection["instanceId"]; readonly enabled: boolean }
     | undefined,
@@ -129,7 +129,7 @@ function isDisabledForProject(
 }
 
 function selectionDriver(
-  config: T3ServerConfig | null | undefined,
+  config: T2ServerConfig | null | undefined,
   instanceId: ModelSelection["instanceId"],
 ): string | undefined {
   return (
@@ -139,7 +139,7 @@ function selectionDriver(
 }
 
 /** Whether the environment's managed policy leaves this driver out; the server refuses its turns. */
-function isDriverDisallowed(config: T3ServerConfig | null | undefined, driver: string | undefined) {
+function isDriverDisallowed(config: T2ServerConfig | null | undefined, driver: string | undefined) {
   // Most environments have no policy, and the driver kind check runs a schema per provider.
   const policy = config?.managedPolicy;
   return (
@@ -175,13 +175,13 @@ function normalizeSelectionOptions(
       };
 }
 
-const configsForCwd = new WeakMap<T3ServerConfig, Map<string | null, T3ServerConfig>>();
+const configsForCwd = new WeakMap<T2ServerConfig, Map<string | null, T2ServerConfig>>();
 
 /**
  * The config as a project at `cwd` sees it, with that project's own provider models. The same
  * config and cwd give the same object, so options built from it stay cached.
  */
-export function serverConfigForCwd<C extends T3ServerConfig | null | undefined>(
+export function serverConfigForCwd<C extends T2ServerConfig | null | undefined>(
   config: C,
   cwd: string | null,
 ): C {
@@ -242,7 +242,7 @@ export function isModelSelectionUnavailable(
 }
 
 export function describeUnavailableModelSelection(
-  config: T3ServerConfig | null | undefined,
+  config: T2ServerConfig | null | undefined,
   selection: ModelSelection,
   projectId: ProjectId | null,
 ): { readonly title: string; readonly detail: string } {
@@ -421,7 +421,7 @@ function computeModelOptions(
   const lockedProvider = config?.providers.find(
     (provider) => provider.instanceId === providerInstanceId,
   );
-  const matchesLockedProvider = (provider: T3ServerConfig["providers"][number]) => {
+  const matchesLockedProvider = (provider: T2ServerConfig["providers"][number]) => {
     if (providerInstanceId === undefined || provider.instanceId === providerInstanceId) return true;
     if (!lockedProvider || provider.driver !== lockedProvider.driver) return false;
     const groupKey = lockedProvider.continuation?.groupKey;

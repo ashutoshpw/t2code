@@ -39,11 +39,11 @@ import {
 } from "./presentation.ts";
 import type { ToolCallVisibility } from "@t2code/contracts/settings";
 import {
-  resolveT3McpToolDefinition,
-  type T3McpToolLogo,
-  type T3McpToolPresentation,
-} from "@t2code/shared/t3McpToolPresentation";
-import { resolveT3McpToolPresentation } from "@t2code/shared/t3McpToolPresentationCopy";
+  resolveT2McpToolDefinition,
+  type T2McpToolLogo,
+  type T2McpToolPresentation,
+} from "@t2code/shared/t2McpToolPresentation";
+import { resolveT2McpToolPresentation } from "@t2code/shared/t2McpToolPresentationCopy";
 import type {
   ChatAttachment,
   MessageId,
@@ -121,7 +121,7 @@ export interface ThreadFeedActivity {
     | "warning"
     | "wrench"
     | "zap";
-  readonly logo: T3McpToolLogo | null;
+  readonly logo: T2McpToolLogo | null;
   readonly toolLike: boolean;
   readonly prominent: boolean;
   readonly status: "success" | "failure" | "neutral" | null;
@@ -654,19 +654,19 @@ function itemIcon(item: OrchestrationV2TurnItem): ThreadFeedActivity["icon"] {
 function itemToolPresentation(
   item: OrchestrationV2TurnItem,
   resolve: M,
-): T3McpToolPresentation | null {
+): T2McpToolPresentation | null {
   if (item.type !== "dynamic_tool") {
     return null;
   }
   return (
-    resolveT3McpToolPresentation(item.toolName, item.input, resolve) ??
-    resolveT3McpToolPresentation(item.title, item.input, resolve)
+    resolveT2McpToolPresentation(item.toolName, item.input, resolve) ??
+    resolveT2McpToolPresentation(item.title, item.input, resolve)
   );
 }
 
 function itemSummary(
   item: OrchestrationV2TurnItem,
-  toolPresentation: T3McpToolPresentation | null,
+  toolPresentation: T2McpToolPresentation | null,
   resolve: M,
 ): string {
   if (item.type === "notification") return item.summary;
@@ -725,7 +725,7 @@ function itemSummary(
     case "secret_request":
       return item.label;
     case "feedback_request":
-      return resolve(msg("Feedback for the T3 team"));
+      return resolve(msg("Feedback for the T2 team"));
     case "handoff_request":
       return resolve(msg("Move this thread"));
     case "link_request":
@@ -1215,7 +1215,7 @@ function groupAdjacentActivities(
         item.type === "dynamic_tool" &&
         item.runId !== null &&
         (item.status === "running" || item.status === "completed") &&
-        resolveT3McpToolDefinition(item.toolName)?.summaryAction === "delegate" &&
+        resolveT2McpToolDefinition(item.toolName)?.summaryAction === "delegate" &&
         !workEntryDisplayIndicatesToolFailure(entry.activity.workEntry)
       ) {
         const output = compactDynamicToolOutput(item.output);
