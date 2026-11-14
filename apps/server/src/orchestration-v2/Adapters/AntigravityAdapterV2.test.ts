@@ -208,9 +208,9 @@ describe("AntigravityAdapterV2 compaction", () => {
                 args: [mockAgentPath],
                 cwd: input.cwd,
                 env: {
-                  T3_ACP_ANTIGRAVITY: "1",
-                  T3_ACP_AVAILABLE_COMMANDS: compact ? "compact" : "",
-                  T3_ACP_REQUEST_LOG_PATH: requestLog,
+                  T2_ACP_ANTIGRAVITY: "1",
+                  T2_ACP_AVAILABLE_COMMANDS: compact ? "compact" : "",
+                  T2_ACP_REQUEST_LOG_PATH: requestLog,
                 },
               },
             }).pipe(
@@ -467,7 +467,7 @@ describe("AntigravityAdapterV2 profile MCP servers", () => {
             command: process.execPath,
             args: [mockAgentPath],
             cwd: logs,
-            env: { T3_ACP_ANTIGRAVITY: "1", T3_ACP_REQUEST_LOG_PATH: requestLog },
+            env: { T2_ACP_ANTIGRAVITY: "1", T2_ACP_REQUEST_LOG_PATH: requestLog },
           },
           mcpServers: [t3, echoes, other],
           profileMcpNames: ["echoes"],
@@ -678,7 +678,7 @@ describe("AntigravityAdapterV2 client file system", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { T3_ACP_ANTIGRAVITY: "1", T3_ACP_REQUEST_LOG_PATH: requestLog },
+              env: { T2_ACP_ANTIGRAVITY: "1", T2_ACP_REQUEST_LOG_PATH: requestLog },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -856,7 +856,7 @@ describe("AntigravityAdapterV2 workspace changes", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { T3_ACP_ANTIGRAVITY: "1", T3_ACP_HANG_PROMPT_FOREVER: "1" },
+              env: { T2_ACP_ANTIGRAVITY: "1", T2_ACP_HANG_PROMPT_FOREVER: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -1013,7 +1013,7 @@ describe("AntigravityAdapterV2 workspace changes", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { T3_ACP_ANTIGRAVITY: "1" },
+              env: { T2_ACP_ANTIGRAVITY: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -1188,7 +1188,7 @@ describe("AntigravityAdapterV2 silent prompts", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { T3_ACP_ANTIGRAVITY: "1", T3_ACP_HANG_PROMPT_FOREVER: "1" },
+              env: { T2_ACP_ANTIGRAVITY: "1", T2_ACP_HANG_PROMPT_FOREVER: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -1291,7 +1291,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
         threadId,
         providerSessionId: ProviderSessionId.make("provider-session-antigravity-html-render"),
         providerInstanceId: instanceId,
-        endpoint: "http://127.0.0.1:3773/mcp",
+        endpoint: "http://127.0.0.1:3772/mcp",
         authorizationHeader: "Bearer antigravity-html-render-token",
         browserToolsAvailable: true,
       });
@@ -1336,7 +1336,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { T3_ACP_ANTIGRAVITY: "1" },
+              env: { T2_ACP_ANTIGRAVITY: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -1628,7 +1628,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
           : [];
       assert.isTrue(
         stdioEnv.some(
-          (entry) => entry.name === "T3_ACP_MCP_TOOL_EXPOSURE" && entry.value === "deferred-proxy",
+          (entry) => entry.name === "T2_ACP_MCP_TOOL_EXPOSURE" && entry.value === "deferred-proxy",
         ),
       );
       assert.isTrue(
@@ -1679,7 +1679,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
                 command: process.execPath,
                 args: [mockAgentPath],
                 cwd: input.cwd,
-                env: { T3_ACP_ANTIGRAVITY: "1" },
+                env: { T2_ACP_ANTIGRAVITY: "1" },
               },
             }).pipe(
               Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -2095,8 +2095,8 @@ const openSessionWithRunningCommand = Effect.fn("openSessionWithRunningCommand")
           args: [mockAgentPath],
           cwd: input.cwd,
           env: {
-            T3_ACP_ANTIGRAVITY: "1",
-            ...(steering === undefined ? {} : { T3_ACP_AGENT_VERSION: steering.agentVersion }),
+            T2_ACP_ANTIGRAVITY: "1",
+            ...(steering === undefined ? {} : { T2_ACP_AGENT_VERSION: steering.agentVersion }),
           },
         },
       }).pipe(
@@ -2739,7 +2739,7 @@ describe("AntigravityAdapterV2 work after the prompt ends", () => {
   );
 
   // `waiting=false` lets the run end while the command keeps running, as with a daemon.
-  it.effect("ends the run when t3_background_wait releases a running command", () =>
+  it.effect("ends the run when t2_background_wait releases a running command", () =>
     Effect.gen(function* () {
       const { session, providerThread, command, offers, send, startTurn, ...run } =
         yield* openSessionWithRunningCommand({ WaitMsBeforeAsync: 10000 });
@@ -4625,7 +4625,7 @@ describe("AntigravityAdapterV2 runtime mode ceiling", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { T3_ACP_ANTIGRAVITY: "1" },
+              env: { T2_ACP_ANTIGRAVITY: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -4699,7 +4699,7 @@ describe("AntigravityAdapterV2 runtime mode ceiling", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { T3_ACP_ANTIGRAVITY: "1" },
+              env: { T2_ACP_ANTIGRAVITY: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -4786,7 +4786,7 @@ describe("AntigravityAdapterV2 runtime restart", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { T3_ACP_ANTIGRAVITY: "1", ...env },
+              env: { T2_ACP_ANTIGRAVITY: "1", ...env },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -4857,7 +4857,7 @@ describe("AntigravityAdapterV2 runtime restart", () => {
 
   it.effect("resumes the session when loading it would drop the model list", () =>
     Effect.gen(function* () {
-      const thread = yield* threadAfterAgentExit({ T3_ACP_LOAD_OMITS_CONFIG_OPTIONS: "1" });
+      const thread = yield* threadAfterAgentExit({ T2_ACP_LOAD_OMITS_CONFIG_OPTIONS: "1" });
       assert.deepEqual(yield* thread.send(2), Option.some("completed"));
       assert.deepEqual(thread.activations, ["resume"]);
     }).pipe(Effect.provide(layerSession), Effect.scoped),
@@ -4865,7 +4865,7 @@ describe("AntigravityAdapterV2 runtime restart", () => {
 
   it.effect("activates the session again on the send after its model was rejected", () =>
     Effect.gen(function* () {
-      const thread = yield* threadAfterAgentExit({ T3_ACP_RESUMES_OMITTING_CONFIG_OPTIONS: "1" });
+      const thread = yield* threadAfterAgentExit({ T2_ACP_RESUMES_OMITTING_CONFIG_OPTIONS: "1" });
       const rejected = yield* Effect.flip(thread.send(2));
       assert.instanceOf(rejected, ProviderAdapter.ProviderAdapterTurnStartError);
       assert.deepEqual(yield* thread.send(3), Option.some("completed"));
@@ -4903,10 +4903,10 @@ describe("AntigravityAdapterV2 session system prompt", () => {
                 args: [mockAgentPath],
                 cwd: input.cwd,
                 env: {
-                  T3_ACP_ANTIGRAVITY: "1",
-                  T3_ACP_AGENT_VERSION: agentVersion,
-                  T3_ACP_REQUEST_LOG_PATH: requestLog,
-                  T3_ACP_HANG_PROMPT_FOREVER: "1",
+                  T2_ACP_ANTIGRAVITY: "1",
+                  T2_ACP_AGENT_VERSION: agentVersion,
+                  T2_ACP_REQUEST_LOG_PATH: requestLog,
+                  T2_ACP_HANG_PROMPT_FOREVER: "1",
                 },
               },
             }).pipe(
@@ -5024,7 +5024,7 @@ describe("AntigravityAdapterV2 update_steps checklist", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { T3_ACP_ANTIGRAVITY: "1" },
+              env: { T2_ACP_ANTIGRAVITY: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -5300,7 +5300,7 @@ describe("AntigravityAdapterV2 mid-turn restart recovery", () => {
                 command: process.execPath,
                 args: [mockAgentPath],
                 cwd: input.cwd,
-                env: { T3_ACP_ANTIGRAVITY: "1" },
+                env: { T2_ACP_ANTIGRAVITY: "1" },
               },
             }).pipe(
               Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -5717,7 +5717,7 @@ describe("AntigravityAdapterV2 mid-turn restart recovery", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { T3_ACP_ANTIGRAVITY: "1" },
+              env: { T2_ACP_ANTIGRAVITY: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -5911,7 +5911,7 @@ describe("AntigravityAdapterV2 mid-turn restart recovery", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { T3_ACP_ANTIGRAVITY: "1" },
+              env: { T2_ACP_ANTIGRAVITY: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),

@@ -250,7 +250,7 @@ it.effect(
           ),
         );
         const result = yield* toolkit
-          .handle("t3_thread_launch", targeted === false ? input : { ...input, projectId })
+          .handle("t2_thread_launch", targeted === false ? input : { ...input, projectId })
           .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
         return { result: result.at(-1)?.result, launched, projectId, modelSelection };
       });
@@ -262,7 +262,7 @@ it.effect(
       expect(belowCeiling.result).toMatchObject({
         projectId: belowCeiling.projectId,
         modelSelection: belowCeiling.modelSelection,
-        link: `[Fix](t3-thread://v2/environment/${belowCeiling.launched[0]?.threadId})`,
+        link: `[Fix](t2-thread://v2/environment/${belowCeiling.launched[0]?.threadId})`,
       });
       expect(belowCeiling.launched[0]?.runtimeMode).toBe("approval-required");
       expect(belowCeiling.launched[0]?.initialMessage?.senderThreadId).toBeUndefined();
@@ -385,7 +385,7 @@ it.effect("a launch steps an inherited mode down to the provider's, and refuses 
         ),
       );
       const result = yield* toolkit
-        .handle("t3_thread_launch", {
+        .handle("t2_thread_launch", {
           projectId,
           title: "Fix",
           modelSelection: { instanceId: pi, model: "pi-model" },
@@ -436,7 +436,7 @@ it.effect("a worker launched by a thread starts with that thread's tool override
       ),
     );
     yield* toolkit
-      .handle("t3_thread_launch", { projectId, title: "Worker", modelSelection })
+      .handle("t2_thread_launch", { projectId, title: "Worker", modelSelection })
       .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
 
     expect(launched[0]?.toolOverrides).toEqual(toolOverrides);
@@ -497,7 +497,7 @@ it.effect("a launch with a model its provider does not advertise creates no thre
     );
     const launchWith = (instanceId: string, model: string) =>
       toolkit
-        .handle("t3_thread_launch", {
+        .handle("t2_thread_launch", {
           title: "Fix",
           projectId,
           modelSelection: { instanceId: ProviderInstanceId.make(instanceId), model },
@@ -585,7 +585,7 @@ it.effect("only a full-access client may pick the agent's own mode at launch", (
           ),
         );
         const result = yield* toolkit
-          .handle("t3_thread_launch", {
+          .handle("t2_thread_launch", {
             projectId,
             title: "Fix",
             message: "Fix the bug",
@@ -629,7 +629,7 @@ it.effect("a launch retried with the same clientRequestId replays the first one"
     );
     const launch = (clientRequestId: string | undefined) =>
       toolkit
-        .handle("t3_thread_launch", {
+        .handle("t2_thread_launch", {
           title: "Fix",
           projectId,
           message: "Fix the bug",
@@ -690,7 +690,7 @@ it.effect("a launch binds only an existing checkout that is one of the project's
     );
     const launchInto = (worktreePath: string, clientRequestId?: string) =>
       toolkit
-        .handle("t3_thread_launch", {
+        .handle("t2_thread_launch", {
           title: "Fix",
           projectId,
           ...(clientRequestId === undefined ? {} : { clientRequestId }),
@@ -731,7 +731,7 @@ it.effect("a launch binds only an existing checkout that is one of the project's
       },
     });
     const imported = yield* toolkit
-      .handle("t3_thread_import", {
+      .handle("t2_thread_import", {
         source: {
           environmentId: EnvironmentId.make("elsewhere"),
           threadId: ThreadId.make("thread-there"),
@@ -769,7 +769,7 @@ it.effect("a launch into a new worktree creates nothing when its base ref has no
       checkWorktreeBase: ({ projectId, workspaceStrategy }) =>
         workspaceStrategy.type !== "worktree"
           ? Effect.void
-          : workspaceStrategy.baseRef === "t3/renamed"
+          : workspaceStrategy.baseRef === "@t2code/cli/renamed"
             ? Effect.fail(
                 new ThreadLaunch.ThreadLaunchBaseRefError({
                   projectId,
@@ -795,7 +795,7 @@ it.effect("a launch into a new worktree creates nothing when its base ref has no
     );
     const launchFrom = (baseRef: string, branch?: string) =>
       toolkit
-        .handle("t3_thread_launch", {
+        .handle("t2_thread_launch", {
           title: "Fix",
           projectId,
           workspaceStrategy: {
@@ -807,10 +807,10 @@ it.effect("a launch into a new worktree creates nothing when its base ref has no
         })
         .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
 
-    const refused = (yield* launchFrom("t3/renamed")).at(-1)?.result;
+    const refused = (yield* launchFrom("@t2code/cli/renamed")).at(-1)?.result;
     expect(refused).toMatchObject({ code: "invalid_request" });
     expect((refused as { message: string }).message).toContain(
-      'Base ref "t3/renamed" does not resolve to a commit in project "Client target" (/projects/client-target). No thread was created. Pass a branch, tag, or commit that exists there',
+      'Base ref "@t2code/cli/renamed" does not resolve to a commit in project "Client target" (/projects/client-target). No thread was created. Pass a branch, tag, or commit that exists there',
     );
     expect((yield* launchFrom("main", "feature/taken")).at(-1)?.result).toMatchObject({
       code: "invalid_request",
@@ -857,7 +857,7 @@ it.effect("a launch that omits its workspace follows the new-threads-in-a-worktr
       );
       for (const workspaceStrategy of [undefined, { type: "root" as const }]) {
         yield* toolkit
-          .handle("t3_thread_launch", {
+          .handle("t2_thread_launch", {
             title: "Fix",
             projectId,
             ...(workspaceStrategy === undefined ? {} : { workspaceStrategy }),
@@ -921,7 +921,7 @@ it.effect("a defaulted worktree launch stays shared only when Git says HEAD has 
         ),
       );
       const result = (yield* toolkit
-        .handle("t3_thread_launch", { title: "Fix", projectId })
+        .handle("t2_thread_launch", { title: "Fix", projectId })
         .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies))).at(-1)?.result;
 
       if (expected === "refused") {
@@ -949,7 +949,7 @@ it.effect("a client that is not a linked environment cannot import a thread", ()
       ),
     );
     const result = yield* toolkit
-      .handle("t3_thread_import", {
+      .handle("t2_thread_import", {
         source: {
           environmentId: EnvironmentId.make("elsewhere"),
           threadId: ThreadId.make("thread-there"),
@@ -1012,7 +1012,7 @@ it.effect("a client launches with the fallback for an exhausted default", () =>
       ),
     );
     const result = yield* toolkit
-      .handle("t3_thread_launch", {
+      .handle("t2_thread_launch", {
         projectId,
         title: "Fallback",
       })
@@ -1068,7 +1068,7 @@ it.effect("an agent cannot delete the built-in scratch project, even with force"
     );
 
     const refused = yield* toolkit
-      .handle("t3_project_delete", { projectId: harness.projectId, force: true })
+      .handle("t2_project_delete", { projectId: harness.projectId, force: true })
       .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
 
     expect(deleted).toEqual([]);
@@ -1104,9 +1104,102 @@ it.effect("a project read reports the automatic pull that Settings applies", () 
     );
 
     const result = yield* toolkit
-      .handle("t3_project_read", { projectId: harness.projectId })
+      .handle("t2_project_read", { projectId: harness.projectId })
       .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
 
     expect(result.at(-1)?.result).toMatchObject({ id: harness.projectId, autoPull: true });
+  }),
+);
+
+it.effect("reading a project shows the default model and actions saved in Settings", () =>
+  Effect.gen(function* () {
+    const overrideModel = {
+      instanceId: ProviderInstanceId.make("claudeAgent"),
+      model: "claude-sonnet",
+    };
+    const overrideScripts = [
+      { id: "test", name: "Test", command: "pnpm test", icon: "test", runOnWorktreeCreate: false },
+    ] satisfies ProjectScript[];
+    const harness = clientLaunchHarness({
+      runtimeModeCeiling: "full-access",
+      overrideModel,
+      overrideScripts,
+      launched: [],
+    });
+    const dependencies = Layer.merge(
+      harness.dependencies,
+      Layer.mock(Project.ProjectService)({
+        getById: (projectId) =>
+          Effect.succeedSome({
+            id: projectId,
+            title: "Client target",
+            workspaceRoot: "/projects/client-target",
+            defaultModelSelection: null,
+            scripts: [
+              {
+                id: "stale",
+                name: "Stale",
+                command: "true",
+                icon: "play",
+                runOnWorktreeCreate: false,
+              },
+            ],
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+            deletedAt: null,
+          }),
+      }),
+    );
+    const toolkit = yield* ProjectToolkit.pipe(
+      Effect.provide(
+        McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer).pipe(Layer.provide(dependencies)),
+      ),
+    );
+
+    const read = yield* toolkit
+      .handle("t2_project_read", { projectId: harness.projectId })
+      .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
+
+    expect(read.at(-1)?.result).toMatchObject({
+      defaultModelSelection: overrideModel,
+      scripts: overrideScripts,
+    });
+  }),
+);
+
+it.effect("a project update or create that is refused tells the agent why", () =>
+  Effect.gen(function* () {
+    const harness = clientLaunchHarness({ runtimeModeCeiling: "full-access", launched: [] });
+    const detail = "Project monograms must contain at most two characters.";
+    const dependencies = Layer.merge(
+      harness.dependencies,
+      Layer.mock(Project.ProjectService)({
+        update: (input) =>
+          Effect.fail(new Project.ProjectInvalidError({ projectId: input.projectId, detail })),
+      }),
+    );
+    const toolkit = yield* ProjectToolkit.pipe(
+      Effect.provide(
+        McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer).pipe(Layer.provide(dependencies)),
+      ),
+    );
+
+    const refused = yield* toolkit
+      .handle("t2_project_update", {
+        projectId: harness.projectId,
+        projectIcon: { kind: "monogram", text: "ABC", color: "blue" },
+      })
+      .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
+
+    expect(refused.at(-1)?.result).toMatchObject({ code: "invalid_request", message: detail });
+
+    // A project started from its title has no folder yet for tracked folders to be checked against.
+    const dropped = yield* toolkit
+      .handle("t2_project_create", {
+        title: "Wrapper",
+        trackedFolders: [{ path: "/repos/api", name: "api" }],
+      })
+      .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
+    expect(dropped.at(-1)?.result).toMatchObject({ code: "invalid_request" });
   }),
 );

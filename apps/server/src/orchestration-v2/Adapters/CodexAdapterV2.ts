@@ -1015,7 +1015,7 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapterV2.buildCodexTur
     readonly runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy;
     readonly modelSelection: ModelSelection;
     readonly models?: ReadonlyArray<ServerProviderModel>;
-    readonly hasT3Mcp?: boolean;
+    readonly hasT2Mcp?: boolean;
     readonly agentFeedback?: AgentFeedbackMode;
     readonly browserToolsAvailable?: boolean;
     readonly deviceToolsAvailable?: boolean;
@@ -1052,8 +1052,8 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapterV2.buildCodexTur
         { kind: "untrusted" as const, value: entry.text },
       ]),
     );
-    const t3Context =
-      input.hasT3Mcp === true
+    const t2Context =
+      input.hasT2Mcp === true
         ? buildCodexAdditionalContext(
             {
               model: input.modelSelection.model,
@@ -1067,18 +1067,18 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapterV2.buildCodexTur
             },
           )
         : undefined;
-    // Its own entry, so the folder list reaches the model without T3 Code's MCP tools too.
+    // Its own entry, so the folder list reaches the model without T2 Code's MCP tools too.
     const workspaceInstructions = buildWorkspaceInstructions(input.runtimePolicy);
     const workspaceContext =
       workspaceInstructions === ""
         ? undefined
-        : { t3_code_workspace: { kind: "application" as const, value: workspaceInstructions } };
+        : { t2_code_workspace: { kind: "application" as const, value: workspaceInstructions } };
     const additionalContext =
-      t3Context === undefined &&
+      t2Context === undefined &&
       workspaceContext === undefined &&
       Object.keys(appContext).length === 0
         ? undefined
-        : { ...t3Context, ...workspaceContext, ...appContext };
+        : { ...t2Context, ...workspaceContext, ...appContext };
     return yield* decodeCodexTurnStartParams({
       threadId: input.nativeThreadId,
       input: input.codexInput,
@@ -1791,7 +1791,7 @@ export interface CodexAppServerClientFactoryShape {
 export class CodexAppServerClientFactory extends Context.Service<
   CodexAppServerClientFactory,
   CodexAppServerClientFactoryShape
->()("t3/orchestration-v2/Adapters/CodexAdapterV2/CodexAppServerClientFactory") {}
+>()("@t2code/cli/orchestration-v2/Adapters/CodexAdapterV2/CodexAppServerClientFactory") {}
 
 /** MCP startup grace in milliseconds; the 1 s default excludes cold npx/uvx servers from the first model request. */
 export const CODEX_THREAD_CONFIG = {
@@ -1803,17 +1803,17 @@ export const CODEX_THREAD_CONFIG = {
 } as const;
 
 // request_secret can wait an hour; keep Codex's MCP timeout above that.
-const CODEX_T3_MCP_TOOL_TIMEOUT_SEC = 65 * 60;
-const CODEX_T3_MCP_SERVER = "t3-code";
-// Holds T3 tools Codex must call directly, never from Code Mode. Calls arrive as
-// `t3-code-direct.<tool>`; t3McpToolPresentation.ts must keep resolving that form.
-const CODEX_T3_DIRECT_MCP_SERVER = "t3-code-direct";
-// The names this adapter registers T3's MCP server under, and so the ones Codex gives for it.
-const CODEX_T3_MCP_SERVERS: ReadonlySet<string> = new Set([
-  CODEX_T3_MCP_SERVER,
-  CODEX_T3_DIRECT_MCP_SERVER,
+const CODEX_T2_MCP_TOOL_TIMEOUT_SEC = 65 * 60;
+const CODEX_T2_MCP_SERVER = "t2-code";
+// Holds T2 tools Codex must call directly, never from Code Mode. Calls arrive as
+// `t2-code-direct.<tool>`; t2McpToolPresentation.ts must keep resolving that form.
+const CODEX_T2_DIRECT_MCP_SERVER = "t2-code-direct";
+// The names this adapter registers T2's MCP server under, and so the ones Codex gives for it.
+const CODEX_T2_MCP_SERVERS: ReadonlySet<string> = new Set([
+  CODEX_T2_MCP_SERVER,
+  CODEX_T2_DIRECT_MCP_SERVER,
 ]);
-const CODEX_DIRECT_ONLY_T3_TOOLS = [...McpProviderSession.CODEX_DIRECT_ONLY_T3_TOOLS];
+const CODEX_DIRECT_ONLY_T2_TOOLS = [...McpProviderSession.CODEX_DIRECT_ONLY_T2_TOOLS];
 
 interface CodexMcpServerNames {
   /** The stdio servers, the ones Codex starts per thread. */
@@ -1852,35 +1852,35 @@ function codexThreadRuntimeParams(input: {
   readonly config: Readonly<Record<string, Schema.Json>>;
 } {
   const { mcpSession } = input;
-  const t3Server =
+  const t2Server =
     mcpSession === undefined
       ? undefined
       : {
           url: mcpSession.endpoint,
-          tool_timeout_sec: CODEX_T3_MCP_TOOL_TIMEOUT_SEC,
+          tool_timeout_sec: CODEX_T2_MCP_TOOL_TIMEOUT_SEC,
           http_headers: { Authorization: mcpSession.authorizationHeader },
         };
   const tools = mcpSession?.tools ?? McpProviderSession.EMPTY_MCP_PROVIDER_SESSION_TOOLS;
   const mcpServerConfig: Record<string, Schema.Json> =
-    t3Server === undefined
+    t2Server === undefined
       ? {}
       : {
-          // Override only T3's servers so launch-argument MCP servers survive;
+          // Override only T2's servers so launch-argument MCP servers survive;
           // the user's servers go in the same way, one key each.
           ...codexUserMcpServers(tools.servers, input.threadId),
-          [`mcp_servers.${CODEX_T3_MCP_SERVER}`]: {
-            ...t3Server,
-            disabled_tools: CODEX_DIRECT_ONLY_T3_TOOLS,
+          [`mcp_servers.${CODEX_T2_MCP_SERVER}`]: {
+            ...t2Server,
+            disabled_tools: CODEX_DIRECT_ONLY_T2_TOOLS,
           },
           // Code Mode runs a blocking wait or delegate wait as a nested call, and the model
           // keeps polling it. A second, direct-only registration makes it a plain tool call.
-          [`mcp_servers.${CODEX_T3_DIRECT_MCP_SERVER}`]: {
-            ...t3Server,
+          [`mcp_servers.${CODEX_T2_DIRECT_MCP_SERVER}`]: {
+            ...t2Server,
             http_headers: {
-              ...t3Server.http_headers,
+              ...t2Server.http_headers,
               [McpProviderSession.MCP_DIRECT_TOOLS_HEADER]: "1",
             },
-            enabled_tools: CODEX_DIRECT_ONLY_T3_TOOLS,
+            enabled_tools: CODEX_DIRECT_ONLY_T2_TOOLS,
             omit_tools_from: ["code_mode", "deferred"],
           },
         };
@@ -2040,7 +2040,7 @@ const CODEX_THREAD_ENV_CONFIG_KEY = `shell_environment_policy.set.${PortScanner.
 
 /**
  * One app-server serves every Codex thread on an instance, so each frame is routed to the
- * T3 thread it belongs to. Frames tied to no thread, such as `initialize`, go to the global log.
+ * T2 thread it belongs to. Frames tied to no thread, such as `initialize`, go to the global log.
  */
 function makeCodexProtocolThreadRouter() {
   const threadIdsByNativeId = new Map<string, ThreadId>();
@@ -2356,7 +2356,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
   adapterOptions: CodexAdapterV2Options,
 ) {
   const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
-  // The elicitation handler shows T3 Code's own requests and passes on the person's answer to each.
+  // The elicitation handler shows T2 Code's own requests and passes on the person's answer to each.
   yield* mcpSessions.showsApprovalRequests(adapterOptions.instanceId);
   const gatewaySignInRequired = (threadId: ThreadId, server: string) =>
     mcpSessions
@@ -2790,7 +2790,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
         // The projected goal records this pause across provider process restarts.
         const goalsPausedForWake = new Set<string>();
         // Threads loaded to continue a run a server restart cut off, until that run's turn starts.
-        // Codex continues an active goal on load in a turn no run owns. T3 stops that turn and keeps
+        // Codex continues an active goal on load in a turn no run owns. T2 stops that turn and keeps
         // the goal active for the run's turn. Until Codex accepts the load, another writer can own
         // the thread, so a load that ends before then pauses the goal once such a turn shows up.
         const restartLoads = new Map<
@@ -6874,7 +6874,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                 payload,
               );
             }
-            // T3's Full access policy is granular, under which Codex still asks before commands it
+            // T2's Full access policy is granular, under which Codex still asks before commands it
             // deems dangerous. Managed-network asks enforce the user's allowlist, so they still ask.
             if (
               context.input.runtimePolicy.runtimeMode === "full-access" &&
@@ -7109,12 +7109,12 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               } satisfies CodexSchema.McpServerElicitationRequestResponse;
             }
 
-            // T3's own tools leave what they ask with the thread's MCP session while they wait.
-            // A request is T3's when it is one of those, whatever a server calls itself.
-            const ownRequest = CODEX_T3_MCP_SERVERS.has(payload.serverName)
+            // T2's own tools leave what they ask with the thread's MCP session while they wait.
+            // A request is T2's when it is one of those, whatever a server calls itself.
+            const ownRequest = CODEX_T2_MCP_SERVERS.has(payload.serverName)
               ? yield* mcpSessions.findApprovalRequest(context.input.threadId, payload.message)
               : undefined;
-            // T3 Code asks only when a person has to answer, so its own request is never
+            // T2 Code asks only when a person has to answer, so its own request is never
             // answered here: a turn's runtime mode alone does not say the thread is in Full access.
             if (
               ownRequest === undefined &&
@@ -7134,7 +7134,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               nativeRequestId,
               requestKind: "mcp-elicitation",
               prompt: payload.message,
-              // T3 Code asking is the app itself, so there is no other app to name.
+              // T2 Code asking is the app itself, so there is no other app to name.
               ...(ownRequest === undefined
                 ? { appName: described.appName }
                 : { pushHooks: ownRequest.pushHooks }),
@@ -7177,7 +7177,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               ),
             );
             const response = toMcpElicitationResponse(payload, resolved);
-            // The person's answer in the app is what T3 Code's own request goes by, so it is
+            // The person's answer in the app is what T2 Code's own request goes by, so it is
             // left with the request before Codex carries a reply back.
             if (ownRequest !== undefined) {
               yield* mcpSessions.answerApprovalRequests(
@@ -8727,7 +8727,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               codexInput,
               runtimePolicy: turnInput.runtimePolicy,
               modelSelection: turnInput.modelSelection,
-              hasT3Mcp: mcpSession !== undefined,
+              hasT2Mcp: mcpSession !== undefined,
               agentFeedback: turnInput.agentFeedback ?? "off",
               browserToolsAvailable: mcpSession?.browserToolsAvailable ?? true,
               deviceToolsAvailable: mcpSession?.capabilities?.has("device") ?? false,
@@ -8934,7 +8934,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
           const owned = () => restartLoads.get(threadId) === load;
           if (!owned()) return;
           if (!load.loaded) {
-            // No answer yet: the goal is not T3's to pause, and Stop does not wait for Codex.
+            // No answer yet: the goal is not T2's to pause, and Stop does not wait for Codex.
             if (runEnded) load.ended = true;
             else restartLoads.delete(threadId);
             return;
@@ -9708,7 +9708,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
             function* (unloadInput) {
               const nativeThreadId = yield* getNativeThreadId(unloadInput.providerThread);
               sessionApprovals.delete(nativeThreadId);
-              // Another writer can take an unloaded thread, so its goal is no longer T3's to pause.
+              // Another writer can take an unloaded thread, so its goal is no longer T2's to pause.
               restartLoads.delete(nativeThreadId);
               // Archive also unloads, inline and without thread/closed; resumeNativeThread
               // unarchives it on the next turn.
@@ -10337,7 +10337,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                   catch: () =>
                     new ProviderMcpSignInError({
                       server,
-                      detail: `Codex returned a sign-in page for ${server} that T3 Code can't open.`,
+                      detail: `Codex returned a sign-in page for ${server} that T2 Code can't open.`,
                     }),
                 });
                 const redirectUri = params.get("redirect_uri");

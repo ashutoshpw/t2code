@@ -6,15 +6,10 @@ import {
   type SubagentWorkflowGroup,
 } from "@t2code/client-runtime/state/subagentRuntime";
 import type { ThreadSubagentOverviewRow } from "@t2code/client-runtime/state/thread-subagents";
-import { ThreadId, type EnvironmentId, type OrchestrationV2Subagent } from "@t2code/contracts";
+import { type EnvironmentId, type OrchestrationV2Subagent, ThreadId } from "@t2code/contracts";
 import { deriveSubagentElapsedMs } from "@t2code/shared/orchestrationTiming";
 import { formatDuration } from "@t2code/shared/orchestrationTimingCopy";
-import {
-  ThreadId,
-  type EnvironmentId,
-  type OrchestrationV2Subagent,
-  type ServerProvider,
-} from "@t2code/contracts";
+
 import { T, useGT, useMessages, select } from "gt-react-native";
 import { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -86,7 +81,7 @@ export function ThreadWorkflowGroup(props: {
           <>
             <Text
               textRole="label"
-              className={cn("shrink-0 font-t3-medium", SUBAGENT_TONE_TEXT_CLASS[tone])}
+              className={cn("shrink-0 font-t2-medium", SUBAGENT_TONE_TEXT_CLASS[tone])}
             >
               {statusLabel}
             </Text>
@@ -233,7 +228,7 @@ function WorkflowMemberRow(props: {
         <>
           <Text
             textRole="label"
-            className={cn("shrink-0 font-t3-medium", SUBAGENT_TONE_TEXT_CLASS[presentation.tone])}
+            className={cn("shrink-0 font-t2-medium", SUBAGENT_TONE_TEXT_CLASS[presentation.tone])}
           >
             {presentation.statusLabel}
           </Text>

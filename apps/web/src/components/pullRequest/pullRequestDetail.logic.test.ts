@@ -854,7 +854,7 @@ describe("pull request panel context beside a thread", () => {
 
     // regression: a Source PR in a GitHub checkout opened as a GitHub PR "not found"
     it("names the linked pull request's host even when the legacy field names the same one", () => {
-      const url = "https://source.tanstack.com/@pingdotgg/t3code/pull/49038";
+      const url = "https://source.tanstack.com/@pingdotgg/t2code/pull/49038";
       expect(
         threadPullRequestPanelTarget({
           projectId: "proj-a",
@@ -1009,11 +1009,11 @@ describe("cached pull request detail", () => {
     const pr = { projectId: reference.projectId, repository: "pingdotgg/t3code", number: 49038 };
     expect(pullRequestReferenceHostTarget({ ...pr, host: "source.tanstack.com" }, github)).toEqual({
       provider: "tanstack-source",
-      url: "https://source.tanstack.com/@pingdotgg/t3code/pull/49038",
+      url: "https://source.tanstack.com/@pingdotgg/t2code/pull/49038",
     });
     expect(pullRequestReferenceHostTarget(pr, github)).toEqual({
       provider: "github",
-      url: "https://github.com/pingdotgg/t3code/pull/49038",
+      url: "https://github.com/pingdotgg/t2code/pull/49038",
     });
     expect(pullRequestReferenceHostTarget({ ...pr, host: "github.com" }, github).provider).toBe(
       "github",

@@ -373,7 +373,7 @@ interface MessagesTimelineProps {
 }
 
 export function MessagesTimeline(props: MessagesTimelineProps) {
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Speech follows the displayed thread rather than the lifetime of virtualized message rows.
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- Speech follows the displayed thread rather than the lifetime of virtualized message rows.
   useEffect(
     () => () => {
       if (readAloudController.getSnapshot().id?.startsWith(`${props.routeThreadKey}:`))
@@ -758,7 +758,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   });
   const rows = useStableRows(rawRows, listIdentityKey);
   const readAloudSettings = useClientSettings((settings) => settings.readAloud);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Lends the read-aloud player a way back to a reply that virtualization unmounted.
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- Lends the read-aloud player a way back to a reply that virtualization unmounted.
   useEffect(
     () =>
       setReadAloudRevealer((id) => {
@@ -1226,7 +1226,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       return () => cancelAutoLoadSettleFrame();
     },
   );
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- syncs the imperative scroll history auto-loader with thread switches, load completion, and layout settle
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- syncs the imperative scroll history auto-loader with thread switches, load completion, and layout settle
   useEffect(
     () =>
       syncHistoryAutoLoadStable({
@@ -1250,7 +1250,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     ],
   );
   const citationPositioningIdentityRef = useRef<string | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- citation positioning suppresses onIsAtEndChange during scroll, and settling emits no further scroll event
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- citation positioning suppresses onIsAtEndChange during scroll, and settling emits no further scroll event
   useLayoutEffect(() => {
     if (citationPositioning) {
       citationPositioningIdentityRef.current = listIdentityKey;
@@ -1906,7 +1906,7 @@ function isMessageRow(row: MessagesTimelineRow) {
 // moves a native selection's ends onto other rows. Pin the selected rows.
 function useSelectedTimelineRowIds(viewport: HTMLElement | null) {
   const [rowIds, setRowIds] = useState<ReadonlyArray<string>>([]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to document selectionchange to track which timeline rows a native selection covers
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- subscribes to document selectionchange to track which timeline rows a native selection covers
   useEffect(() => {
     if (!viewport) return;
     // A thread pop-out shows the timeline in another window than the one running this code.
@@ -2119,7 +2119,7 @@ function ContextCompactionTimelineRow({
         label
       )}
       {row.failure ? (
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- separator before server-authored failure text
+        // oxlint-disable-next-line t2code/no-untranslated-copy -- separator before server-authored failure text
         <span className="min-w-0 opacity-80">&middot; {row.failure}</span>
       ) : null}
     </span>

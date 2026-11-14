@@ -73,7 +73,7 @@ import { readableProviderErrorMessage } from "../providerErrorMessage.ts";
 import * as McpProviderSession from "@t2code/provider-core/server/mcpSession";
 import * as McpProviderSessions from "@t2code/provider-core/server/McpProviderSessions";
 import { buildRuntimeInstructions } from "@t2code/provider-core/server/runtimeInstructions";
-import { t3OrchestrationSystemPrompt } from "@t2code/provider-core/server/orchestrationInstructions";
+import { t2OrchestrationSystemPrompt } from "@t2code/provider-core/server/orchestrationInstructions";
 import { splitsSurrogatePair } from "@t2code/shared/assistantCitations";
 import { SKILL_MENTION_PATTERN } from "@t2code/shared/composerInlineTokens";
 import { HTML_RENDER_TOOL_NAME } from "@t2code/shared/htmlRender";
@@ -4837,7 +4837,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           model: turnInput.modelSelection.model,
           runtimePolicy: turnInput.runtimePolicy,
         }),
-        t3OrchestrationSystemPrompt(
+        t2OrchestrationSystemPrompt(
           mcpAvailable,
           mcpSession?.capabilities?.has("device") === true,
           mcpSession?.capabilities?.has("preview") === true,

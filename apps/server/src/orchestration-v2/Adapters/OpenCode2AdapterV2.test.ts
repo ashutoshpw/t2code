@@ -1,6 +1,6 @@
 import * as NodeURL from "node:url";
 import { toolOutputImages } from "@t2code/shared/toolOutput";
-import { T3_MCP_TOOL_NAMES } from "@t2code/shared/t3McpToolPresentation";
+import { T2_MCP_TOOL_NAMES } from "@t2code/shared/t2McpToolPresentation";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
@@ -50,7 +50,7 @@ import * as ProviderContinuationRequests from "@t2code/provider-core/server/Prov
 import {
   OPENCODE_2_STILL_STOPPING,
   OPENCODE_PROVIDER,
-  t3McpServerName,
+  t2McpServerName,
 } from "@t2code/provider-opencode/testing";
 import { resolveAttachmentPath } from "../../attachmentStore.ts";
 import { openCode2ReplayRuntime } from "./OpenCode2AdapterV2.testkit.ts";
@@ -3594,7 +3594,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
         threadId,
         providerSessionId: "mcp:opencode2-adapter",
         providerInstanceId: instanceId,
-        endpoint: "http://127.0.0.1:3773/mcp",
+        endpoint: "http://127.0.0.1:3772/mcp",
         authorizationHeader: "Bearer thread-credential",
         browserToolsAvailable: false,
       });
@@ -3605,7 +3605,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
         "location[directory]": WORK,
         config: {
           type: "remote",
-          url: "http://127.0.0.1:3773/mcp",
+          url: "http://127.0.0.1:3772/mcp",
           headers: { Authorization: "Bearer thread-credential" },
           oauth: false,
         },
@@ -3660,7 +3660,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
         threadId,
         providerSessionId: "mcp:opencode2-adapter",
         providerInstanceId: instanceId,
-        endpoint: "http://127.0.0.1:3773/mcp",
+        endpoint: "http://127.0.0.1:3772/mcp",
         authorizationHeader: "Bearer thread-credential",
         browserToolsAvailable: false,
         tools: {
@@ -3790,15 +3790,15 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
         // A plain UUID thread ID: its unhashed server name leaves no room for a long tool name.
         "d4ecfe87-382d-47a5-80cc-e86859fc985e",
       ];
-      const names = yield* Effect.forEach(ids, t3McpServerName);
+      const names = yield* Effect.forEach(ids, t2McpServerName);
       for (const name of names) {
         assert.match(name, /^t2-code-[0-9a-f]{16}$/);
-        for (const tool of T3_MCP_TOOL_NAMES) assert.isAtMost(`${name}_${tool}`.length, 64);
+        for (const tool of T2_MCP_TOOL_NAMES) assert.isAtMost(`${name}_${tool}`.length, 64);
       }
       assert.equal(new Set(names).size, ids.length);
-      assert.deepEqual(yield* Effect.forEach(ids, t3McpServerName), names);
+      assert.deepEqual(yield* Effect.forEach(ids, t2McpServerName), names);
       assert.equal(names[0], "t2-code-63abb5df2b188bdd");
-      assert.equal(yield* t3McpServerName(threadId), "t2-code-c26f2f1fb6fbbcc2");
+      assert.equal(yield* t2McpServerName(threadId), "t2-code-c26f2f1fb6fbbcc2");
     }).pipe(Effect.provide(NodeCrypto.layer)),
   );
 
