@@ -40,7 +40,6 @@ const emitInterleavedAssistantToolCalls =
   process.env.T2_ACP_EMIT_INTERLEAVED_ASSISTANT_TOOL_CALLS === "1";
 const emitV2Fidelity = process.env.T2_ACP_EMIT_V2_FIDELITY === "1";
 const emitNotice = process.env.T2_ACP_EMIT_NOTICE === "1";
-const hangCloseSession = process.env.T2_ACP_HANG_CLOSE_SESSION === "1";
 const vibeRetryOutcome = process.env.T2_ACP_VIBE_RETRY_OUTCOME;
 const emitGenericToolPlaceholders = process.env.T2_ACP_EMIT_GENERIC_TOOL_PLACEHOLDERS === "1";
 const emitInTurnTaskOutputThenLateDuplicate =
@@ -529,7 +528,7 @@ const program = Effect.gen(function* () {
       parameterizedModelPicker = request.capabilities?._meta?.parameterizedModelPicker === true;
       return {
         protocolVersion: 2,
-        info: { name: "t3-acp-mock-agent", version: agentVersion },
+        info: { name: "t2-acp-mock-agent", version: agentVersion },
         ...(omitInitializeModelState ? {} : { _meta: { modelState: modelState() } }),
         capabilities: {
           session: {

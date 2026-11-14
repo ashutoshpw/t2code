@@ -33,6 +33,7 @@ import { selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { cn, isMacPlatform } from "../lib/utils";
 import { primaryServerKeybindingsAtom } from "../state/server";
+import { useProjects } from "../state/entities";
 import {
   useAppRailEnabled,
   useEnvironmentIdentificationMode,
@@ -419,6 +420,14 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
       ) : null}
     </div>
   );
+}
+
+// Settings swaps the thread sidebar out of the tree. Keep the lightweight
+// project projection subscribed so returning to a draft never renders the
+// zero-project state while the environment snapshot reconnects.
+function ProjectProjectionRetention() {
+  useProjects();
+  return null;
 }
 
 export function AppSidebarLayout({
