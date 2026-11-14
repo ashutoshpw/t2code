@@ -112,10 +112,13 @@ jobs:
         run: vp run --filter t2 generate --check
 
       - name: Check generated Linear GraphQL operations
-        run: vp run --filter @t3tools/issue-tracker-linear generate --check
+        run: vp run --filter @t2code/issue-tracker-linear generate --check
 
       - name: Check i18n catalogs
         run: vp run i18n:check
+
+      - name: Check release package versions
+        run: node scripts/check-release-versions.ts
 
       - name: Check
         run: vp check
@@ -393,9 +396,10 @@ jobs:
       - name: Test
         env:
           TEST_PACKAGES: ${{ needs.changes.outputs.test_packages }}
-          T3CODE_CLIENT_WIRE_BENCHMARK_REPORT_PATH: ${{ runner.temp }}/t3code-client-wire-benchmark.md
-          T3CODE_CLIENT_WIRE_BENCHMARK_RESULT_PATH: ${{ runner.temp }}/client-wire-benchmark.json
+          T2CODE_CLIENT_WIRE_BENCHMARK_REPORT_PATH: ${{ runner.temp }}/t2code-client-wire-benchmark.md
+          T2CODE_CLIENT_WIRE_BENCHMARK_RESULT_PATH: ${{ runner.temp }}/client-wire-benchmark.json
         run: |
+          set -o pipefail
           filters=(--filter '!@t2code/cli' --filter '!@t2code/monorepo' --filter '!@t2code/web')
           if [[ -n "$TEST_PACKAGES" ]]; then
             filters=()
@@ -421,8 +425,8 @@ jobs:
       - name: Publish client wire benchmark report
         if: always() && steps.client_wire_benchmark.outputs.present == 'true'
         run: |
-          if test -f "${{ runner.temp }}/t3code-client-wire-benchmark.md"; then
-            tee -a "$GITHUB_STEP_SUMMARY" < "${{ runner.temp }}/t3code-client-wire-benchmark.md"
+          if test -f "${{ runner.temp }}/t2code-client-wire-benchmark.md"; then
+            tee -a "$GITHUB_STEP_SUMMARY" < "${{ runner.temp }}/t2code-client-wire-benchmark.md"
           else
             echo "Client wire benchmark report was not produced." >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -449,6 +453,10 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.test_web != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -645,8 +653,8 @@ jobs:
       - name: Publish wire transfer benchmark report
         if: always() && steps.wire_benchmark.outputs.present == 'true'
         run: |
-          if test -f "${{ runner.temp }}/t3code-wire-benchmark.md"; then
-            tee -a "$GITHUB_STEP_SUMMARY" < "${{ runner.temp }}/t3code-wire-benchmark.md"
+          if test -f "${{ runner.temp }}/t2code-wire-benchmark.md"; then
+            tee -a "$GITHUB_STEP_SUMMARY" < "${{ runner.temp }}/t2code-wire-benchmark.md"
           else
             echo "Wire transfer benchmark report was not produced." >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -811,7 +819,7 @@ jobs:
         if: >-
           needs.test.result == 'success' &&
           needs.changes.outputs.test != 'false' &&
-          (needs.changes.outputs.test_packages == '' || contains(needs.changes.outputs.test_packages, '@t3tools/client-runtime'))
+          (needs.changes.outputs.test_packages == '' || contains(needs.changes.outputs.test_packages, '@t2code/client-runtime'))
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: client-wire-benchmark-results
