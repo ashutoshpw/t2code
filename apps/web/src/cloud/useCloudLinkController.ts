@@ -84,13 +84,8 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
     toastManager.add(
       stackedThreadToast({
         type: "error",
-<<<<<<< HEAD
-        title: m(msg("Could not update T3 Connect")),
-        description: reason ?? relayFailureReason(cause, m) ?? message,
-=======
         title: m(msg("Could not update T2 Connect")),
-        description: reason ?? relayFailureReason(cause) ?? message,
->>>>>>> dcf9294e253 (fix(rebrand): rebrand T3 Connect display copy to T2 Connect)
+        description: reason ?? relayFailureReason(cause, m) ?? message,
         ...(traceId
           ? {
               actionProps: {
@@ -135,7 +130,7 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
       ) {
         reportUpdateFailure(
           new Error(
-            m(msg("This connection needs permission to view and manage T3 Connect settings.")),
+            m(msg("This connection needs permission to view and manage T2 Connect settings.")),
           ),
         );
         return false;
@@ -146,7 +141,7 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
       const state = readCachedCloudLinkState(target);
       if (state === null) {
         reportUpdateFailure(
-          new Error(m(msg("Wait until the current T3 Connect settings can be read."))),
+          new Error(m(msg("Wait until the current T2 Connect settings can be read."))),
         );
       }
       return state;
@@ -175,7 +170,7 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
           reportUpdateFailure(
             cause,
             relayKeptLink
-              ? m(msg("Disconnected here, but T3 Connect still lists it. Remove it in Account."))
+              ? m(msg("Disconnected here, but T2 Connect still lists it. Remove it in Account."))
               : undefined,
           );
         }
@@ -201,7 +196,7 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
             new Error(
               m(
                 msg(
-                  "This connection needs the relay configuration permission to configure T3 Connect.",
+                  "This connection needs the relay configuration permission to configure T2 Connect.",
                 ),
               ),
             ),
