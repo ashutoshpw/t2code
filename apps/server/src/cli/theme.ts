@@ -180,7 +180,7 @@ export class ThemeTargetMissingError extends Schema.TaggedError<ThemeTargetMissi
   {},
 ) {
   override get message(): string {
-    return "Provide a theme id or file, or run `t3 theme clear` to remove the theme.";
+    return "Provide a theme id or file, or run `t2code theme clear` to remove the theme.";
   }
 }
 
@@ -201,7 +201,7 @@ const resolveThemePaths = Effect.fn(function* (explicitBaseDir: Option.Option<st
     baseDirIsExplicit: Option.isSome(configuredBaseDir),
   });
   // A dev server with an implicit home keeps its state in `dev`; follow it unless a
-  // `userdata` server is running too, the same order `t3 pair` checks.
+  // `userdata` server is running too, the same order `t2code pair` checks.
   let derivedPaths = userdataPaths;
   if (
     Option.isNone(configuredBaseDir) &&
@@ -490,7 +490,9 @@ const themeSetCommand = Command.make("set", {
       }
       const paths = yield* resolveThemePaths(flags.baseDir);
 
-      // A bare theme id must not publish a same-named file that happens to exist in cwd.
+      // Path-shaped first, existence second. Deciding on existence alone would
+      // make `t2code theme set ocean` publish ./ocean whenever the cwd happens to
+      // hold a file by that name, instead of selecting the built-in.
       const looksLikePath =
         THEME_JSON_SUFFIX.test(target) ||
         target.includes("/") ||
