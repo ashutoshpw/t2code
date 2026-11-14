@@ -29,6 +29,7 @@ import * as ThreadLaunch from "../../../orchestration-v2/ThreadLaunchService.ts"
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as ManagedProjectFolders from "../../../project/ManagedProjectFolders.ts";
 import * as Project from "../../../project/ProjectService.ts";
+import * as ProjectCloneTracker from "../../../project/ProjectCloneTracker.ts";
 import * as DocumentText from "../../../provider/DocumentText.ts";
 import * as ProviderRegistryMock from "../../../provider/testUtils/providerRegistryMock.ts";
 import * as GitVcsDriver from "../../../vcs/GitVcsDriver.ts";
@@ -286,7 +287,7 @@ const clientLaunchHarness = (input: {
       toolkit
         .handle(name, params)
         .pipe(Stream.unwrap, Stream.runCollect, Effect.provideContext(built));
-    return { projectId, modelSelection, built, call };
+    return { projectId, modelSelection, dependencies: layerDependencies, built, call };
   });
 };
 
@@ -1050,7 +1051,7 @@ it.effect("reading a project shows the default model and actions saved in Settin
     const overrideScripts = [
       { id: "test", name: "Test", command: "pnpm test", icon: "test", runOnWorktreeCreate: false },
     ] satisfies ProjectScript[];
-    const harness = clientLaunchHarness({
+    const harness = yield* clientLaunchHarness({
       runtimeModeCeiling: "full-access",
       overrideModel,
       overrideScripts,
@@ -1099,7 +1100,7 @@ it.effect("reading a project shows the default model and actions saved in Settin
 
 it.effect("a project update or create that is refused tells the agent why", () =>
   Effect.gen(function* () {
-    const harness = clientLaunchHarness({ runtimeModeCeiling: "full-access", launched: [] });
+    const harness = yield* clientLaunchHarness({ runtimeModeCeiling: "full-access", launched: [] });
     const detail = "Project monograms must contain at most two characters.";
     const dependencies = Layer.merge(
       harness.dependencies,
@@ -1131,5 +1132,32 @@ it.effect("a project update or create that is refused tells the agent why", () =
       })
       .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
     expect(dropped.at(-1)?.result).toMatchObject({ code: "invalid_request" });
+  }),
+);
+
+it.effect("deleting a project through MCP also discards its clone record", () =>
+  Effect.gen(function* () {
+    const discarded: Array<ProjectId> = [];
+    const harness = yield* clientLaunchHarness({
+      runtimeModeCeiling: "full-access",
+      launched: [],
+    });
+    const dependencies = Layer.merge(
+      harness.dependencies,
+      Layer.mock(ProjectCloneTracker.ProjectCloneTracker)({
+        discard: (projectId) => Effect.sync(() => void discarded.push(projectId)),
+      }),
+    );
+    const toolkit = yield* ProjectToolkit.pipe(
+      Effect.provide(
+        McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer).pipe(Layer.provide(dependencies)),
+      ),
+    );
+
+    yield* toolkit
+      .handle("t2_project_delete", { projectId: harness.projectId })
+      .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
+
+    expect(discarded).toEqual([harness.projectId]);
   }),
 );
