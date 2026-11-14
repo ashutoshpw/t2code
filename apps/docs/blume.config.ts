@@ -30,20 +30,20 @@ function sidebarFromReadme() {
 }
 
 export default defineConfig({
-  title: "T3 Code Docs",
+  title: "T2 Code Docs",
   description:
-    "How to install, use, and run T3 Code, the open-source control plane for coding agents.",
-  logo: { image: "/logo.svg", text: "Code", href: "https://t3.codes" },
-  github: { owner: "pingdotgg", repo: "t3code", dir: "apps/docs" },
+    "How to install, use, and run T2 Code, the open-source control plane for coding agents.",
+  logo: { image: "/logo.svg", text: "Code", href: "https://t2.codes" },
+  github: { owner: "ashutoshpw", repo: "t2code", dir: "apps/docs" },
   theme: { mode: "dark", toggle: false },
   content: { root: DOCS_ROOT },
   navigation: {
     sidebar: sidebarFromReadme(),
-    actions: [{ href: "https://t3.codes/download", label: "Download" }],
+    actions: [{ href: "https://t2.codes/download", label: "Download" }],
   },
   feedback: false,
   // apps/marketing serves the site-wide robots.txt.
   seo: { robots: false },
-  // Served from apps/marketing's output at t3.codes/docs.
-  deployment: { site: "https://t3.codes", base: "/docs" },
+  // Served from apps/marketing's output at t2.codes/docs.
+  deployment: { site: "https://t2.codes", base: "/docs" },
 });

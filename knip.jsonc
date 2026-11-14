@@ -117,8 +117,8 @@
     },
     "apps/marketing": {
       // `astro check` runs from the typecheck task in vite.config.ts, which knip does not read.
-      // The build task in vite.config.ts depends on @t3tools/docs#build and copies its output.
-      "ignoreDependencies": ["@astrojs/check", "@t3tools/docs"],
+      // The build task in vite.config.ts depends on @t2code/docs#build and copies its output.
+      "ignoreDependencies": ["@astrojs/check", "@t2code/docs"],
     },
     "apps/mobile": {
       // Expo loads plugins and the fingerprint config by string; Metro embeds the browser entry in the native WebView.
@@ -133,6 +133,7 @@
       // Fonts are configured as asset paths; Expo autolinks the native packages.
       "ignoreDependencies": [
         "@expo-google-fonts/dm-sans",
+        "@t2code/mobile-highlights-native",
         "@t2code/mobile-review-diff-native",
         "@t2code/mobile-terminal-native",
       ],

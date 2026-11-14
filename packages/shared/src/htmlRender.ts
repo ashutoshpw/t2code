@@ -277,12 +277,9 @@ export const HTML_RENDER_LAYOUT_GUIDE = [
 const HOST_CONTEXT_CHANGED_METHOD = "ui/notifications/host-context-changed";
 const OPEN_LINK_METHOD = "ui/open-link";
 const SIZE_CHANGED_METHOD = "ui/notifications/size-changed";
-// Not part of MCP Apps: a focused frame keeps its keys from the app, so the
-// client tells the page which chords are app shortcuts and the page passes
-// those on.
+// Custom bridge forwards app shortcuts because focused frames otherwise capture them.
 const SHORTCUTS_METHOD = "@t2code/cli/notifications/shortcuts";
 const KEY_DOWN_METHOD = "@t2code/cli/notifications/keydown";
-// Not part of MCP Apps: a click on a page image opens it in the app's image viewer.
 const OPEN_IMAGE_METHOD = "@t2code/cli/notifications/open-image";
 
 export function readHtmlRenderContentHeight(data: unknown): number | undefined {
@@ -419,7 +416,7 @@ export function htmlRenderThemeFragment(theme: HtmlRenderTheme): string {
   return `#${THEME_FRAGMENT_KEY}=${encodeURIComponent(JSON.stringify(theme))}`;
 }
 
-const CONTAIN_SCROLL_FRAGMENT_KEY = "t3-contain-scroll";
+const CONTAIN_SCROLL_FRAGMENT_KEY = "t2-contain-scroll";
 
 /** Appended after the theme fragment for a frame whose page must not scroll the host. */
 export const HTML_RENDER_CONTAIN_SCROLL_FRAGMENT = `&${CONTAIN_SCROLL_FRAGMENT_KEY}`;
