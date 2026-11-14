@@ -15,12 +15,12 @@ import { SettingsRow } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 
 const FAILURE_TITLES = {
-  install: msg("Could not install t2"),
-  uninstall: msg("Could not remove t2"),
-  addToPath: msg("Could not add t2 to PATH"),
+  install: msg("Could not install t2code"),
+  uninstall: msg("Could not remove t2code"),
+  addToPath: msg("Could not add t2code to PATH"),
 } as const;
 
-/** The desktop `t2` command's state, and its actions with a toast on failure. */
+/** The desktop `t2code` command's state, and its actions with a toast on failure. */
 export function useDesktopCliCommand() {
   const bridge = getDesktopCliCommandBridge();
   const query = useEnvironmentQuery(bridge ? desktopCliCommandStateAtom : null);
