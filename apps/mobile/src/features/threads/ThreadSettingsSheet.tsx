@@ -72,7 +72,7 @@ import {
   type ProviderGroup,
   withStoredThreadModelOptions,
 } from "../../lib/modelOptions";
-import { groupModelsBySubProvider } from "@t3tools/client-runtime/providerSubProviders";
+import { groupModelsBySubProvider } from "@t2code/client-runtime/providerSubProviders";
 import { applyProviderOptionSelection } from "../../lib/providerOptions";
 import { resolveProviderOptionDescriptors } from "../../lib/providerOptions";
 import {
@@ -159,17 +159,17 @@ function ProviderHeader(props: {
     <>
       {props.detail ? (
         <View className="min-w-0 flex-1 py-1">
-          <Text className="text-sm font-t3-medium text-foreground-muted">{props.label}</Text>
+          <Text className="text-sm font-t2-medium text-foreground-muted">{props.label}</Text>
           <Text className="text-xs text-foreground-muted">{props.detail}</Text>
         </View>
       ) : (
-        <Text className="text-sm font-t3-medium text-foreground-muted">{props.label}</Text>
+        <Text className="text-sm font-t2-medium text-foreground-muted">{props.label}</Text>
       )}
       {props.collapsible ? (
         <>
           <View className="flex-1" />
           {props.collapsed ? (
-            <Text className="text-2xs font-t3-medium text-foreground-muted">
+            <Text className="text-2xs font-t2-medium text-foreground-muted">
               {props.modelCount}
             </Text>
           ) : null}
@@ -835,7 +835,7 @@ function ThreadSettingsOptionsItem(props: {
     <View className="px-[10px] pt-[10px] pb-[12px]">
       <ChatGptSharingStatus provider={selectedProvider} />
       <View className="mb-1.5 flex-row items-center gap-1.5 pl-1.5">
-        <Text className="text-xs font-t3-semibold text-foreground-muted">
+        <Text className="text-xs font-t2-semibold text-foreground-muted">
           <T>Options</T>
         </Text>
         {props.showModel && session.currentModelLabel ? (
@@ -1127,7 +1127,7 @@ function ThreadSettingsMainContent(props: {
               type="monochrome"
             />
           )}
-          <Text className="shrink text-xs font-t3-semibold text-foreground-muted" numberOfLines={1}>
+          <Text className="shrink text-xs font-t2-semibold text-foreground-muted" numberOfLines={1}>
             {item.group?.providerLabel ??
               gt({ context: "section heading for favorite models" })`Favorites`}
           </Text>
@@ -1186,7 +1186,7 @@ function ThreadSettingsMainContent(props: {
       <View className="flex-1" onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
         <View className="flex-1">
           {
-            // oxlint-disable-next-line t3code/require-registered-list-scroll -- Sheet content; sheets sit outside workspace columns and keep their own header handling.
+            // oxlint-disable-next-line t2code/require-registered-list-scroll -- Sheet content; sheets sit outside workspace columns and keep their own header handling.
             <AnimatedLegendList
               alwaysBounceVertical
               automaticallyAdjustsScrollIndicatorInsets
