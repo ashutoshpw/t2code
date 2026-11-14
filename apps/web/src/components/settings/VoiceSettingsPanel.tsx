@@ -1,5 +1,5 @@
 import { ReadAloudSettingsSection } from "./ReadAloudSettingsSection";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@t2code/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import {
   cancelEnvironmentSpeechModelDownload,
@@ -12,8 +12,8 @@ import {
   unloadEnvironmentSpeechModel,
   updateEnvironmentSpeechAcceleration,
   updateEnvironmentSpeechModelUnloadTimeout,
-} from "@t3tools/client-runtime/voice-input";
-import type { PreparedConnection } from "@t3tools/client-runtime/connection";
+} from "@t2code/client-runtime/voice-input";
+import type { PreparedConnection } from "@t2code/client-runtime/connection";
 import {
   AuthFilesystemReadScope,
   AuthSettingsWriteScope,
@@ -30,15 +30,15 @@ import {
   type SpeechCustomWords,
   type SpeechModelUnloadTimeout,
   type VoiceShortcutMode,
-} from "@t3tools/contracts";
-import { createModelSelection, pickModelSelection } from "@t3tools/shared/model";
-import { resolveSpeechPostProcessingModelSelection } from "@t3tools/shared/serverSettings";
+} from "@t2code/contracts";
+import { createModelSelection, pickModelSelection } from "@t2code/shared/model";
+import { resolveSpeechPostProcessingModelSelection } from "@t2code/shared/serverSettings";
 import {
   cloudSpeechLanguages,
   recommendSpeechModels,
   speechModelDownloadPercent,
   type SpeechRecommendationRole,
-} from "@t3tools/shared/speech";
+} from "@t2code/shared/speech";
 import {
   AudioLinesIcon,
   CheckIcon,
@@ -719,7 +719,7 @@ function useVoiceModels(prepared: PreparedConnection | null) {
   const downloading =
     requestedDownload !== null ||
     models.some((model) => model.state === "downloading" || model.state === "verifying");
-  // oxlint-disable-next-line t2code/react-effect-budget -- polls progress while a local request or the environment reports an active download
+  // oxlint-disable-next-line t2code/react-effect-budget -- loads the environment's model catalog when its connection becomes available
   useEffect(() => {
     if (!prepared || !downloading) return;
     let cancelled = false;
@@ -783,7 +783,7 @@ function SpeechModelMemoryRow({
   const [loadState, setLoadState] = useState<
     Extract<EnvironmentSpeechStatus, { supported: true }>["modelLoadState"] | null
   >();
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- model memory changes on the environment while Advanced is open
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- model memory changes on the environment while Advanced is open
   useEffect(() => {
     if (controlsDisabled) return;
     const controller = new AbortController();
@@ -1139,7 +1139,7 @@ function TranscriptionTest(props: {
   const draft = transcript ?? "";
   const [showTranscript, setShowTranscript] = useState(false);
   const draftRef = useRef(draft);
-  // oxlint-disable-next-line t2code/react-effect-budget -- publishes the committed draft to the asynchronous transcription controller
+  // oxlint-disable-next-line t2code/react-effect-budget -- loads the environment's model catalog when its connection becomes available
   useEffect(() => {
     draftRef.current = draft;
   }, [draft]);
@@ -1296,7 +1296,7 @@ export function VoiceSettingsPanel() {
     setMicrophones(devices);
     updateMicrophoneOrder((order) => rememberMicrophones(order, devices));
   });
-  // oxlint-disable-next-line t2code/react-effect-budget -- subscribes to microphone device changes while settings are open
+  // oxlint-disable-next-line t2code/react-effect-budget -- loads the environment's model catalog when its connection becomes available
   useEffect(() => {
     queueMicrotask(() => void refreshMicrophones());
     const mediaDevices = navigator.mediaDevices;
