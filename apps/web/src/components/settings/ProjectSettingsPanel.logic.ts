@@ -1,5 +1,5 @@
-import { deriveProjectGroupLabel } from "@t3tools/client-runtime/state/project-grouping";
-import type { ProjectIconOverride } from "@t3tools/contracts";
+import { deriveProjectGroupLabel } from "@t2code/client-runtime/state/project-grouping";
+import type { ProjectIconOverride } from "@t2code/contracts";
 
 import type {
   SidebarProjectGroupMember,
