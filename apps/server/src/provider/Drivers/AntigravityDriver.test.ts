@@ -23,6 +23,7 @@ import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -43,13 +44,13 @@ import {
 } from "../antigravityAuthSupport.ts";
 import * as ProviderEventLoggers from "@t2code/provider-core/server/ProviderEventLoggers";
 import * as McpProviderSessions from "@t2code/provider-core/server/McpProviderSessions";
-import * as ModelCatalog from "@t2code/provider-core/server/ModelCatalog";
 import * as ModelManifest from "../ModelManifest.ts";
 import * as IdAllocator from "@t2code/provider-core/server/IdAllocator";
 import * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
 import { knownProviderFailureMessage } from "@t2code/provider-core/server/failure";
 import { resolveProviderCompatibility } from "../providerCompatibility.ts";
 import { AntigravityDriver } from "./AntigravityDriver.ts";
+import * as ProviderHost from "@t2code/provider-core/server/ProviderHost";
 import * as ProviderHostLive from "../ProviderHostLive.ts";
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
 
@@ -127,31 +128,19 @@ const makeTestInstallation = (
 const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
   options: {
     readonly config?: Partial<AntigravitySettings>;
-    /** Extra instance variables, such as ones a parent T3 turn already exported. */
+    /** Extra instance variables, such as ones a parent T2 turn already exported. */
     readonly environment?: ReadonlyArray<{ readonly name: string; readonly value: string }>;
     readonly installState?: ProviderInstallState;
     /** The states an install started by `start` passes through, the first one included. */
     readonly installSteps?: ReadonlyArray<ProviderInstallState>;
-    /** Replaces the chat default that the bundled manifest names. */
-    readonly defaultChatModel?: string;
-    /** Whether the user allows usage reads. Absent leaves the driver default. */
-    readonly usageAccess?: Effect.Effect<boolean>;
-    /** Write a Google token so `agy usage` would run if the driver probed. */
-    readonly signedIn?: boolean;
-    /** Version reported by the acquired executable for usage-probe tests. */
-    readonly usageVersion?: string;
-    /** stdout for `agy usage --json`; omitted, the stub rejects the subcommand. */
-    readonly usageStdout?: string;
   } = {},
 ) {
-  const { usageStdout } = options;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const config = yield* ServerConfig.ServerConfig;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const nodePath = yield* HostProcess.ExecutablePath;
   const baseEnv = yield* HostProcess.Environment;
-  const bundledCatalog = yield* ModelCatalog.ModelCatalog;
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "t2-antigravity-driver-" });
   const instanceId = ProviderInstanceId.make(path.basename(root));
   const mockAgentPath = yield* path.fromFileUrl(
@@ -160,8 +149,7 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
   const requestLog = path.join(root, "requests.jsonl");
   const directories = yield* resolveAntigravityInstanceDirectories(config.stateDir, instanceId);
   const profileDirectory = directories.profile;
-  // Ends with the vendor CLI folder, so the driver appends nothing whatever the host PATH holds.
-  const instancePath = `${path.join(root, "instance-bin")}:${baseEnv.PATH ?? ""}:${baseEnv.HOME?.trim() || (yield* HostProcess.HomeDirectory)}/.local/bin`;
+  const instancePath = `${path.join(root, "instance-bin")}:${baseEnv.PATH ?? ""}`;
 
   const agentExecutables = new Set<string>();
   const makeExecutable = Effect.fn("AntigravityDriverTest.makeExecutable")(function* (
@@ -222,9 +210,6 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     selected: first,
     failResolution: false,
   };
-  if (options.usageVersion !== undefined) {
-    controls.selected = { ...controls.selected, version: options.usageVersion };
-  }
   const acquisitions: Array<{ binaryPath: string | undefined; path: string | undefined }> = [];
   const releases: Array<string | null> = [];
   const launches: Array<{
@@ -253,11 +238,8 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
       installSteps.length > 0
         ? Stream.fromIterable(installSteps)
         : SubscriptionRef.changes(installState),
-    latestVersion: SubscriptionRef.get(manifestVersion),
-    latestVersionChanges: SubscriptionRef.changes(manifestVersion),
     start: Effect.succeed(installSteps[0] ?? noManagedRuntime),
     checkForUpdate: Deferred.succeed(updateChecked, undefined).pipe(Effect.asVoid),
-    fetchChannelVersion: SubscriptionRef.get(manifestVersion),
     invalidateUpdateCheck: Effect.sync(() => {
       updateCheckInvalidations += 1;
     }),
@@ -349,16 +331,6 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
   }).pipe(
     Effect.provideService(AntigravityInstallation.AntigravityInstallation, installation),
     Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, observedSpawner),
-    Effect.provideService(
-      ModelCatalog.ModelCatalog,
-      options.defaultChatModel === undefined
-        ? bundledCatalog
-        : ModelCatalog.ModelCatalog.of({
-            ...bundledCatalog,
-            current: () =>
-              Effect.succeed({ models: [], defaultChatModel: options.defaultChatModel }),
-          }),
-    ),
   );
   const refresh = instance.refreshModels;
   if (!refresh) return yield* Effect.die("Antigravity does not expose model refresh.");
@@ -425,6 +397,61 @@ const layerTest = ProviderHostLive.layer.pipe(
 );
 
 it.layer(layerTest)("AntigravityDriver", (it) => {
+  it.effect("starts a PATH agy from the version and commands in the saved provider status", () =>
+    Effect.gen(function* () {
+      const saved = (instanceId: ProviderInstanceId, type = "oauth-personal") =>
+        ({
+          instanceId,
+          driver: ProviderDriverKind.make("antigravity"),
+          status: "ready",
+          enabled: true,
+          installed: true,
+          auth: { status: "authenticated", type },
+          checkedAt: "2026-11-30T00:00:00.000Z",
+          version: "1.5.20",
+          models: [],
+          slashCommands: [{ name: "compact" }],
+          skills: [],
+        }) satisfies ServerProvider;
+
+      const h = yield* makeHarness({ statusCache: saved, pathRuntime: true });
+      expect(yield* h.instance.snapshot.refresh).toMatchObject({
+        installed: true,
+        version: "1.5.20",
+        slashCommands: [{ name: "compact" }],
+      });
+      expect(h.launches.filter((launch) => launch.agent)).toEqual([]);
+
+      const otherSignIn = yield* makeHarness({
+        statusCache: (instanceId) => saved(instanceId, "gemini-api-key"),
+        pathRuntime: true,
+      });
+      expect(yield* otherSignIn.instance.snapshot.refresh).toMatchObject({
+        version: null,
+        slashCommands: [],
+      });
+    }),
+  );
+
+  it.effect.skipIf(windowsHost)(
+    "reports an incompatible managed runtime during a health check",
+    () =>
+      Effect.gen(function* () {
+        const h = yield* makeHarness();
+        yield* h.refresh();
+        const installed = yield* h.makeExecutable("1.5.0", { agentVersion: "1.5.0" });
+        h.controls.selected = installed;
+        const rejected = yield* h.refresh().pipe(Effect.flip);
+        expect(rejected.detail).toContain("Update it in Antigravity setup");
+
+        expect(yield* h.instance.snapshot.refresh).toMatchObject({
+          status: "error",
+          version: "1.5.0",
+          message: rejected.detail,
+        });
+      }),
+  );
+
   it.effect.skipIf(windowsHost)(
     "refreshes the selected executable and limits form capabilities to chat",
     () =>
@@ -469,27 +496,13 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
         for (const launch of h.launches) expect(launch.credentialKeys).toEqual([]);
         expect(h.releases).toEqual([h.first.version, h.second.version]);
         const requests = yield* h.readRequests;
-        const refreshMethods = [
+        expect(requests.map((request) => request.method)).toEqual([
           "initialize",
           "auth/login",
           "session/new",
-          "session/set_config_option",
-          "session/set_config_option",
-        ];
-        expect(requests.map((request) => request.method)).toEqual([
-          ...refreshMethods,
-          ...refreshMethods,
-        ]);
-        // Each refresh reads the other model's levels, then restores the model it started on.
-        expect(
-          requests
-            .filter((request) => request.method === "session/set_config_option")
-            .map((request) => [request.params?.configId, request.params?.value]),
-        ).toEqual([
-          ["model", "gemini-test-high"],
-          ["model", "gemini-test-low"],
-          ["model", "gemini-test-high"],
-          ["model", "gemini-test-low"],
+          "initialize",
+          "auth/login",
+          "session/new",
         ]);
         expect(
           requests
@@ -509,7 +522,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
             modelSelection: { instanceId: h.instance.instanceId, model: "gemini-test-low" },
           })
           .pipe(Effect.ignore);
-        const workspace = yield* h.fs.makeTempDirectoryScoped({ prefix: "t2-ag-chat-" });
+        const workspace = yield* h.fs.makeTempDirectoryScoped({ prefix: "t3-ag-chat-" });
         const threadId = ThreadId.make("thread-antigravity-capabilities");
         const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
           runtimeMode: "approval-required",
@@ -547,7 +560,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
           },
         ]);
 
-        // The agy CLI rejects `yolo` and `auto_edit`; it stays in `default` and T3 answers its requests.
+        // The agy CLI rejects `yolo` and `auto_edit`; it stays in `default` and T2 answers its requests.
         h.controls.selected = yield* h.makeExecutable("runtime cli", { initialMode: "auto_edit" });
         for (const runtimeMode of ["full-access", "auto-accept-edits"] as const) {
           const requestsBefore = (yield* h.readRequests).length;
@@ -590,7 +603,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
   );
 
   it.effect.skipIf(windowsHost)(
-    "gives a thread session its own T3 thread and MCP fallback environment",
+    "gives a thread session its own T2 thread and MCP fallback environment",
     () =>
       Effect.gen(function* () {
         const h = yield* makeHarness({
@@ -662,8 +675,11 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
       }),
   );
 
-  // 1.5.0 offers Claude and GPT only to allowlisted editors such as Zed, so the manifest rates it broken.
-  for (const agentVersion of ["1.4.5", "1.5.0"] as const) {
+  for (const [agentVersion, expected] of [
+    ["1.4.5", "does not work with this T2 Code release"],
+    // 1.5.0 offers Claude and GPT only to allowlisted editors such as Zed.
+    ["1.5.0", "only serves allowlisted editors, not T2 Code"],
+  ] as const) {
     it.effect.skipIf(windowsHost)(
       `refuses to open a session on a PATH executable at ${agentVersion}`,
       () =>
@@ -676,7 +692,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
           const error = yield* Effect.scoped(
             Effect.gen(function* () {
               const workspace = yield* h.fs.makeTempDirectoryScoped({
-                prefix: "t2-ag-old-runtime-",
+                prefix: "t3-ag-old-runtime-",
               });
               const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
                 runtimeMode: "approval-required",
@@ -694,7 +710,8 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
               yield* session.ensureThread({ threadId, modelSelection, runtimePolicy });
             }),
           ).pipe(Effect.flip);
-          const message = `Antigravity ${agentVersion} does not work with this T2 Code release. Update the Antigravity executable at ${old.executablePath} to >=1.5.22 <2, then retry.`;
+          const target = agentVersion === "1.4.5" ? ">=1.5.22 <2" : "1.5.1 or newer";
+          const message = `Antigravity ${agentVersion} ${expected}. Update the Antigravity executable at ${old.executablePath} to ${target}, then retry.`;
           expect(knownProviderFailureMessage(error)).toBe(message);
           expect((yield* h.refresh().pipe(Effect.flip)).detail).toBe(message);
           const methods = (yield* h.readRequests).map((request) => request.method);
@@ -749,42 +766,75 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
   );
 
   it.effect.skipIf(windowsHost)(
-    "routes outdated standalone PATH agy updates through agy update even when an older managed runtime exists",
+    "clears and restores the managed version advisory when update checks are toggled",
     () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const fakeHome = yield* fs.makeTempDirectoryScoped({ prefix: "t2-agy-home-" });
-        const standalonePath = path.join(fakeHome, ".local", "bin", "agy");
-        yield* fs.makeDirectory(path.dirname(standalonePath), { recursive: true });
-        yield* fs.writeFileString(standalonePath, "\x7fELF-fake-agy", { mode: 0o755 });
-        const realStandalonePath = yield* fs.realPath(standalonePath);
+        const host = yield* ProviderHost.ProviderHost;
+        const baseSettings = yield* host.settings.get;
+        const settingsRef = yield* SubscriptionRef.make(baseSettings);
+        const h = yield* makeHarness({ installState: outdatedManagedRuntime }).pipe(
+          Effect.provideService(ProviderHost.ProviderHost, {
+            ...host,
+            settings: {
+              ...host.settings,
+              get: SubscriptionRef.get(settingsRef),
+              changes: SubscriptionRef.changes(settingsRef),
+            },
+          }),
+        );
+        h.controls.selected = yield* h.makeExecutable("1.5.17", { agentVersion: "1.5.17" });
+        yield* h.instance.snapshot.refresh;
+        expect((yield* h.instance.snapshot.getSnapshot).versionAdvisory?.status).toBe(
+          "behind_latest",
+        );
 
+        const waitChange = (
+          trigger: Effect.Effect<void>,
+          predicate: (snapshot: ServerProvider) => boolean,
+        ) =>
+          Effect.gen(function* () {
+            const fiber = yield* h.instance.snapshot.streamChanges.pipe(
+              Stream.filter(predicate),
+              Stream.runHead,
+              Effect.forkScoped,
+            );
+            yield* Effect.yieldNow;
+            yield* trigger;
+            yield* Fiber.join(fiber);
+          });
+
+        yield* waitChange(
+          SubscriptionRef.set(settingsRef, { ...baseSettings, enableProviderUpdateChecks: false }),
+          (snapshot) => snapshot.versionAdvisory === undefined,
+        );
+        expect((yield* h.instance.snapshot.getSnapshot).versionAdvisory).toBeUndefined();
+
+        yield* waitChange(
+          SubscriptionRef.set(settingsRef, { ...baseSettings, enableProviderUpdateChecks: true }),
+          (snapshot) => snapshot.versionAdvisory?.status === "behind_latest",
+        );
+        expect((yield* h.instance.snapshot.getSnapshot).versionAdvisory?.status).toBe(
+          "behind_latest",
+        );
+      }),
+  );
+
+  it.effect.skipIf(windowsHost)(
+    "checks for an update and offers it when the managed runtime cannot resolve",
+    () =>
+      Effect.gen(function* () {
+        // A pre-CLI install: the installer refuses it but keeps its version.
         const h = yield* makeHarness({
-          environment: [{ name: "HOME", value: fakeHome }],
-          installState: {
-            ...outdatedManagedRuntime,
-            installedVersion: "1.5.10",
-            version: "1.5.18",
-          },
+          installState: { ...outdatedManagedRuntime, phase: "failed", installedVersion: "1.4.5" },
         });
-        h.controls.selected = {
-          executablePath: standalonePath,
-          source: "path",
-          version: "1.5.11",
-          managedVersionDirectory: null,
-        };
+        h.controls.failResolution = true;
         yield* h.instance.snapshot.refresh;
         yield* Deferred.await(h.updateChecked);
-        const snapshot = yield* h.instance.snapshot.getSnapshot;
-        expect(snapshot.version).toBe("1.5.11");
-        expect(snapshot.setup?.canInstall).toBe(false);
-        expect(snapshot.versionAdvisory).toMatchObject({
+        expect((yield* h.instance.snapshot.getSnapshot).versionAdvisory).toMatchObject({
           status: "behind_latest",
-          currentVersion: "1.5.11",
+          currentVersion: "1.4.5",
           latestVersion: "1.5.18",
           canUpdate: true,
-          updateCommand: "agy update",
         });
         const maintenance = yield* h.instance.snapshot.resolveMaintenance();
         expect(maintenance.managedUpdate).toBeUndefined();
@@ -1031,21 +1081,23 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
   );
 
   it.effect.skipIf(windowsHost)(
-    "shows a missing Node.js runtime on the provider instead of asking for the API key",
+    "reports the missing SOCKS dependency when session creation fails and keeps the catalog",
     () =>
       Effect.gen(function* () {
-        const h = yield* makeHarness({
-          config: { authMethod: "gemini-api-key", apiKey: "test-key" },
-          environment: [{ name: "PATH", value: "/nonexistent-t3-node-free-bin" }],
+        const h = yield* makeHarness();
+        yield* h.refresh();
+        const before = yield* h.instance.snapshot.getSnapshot;
+        h.controls.selected = yield* h.makeExecutable("runtime socks", {
+          newSessionErrorData: { details: "python-socks is required to use a SOCKS proxy" },
         });
-        yield* h.instance.snapshot.refresh;
-        const error = yield* h
-          .refresh()
-          .pipe(Effect.provideService(HostProcess.IsExecutable, true), Effect.flip);
-        expect(error.detail).toContain("requires Node.js");
-        const snapshot = yield* h.instance.snapshot.getSnapshot;
-        expect(snapshot.message).toContain("requires Node.js");
-        expect(snapshot.status).toBe("error");
+        const error = yield* h.refresh().pipe(Effect.flip);
+        expect(error.detail).toBe(
+          "Could not refresh Antigravity models. The previous model list is unchanged. Antigravity reported: python-socks is required to use a SOCKS proxy",
+        );
+        const after = yield* h.instance.snapshot.getSnapshot;
+        expect(after.models).toEqual(before.models);
+        expect(after.auth).toEqual(before.auth);
+        yield* h.assertClosed;
       }),
   );
 
@@ -1123,8 +1175,8 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
       Effect.gen(function* () {
         const h = yield* makeHarness({
           environment: [
-            { name: "T3_ACP_ANTIGRAVITY_THOUGHT_LEVEL", value: "1" },
-            { name: "T3_ACP_ANTIGRAVITY_DEFAULT_WITHOUT_THOUGHT_LEVEL", value: "1" },
+            { name: "T2_ACP_ANTIGRAVITY_THOUGHT_LEVEL", value: "1" },
+            { name: "T2_ACP_ANTIGRAVITY_DEFAULT_WITHOUT_THOUGHT_LEVEL", value: "1" },
           ],
         });
         yield* h.refresh();
@@ -1338,7 +1390,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
         yield* Effect.scoped(
           Effect.gen(function* () {
             const workspace = yield* h.fs.makeTempDirectoryScoped({
-              prefix: "t2-ag-thought-resume-",
+              prefix: "t3-ag-thought-resume-",
             });
             const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
               runtimeMode: "approval-required",
@@ -1365,7 +1417,6 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
         yield* h.assertClosed;
       }),
   );
-
   const usageLimitsMatching = Effect.fn("usageLimitsMatching")(function* (
     h: {
       readonly instance: {
