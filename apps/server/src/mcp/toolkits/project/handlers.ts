@@ -9,7 +9,7 @@ import {
   type TaskFolderError,
   type Project as ProjectRecord,
   type ServerProvider,
-  T3_PROJECT_FILE_NAME,
+  T2_PROJECT_FILE_NAME,
 } from "@t2code/contracts";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
@@ -39,7 +39,7 @@ import {
   resolveProjectSettings,
 } from "@t2code/shared/projectSettings";
 import { resolveProjectScripts } from "@t2code/shared/projectScripts";
-import { parseT3ProjectFile } from "@t2code/shared/t3ProjectFile";
+import { parseT2ProjectFile } from "@t2code/shared/t2ProjectFile";
 import {
   providerOptionDescriptors,
   refuseAgentModePick,
@@ -126,12 +126,12 @@ const projectFileThreadEnvMode = Effect.fn("mcp.projectFileThreadEnvMode")(funct
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const contents = yield* fileSystem
-    .readFileString(`${workspaceRoot}/${T3_PROJECT_FILE_NAME}`)
+    .readFileString(`${workspaceRoot}/${T2_PROJECT_FILE_NAME}`)
     .pipe(Effect.orElseSucceed(() => null));
   return resolveProjectFileBackedSetting(
     "defaultThreadEnvMode",
     null,
-    contents === null ? null : parseT3ProjectFile(contents),
+    contents === null ? null : parseT2ProjectFile(contents),
   ).value;
 });
 
