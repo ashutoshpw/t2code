@@ -211,8 +211,8 @@ export function flattenTemporaryWorktreeBranchName(
   prefix: string = WORKTREE_BRANCH_PREFIX,
 ): string {
   const normalized = refName.trim().toLowerCase();
-  const tokenStart = normalized.search(/[-/]) + 1;
-  const token = normalized.slice(tokenStart, tokenStart + 8);
+  const slash = normalized.lastIndexOf("/");
+  const token = slash === -1 ? normalized.slice(-8) : normalized.slice(slash + 1, slash + 9);
   return `${sanitizeWorktreeBranchPrefix(prefix)}-${token}`;
 }
 
