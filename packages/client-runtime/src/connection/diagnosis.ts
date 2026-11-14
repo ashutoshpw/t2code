@@ -443,7 +443,7 @@ export function presentConnectionDiagnosis(
     facts,
     moreInfoUrl:
       relayPath || located.cause === "session_pending"
-        ? t3ConnectTroubleshootingUrl(helpSection(located, failure))
+        ? t2ConnectTroubleshootingUrl(helpSection(located, failure))
         : null,
   };
 }
