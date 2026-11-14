@@ -3,7 +3,7 @@ import {
   EnvironmentId,
   managedCapabilityDenial,
   type ManagedPolicySummary,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
@@ -146,7 +146,7 @@ describe("PairingClientsList", () => {
   it("confirms only the button whose value was copied", async () => {
     using _write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
     await using screen = await renderList({
-      endpointUrl: "http://192.168.1.5:3773",
+      endpointUrl: "http://192.168.1.5:3772",
       shareOpen: true,
     });
 

@@ -16,7 +16,7 @@ import * as NodeFS from "effect/FileSystem";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   buildPiRpcLaunch,
-  materializePiT3McpExtension,
+  materializePiT2McpExtension,
   resolvePiLaunchArgs,
 } from "./mcpInjection.ts";
 import { PI_T2_MCP_EXTENSION_SOURCE } from "./mcpExtensionSource.ts";
@@ -169,7 +169,7 @@ describe("pi T2 MCP injection", () => {
   });
 });
 
-describe("materializePiT3McpExtension", () => {
+describe("materializePiT2McpExtension", () => {
   // A pi launch concurrent with the materialize reads the extension file from
   // disk; a truncate-then-write exposes an empty or partial file mid-write and
   // the launch loads a broken extension.
@@ -187,7 +187,7 @@ describe("materializePiT3McpExtension", () => {
               .remove(path.join(directory, "pi-t2-mcp-extension.ts"), { force: true })
               .pipe(Effect.ignore);
             yield* Effect.all(
-              [materializePiT3McpExtension(directory), materializePiT3McpExtension(directory)],
+              [materializePiT2McpExtension(directory), materializePiT2McpExtension(directory)],
               { concurrency: "unbounded" },
             );
           }
