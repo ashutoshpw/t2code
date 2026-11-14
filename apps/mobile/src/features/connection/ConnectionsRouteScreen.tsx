@@ -74,7 +74,7 @@ export function ConnectionsRouteScreen() {
           {pinnedEnvironments.length > 0 ? (
             <View collapsable={false} className="gap-3">
               <View className="px-1">
-                <Text className="text-sm font-t3-bold uppercase text-foreground-muted">
+                <Text className="text-sm font-t2-bold uppercase text-foreground-muted">
                   <T context="section heading for pinned environments">Pinned</T>
                 </Text>
               </View>
@@ -89,6 +89,7 @@ export function ConnectionsRouteScreen() {
                 onSetEnabled={onSetEnvironmentEnabled}
                 onSetPinned={onSetEnvironmentPinned}
                 onUpdate={onUpdateEnvironment}
+                onRename={(environmentId) => navigation.navigate("EnvironmentRename", { environmentId })}
               />
             </View>
           ) : null}
@@ -99,7 +100,7 @@ export function ConnectionsRouteScreen() {
             >
               {pinnedEnvironments.length > 0 ? (
                 <View className="px-1">
-                  <Text className="text-sm font-t3-bold uppercase text-foreground-muted">
+                  <Text className="text-sm font-t2-bold uppercase text-foreground-muted">
                     <T context="section heading for unpinned environments">Other environments</T>
                   </Text>
                 </View>
@@ -115,6 +116,7 @@ export function ConnectionsRouteScreen() {
                 onSetEnabled={onSetEnvironmentEnabled}
                 onSetPinned={onSetEnvironmentPinned}
                 onUpdate={onUpdateEnvironment}
+                onRename={(environmentId) => navigation.navigate("EnvironmentRename", { environmentId })}
               />
             </View>
           ) : null}
