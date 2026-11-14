@@ -9,7 +9,7 @@ Bring your own: Claude Code, Codex, Grok Build, OpenCode, Google Antigravity, Ki
 ## Why use T2 Code instead of Claude Code or the Codex app?
 
 - **Bring your own subscription**: Use Claude, Codex, and every other agent you already have installed in one place.
-- **Remote-first**: Run `t3 up` on any box and drive it from anywhere.
+- **Remote-first**: Run `npx @t2code/cli connect` on any box and drive it from anywhere.
 - **Native mobile app**: Approve steps, review PRs, and steer threads from iOS and Android.
 - **Open source (MIT)**: Fork the source code under your own branding if you ever want something different.
 
@@ -35,7 +35,7 @@ Since v0.1.7, Claude in T2 Code drains your 5-hour limit at the same rate as Cla
 
 ## How do I use T2 Code remotely?
 
-Your agents run wherever the T2 Code server runs (desktop, server, or VPS). Run `t3 up` on that machine and connect via T2 Connect, LAN, Tailscale, or [app.t2.codes](https://app.t2.codes). See [Remote access](./remote-access.md).
+Your agents run wherever the T2 Code server runs (desktop, server, or VPS). Run `npx @t2code/cli connect` on that machine and connect via T2 Connect, LAN, Tailscale, or [app.t2.codes](https://app.t2.codes). See [Remote access](./remote-access.md).
 
 ## How do I use T2 Code on my phone?
 
@@ -61,9 +61,9 @@ Yes. Add another provider instance in **Settings → Providers** with its own en
 
 No. T2 Code focuses on frontier coding agents.
 
-## Does my code go to T3 servers?
+## Does my code go to T2 servers?
 
-No. Code and prompts go directly from your machine to your chosen provider. With T2 Connect, traffic travels over a Cloudflare tunnel (`cloudflared` on your machine); T3's relay coordinates the link without proxying your HTTP/WebSocket sessions.
+No. Code and prompts go directly from your machine to your chosen provider. With T2 Connect, traffic travels over a Cloudflare tunnel (`cloudflared` on your machine); the T2 relay coordinates the link without proxying your HTTP/WebSocket sessions.
 
 T2 Code sends basic product usage events (provider, model, token totals—no prompts or file contents). Disable with `T2CODE_TELEMETRY_ENABLED=false` or `DO_NOT_TRACK=1`. See [Product usage data](./telemetry.md).
 
