@@ -1403,7 +1403,7 @@ describe("AcpSessionRuntime", () => {
         sessionLoadReplayIdleReadiness: true,
       });
       const started = yield* runtime.start();
-      expect(started.sessionSetupResult._meta).toMatchObject({ t3SessionLoadReady: "replay_idle" });
+      expect(started.sessionSetupResult._meta).toMatchObject({ t2SessionLoadReady: "replay_idle" });
 
       yield* runtime.getEvents().pipe(
         Stream.filter((event) => event._tag === "ConfigOptionsUpdated"),
@@ -1473,7 +1473,7 @@ describe("AcpSessionRuntime", () => {
         sessionLoadReplayIdleReadiness: true,
         // The mock speaks ACP v2, which has no current_mode_update; decode it as a v1 agent's.
         transformSessionUpdate: (notification) =>
-          notification.update.sessionUpdate === "_t3_unknown" &&
+          notification.update.sessionUpdate === "_t2_unknown" &&
           notification.update.originalSessionUpdate === "current_mode_update"
             ? {
                 ...notification,
@@ -1649,7 +1649,7 @@ describe("AcpSessionRuntime", () => {
       const started = yield* runtime.start();
 
       expect(started.sessionSetupResult._meta).toMatchObject({
-        t3SessionLoadReady: "replay_idle",
+        t2SessionLoadReady: "replay_idle",
       });
     }).pipe(
       Effect.provide(

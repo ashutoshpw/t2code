@@ -64,7 +64,10 @@ import {
 } from "@t2code/contracts";
 import type { ThreadRunSummary } from "@t2code/client-runtime/state/shell";
 import type { ToolCallVisibility } from "@t2code/contracts/settings";
-import { resolveT3McpToolDefinition } from "@t2code/shared/t3McpToolPresentation";
+import {
+  resolveT2McpToolDefinition,
+  type T2McpToolPresentation,
+} from "@t2code/shared/t2McpToolPresentation";
 import { compactDynamicToolOutput } from "@t2code/shared/toolOutput";
 import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@t2code/shared/htmlRender";
 import { mcpAppReferencesEqual, type McpAppReference } from "@t2code/shared/mcpApp";
@@ -613,7 +616,7 @@ type MessagesTimelineRowContent =
       label: string;
       tokenCounts: ReturnType<typeof contextCompactionTokenCounts>;
       active: boolean;
-      /** Replaces "Context compacted" when T3 Code compacted without being asked. */
+      /** Replaces "Context compacted" when T2 Code compacted without being asked. */
       title?: string;
       /** The compaction finished, so `title` names it. */
       compacted?: true;
@@ -692,6 +695,8 @@ export interface StableMessagesTimelineRowsState {
 function workGroupId(timelineEntryId: string): string {
   return `work-group:${timelineEntryId}`;
 }
+
+export type TimelineToolPresentation = T2McpToolPresentation;
 
 function expandedWorkGroupRow(
   groupId: string,
@@ -1418,7 +1423,7 @@ function withoutSubagentDelegationRows(entries: ReadonlyArray<TimelineEntry>) {
       item?.type !== "dynamic_tool" ||
       item.runId === null ||
       (item.status !== "running" && item.status !== "completed") ||
-      resolveT3McpToolDefinition(item.toolName)?.summaryAction !== "delegate"
+      resolveT2McpToolDefinition(item.toolName)?.summaryAction !== "delegate"
     )
       return true;
     const output = compactDynamicToolOutput(item.output);
