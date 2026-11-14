@@ -287,6 +287,11 @@ export function reviewCommentComposerDraft(target: ReviewCommentTarget, comment:
     ? { text: draft.text, records: [record] }
     : upgradeLegacyContextMessage(formatReviewCommentContext(target, comment));
 }
+
+export function countReviewCommentContexts(value: string): number {
+  return Array.from(value.matchAll(/<review_comment\b/g)).length;
+}
+
 export function parseReviewInlineComments(
   value: string,
   context?: OrchestrationMessageContext,
