@@ -286,7 +286,7 @@ describe("DesktopObservability", () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const directory = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-rotating-prune-test-",
+        prefix: "t2-desktop-rotating-prune-test-",
       });
       const filePath = `${directory}/server-child.log`;
       const retained = ["1", "3", "04", "4.0", "4e0", "0x4", "+4", "notes"];
@@ -307,7 +307,7 @@ describe("DesktopObservability", () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const directory = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-rotating-locked-test-",
+        prefix: "t2-desktop-rotating-locked-test-",
       });
       const filePath = `${directory}/server-child.log`;
       yield* fileSystem.writeFileString(`${filePath}.1`, "previous");
@@ -351,7 +351,7 @@ describe("DesktopObservability", () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const directory = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-rotating-staged-test-",
+        prefix: "t2-desktop-rotating-staged-test-",
       });
       const filePath = `${directory}/server-child.log`;
       yield* fileSystem.writeFileString(filePath, "active");
@@ -439,7 +439,7 @@ describe("DesktopObservability", () => {
     );
   });
 
-  it.effect("describes the Node runtime and the desktop mode under semantic or t3code keys", () => {
+  it.effect("describes the Node runtime and the desktop mode under semantic or t2code keys", () => {
     const requests: Array<ExportedRequest> = [];
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -463,7 +463,7 @@ describe("DesktopObservability", () => {
         body,
         `"key":"process.runtime.version","value":{"stringValue":"${process.versions.node}"}`,
       );
-      assert.include(body, '"key":"t3code.desktop.mode","value":{"stringValue":"development"}');
+      assert.include(body, '"key":"t2code.desktop.mode","value":{"stringValue":"development"}');
       assert.notInclude(body, "service.mode");
     }).pipe(
       Effect.scoped,
