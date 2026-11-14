@@ -11,9 +11,7 @@ import {
   AuthAccessReadScope,
   AuthAccessWriteScope,
   AuthEnvironmentMaintainScope,
-  AuthDiagnosticsReadScope,
   AuthOrchestrationOperateScope,
-  AuthOrchestrationReadScope,
   AuthRelayReadScope,
   AuthRelayWriteScope,
   allowsPreviewTunnel,
@@ -1832,6 +1830,7 @@ function ConnectionsSettingsContent({
             title={gt("No environment selected")}
             description={gt("Connect an environment to view its settings and access.")}
           />
+          <LocalEnvironmentSetting />
           {primaryEnvironment && primaryEnvironmentId ? (
             <SettingsRow
               title="Environment name"

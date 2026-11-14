@@ -25,9 +25,11 @@ import { vi } from "vite-plus/test";
 import {
   checkPortAvailabilityOnHosts,
   createDevRunnerEnv,
+  devPortProbeHosts,
   findFirstAvailableOffset,
   isBrowserAllowedPort,
   resolveModePortOffsets,
+  resolveOffset,
   runDevRunnerWithInput,
 } from "./dev-runner.ts";
 

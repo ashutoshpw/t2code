@@ -36,10 +36,6 @@ export class CliUninstallError extends Schema.TaggedError<CliUninstallError>()(
   }
 }
 
-/**
- * What `t2code uninstall` would remove for one T2 home. Computed before anything
- * is touched so the user sees the whole plan in one place.
- */
 export interface UninstallPlan {
   readonly service: boolean;
   readonly otherHomeService: string | undefined;
@@ -59,7 +55,7 @@ export const findOwnedLauncher = Effect.fn("cli.uninstall.find_launcher")(functi
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const platform = yield* HostProcess.Platform;
-  if (input.launchedAs === undefined) return [];
+  if (input.launchedAs === undefined) return undefined;
   if (platform === "win32") {
     const shimPath = yield* findWindowsShim(input.launchedAs);
     if (shimPath === undefined) return undefined;
@@ -295,13 +291,14 @@ const runUninstall = Effect.fn("cli.uninstall.run")(function* (input: {
       continue;
     }
     yield* fs
-      .remove(launcher, { force: true })
+      .remove(plan.launcher, { force: true })
       .pipe(
         Effect.mapError(
-          () => new CliUninstallError({ reason: `Could not remove the launcher at ${launcher}.` }),
+          () =>
+            new CliUninstallError({ reason: `Could not remove the launcher at ${plan.launcher}.` }),
         ),
       );
-    yield* Console.log(`Removed ${launcher}.`);
+    yield* Console.log(`Removed ${plan.launcher}.`);
   }
   if (plan.runtimeDir !== undefined) {
     // Windows refuses to unlink this running executable; a detached shell removes it after exit.

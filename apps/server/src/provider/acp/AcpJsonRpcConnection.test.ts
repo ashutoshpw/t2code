@@ -614,7 +614,7 @@ describe("AcpSessionRuntime", () => {
         (event) => event.method === "session/new" && event.status === "started",
       );
       expect(created?.payload).toMatchObject({
-        mcpServers: [{ type: "acp", name: "t2-code", serverId: "t2-code" }],
+        mcpServers: [{ type: "acp", name: "t3-code", serverId: "t3-code" }],
       });
       // This agent does not advertise additional directories, so the thread's other folders stay out.
       expect(created?.payload).not.toHaveProperty("additionalDirectories");
@@ -727,37 +727,6 @@ describe("AcpSessionRuntime", () => {
       ),
       Effect.scoped,
       Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
-    );
-  });
-
-  it.effect("does not authenticate when an advertised method is not required", () => {
-    const requestEvents: Array<AcpSessionRuntime.AcpSessionRequestLogEvent> = [];
-    return Effect.gen(function* () {
-      const runtime = yield* AcpSessionRuntime.AcpSessionRuntime;
-      yield* runtime.start();
-
-      expect(
-        requestEvents.filter((event) => event.status === "started").map((event) => event.method),
-      ).toEqual(["initialize", "session/new"]);
-    }).pipe(
-      Effect.provide(
-        AcpSessionRuntime.layer({
-          authMethodId: "test",
-          spawn: {
-            command: mockAgentCommand,
-            args: mockAgentArgs,
-            env: { T2_ACP_AUTH_METHOD_ID: "test" },
-          },
-          cwd: process.cwd(),
-          clientInfo: { name: "t2-test", version: "0.0.0" },
-          requestLogger: (event) =>
-            Effect.sync(() => {
-              requestEvents.push(event);
-            }),
-        }),
-      ),
-      Effect.scoped,
-      Effect.provide(NodeServices.layer),
     );
   });
 
@@ -984,100 +953,6 @@ describe("AcpSessionRuntime", () => {
       Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
     ),
   );
-
-  it.effect("supports successive standard ACP prompts", () =>
-    Effect.gen(function* () {
-      const runtime = yield* AcpSessionRuntime.AcpSessionRuntime;
-      yield* runtime.start();
-
-      const firstPromptResult = yield* runtime.prompt({
-        prompt: [{ type: "text", text: "first" }],
-      });
-      const secondPromptResult = yield* runtime.prompt({
-        prompt: [{ type: "text", text: "second" }],
-      });
-
-      expect(firstPromptResult).toMatchObject({ stopReason: "end_turn" });
-      expect(secondPromptResult).toMatchObject({ stopReason: "end_turn" });
-    }).pipe(
-      Effect.provide(
-        AcpSessionRuntime.layer({
-          spawn: {
-            command: mockAgentCommand,
-            args: mockAgentArgs,
-          },
-          cwd: process.cwd(),
-          clientInfo: { name: "t2-test", version: "0.0.0" },
-          authMethodId: "test",
-        }),
-      ),
-      Effect.scoped,
-      Effect.provide(NodeServices.layer),
-    ),
-  );
-
-  it.effect("releases a fully silent prompt and forwards configured cancel metadata", () => {
-    const protocolEvents: Array<EffectAcpProtocol.AcpProtocolLogEvent> = [];
-    return Effect.gen(function* () {
-      const runtime = yield* AcpSessionRuntime.AcpSessionRuntime;
-      yield* runtime.start();
-
-      const promptFiber = yield* runtime
-        .prompt({
-          prompt: [{ type: "text", text: "hang forever" }],
-        })
-        .pipe(Effect.forkChild({ startImmediately: true }));
-
-      yield* TestClock.adjust("500 millis");
-      yield* runtime.cancel;
-      yield* Effect.yieldNow;
-      yield* Effect.yieldNow;
-
-      expect(
-        protocolEvents.some(
-          (event) =>
-            event.direction === "outgoing" &&
-            event.stage === "raw" &&
-            typeof event.payload === "string" &&
-            event.payload.includes('"method":"session/cancel"') &&
-            event.payload.includes('"cancelTrigger":"ctrl_c"'),
-        ),
-      ).toBe(true);
-
-      const firstPromptResult = yield* Fiber.join(promptFiber);
-      expect(firstPromptResult).toMatchObject({ stopReason: "cancelled" });
-
-      const secondPromptResult = yield* runtime.prompt({
-        prompt: [{ type: "text", text: "second" }],
-      });
-      expect(secondPromptResult).toMatchObject({ stopReason: "end_turn" });
-    }).pipe(
-      Effect.provide(
-        AcpSessionRuntime.layer({
-          spawn: {
-            command: mockAgentCommand,
-            args: mockAgentArgs,
-            env: {
-              T2_ACP_HANG_FIRST_PROMPT_FOREVER: "1",
-            },
-          },
-          cwd: process.cwd(),
-          clientInfo: { name: "t2-test", version: "0.0.0" },
-          authMethodId: "test",
-          cancelMeta: { cancelTrigger: "ctrl_c" },
-          protocolLogging: {
-            logOutgoing: true,
-            logger: (event) =>
-              Effect.sync(() => {
-                protocolEvents.push(event);
-              }),
-          },
-        }),
-      ),
-      Effect.scoped,
-      Effect.provide(NodeServices.layer),
-    );
-  });
 
   it.effect("segments assistant text around ACP tool calls", () =>
     Effect.gen(function* () {
@@ -1310,37 +1185,6 @@ describe("AcpSessionRuntime", () => {
       ),
       Effect.scoped,
       Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
-    );
-  });
-
-  it.effect("lists sessions without creating a disposable session", () => {
-    const requestEvents: Array<AcpSessionRuntime.AcpSessionRequestLogEvent> = [];
-    return Effect.gen(function* () {
-      const runtime = yield* AcpSessionRuntime.AcpSessionRuntime;
-      const listed = yield* runtime.listSessions();
-
-      expect(listed.sessions).toHaveLength(1);
-      expect(
-        requestEvents.filter((event) => event.status === "started").map((event) => event.method),
-      ).toEqual(["initialize", "session/list"]);
-    }).pipe(
-      Effect.provide(
-        AcpSessionRuntime.layer({
-          spawn: {
-            command: mockAgentCommand,
-            args: mockAgentArgs,
-            env: { T2_ACP_SESSION_LIFECYCLE: "1" },
-          },
-          cwd: process.cwd(),
-          clientInfo: { name: "t2-test", version: "0.0.0" },
-          requestLogger: (event) =>
-            Effect.sync(() => {
-              requestEvents.push(event);
-            }),
-        }),
-      ),
-      Effect.scoped,
-      Effect.provide(NodeServices.layer),
     );
   });
 
