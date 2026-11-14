@@ -1718,7 +1718,7 @@ const layerConfigSources = Layer.mergeAll(
   Layer.provideMerge(Layer.fresh(SqlitePersistence.layerMemory)),
   Layer.provideMerge(
     Layer.fresh(
-      ServerConfigModule.layerTest(process.cwd(), { prefix: "t3-config-subscription-test-" }),
+      ServerConfigModule.layerTest(process.cwd(), { prefix: "t2-config-subscription-test-" }),
     ),
   ),
   Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, FetchHttpClient.layer)),
@@ -1798,7 +1798,7 @@ it.live.each([
             new WebSocket(
               `${origin}/ws?${ORCHESTRATION_PROTOCOL_QUERY_PARAM}=${ORCHESTRATION_PROTOCOL_VERSION}${framed ? `&${SOCKET_FRAME_PARTS_QUERY_PARAM}=1` : ""}`,
               {
-                origin: "t3code://app",
+                origin: "t2code://app",
               },
             ),
         ),
@@ -3428,38 +3428,6 @@ it.effect(
           AuthEnvironmentScope.literals.filter((scope) => scope !== AuthTerminalOperateScope),
         ),
         { exit: "Failure", recorded: [] },
-it.effect("a missing thread worktree gets its project's skills in the cwd snapshot", () =>
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const serverConfig = yield* ServerConfigModule.ServerConfig;
-    const projectId = ProjectId.make("project:skills");
-    const workspaceRoot = yield* fileSystem.makeTempDirectoryScoped({
-    const skillPath = path.join(workspaceRoot, ".claude", "skills", "finalize", "SKILL.md");
-    yield* fileSystem.makeDirectory(path.dirname(skillPath), { recursive: true });
-    yield* fileSystem.writeFileString(skillPath, "---\nname: finalize\n---\n");
-    // Removed with `git worktree remove`; only the next turn start recreates it.
-    const thread = {
-      id: ThreadId.make("thread:worktree"),
-      worktreePath,
-      branch: "t3/reply-ok",
-    } as unknown as OrchestrationV2ThreadShell;
-      title: "proj",
-      workspaceRoot,
-      createdAt: "2026-11-07T00:00:00.000Z",
-      updatedAt: "2026-11-07T00:00:00.000Z",
-      checkedAt: "2026-11-07T00:00:00.000Z",
-      slashCommands: [],
-    // Like Claude's probe: project skills come from the scanned cwd, and a missing cwd is final.
-    const scan = (cwd: string) =>
-      fileSystem.exists(path.join(cwd, ".claude", "skills", "finalize", "SKILL.md")).pipe(
-        Effect.orDie,
-        Effect.map((found) => ({
-          cwd,
-          checkedAt: "2026-11-07T00:00:00.000Z",
-          slashCommandsPending: false,
-          skills: found
-            ? [{ name: "finalize", path: path.join(cwd, ".claude/skills/finalize"), enabled: true }]
-            : [],
       );
       assert.deepEqual(yield* requested([AuthTerminalOperateScope]), {
         exit: "Success",

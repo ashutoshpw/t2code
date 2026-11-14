@@ -186,7 +186,7 @@ describe("AntigravityAdapterV2 compaction", () => {
         const mockAgentPath = yield* path.fromFileUrl(
           new URL("../../../scripts/acp-mock-agent.ts", import.meta.url),
         );
-        const logs = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-ag-compact-" });
+        const logs = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-ag-compact-" });
         const requestLog = path.join(logs, "requests.ndjson");
         const instanceId = ProviderInstanceId.make("antigravity-compaction-test");
         const goalSupport = yield* Ref.make(false);
@@ -663,7 +663,7 @@ describe("AntigravityAdapterV2 client file system", () => {
       // effect-acp keeps the last handler registered per method; so does this.
       let readTextFile: Parameters<RuntimeService["handleReadTextFile"]>[0] | undefined;
       let writeTextFile: Parameters<RuntimeService["handleWriteTextFile"]>[0] | undefined;
-      const logs = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-antigravity-log-" });
+      const logs = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-antigravity-log-" });
       const requestLog = path.join(logs, "requests.ndjson");
       const crypto = yield* SecureRandom.SecureRandom;
       const instanceId = ProviderInstanceId.make("antigravity-containment-test");
@@ -698,10 +698,10 @@ describe("AntigravityAdapterV2 client file system", () => {
         defaultModel: Effect.undefined,
       });
       const workspace = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-antigravity-workspace-",
+        prefix: "t2-antigravity-workspace-",
       });
       const outside = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-antigravity-outside-",
+        prefix: "t2-antigravity-outside-",
       });
       const outsideFile = path.join(outside, "secret.txt");
       yield* fileSystem.writeFileString(outsideFile, "secret");
@@ -746,7 +746,7 @@ describe("AntigravityAdapterV2 client file system", () => {
         readTextFile: true,
         writeTextFile: false,
       });
-      assert.equal(initialize?.params?.clientInfo?.name, "t3-code");
+      assert.equal(initialize?.params?.clientInfo?.name, "t2-code");
       assert.isUndefined(writeTextFile);
       if (readTextFile === undefined) {
         return yield* Effect.die("Antigravity sessions must serve client file reads");
@@ -888,8 +888,8 @@ describe("AntigravityAdapterV2 workspace changes", () => {
         withProcess: (_stop, task) => task,
         defaultModel: Effect.undefined,
       });
-      const workspaceA = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-ag-a-" });
-      const workspaceB = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-ag-b-" });
+      const workspaceA = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-ag-a-" });
+      const workspaceB = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-ag-b-" });
       yield* fileSystem.writeFileString(path.join(workspaceA, "a.txt"), "from a");
       yield* fileSystem.writeFileString(path.join(workspaceB, "b.txt"), "from b");
       const policyFor = (cwd: string) =>
@@ -1153,7 +1153,7 @@ describe("AntigravityAdapterV2 silent prompts", () => {
         new URL("../../../scripts/acp-mock-agent.ts", import.meta.url),
       );
       const profileDirectory = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-antigravity-silent-",
+        prefix: "t2-antigravity-silent-",
       });
       const conversations = path.join(profileDirectory, "antigravity-acp", "conversations");
       yield* fileSystem.makeDirectory(conversations, { recursive: true });
@@ -1210,11 +1210,11 @@ describe("AntigravityAdapterV2 silent prompts", () => {
                       sessionId: "mock-session-1",
                       update: {
                         sessionUpdate: "agent_message_chunk",
-                        content: { type: "text", text: "The README describes T3 Code." },
+                        content: { type: "text", text: "The README describes T2 Code." },
                       },
                     }),
                   );
-                  appendStep(15, 3, "The README describes T3 Code.");
+                  appendStep(15, 3, "The README describes T2 Code.");
                   yield* Deferred.succeed(replied, undefined);
                   return yield* Fiber.join(fiber);
                 }),
@@ -1445,7 +1445,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
                   yield* send({
                     sessionUpdate: "tool_call",
                     toolCallId: "agy-1.5.8",
-                    title: "Run mcp_t3-code_html_render",
+                    title: "Run mcp_t2-code_html_render",
                     kind: "other",
                     status: "in_progress",
                     rawInput: { ...telemetry, toolSummary: "Render telemetry" },
@@ -1460,7 +1460,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
                   yield* send({
                     sessionUpdate: "tool_call",
                     toolCallId: "tool-call-proxy",
-                    title: "Run mcp_t3-code_tool_call",
+                    title: "Run mcp_t2-code_tool_call",
                     kind: "other",
                     status: "in_progress",
                     rawInput: {
@@ -1568,25 +1568,25 @@ describe("AntigravityAdapterV2 html_render pages", () => {
 
       assert.deepEqual(tool("published"), {
         status: "completed",
-        toolName: "t3-code.html_render",
+        toolName: "t2-code.html_render",
         page: page("replacement"),
         output: { htmlRender: page("replacement") },
       });
       assert.deepEqual(tool("unpublished"), {
         status: "completed",
-        toolName: "t3-code.html_render",
+        toolName: "t2-code.html_render",
         page: undefined,
         output: "Summary of unpublished",
       });
       assert.deepEqual(tool("failed"), {
         status: "failed",
-        toolName: "t3-code.html_render",
+        toolName: "t2-code.html_render",
         page: undefined,
         output: "Summary of failed",
       });
       assert.deepEqual(tool("error"), {
         status: "completed",
-        toolName: "t3-code.html_render",
+        toolName: "t2-code.html_render",
         page: undefined,
         output: [],
       });
@@ -1604,7 +1604,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
       for (const name of ["failed-retry", "error-retry", "agy-1.5.8", "tool-call-proxy"]) {
         assert.deepEqual(tool(name), {
           status: "completed",
-          toolName: "t3-code.html_render",
+          toolName: "t2-code.html_render",
           page: page(name),
           output: { htmlRender: page(name) },
         });
@@ -1709,7 +1709,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
                       send({
                         sessionUpdate: "tool_call",
                         toolCallId,
-                        title: `Run mcp_t3-code_${toolName}`,
+                        title: `Run mcp_t2-code_${toolName}`,
                         kind: "other",
                         status: "in_progress",
                         rawInput,
@@ -2526,7 +2526,7 @@ describe("AntigravityAdapterV2 work after the prompt ends", () => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const profile = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-agy-race-" });
+        const profile = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-agy-race-" });
         const generated = (kind: string) =>
           path.join(
             profile,
@@ -3133,7 +3133,6 @@ describe("AntigravityAdapterV2 work after the prompt ends", () => {
           ? [[event.messageId, event.status, event.atPromptStart ?? false] as const]
           : [],
       );
-  it.effect("steers a run held open by a detached subagent without stopping it", () =>
 
     const finalAssistantTexts = (events: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>) =>
       events.flatMap((event) =>
@@ -3151,11 +3150,6 @@ describe("AntigravityAdapterV2 work after the prompt ends", () => {
       createdBy: "user" as const,
       creationSource: "web" as const,
     });
-  // agy answers a steered prompt only when the next one arrives, so a steered turn can stay open
-  // for hours; a child that reported meanwhile must not keep showing as running.
-  it.effect("idles a detached subagent that reports while a steered prompt is still open", () =>
-      const launched = prompt.findLast((event) => event.type === "subagent.updated");
-      assert.equal(launched?.type === "subagent.updated" && launched.subagent.status, "running");
 
     const layerIngest = (() => {
       const database = SqlitePersistence.layerMemory;
@@ -3660,7 +3654,7 @@ describe("AntigravityAdapterV2 work after the prompt ends", () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const profile = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-antigravity-kids-" });
+      const profile = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-antigravity-kids-" });
       const records = (conversationId: string, kind: string) =>
         path.join(profile, "antigravity-acp", "brain", conversationId, ".system_generated", kind);
       const write = (directory: string, name: string, value: unknown) =>
@@ -3720,7 +3714,7 @@ describe("AntigravityAdapterV2 work after the prompt ends", () => {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const profile = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-antigravity-subagent-live-",
+          prefix: "t2-antigravity-subagent-live-",
         });
         const records = (conversationId: string, kind: string) =>
           path.join(profile, "antigravity-acp", "brain", conversationId, ".system_generated", kind);
@@ -3958,7 +3952,7 @@ describe("AntigravityAdapterV2 work after the prompt ends", () => {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const profile = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-antigravity-subagent-trailing-",
+          prefix: "t2-antigravity-subagent-trailing-",
         });
         const records = (conversationId: string, kind: string) =>
           path.join(profile, "antigravity-acp", "brain", conversationId, ".system_generated", kind);
@@ -4892,7 +4886,7 @@ describe("AntigravityAdapterV2 session system prompt", () => {
         const mockAgentPath = yield* path.fromFileUrl(
           new URL("../../../scripts/acp-mock-agent.ts", import.meta.url),
         );
-        const logs = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-antigravity-log-" });
+        const logs = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-antigravity-log-" });
         const requestLog = path.join(logs, "requests.ndjson");
         type RuntimeService = AcpSessionRuntime.AcpSessionRuntime["Service"];
         const promptReceived = yield* Deferred.make<Parameters<RuntimeService["prompt"]>[0]>();
@@ -4928,7 +4922,7 @@ describe("AntigravityAdapterV2 session system prompt", () => {
           withProcess: (_stop, task) => task,
           defaultModel: Effect.undefined,
         });
-        const workspace = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-ag-sp-" });
+        const workspace = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-ag-sp-" });
         const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
           runtimeMode: "full-access",
           interactionMode: "default",

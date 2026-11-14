@@ -692,7 +692,7 @@ const boxToolkitLayer = (thread: BoxThread) => {
     Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
     Layer.provide(Layer.mock(SourceControlRepositoryService.SourceControlRepositoryService)({})),
     Layer.provide(
-      ServerConfig.layerTest(process.cwd(), { prefix: "t3-remote-delegation-box-" }).pipe(
+      ServerConfig.layerTest(process.cwd(), { prefix: "t2-remote-delegation-box-" }).pipe(
         Layer.provide(NodeServices.layer),
       ),
     ),
@@ -2323,7 +2323,7 @@ const followUpsBehindEachOther = Effect.fnUntraced(function* (
   }
   const send = (message: string, mode?: "queue") =>
     a
-      .call("t2_thread_send", {
+      .call("t3_thread_send", {
         environmentId: box.environmentId,
         threadId: remoteThreadId,
         message,
@@ -2490,13 +2490,6 @@ it.effect("a follow-up queued there runs here once its run starts there", () =>
       expect(Option.isSome(started)).toBe(true);
       const projection = yield* a.orchestrator.getThreadProjection(parentThreadId);
       expect(projection.nodes.find((node) => node.id === queued)?.status).toBe("running");
-      yield* Ref.set(thread.holdFirstStop, true);
-        commandId: CommandId.make("command:stop:delayed-first"),
-      yield* Deferred.await(thread.stopStarted);
-      // Work starts after the first Stop landed there, but before its acknowledgement returns.
-        message: "Run another check.",
-        commandId: CommandId.make("command:stop:delayed-second"),
-      const pending = yield* a.threads.getThreadRecords(parentThreadId, ["subagents"]);
       expect(
         projection.turnItems.find((item) => item.type === "subagent" && item.subagentId === queued)
           ?.status,

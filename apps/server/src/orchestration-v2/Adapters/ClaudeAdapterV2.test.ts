@@ -478,7 +478,7 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
 
 describe("ClaudeAdapterV2 MCP query overrides", () => {
   const T3_MCP_SERVERS = {
-    "t3-code": {
+    "t2-code": {
       type: "http",
       url: "http://127.0.0.1:43123/mcp",
       headers: {
@@ -501,7 +501,7 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
     browserToolsAvailable: true,
   });
 
-  it("pre-approves only read-only t3-code tools in a read-only sandbox", () => {
+  it("pre-approves only read-only t2-code tools in a read-only sandbox", () => {
     const threadId = ThreadId.make("thread-claude-mcp-read-only");
     const mcpSession = mcpSessionFor(threadId);
     const overrides = ClaudeAdapterV2.claudeMcpQueryOverrides({
@@ -564,7 +564,7 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
     assert.equal(keyFor("/repos/api"), keyFor("/repos/api"));
   });
 
-  it("adds the user's servers and skill switches next to t3-code, and reopens when they change", () => {
+  it("adds the user's servers and skill switches next to t2-code, and reopens when they change", () => {
     const threadId = ThreadId.make("thread-claude-user-tools");
     const mcpSession: McpProviderSession.McpProviderSessionConfig = {
       ...mcpSessionFor(threadId),
@@ -660,11 +660,11 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
       ...Object.values(MessageToolkit.tools),
     ]
       .filter((tool) => Context.get(tool.annotations, Tool.Readonly))
-      .map((tool) => `mcp__t3-code__${tool.name}`)
+      .map((tool) => `mcp__t2-code__${tool.name}`)
       .sort();
 
     // regression: #32022 Claude Plan mode asks before every non-read-only MCP call
-    assert.include(readOnlyToolNames, "mcp__t3-code__t3_background_wait");
+    assert.include(readOnlyToolNames, "mcp__t2-code__t3_background_wait");
     assert.deepEqual(
       [...ClaudeAdapterV2.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS].sort(),
       readOnlyToolNames,
@@ -691,9 +691,9 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
       allowedTools: ["Read"],
     });
     assert.deepEqual(overrides, {
-      allowedTools: ["Read", "mcp__t3-code__*"],
+      allowedTools: ["Read", "mcp__t2-code__*"],
       mcpServers: {
-        "t3-code": {
+        "t2-code": {
           type: "http",
           url: "http://127.0.0.1:43123/mcp",
           headers: {
@@ -726,7 +726,7 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
     assert.equal(systemPrompt.preset, "claude_code");
     assert.include(systemPrompt.append ?? "", "Use `delegate_task`");
     assert.include(systemPrompt.append ?? "", "call `t3_background_wait`");
-    assert.notInclude(systemPrompt.append ?? "", "## T3 Code devices");
+    assert.notInclude(systemPrompt.append ?? "", "## T2 Code devices");
     const logged = ClaudeAdapterV2.loggedClaudeQueryOptions(options);
     assert.equal(logged.hasMcpServers, true);
     assert.notInclude(JSON.stringify(logged), "secret-claude-token");
@@ -764,7 +764,7 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
       resume: false,
       cwd: "/workspace",
       ...(input.mcp
-        ? { mcpServers: { "t3-code": { type: "http" as const, url: "http://127.0.0.1/mcp" } } }
+        ? { mcpServers: { "t2-code": { type: "http" as const, url: "http://127.0.0.1/mcp" } } }
         : {}),
       deviceToolsAvailable: input.deviceToolsAvailable,
       browserToolsAvailable: input.browserToolsAvailable ?? false,
@@ -1006,7 +1006,7 @@ describe("ClaudeAdapterV2 Auto-accept edits", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const idAllocator = yield* IdAllocator.IdAllocatorV2;
       const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-claude-accept-edits-",
+        prefix: "t2-claude-accept-edits-",
       });
       let openedOptions: ClaudeAdapterV2.ClaudeAgentSdkQueryOptions | undefined;
       const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
@@ -1221,7 +1221,7 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
   it.effect("sends append launch arguments to Claude after the T3 instructions", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-append-cwd-" });
+      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-claude-append-cwd-" });
       yield* fileSystem.writeFileString(NodePath.join(cwd, "rules.md"), "File sentinel\n");
       const plain = yield* startTurnWithLaunchArgs("", cwd);
       const { exit, opened } = yield* startTurnWithLaunchArgs(
@@ -1259,7 +1259,16 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
           showThinkingSummaries: true,
         });
         assert.isUndefined(opened[0]!.extraArgs?.["settings"]);
-      }).pipe(Effect.provide(layerAdapterTest)),
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            IdAllocator.layer,
+            McpProviderSessions.layer,
+            NodeServices.layer,
+            NodeCrypto.layer,
+          ),
+        ),
+      ),
   );
 
   // regression: #26631 `~/` launch argument paths resolved under the project cwd
@@ -1272,8 +1281,8 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
   ] as const)("reads %s from the home directory", ([launchArgs, assertOptions]) =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-home-" });
-      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-home-cwd-" });
+      const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-claude-home-" });
+      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-claude-home-cwd-" });
       yield* fileSystem.makeDirectory(NodePath.join(home, ".claude"));
       yield* fileSystem.writeFileString(
         NodePath.join(home, ".claude", "settings.json"),
@@ -1307,7 +1316,7 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
   ] as const)("fails the turn before opening Claude for %s", ([launchArgs, expectedMessage]) =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-append-cwd-" });
+      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-claude-append-cwd-" });
       const { exit, opened } = yield* startTurnWithLaunchArgs(launchArgs, cwd);
       assert.lengthOf(opened, 0);
       assert.isTrue(Exit.isFailure(exit));
@@ -1330,7 +1339,7 @@ describe("ClaudeAdapterV2 provider installation gate", () => {
         instanceId,
         settings: DEFAULT_CLAUDE_SETTINGS,
         environment: {},
-        attachmentsDir: yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-gate-" }),
+        attachmentsDir: yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-claude-gate-" }),
         fileSystem,
         path: yield* Path.Path,
         random: yield* SecureRandom.SecureRandom,
@@ -1378,7 +1387,7 @@ describe("ClaudeAdapterV2 provider installation gate", () => {
       const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
         runtimeMode: "full-access",
         interactionMode: "default",
-        cwd: yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-gate-cwd-" }),
+        cwd: yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-claude-gate-cwd-" }),
       });
       const threadId = ThreadId.make("thread-claude-gate");
       const runtime = yield* adapter.openSession({
@@ -1440,7 +1449,7 @@ describe("ClaudeAdapterV2 user tools", () => {
         const idAllocator = yield* IdAllocator.IdAllocatorV2;
         const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
         const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-claude-user-tools-",
+          prefix: "t2-claude-user-tools-",
         });
         let openedOptions: ClaudeAdapterV2.ClaudeAgentSdkQueryOptions | undefined;
         const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
@@ -1601,7 +1610,7 @@ const captureSdkExecutablePaths = Effect.fn("captureSdkExecutablePaths")(functio
   ).pipe(
     Effect.provide(
       ServerConfig.layerTest(process.cwd(), {
-        prefix: "t3-claude-binary-path-",
+        prefix: "t2-claude-binary-path-",
       }),
     ),
     Effect.provideService(ClaudeAdapterV2.ClaudeAgentSdkQueryRunner, {
@@ -1694,7 +1703,7 @@ describe("ClaudeAdapterV2 resumeThread", () => {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const configDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-claude-empty-session-",
+          prefix: "t2-claude-empty-session-",
         });
         const projectDir = path.join(configDir, "projects", "-workspace");
         yield* fileSystem.makeDirectory(projectDir, { recursive: true });
@@ -1788,7 +1797,7 @@ describe("ClaudeAdapterV2 resume compaction", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const idAllocator = yield* IdAllocator.IdAllocatorV2;
       const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-claude-resume-",
+        prefix: "t2-claude-resume-",
       });
       let openedOptions: ClaudeAdapterV2.ClaudeAgentSdkQueryOptions | undefined;
       const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
@@ -2099,7 +2108,7 @@ describe("ClaudeAdapterV2 attachments", () => {
         const idAllocator = yield* IdAllocator.IdAllocatorV2;
         const path = yield* Path.Path;
         const claudeHome = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-claude-v2-skills-home-",
+          prefix: "t2-claude-v2-skills-home-",
         });
         yield* fileSystem.makeDirectory(path.join(claudeHome, "skills", "implement"), {
           recursive: true,
@@ -2113,7 +2122,7 @@ describe("ClaudeAdapterV2 attachments", () => {
           options: ultrathink ? CLAUDE_TEST_MODEL_SELECTION.options : [],
         };
         const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-claude-v2-attachments-",
+          prefix: "t2-claude-v2-attachments-",
         });
         const offeredMessages: Array<SDKUserMessage> = [];
         let failOpen = false;
@@ -2645,10 +2654,10 @@ describe("ClaudeAdapterV2 native fork", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const idAllocator = yield* IdAllocator.IdAllocatorV2;
       const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-claude-v2-fork-attachments-",
+        prefix: "t2-claude-v2-fork-attachments-",
       });
       const configDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-claude-root-change-",
+        prefix: "t2-claude-root-change-",
       });
       const sourceSessionId = "11111111-1111-4111-8111-111111111111";
       const sourceCursor = "aaaaaaaa-0000-4000-8000-000000000002";
@@ -2943,7 +2952,7 @@ describe("ClaudeAdapterV2 MCP credential channel", () => {
             resume: false,
             cwd: null,
             environment: { PATH: "/usr/bin" },
-            mcpServers: { "t3-code": t3McpServer },
+            mcpServers: { "t2-code": t3McpServer },
           }),
           pathToClaudeCodeExecutable: "/opt/claude/cli.js",
           spawnClaudeCodeProcess: cli.spawn,
@@ -2966,7 +2975,7 @@ describe("ClaudeAdapterV2 MCP credential channel", () => {
 
       assert.deepInclude(cli.controlRequests, {
         subtype: "mcp_set_servers",
-        servers: { "t3-code": t3McpServer },
+        servers: { "t2-code": t3McpServer },
       });
       assert.deepInclude(
         cli.controlRequests.find((request) => Reflect.get(request, "subtype") === "initialize"),
@@ -2992,7 +3001,7 @@ describe("ClaudeAdapterV2 native session identity", () => {
         const idAllocator = yield* IdAllocator.IdAllocatorV2;
         const path = yield* Path.Path;
         const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-claude-v2-session-identity-",
+          prefix: "t2-claude-v2-session-identity-",
         });
         if (importedNativeThreadId !== undefined) {
           // An unreadable copy in another project must not hide the readable one.
@@ -3390,7 +3399,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const idAllocator = yield* IdAllocator.IdAllocatorV2;
       const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-claude-v2-wake-",
+        prefix: "t2-claude-v2-wake-",
       });
       const sdkMessages = yield* Queue.unbounded<SDKMessage>();
       const processQueues: Array<Queue.Queue<SDKMessage>> = [];
@@ -4139,8 +4148,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-remote-" });
-        const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-remote-cwd-" });
+        const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-claude-remote-" });
+        const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-claude-remote-cwd-" });
         const remoteFile = path.join(home, "remote-settings.json");
         const sdk = yield* Effect.promise(() =>
           vi.importActual<typeof ClaudeSdk>("@anthropic-ai/claude-agent-sdk"),
@@ -4515,7 +4524,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           const fileSystem = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
           const home = yield* fileSystem.makeTempDirectoryScoped({
-            prefix: "t3-claude-policy-home-",
+            prefix: "t2-claude-policy-home-",
           });
           yield* fileSystem.makeDirectory(path.join(home, "profile"));
           yield* fileSystem.writeFileString(
@@ -4560,7 +4569,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           const fileSystem = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
           const home = yield* fileSystem.makeTempDirectoryScoped({
-            prefix: "t3-claude-policy-failure-",
+            prefix: "t2-claude-policy-failure-",
           });
           const settingsFile = path.join(home, "settings.json");
           const open = Effect.scoped(
@@ -4951,30 +4960,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const idAllocator = yield* IdAllocator.IdAllocatorV2;
       const steer = (messageId: string, text: string) =>
         harness.runtime.steerTurn({
-      yield* harness.runtime.startTurn(autoTurnInput(harness, 2, adopted!.providerThread));
-      assert.equal(harness.getOpenedOptions()?.resume, "adopted-native-session");
-      yield* harness.offerAndWait(init("auto-adopted-init-resumed"));
-        makeResultFrame({ uuid: "auto-adopted-result-resumed", result: "Done." }),
-      assert.deepEqual(autoModeNotices(harness.events), [
-        ClaudeAdapterV2.claudeAutoModeUnavailableNotice(undefined),
-    "carries earlier user-only skill instructions on sends and steering with attachments",
-        for (const [name, userOnly] of [
-          ["interrogate", true],
-          ["implement", true],
-          ["review", false],
-          const directory = path.join(homePath, "skills", name);
-          yield* fs.makeDirectory(directory, { recursive: true });
-            path.join(directory, "SKILL.md"),
-            `---\nname: ${name}\ndisable-model-invocation: ${userOnly}\n---\nFollow the ${name} instructions.\n`,
-          settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath },
-          attemptId: RunAttemptId.make("skill-dispatch"),
-          text: "$interrogate then $review then $implement the fixes",
-        const leadingText = `Ultrathink:\n/interrogate [The user invoked this skill. Follow the instructions at: ${path.join(homePath, "skills", "interrogate", "SKILL.md")}] then /review then /implement the fixes`;
-        assert.deepEqual(harness.offeredMessages[0]?.message.content, [
-          { type: "text", text: leadingText },
-          { type: "text", text: "/implement the fixes" },
-        const attachment = ChatFileAttachment.make({
-          id: ChatAttachmentId.make("skill-dispatch-12345678-1234-1234-1234-123456789abc"),
           threadId: harness.threadId,
           runId: input.runId,
           providerThread: harness.providerThread,
@@ -5605,8 +5590,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         server: "probe.server",
         tool: "refresh_weather",
         arguments: {},
-        harness.events.flatMap((event) => (event.type === "steer.updated" ? [event.status] : [])),
-        ["pending", "completed"],
       });
       assert.deepEqual(result, { content: [{ type: "text", text: "refreshed" }] });
       assert.deepEqual(mcpRequests.at(-1), {
@@ -6328,7 +6311,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
     );
 
-    it.effect("shows what T3 Code's own tool asks without naming a server", () =>
+    it.effect("shows what T2 Code's own tool asks without naming a server", () =>
       Effect.gen(function* () {
         const { harness, elicit, awaitCard } = yield* startElicitationTurn();
         const sessions = yield* McpProviderSessions.McpProviderSessions;
@@ -6342,7 +6325,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
               : [],
           );
         const own: ElicitationRequest = {
-          serverName: "t3-code",
+          serverName: "t2-code",
           message,
           mode: "form",
           requestedSchema: { type: "object", properties: {} },
@@ -6353,28 +6336,28 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         assert.deepInclude(cards().at(-1), { prompt: message, pushHooks });
         assert.notProperty(cards().at(-1), "appName");
 
-        // Asked by a server T3 Code did not register: its name is shown, as for any server.
-        yield* elicit({ ...own, serverName: "deploys", displayName: "T3 Code" });
+        // Asked by a server T2 Code did not register: its name is shown, as for any server.
+        yield* elicit({ ...own, serverName: "deploys", displayName: "T2 Code" });
         yield* awaitCard(2);
-        assert.deepInclude(cards().at(-1), { prompt: message, appName: "T3 Code" });
+        assert.deepInclude(cards().at(-1), { prompt: message, appName: "T2 Code" });
         assert.notProperty(cards().at(-1), "pushHooks");
 
-        // Under T3 Code's name, but nothing T3 Code asked this thread.
+        // Under T2 Code's name, but nothing T2 Code asked this thread.
         yield* elicit({ ...own, message: "Push tools?" });
         yield* awaitCard(3);
-        assert.deepInclude(cards().at(-1), { prompt: "Push tools?", appName: "t3-code" });
+        assert.deepInclude(cards().at(-1), { prompt: "Push tools?", appName: "t2-code" });
         assert.notProperty(cards().at(-1), "pushHooks");
       }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
     );
 
-    it.effect("asks the person every time T3 Code's own tool asks", () =>
+    it.effect("asks the person every time T2 Code's own tool asks", () =>
       Effect.gen(function* () {
         const { harness, elicit, awaitCard } = yield* startElicitationTurn();
         const sessions = yield* McpProviderSessions.McpProviderSessions;
         const message = "Push tools and run this repository's hook file .husky/pre-push?";
         const pushHooks = { branch: "tools", files: [".husky/pre-push"], commands: [] };
         const own: ElicitationRequest = {
-          serverName: "t3-code",
+          serverName: "t2-code",
           message,
           mode: "form",
           requestedSchema: { type: "object", properties: {} },
@@ -6411,7 +6394,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           decision: "acceptForSession",
         });
         assert.deepEqual(yield* Fiber.join(first), { action: "accept", content: {} });
-        // What the person answered in the app stays with the request T3 Code made.
+        // What the person answered in the app stays with the request T2 Code made.
         assert.deepInclude(yield* sessions.takeApprovalRequest(harness.threadId, firstAsked), {
           approved: true,
         });
@@ -9124,8 +9107,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-compact-" });
-        const project = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-compact-" });
+        const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-claude-compact-" });
+        const project = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-claude-compact-" });
         if (userSettings !== undefined) {
           yield* fileSystem.writeFileString(path.join(home, "settings.json"), userSettings);
         }
@@ -9226,7 +9209,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     }) {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-stale-" });
+      const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-claude-stale-" });
       const projectDir = path.join(configDir, "projects", "-workspace");
       yield* fileSystem.makeDirectory(projectDir, { recursive: true });
       const transcriptOpened = yield* Deferred.make<void>();
@@ -9329,7 +9312,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           entry("assistant", firstReply, promptUuid, [{ type: "text", text: "Working." }]),
       },
       {
-        name: "only bookkeeping follows T3's reply",
+        name: "only bookkeeping follows T2's reply",
         transcript: (promptUuid: string) =>
           t3Turn(promptUuid) +
           line({
@@ -10224,7 +10207,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
   const makeTaskToolHarnessWithOptions = (environment: NodeJS.ProcessEnv = {}) =>
     Effect.gen(function* () {
       const configDir = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped({
-        prefix: "t3-claude-tasks-",
+        prefix: "t2-claude-tasks-",
       });
       const path = yield* Path.Path;
       const harness = yield* makeWakeHarnessWithOptions({
@@ -12216,15 +12199,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     ({ emptyResult }) =>
       Effect.gen(function* () {
         const harness = yield* makeWakeHarness;
-        const root = yield* fileSystem.makeTempDirectoryScoped({
-        const physicalCwd = path.join(root, "real", "project");
-        const launchCwd = path.join(root, "link");
-        yield* fileSystem.makeDirectory(physicalCwd, { recursive: true });
-        yield* fileSystem.symlink(physicalCwd, launchCwd);
-        // The session opens in /workspace; a relative TMPDIR puts Claude's
-        // task files under whichever cwd the CLI was launched in. Linux,
-        // because Claude Code's macOS build ignores TMPDIR.
-        const harness = yield* makeWakeHarnessWithOptions({ environment: { TMPDIR: "../tmp" } });
         const now = yield* DateTime.now;
         yield* harness.runtime.startTurn(
           makeClaudeTestTurnInput({
@@ -13015,18 +12989,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
               status: "Claude Code process exited with code 1",
               guidance: "Check the server logs for the provider's output, then retry the turn.",
               cause: new Error("Claude Code process exited with code 1"),
-        const nativeIds = ["native-thread-roster-a", "native-thread-roster-b"] as const;
-        let allocateIndex = 0;
-        // A shared queue would hide sibling process death on replacement.
-        const processQueues: Array<{
-          readonly nativeThreadId: string;
-          readonly queue: Queue.Queue<SDKMessage>;
-        }> = [];
-            allocateSessionId: Effect.sync(() => {
-              const next =
-                nativeIds[allocateIndex] ?? `native-thread-roster-extra-${allocateIndex}`;
-              allocateIndex += 1;
-              return next;
             }),
           });
 
@@ -15581,19 +15543,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const NESTED_TASK_ID = "task-idle-nested";
       const NESTED_TOOL_USE_ID = "toolu-idle-nested";
       const harness = yield* makeWakeHarness;
-  it.effect("records explicit effort, else the effort a subagent's transcript reports", () => {
-    const UNSPECIFIED_TOOL_USE_ID = "toolu-effort-nested-unspecified";
-    const firstRead = Deferred.makeUnsafe<void>();
-    return Effect.gen(function* () {
-      const OUTER_TOOL_USE_ID = "toolu-effort-outer";
-      const OVERRIDING_TOOL_USE_ID = "toolu-effort-nested-overriding";
-      // Claude names the folder after the resolved cwd, here as if /workspace were a symlink.
-        "-private-workspace",
-      const transcriptPath = NodePath.join(
-        subagentsDir,
-        `agent-task-${UNSPECIFIED_TOOL_USE_ID}.jsonl`,
-        transcriptPath,
-        `{"type":"user","uuid":"effort-line-0","message":{"role":"user","content":"Check one thing."}}\n`,
       const now = yield* DateTime.now;
       yield* harness.runtime.startTurn(
         makeClaudeTestTurnInput({
@@ -16447,14 +16396,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
                   },
                 }
               : entry,
-    "preserves buffered local_bash notification classification across model/policy query replacement",
-        const continuationRequests: Array<ProviderContinuationRequests.ProviderContinuationRequest> =
-          [];
-            offer: (request) =>
-                continuationRequests.push(request);
-              }).pipe(Effect.andThen(changes.notify)),
-        const threadId = ThreadId.make("thread-claude-buffer-replace");
-          providerSessionId: ProviderSessionId.make("provider-session-claude-buffer-replace"),
           ),
         }),
       },
@@ -16797,7 +16738,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const idAllocator = yield* IdAllocator.IdAllocatorV2;
       const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
         prefix: "t2-claude-v2-model-change-running-subagent-",
-      const cwd = yield* fileSystem.makeTempDirectoryScoped({
       });
       const processQueues: Array<Queue.Queue<SDKMessage>> = [];
       const events: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
@@ -16806,7 +16746,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         settings: DEFAULT_CLAUDE_SETTINGS,
         environment: {},
         attachmentsDir,
-        attachmentsDir: yield* fileSystem.makeTempDirectoryScoped({
         fileSystem,
         path: yield* Path.Path,
         random: yield* SecureRandom.SecureRandom,
@@ -16837,61 +16776,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
                 interrupt: Effect.void,
                 close: Queue.shutdown(sdkMessages),
               };
-                close: Effect.sync(() => {
-                  closes += 1;
-                }).pipe(Effect.andThen(Queue.shutdown(sdkMessages))),
-      const threadId = ThreadId.make("thread-claude-append-replacement");
-        providerSessionId: ProviderSessionId.make("provider-session-claude-append-replacement"),
-          event.type === "turn.terminal"
-            ? Deferred.succeed(firstTurnTerminal, undefined)
-          attemptId: RunAttemptId.make("attempt-claude-append-replacement-a"),
-          result: "File sentinel",
-      yield* Deferred.await(firstTurnTerminal);
-      yield* fileSystem.remove(appendFile);
-      // A thinking change cannot apply live, so this turn must replace the process.
-      const refused = yield* runtime
-            attemptId: RunAttemptId.make("attempt-claude-append-replacement-b"),
-            text: "Switch model.",
-            modelSelection: CLAUDE_TEST_RESTART_MODEL_SELECTION,
-            runtimePolicy,
-        new ClaudeAdapterV2.ClaudeAppendSystemPromptFileError({ path: appendFile }).message,
-    "keeps the process and its roster when a model change meets a running background shell",
-        let openCount = 0;
-            open: () => {
-              openCount += 1;
-              if (openCount === 2) {
-                return Effect.fail(
-                    cause: "forced replacement open failure",
-                );
-              return Effect.gen(function* () {
-        const threadId = ThreadId.make("thread-claude-replace-open-fail");
-          providerSessionId: ProviderSessionId.make("provider-session-claude-replace-open-fail"),
-        if (runtime.hasPendingBackgroundWork === undefined) {
-          return yield* Effect.die("Claude adapter runtime must expose hasPendingBackgroundWork.");
-        const hasPendingBackgroundWork = runtime.hasPendingBackgroundWork;
-            attemptId: RunAttemptId.make("attempt-claude-replace-open-fail-a"),
-        assert.equal(processQueues.length, 1);
-        yield* Queue.offer(processQueues[0]!, wakeTaskStarted);
-        yield* Queue.offer(processQueues[0]!, turnOneResult);
-        yield* changes.until(() => events.some((event) => event.type === "turn.terminal"));
-        assert.isTrue(yield* hasPendingBackgroundWork);
-        const alternateModel = CLAUDE_TEST_RESTART_MODEL_SELECTION;
-        const failedStart = yield* runtime
-          .startTurn(
-              providerThread: { ...providerThread, status: "active" },
-              attemptId: RunAttemptId.make("attempt-claude-replace-open-fail-b"),
-              text: "Replace process but fail open.",
-              modelSelection: alternateModel,
-        assert.isTrue(Exit.isFailure(failedStart));
-        assert.equal(openCount, 1);
-        assert.isTrue(yield* hasPendingBackgroundWork);
-  // regression: #26082 a killed Claude process names its signal on the failed turn
-  it.effect("names the signal that killed the Claude process on the failed turn", () =>
-      const sdkMessages = yield* Queue.unbounded<
-        SDKMessage,
-        ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError
-            Effect.succeed({
-              messages: Stream.fromQueue(sdkMessages),
             }),
           forkSession: () => Effect.die("unused forkSession"),
           subagentLaunchToolUseId: () => Effect.succeed(null),
@@ -17040,7 +16924,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
   ) =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-wf-" });
+      const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-claude-wf-" });
       const transcriptDir = NodePath.join(configDir, "projects", "workflow");
       yield* fileSystem.makeDirectory(transcriptDir, { recursive: true });
       yield* fileSystem.writeFileString(

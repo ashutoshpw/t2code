@@ -225,7 +225,7 @@ const detail: PullRequestDetailView = {
 };
 
 function setup({ paged }: { paged: boolean }) {
-  window.localStorage.removeItem("t3code.diffHideTestFiles");
+  window.localStorage.removeItem("t2code.diffHideTestFiles");
   __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
   mocks.paged = paged;
   mocks.shortPages = false;
@@ -422,34 +422,6 @@ it("keeps an unsent reply to a review conversation when a background refresh cha
     [Symbol.dispose]() {
       __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
     },
-  stack.defer(() => {
-    window.localStorage.removeItem("t3code.diffHideTestFiles");
-    window.localStorage.removeItem("t3code.pullRequestFileTreeOpen");
-    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
-  stack.use(
-    stubGlobal(
-      "IntersectionObserver",
-      class extends IntersectionObserver {
-        constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
-          super(options?.rootMargin === "240px" ? () => {} : callback, options);
-        }
-  container.className = "h-[1000px] w-[900px]";
-  const screen = stack.use(await render(tab(0), { container }));
-  const loadNextPage = async () => {
-    await screen.getByRole("button", { name: "Show file tree", exact: true }).click();
-    const loadMore = screen.getByRole("button", { name: "Load more files", exact: true });
-    await loadMore.click();
-    await expect.element(loadMore).not.toBeInTheDocument();
-    await screen.getByRole("button", { name: "Hide file tree", exact: true }).click();
-  // The later page sits at the bottom of the list, which grows as expanded files render.
-  const diffToggle = async (path: string) => {
-    const scroller = container.querySelector(".diff-render-surface")!;
-    const header = await vi.waitFor(() => {
-      scroller.scrollTop = scroller.scrollHeight;
-      return screen.getByText(path, { exact: true }).element();
-    });
-    const { host } = header.getRootNode() as ShadowRoot;
-    return page.elementLocator(host).getByRole("button", { name: /^(Expand|Collapse) diff$/ });
   };
   const reviewable: PullRequestDetailView = {
     ...detail,

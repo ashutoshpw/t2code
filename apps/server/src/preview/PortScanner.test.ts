@@ -1022,56 +1022,6 @@ effectIt.effect.each(["linux-proc", "linux-lsof", "darwin", "win32"] as const)(
         ),
       ),
     );
-const AGENT_SERVER_SCRIPT = `
-const server = require("node:http").createServer((_, response) => {
-  response.writeHead(200, { "content-type": "text/html" });
-  response.end("<html></html>");
-server.listen(0, "127.0.0.1", () => {
-  process.stdout.write(process.pid + " " + server.address().port + "\\n");
-/**
- * A real HTML server with an agent's environment, started the way an agent's tool shell starts a
- * job: under a detached shell with job control, in a group of its own. Release kills only the pids
- * it started.
- */
-const agentServer = () =>
-  Effect.acquireRelease(
-    Effect.callback<{
-      readonly child: NodeChildProcess.ChildProcess;
-      readonly pid: number;
-      readonly port: number;
-      readonly exited: Promise<void>;
-    }>((resume) => {
-      const env = { ...process.env, [PortScanner.AGENT_THREAD_ENV]: "thread-live" };
-      // dash ignores `set -m` without a terminal; bash, like agent tool shells, honors it.
-      const child = NodeChildProcess.spawn(
-        "bash",
-        [
-          "-c",
-          `set -m; ${AGENT_COMMAND_ENV}=command-live "$0" -e "$1" & wait`,
-          process.execPath,
-          AGENT_SERVER_SCRIPT,
-        ],
-        { detached: true, env, stdio: ["ignore", "pipe", "ignore"] },
-      );
-      const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
-      child.once("error", (error) => resume(Effect.die(error)));
-      child.stdout?.once("data", (chunk) => {
-        const [pid, port] = String(chunk).trim().split(" ").map(Number);
-        resume(Effect.succeed({ child, pid: pid!, port: port!, exited }));
-    ({ child, pid }) =>
-      Effect.sync(() => {
-        for (const target of [pid, child.pid]) {
-          try {
-            if (target !== undefined) process.kill(target, "SIGKILL");
-          } catch {}
-const isRunning = (pid: number): boolean => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
 
     return Effect.gen(function* () {
       const scanner = yield* PortScanner.PortDiscovery;

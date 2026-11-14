@@ -219,7 +219,7 @@ export function useThreadFind({
       }));
     }
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reruns a live refresh that was coalesced behind a server search once that search settles
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- reruns a live refresh that was coalesced behind a server search once that search settles
   useEffect(() => {
     if (!refreshAfterSearchRef.current || remote.isPending) return;
     refreshAfterSearchRef.current = false;
@@ -239,7 +239,6 @@ export function useThreadFind({
     }, 300);
   }, [content, isOpen, serverSkills, skillsKey, state.query]);
   // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- clears the pending refresh timer when the thread, open state or query changes
-  }, [content, isOpen, state.query]);
   useEffect(() => {
     if (!isOpen || threadKey === null || !state.query.trim()) return;
     return () => {
