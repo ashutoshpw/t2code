@@ -5,10 +5,11 @@ import { RELAY_MINT_REQUEST_TYP, signRelayJwt } from "@t2code/shared/relayJwt";
 import { assert, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import { HttpClient, HttpClientResponse, HttpServer } from "effect/http";
+import { HttpClient, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -24,8 +25,6 @@ import * as CloudLink from "./CloudLink.ts";
 import * as ConnectReachability from "./ConnectReachability.ts";
 import * as ManagedEndpointRuntime from "./ManagedEndpointRuntime.ts";
 import {
-  CLOUD_ENDPOINT_RUNTIME_CONFIG,
-  CLOUD_HOST_REQUEST_SECRET,
   CLOUD_LINKED_USER_ID,
   CLOUD_MINT_PUBLIC_KEY,
   HOLD_WEBHOOKS_WHILE_OFFLINE_SECRET,
@@ -47,7 +46,6 @@ const withService = <A, E>(
   options: {
     readonly failHoldWrite?: boolean;
     readonly failActivityWrite?: boolean;
-    readonly failWriteOf?: string;
     readonly relayFails?: boolean;
     readonly failActivityRead?: boolean;
     readonly failHoldRead?: boolean;
@@ -55,14 +53,10 @@ const withService = <A, E>(
       readonly started: () => void;
       readonly released: Promise<void>;
     };
-    readonly onHttpRequest?: (url: string, stored: Map<string, Uint8Array>) => Response;
   },
   body: (input: {
     readonly preferences: { readonly update: CloudLink.CloudLink["Service"]["updatePreferences"] };
     readonly mintCredential: CloudLink.CloudLink["Service"]["mintCredential"];
-    readonly unlink: CloudLink.CloudLink["Service"]["unlink"];
-    readonly applyRelayConfig: CloudLink.CloudLink["Service"]["applyRelayConfig"];
-    readonly linkFromHostRequest: CloudLink.CloudLink["Service"]["linkFromHostRequest"];
     readonly stored: Map<string, Uint8Array>;
     readonly relayCalls: Array<boolean>;
     readonly connectCredentialRequests: Array<
@@ -112,8 +106,7 @@ const withService = <A, E>(
             : Effect.succeed(Option.fromNullishOr(stored.get(name))),
         set: (name, value) =>
           (options.failHoldWrite && name === HOLD_WEBHOOKS_WHILE_OFFLINE_SECRET) ||
-          (options.failActivityWrite && name === PUBLISH_AGENT_ACTIVITY_SECRET) ||
-          name === options.failWriteOf
+          (options.failActivityWrite && name === PUBLISH_AGENT_ACTIVITY_SECRET)
             ? Effect.fail(
                 new ServerSecretStore.SecretStorePersistError({
                   resource: name,
@@ -122,23 +115,12 @@ const withService = <A, E>(
               )
             : Effect.sync(() => void stored.set(name, value)),
         create: (name, value) => Effect.sync(() => void stored.set(name, value)),
-        remove: (name) => Effect.sync(() => void stored.delete(name)),
       }),
       Layer.mock(ServerEnvironment.ServerEnvironment)({
         getEnvironmentId: Effect.succeed(EnvironmentId.make("environment-1")),
-        getDescriptor: Effect.succeed({
-          environmentId: EnvironmentId.make("environment-1"),
-          label: "test-host",
-          platform: { os: "linux", arch: "x64" },
-          serverVersion: "0.0.0",
-          capabilities: { repositoryIdentity: false },
-        }),
       }),
       Layer.mock(AgentAwarenessRelay.AgentAwarenessRelay)({ requestCatchUp: () => Effect.void }),
-      Layer.mock(ManagedEndpointRuntime.CloudManagedEndpointRuntime)({
-        withLinkStateLock: (effect) => effect,
-        applyConfig: () => Effect.succeed({ state: "idle" } as never),
-      }),
+      Layer.mock(ManagedEndpointRuntime.CloudManagedEndpointRuntime)({}),
       ManagedPolicy.layerTest(),
       Layer.mock(ConnectReachability.ConnectReachability)({
         latest: Effect.succeedNone,
@@ -157,13 +139,7 @@ const withService = <A, E>(
       Layer.mock(ServerConfig.ServerConfig)({} as ServerConfig.ServerConfig["Service"]),
       Layer.succeed(
         HttpClient.HttpClient,
-        HttpClient.make((request) =>
-          options.onHttpRequest
-            ? Effect.succeed(
-                HttpClientResponse.fromWeb(request, options.onHttpRequest(request.url, stored)),
-              )
-            : Effect.die("unused"),
-        ),
+        HttpClient.make(() => Effect.die("unused")),
       ),
       NodeServices.layer,
       NodePlatformCrypto.layer,
@@ -173,9 +149,6 @@ const withService = <A, E>(
       return yield* body({
         preferences: { update: link.updatePreferences },
         mintCredential: link.mintCredential,
-        unlink: link.unlink,
-        applyRelayConfig: link.applyRelayConfig,
-        linkFromHostRequest: link.linkFromHostRequest,
         stored,
         relayCalls,
         connectCredentialRequests,
@@ -210,6 +183,44 @@ it.effect("tells the relay before saving the hold setting locally", () =>
   ),
 );
 
+it.effect("puts the relay back when the local save fails", () =>
+  withService({ failHoldWrite: true }, ({ preferences, stored, relayCalls }) =>
+    Effect.gen(function* () {
+      const error = yield* preferences
+        .update({ publishAgentActivity: true, holdWebhooksWhileOffline: true })
+        .pipe(Effect.flip);
+      assert.deepInclude(error, {
+        _tag: "CloudLinkInternalError",
+        operation: "persist-preferences",
+      });
+      assert.deepEqual(relayCalls, [true, false]);
+      assert.equal(
+        new TextDecoder().decode(stored.get(HOLD_WEBHOOKS_WHILE_OFFLINE_SECRET)),
+        "false",
+      );
+    }),
+  ),
+);
+
+it.effect("leaves the relay untouched when the activity setting can't be saved", () =>
+  withService({ failActivityWrite: true }, ({ preferences, stored, relayCalls }) =>
+    Effect.gen(function* () {
+      const error = yield* preferences
+        .update({ publishAgentActivity: true, holdWebhooksWhileOffline: true })
+        .pipe(Effect.flip);
+      assert.deepInclude(error, {
+        _tag: "CloudLinkInternalError",
+        operation: "persist-preferences",
+      });
+      assert.deepEqual(relayCalls, []);
+      assert.equal(
+        new TextDecoder().decode(stored.get(HOLD_WEBHOOKS_WHILE_OFFLINE_SECRET)),
+        "false",
+      );
+    }),
+  ),
+);
+
 it.effect("keeps both settings unchanged when the relay refuses the hold change", () =>
   withService({ relayFails: true }, ({ preferences, stored }) =>
     Effect.gen(function* () {
@@ -225,7 +236,67 @@ it.effect("keeps both settings unchanged when the relay refuses the hold change"
   ),
 );
 
-it.effect("mints a T3 Connect credential under the host's device approval setting", () =>
+it.effect("two overlapping updates are applied one after the other", () => {
+  let release!: () => void;
+  let started!: () => void;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const firstAtRelay = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  return withService({ holdFirstRelayCall: { started, released } }, ({ preferences, stored }) =>
+    Effect.gen(function* () {
+      const first = yield* preferences
+        .update({ publishAgentActivity: true, holdWebhooksWhileOffline: true })
+        .pipe(Effect.forkChild);
+      yield* Effect.promise(() => firstAtRelay);
+      const second = yield* preferences
+        .update({ publishAgentActivity: false, holdWebhooksWhileOffline: false })
+        .pipe(Effect.forkChild);
+      yield* Effect.yieldNow;
+      assert.equal(new TextDecoder().decode(stored.get(PUBLISH_AGENT_ACTIVITY_SECRET)), "true");
+      release();
+      yield* Fiber.join(first);
+      yield* Fiber.join(second);
+      assert.equal(new TextDecoder().decode(stored.get(PUBLISH_AGENT_ACTIVITY_SECRET)), "false");
+      assert.equal(
+        new TextDecoder().decode(stored.get(HOLD_WEBHOOKS_WHILE_OFFLINE_SECRET)),
+        "false",
+      );
+    }),
+  );
+});
+
+it.effect("an update the client walks away from still finishes", () => {
+  let release!: () => void;
+  let started!: () => void;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const atRelay = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  return withService({ holdFirstRelayCall: { started, released } }, ({ preferences, stored }) =>
+    Effect.gen(function* () {
+      const update = yield* preferences
+        .update({ publishAgentActivity: true, holdWebhooksWhileOffline: true })
+        .pipe(Effect.forkChild);
+      yield* Effect.promise(() => atRelay);
+      const interrupted = yield* Fiber.interrupt(update).pipe(Effect.forkChild);
+      yield* Effect.yieldNow;
+      release();
+      yield* Fiber.join(interrupted);
+      assert.equal(new TextDecoder().decode(stored.get(PUBLISH_AGENT_ACTIVITY_SECRET)), "true");
+      assert.equal(
+        new TextDecoder().decode(stored.get(HOLD_WEBHOOKS_WHILE_OFFLINE_SECRET)),
+        "true",
+      );
+    }),
+  );
+});
+
+it.effect("mints a T2 Connect credential under the host's device approval setting", () =>
   withService({}, ({ mintCredential, connectCredentialRequests, stored }) =>
     Effect.gen(function* () {
       const before = new Set(stored.keys());
@@ -234,7 +305,7 @@ it.effect("mints a T3 Connect credential under the host's device approval settin
         typ: RELAY_MINT_REQUEST_TYP,
         payload: {
           iss: "https://relay.test",
-          aud: "t3-env:environment-1",
+          aud: "t2-env:environment-1",
           sub: "cloud-user-1",
           // Longer than a file name can be, and not one: the marker is named by a digest.
           jti: "../mint-jti-1".padEnd(300, "x"),
@@ -322,7 +393,6 @@ it.effect("unlinks on startup and refuses to link when the policy turns Connect 
     );
   }),
 );
-
 it.effect("clears and cancels pending host enrollment on unlink and skips stale host links", () => {
   const seenUrls: Array<string> = [];
   return withService(
@@ -330,7 +400,7 @@ it.effect("clears and cancels pending host enrollment on unlink and skips stale 
       onHttpRequest: (url, stored) => {
         seenUrls.push(url);
         if (url.endsWith("/link")) {
-          // Simulate CLI `t3 connect unlink` removing the request while `/link` is in flight.
+          // Simulate CLI `t2 connect unlink` removing the request while `/link` is in flight.
           stored.delete(CLOUD_HOST_REQUEST_SECRET);
           return Response.json({
             ok: true,
@@ -343,7 +413,7 @@ it.effect("clears and cancels pending host enrollment on unlink and skips stale 
             },
             endpointRuntime: null,
             relayIssuer: "https://relay.test",
-            environmentCredential: "t3env_new_credential",
+            environmentCredential: "t2env_new_credential",
             cloudMintPublicKey: cloudMintKeys.publicKey,
           });
         }
@@ -402,7 +472,6 @@ it.effect("clears and cancels pending host enrollment on unlink and skips stale 
       }),
   );
 });
-
 it.effect("keeps a new link retryable when the tunnel config cannot be saved", () =>
   withService({ failWriteOf: CLOUD_ENDPOINT_RUNTIME_CONFIG }, ({ applyRelayConfig, stored }) =>
     Effect.gen(function* () {
@@ -410,7 +479,7 @@ it.effect("keeps a new link retryable when the tunnel config cannot be saved", (
       const error = yield* applyRelayConfig({
         relayUrl: "https://relay.test",
         cloudUserId: "cloud-user-2",
-        environmentCredential: "t3env_new_credential",
+        environmentCredential: "t2env_new_credential",
         cloudMintPublicKey: cloudMintKeys.publicKey,
         endpointRuntime: { providerKind: "cloudflare_tunnel", connectorToken: "test-token" },
       }).pipe(Effect.flip);
@@ -420,3 +489,5 @@ it.effect("keeps a new link retryable when the tunnel config cannot be saved", (
     }),
   ),
 );
+
+
