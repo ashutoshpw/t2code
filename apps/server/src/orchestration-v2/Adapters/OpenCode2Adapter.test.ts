@@ -32,7 +32,6 @@ import {
 } from "@t2code/provider-opencode/testing";
 import * as AdapterHarness from "@t2code/provider-testing/adapterHarness";
 import { makeProviderReplayGate } from "@t2code/provider-testing/replayGate";
-import { T3_MCP_TOOL_NAMES } from "@t2code/shared/t3McpToolPresentation";
 import {
   htmlRenderFromToolItem,
   sentMessageFromToolItem,
@@ -64,8 +63,8 @@ const instanceId = ProviderInstanceId.make("opencode");
 const threadId = ThreadId.make("thread:opencode2-adapter");
 const providerSessionId = ProviderSessionId.make("provider-session:opencode2-adapter");
 const STEER_MSG_ID = MessageId.make(`message:${threadId}:steer:1`);
-const STEER_ID = `msg_t3_steer_${SESSION}:${STEER_MSG_ID}`;
-const turnNativeId = (n: number) => `msg_t3_turn_${SESSION}:attempt:${threadId}:${n}`;
+const STEER_ID = `msg_t2_steer_${SESSION}:${STEER_MSG_ID}`;
+const turnNativeId = (n: number) => `msg_t2_turn_${SESSION}:attempt:${threadId}:${n}`;
 const bigPickle: ModelSelection = { instanceId, model: "opencode/big-pickle" };
 const defaultModel = { id: "big-pickle", providerID: "opencode", variant: "default" };
 const testLayer = AdapterHarness.testLayer();
@@ -113,10 +112,10 @@ const ev = (
 
 const mcpRules = [
   rule("t2-code-*", "*", "deny"),
-  rule("t2-code-c26f2f1fb6fbbcc2_*", "*", "allow"),
+  rule("t2-code-thread_opencode2-adapter_*", "*", "allow"),
   rule("t3u-*", "*", "deny"),
 ];
-const t3Rules = [rule("*", "*", "allow"), ...mcpRules];
+const t2Rules = [rule("*", "*", "allow"), ...mcpRules];
 const buildPaths = [
   rule("external_directory", "/home/.local/share/opencode/tool-output/*", "allow"),
 ];
@@ -130,7 +129,7 @@ const supervisedRules = [
 const sessionInfo = (ov: Record<string, unknown> = {}) => ({
   id: SESSION,
   title: TITLE,
-  permissions: t3Rules,
+  permissions: t2Rules,
   projectID: "global",
   model: defaultModel,
   cost: 0,
@@ -2667,7 +2666,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       Effect.gen(function* () {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
-        const server = "t3-code-c26f2f1fb6fbbcc2";
+        const server = "t2-code-thread_opencode2-adapter";
         const pages = [
           { html: "<p>orbits</p>", title: "Orbits", height: 480 },
           { html: "<p>scale</p>", title: "Scale", height: 1490 },
@@ -2884,7 +2883,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
         yield* setMcpSession(mcp);
-        const server = "t3-code-c26f2f1fb6fbbcc2";
+        const server = "t2-code-thread_opencode2-adapter";
         const addT3 = out("mcp.add", {
           server,
           "location[directory]": WORK,
@@ -2929,14 +2928,11 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
           "thread:project:ce04e4e2-6c29-4ff0-a1d7-b089dd63e258:d3b2d715-c4a1-4b63-bb65-1634c3a3a8c5",
           "d4ecfe87-382d-47a5-80cc-e86859fc985e",
         ];
-        const names = yield* Effect.forEach(ids, t3McpServerName);
-        for (const name of names) {
-          assert.match(name, /^t3-code-[0-9a-f]{16}$/);
-          for (const tool of T3_MCP_TOOL_NAMES) assert.isAtMost(`${name}_${tool}`.length, 64);
-        }
+        const names = yield* Effect.forEach(ids, t2McpServerName);
+        for (const name of names) assert.match(name, /^t2-code-[A-Za-z0-9_-]{1,56}$/);
         assert.equal(new Set(names).size, ids.length);
-        assert.equal(names[0], "t3-code-63abb5df2b188bdd");
-        assert.equal(yield* t3McpServerName(threadId), server);
+        assert.equal(names[0], "t2-code-63abb5df2b188bdd");
+        assert.equal(yield* t2McpServerName(threadId), server);
       }),
   );
 
@@ -2962,7 +2958,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         req("session.update", {
           sessionID: SESSION,
           permissions: [
-            ...t3Rules,
+            ...t2Rules,
             ...[
               ...servers.map((s) => rule(`${uMcp(s)}_*`, "*", "allow")),
               ...stale.map((s) => rule(`${uMcp(s)}_*`, "*", "deny")),
@@ -3563,7 +3559,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     () =>
       Effect.gen(function* () {
         const now = yield* DateTime.now;
-        const dropped = "msg_t3_turn_run-attempt:dropped:1";
+        const dropped = "msg_t2_turn_run-attempt:dropped:1";
         const rollbackHeld = yield* Deferred.make<void>();
         const releaseRollback = yield* Deferred.make<void>();
         let listCount = 0;
@@ -3670,8 +3666,8 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     Effect.gen(function* () {
       const now = yield* DateTime.now;
       const [tFirst, tSecond] = [
-        `msg_t3_turn_${SESSION}:attempt:first`,
-        `msg_t3_turn_${SESSION}:attempt:second`,
+        `msg_t2_turn_${SESSION}:attempt:first`,
+        `msg_t2_turn_${SESSION}:attempt:second`,
       ];
       const harness = yield* openHarness([
         ...opening,
@@ -3792,8 +3788,8 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
             sessionID: FORK,
             permissions: [
               rule("*", "*", "allow"),
-              rule("t3-code-*", "*", "deny"),
-              rule("t3-code-7c81f4ba96860743_*", "*", "allow"),
+              rule("t2-code-*", "*", "deny"),
+              rule("t2-code-thread_opencode2-adapter_fork_*", "*", "allow"),
               rule("t3u-*", "*", "deny"),
             ],
           }),
@@ -3864,7 +3860,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
           sessionID: SESSION,
           item: { type: "user", payload: { text, files: [] }, delivery: "steer" },
         });
-      const late = `msg_t3_turn_${SESSION}:attempt:late`;
+      const late = `msg_t2_turn_${SESSION}:attempt:late`;
       const { harness, thread } = yield* openResumed([
         inboxPrompt(late, "mine"),
         inboxPrompt("msg_external_a", "first?"),
