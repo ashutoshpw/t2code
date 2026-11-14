@@ -3837,7 +3837,23 @@ export const layerWsRpc = (
                 Stream.map((settings) => ({
                   version: 1 as const,
                   type: "settingsUpdated" as const,
-                  payload: { settings },
+                  payload: {
+                    settings: ServerSettings.redactServerSettingsForClient(settings),
+                  },
+                })),
+              );
+              const environmentLabelUpdates = serverSettings.streamChanges.pipe(
+                Stream.map((settings) => settings.environmentLabel),
+                Stream.changes,
+                Stream.mapEffect((environmentLabel) =>
+                  serverEnvironment
+                    .setEnvironmentLabel(environmentLabel)
+                    .pipe(Effect.andThen(serverEnvironment.getDescriptor)),
+                ),
+                Stream.map((environment) => ({
+                  version: 1 as const,
+                  type: "environmentLabelUpdated" as const,
+                  payload: { label: environment.label },
                 })),
               );
 
@@ -3849,7 +3865,10 @@ export const layerWsRpc = (
                     settingsUpdates,
                     Stream.merge(
                       environmentThemeUpdates,
-                      Stream.merge(usageLimitSourceUpdates, hostPressureUpdates),
+                      Stream.merge(
+                        usageLimitSourceUpdates,
+                        Stream.merge(hostPressureUpdates, environmentLabelUpdates),
+                      ),
                     ),
                   ),
                 ),

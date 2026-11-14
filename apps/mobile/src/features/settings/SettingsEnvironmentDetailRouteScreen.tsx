@@ -207,6 +207,7 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
                 onRemove={connections.onRemoveEnvironmentPress}
                 onSetEnabled={connections.onSetEnvironmentEnabled}
                 onUpdate={connections.onUpdateEnvironment}
+                onRename={(id) => navigation.navigate("EnvironmentRename", { environmentId: id })}
               />
             </SettingsSection>
             <EnvironmentRoutesSection
