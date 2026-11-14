@@ -145,7 +145,7 @@ const clientApps = {
     name: "expo",
     directory: "apps/mobile",
     packageName: "@t2code/mobile",
-    bundleId: { ios: "com.t3tools.t3code.dev", android: "com.t3tools.t3code.dev" },
+    bundleId: { ios: "com.t2code.t2code.dev", android: "com.t2code.t2code.dev" },
     artifactNames: { ios: "T2CodeDev.app", android: "app-debug.apk" },
     variant: "development",
     install: "vp run mobile:install",
@@ -166,7 +166,6 @@ const ClientApp = Context.Reference<ClientApp>("nativeClient/App", {
   defaultValue: () => clientApps.expo,
 });
 
-const bundleId = "com.t2code.t2code.dev";
 const roots = Effect.gen(function* () {
   const path = yield* Path.Path;
   const repo = yield* path.fromFileUrl(new URL("../", import.meta.url));
@@ -651,7 +650,7 @@ const upload = Effect.fn("nativeClient.upload")(function* (
   const uploadUrl = `${remote.url}/${key}/uploads/${encodeURIComponent(created.uploadId)}`;
   yield* Console.error(`Uploading native client ${key} to the shared cache...`);
   yield* Effect.gen(function* () {
-    const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-native-upload-" });
+    const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t2-native-upload-" });
     const file =
       platform === "ios"
         ? path.join(directory, "client.tgz")
@@ -806,7 +805,7 @@ const buildExpo = Effect.fn("nativeClient.buildExpo")(function* (
       "-workspace",
       path.join(app, "ios/T2CodeDev.xcworkspace"),
       "-scheme",
-          "T2CodeDev",
+      "T2CodeDev",
       ...simulatorBuild,
       "-derivedDataPath",
       output,
@@ -890,38 +889,6 @@ const build = Effect.fn("nativeClient.build")(function* (
   });
   yield* Effect.gen(function* () {
     yield* ((yield* ClientApp).name === "nitro" ? buildNitro : buildExpo)(platform, abi, staging);
-    if (onEas) {
-      yield* buildIosOnEas(staging);
-    } else if (platform === "ios") {
-      yield* command("pod", ["install"], true, path.join(mobile, "ios"));
-      // One device-independent arm64 simulator build installs on every iPhone and iPad simulator.
-      yield* command(
-        "xcrun",
-          "xcodebuild",
-          "-workspace",
-          path.join(mobile, "ios/T2CodeDev.xcworkspace"),
-          "-scheme",
-          "-configuration",
-          "Debug",
-          "-destination",
-          "generic/platform=iOS Simulator",
-          "-derivedDataPath",
-          output,
-          "ARCHS=arm64",
-          "ONLY_ACTIVE_ARCH=NO",
-          "build",
-      yield* command("ditto", [
-        path.join(output, "Build/Products/Debug-iphonesimulator", artifactNames.ios),
-        path.join(staging, artifactNames.ios),
-      ]);
-      const android = path.join(mobile, "android");
-      yield* command(
-        path.join(android, (yield* HostProcess.Platform) === "win32" ? "gradlew.bat" : "gradlew"),
-        ["app:assembleDebug", `-PreactNativeArchitectures=${abi}`],
-        android,
-      yield* fs.copyFile(
-        path.join(android, "app/build/outputs/apk/debug", artifactNames.android),
-        path.join(staging, artifactNames.android),
     // Native edits during the build would publish this binary under a fingerprint it doesn't match.
     if ((yield* fingerprint(platform)) !== expected)
       return yield* new NativeClientError({
@@ -1362,7 +1329,7 @@ const installIntoSession = Effect.fn("nativeClient.installIntoSession")(function
   // A session behind a gateway (a device pool) is reachable only with the config that opened it.
   const target = ["--session", session, ...(config ? ["--config", config] : [])];
   // Daemon variables in the shell (a device-pool login) override the config and authenticate
-  // as someone who does not hold this lease; T3 Code's own launcher drops them the same way.
+  // as someone who does not hold this lease; T2 Code's own launcher drops them the same way.
   const agentDeviceEnvironment = config
     ? ["AGENT_DEVICE_DAEMON_BASE_URL", "AGENT_DEVICE_DAEMON_AUTH_TOKEN", "AGENT_DEVICE_CONFIG"]
     : [];
@@ -1423,7 +1390,7 @@ const installIntoSession = Effect.fn("nativeClient.installIntoSession")(function
         ...(app.name === "nitro"
           ? ["--relaunch", ...server.flatMap((argument) => ["--launch-args", argument])]
           : [
-        `t2code-dev://expo-development-client/?url=${url}&disableOnboarding=1&disableFab=1&disableAutoLaunch=1`,
+              `t2code-dev://expo-development-client/?url=${url}&disableOnboarding=1&disableFab=1&disableAutoLaunch=1`,
             ]),
         ...target,
       ],
@@ -1475,7 +1442,7 @@ const main = Command.make(
     ),
     config: Flag.String("config").pipe(
       Flag.withDescription(
-        "With --session, the agent-device config the session was opened with (T3 Code's device_open returns it in targetArgs). Needed for a device pool behind a gateway.",
+        "With --session, the agent-device config the session was opened with (T2 Code's device_open returns it in targetArgs). Needed for a device pool behind a gateway.",
       ),
       Flag.optional,
     ),
