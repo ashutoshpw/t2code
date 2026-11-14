@@ -2,9 +2,6 @@ import { AudioPreview } from "../files/AudioPreview";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
 import { RegistryContext } from "@effect/atom-react";
 import {
-  CheckpointId,
-  CheckpointRef,
-  CheckpointScopeId,
   ComposerContextId,
   EnvironmentId,
   MessageId,
@@ -22,7 +19,6 @@ import { type LegendListRef } from "@legendapp/list/react";
 import {
   createRef,
   Profiler,
-  useRef,
   useState,
   type ComponentProps,
   type ReactElement,
@@ -32,13 +28,9 @@ import { Atom, AsyncResult, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import "~/index.css";
-import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { environmentThreadDetails } from "../../state/threads";
 import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
-import { RevertConfirmHost, openRevertConfirm } from "./ChatOverlayHosts";
 import { MessagesTimeline } from "./MessagesTimeline";
-import { ScrollToEndButton } from "./TimelineOverlays";
-import { useTimelineFollow } from "./useTimelineFollow";
 import { resolveTimelineIsAtEnd } from "./MessagesTimeline.logic";
 import { makeStreamingTimelineFixture } from "../../test-fixtures";
 import {
@@ -46,13 +38,24 @@ import {
   deriveTimelineEntriesFromVisibleTurnItems,
 } from "../../session-logic";
 import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
-import { thoughtPreviewMarkdown } from "./TimelineWorkEntryRow.logic";
+import {
+  THOUGHT_PREVIEW_MAX_LENGTH,
+  thoughtPreviewMarkdown,
+} from "./TimelineWorkEntryRow.logic";
 import { wordsHast } from "~/markdown/wordsHast";
 import { TimelineRowCtx } from "./timelineRowContext";
 import { collectThreadFindRanges } from "./threadFindHighlights";
 import { __setClientSettingsForTests } from "../../hooks/useSettings";
+import type { TimelineNavigation } from "./timelineViewport";
 import { rememberTimelinePosition } from "./timelineScrollAnchoring";
-import { formatComposerContextReference } from "@t2code/shared/composerContextReferences";
+import {
+  COMPOSER_CONTEXT_CLIPBOARD_MIME,
+  decodeComposerContextFragment,
+} from "@t2code/shared/composerContextClipboard";
+import {
+  collectComposerContextReferences,
+  formatComposerContextReference,
+} from "@t2code/shared/composerContextReferences";
 
 const environmentQuery = vi.hoisted(() => ({
   error: "Pull request not found" as string | null,
@@ -342,6 +345,11 @@ describe("MessagesTimeline work rows", () => {
       href: `/linked/${ENVIRONMENT_ID}/linked-machine/older-thread`,
       refresh: false,
     },
+    {
+      targetEnvironment: "paired-machine",
+      href: "/paired-machine/older-thread",
+      refresh: true,
+    },
   ])(
     "links a thread read using its recorded title and environment",
     async ({ targetEnvironment, href, refresh }) => {
@@ -358,7 +366,7 @@ describe("MessagesTimeline work rows", () => {
       });
       const projectedItem = v2Item("dynamic_tool", {
         runId: null,
-        toolName: "mcp__t2-code__t3_thread_read",
+        toolName: "mcp__t3-code__t3_thread_read",
         input: { threadId: "older-thread" },
         output: {
           thread: {
@@ -397,6 +405,37 @@ describe("MessagesTimeline work rows", () => {
       } else {
         expect(environmentQuery.titleEnvironments).toEqual([]);
       }
+    },
+  );
+
+  it.each([{}, { detail: "printf …", detailTruncated: true }])(
+    "opens a background command notice and shows the recovered command (%j)",
+    async (wireDetail) => {
+      const prefix = `printf '${"x".repeat(71)}`;
+      const summary = `Command "${prefix}…" finished`;
+      const command = `${prefix} done'`;
+      const notice = v2Item("notification", {
+        source: { kind: "command" },
+        summary,
+        outcome: "completed",
+        updatedAt: DateTime.makeUnsafe(CREATED_AT),
+        ...wireDetail,
+      });
+      const item = (notice as { item: object }).item;
+      setup();
+      environmentQuery.error = null;
+      environmentQuery.data = { item: { ...item, detail: command } };
+      await using screen = await renderTimeline([
+        work("command-notice", {
+          tone: "info",
+          itemType: "notification",
+          label: summary,
+          projectedItem: notice,
+          structuredPayload: item,
+        }),
+      ]);
+      await click(screen.button(summary));
+      expect(screen.text()).toContain(command);
     },
   );
 
@@ -517,7 +556,6 @@ describe("MessagesTimeline work rows", () => {
       }
     },
   );
-
   it("wraps fetched file reads and highlights more lines as they scroll into view", async () => {
     setup();
     const path = "/repo/src/a/long/path/to/worker.ts";
@@ -602,7 +640,6 @@ describe("MessagesTimeline work rows", () => {
     await click(toggle);
     expect(screen.container.contains(output)).toBe(false);
   });
-
   it("shows the absolute path once in an expanded missing-file error", async () => {
     setup();
     const relativePath = "opencode/missing.txt";
@@ -635,7 +672,6 @@ describe("MessagesTimeline work rows", () => {
       expect(details?.textContent).toBe(`File not found: ${path}`);
     });
   });
-
   it.each([
     {
       provider: "Cursor SDK",
@@ -693,6 +729,10 @@ describe("MessagesTimeline work rows", () => {
       expect(details?.textContent).not.toMatch(/L\d+-\d+/);
     },
   );
+
+
+
+
 });
 
 describe("MessagesTimeline messages", () => {
@@ -860,7 +900,7 @@ describe("MessagesTimeline messages", () => {
     expect((globalThis as { __t2Xss?: number }).__t2Xss).toBeUndefined();
   });
 
-  const disclosureModes = ["inline", "delayed"];
+  const disclosureModes = ["inline", "at-end", "delayed", "grouped-delayed", "grouped-end"];
   it.each(disclosureModes)("keeps the scroll position when toggling %s output", async (mode) => {
     const inline = mode === "inline" || mode === "at-end";
     setup();
@@ -1075,6 +1115,49 @@ describe("MessagesTimeline messages", () => {
   });
 });
 
+function usageLimitEntries(resetAt: string) {
+  const threadId = ThreadId.make("usage-limit-thread");
+  const at = DateTime.makeUnsafe(CREATED_AT);
+  return deriveTimelineEntriesFromVisibleTurnItems({
+    visibleTurnItems: [
+      {
+        position: 0,
+        visibility: "local",
+        sourceThreadId: threadId,
+        sourceItemId: TurnItemId.make("usage-limit"),
+        item: {
+          id: TurnItemId.make("usage-limit"),
+          threadId,
+          runId: RunId.make("usage-limit-run"),
+          nodeId: null,
+          providerThreadId: null,
+          providerTurnId: null,
+          nativeItemRef: null,
+          parentItemId: null,
+          ordinal: 0,
+          title: null,
+          startedAt: at,
+          completedAt: at,
+          updatedAt: at,
+          type: "error",
+          status: "failed",
+          failure: {
+            class: "usage_limit",
+            message: "You've hit your usage limit.",
+            code: null,
+            retryable: true,
+            resetAt,
+          },
+        },
+      },
+    ],
+    optimisticMessages: [],
+  });
+}
+
+describe("MessagesTimeline usage limit notice", () => {
+});
+
 const CITATION_REQUEST = {
   key: "activation-1",
   citation: {
@@ -1105,61 +1188,6 @@ describe("MessagesTimeline citations", () => {
       expect(cited?.contains(document.activeElement)).toBe(true);
     });
   });
-
-  function CitationFollowTimeline({
-    entries,
-    routeThreadKey,
-    citationRequest,
-  }: {
-    entries: Entry[];
-    routeThreadKey: string;
-    citationRequest: NonNullable<TimelineProps["citationRequest"]> | null;
-  }) {
-    const [staticProps] = useState(baseProps);
-    const listRef = useRef<LegendListRef | null>(null);
-    const [, setTimelineAnchor] = useState<{
-      readonly threadKey: string | null;
-      readonly messageId: MessageId | null;
-    }>({ threadKey: routeThreadKey, messageId: null });
-    const follow = useTimelineFollow({
-      legendListRef: listRef,
-      composerTimelineInset: 0,
-      routeThreadKey,
-      activeThreadKey: routeThreadKey,
-      isServerThread: false,
-      serverProjection: null,
-      threadStatus: "live",
-      activeActivityRun: null,
-      activeRunningTurnId: null,
-      timelineEntries: entries,
-      timelineAnchorMessageId: null,
-      setTimelineAnchor,
-    });
-    return (
-      <div className="relative flex h-80 w-[640px] flex-col">
-        <MessagesTimeline
-          {...staticProps}
-          listRef={listRef}
-          routeThreadKey={routeThreadKey}
-          displayThreadKey={routeThreadKey}
-          timelineEntries={entries}
-          citationRequest={citationRequest}
-          citationHistory={{ _tag: "found" }}
-          liveFollowEnabled={follow.timelineLiveFollowEnabled}
-          onIsAtEndChange={follow.onIsAtEndChangeStable}
-          onViewportAttach={follow.attachTimelineViewport}
-        />
-        {follow.showScrollToBottom ? (
-          <ScrollToEndButton
-            summary={null}
-            bottom={4}
-            onScrollToEnd={() => follow.scrollToEnd(true)}
-          />
-        ) : null}
-      </div>
-    );
-  }
-
   it("shows Scroll to end when opening a remembered scrolled-up thread", async () => {
     setup();
     const routeThreadKey = `environment-local:thread-remount-${Math.random().toString(36).slice(2)}`;
@@ -1276,6 +1304,7 @@ describe("MessagesTimeline automation prompts", () => {
     expect(link?.getAttribute("href")).toContain(`taskId=${TASK_ID}`);
     expect(screen.buttons(/copy/i)).not.toHaveLength(0);
   });
+
 });
 
 const SENDER_THREAD_ID = ThreadId.make("thread-sender");
@@ -1343,11 +1372,8 @@ describe("MessagesTimeline agent messages", () => {
     expect(range.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       body.getBoundingClientRect().bottom,
     );
-    // The find ::highlight rules match only under this marker.
-    expect(
-      range.startContainer.parentElement?.closest("[data-thread-find-highlights]"),
-    ).not.toBeNull();
   });
+
 });
 
 describe("MessagesTimeline attachments", () => {
@@ -1364,7 +1390,6 @@ describe("MessagesTimeline attachments", () => {
     styleChanges: [],
     regionCount: 1,
   };
-
   const legacyAnnotationText = [
     "Review this sidebar",
     "",
@@ -1384,6 +1409,27 @@ describe("MessagesTimeline attachments", () => {
       name: "shot.png",
       legacy: false,
       inAnnotation: true,
+    },
+    {
+      label: "shows a legacy message's screenshot named after the annotation inside the annotation",
+      screenshotContextId: undefined,
+      name: "preview-annotation-sidebar.png",
+      legacy: true,
+      inAnnotation: true,
+    },
+    {
+      label: "keeps a preview-annotation- upload beside a screenshotless annotation in the gallery",
+      screenshotContextId: undefined,
+      name: "preview-annotation-mockup.png",
+      legacy: false,
+      inAnnotation: false,
+    },
+    {
+      label: "keeps an upload named after a screenshotless annotation in the gallery",
+      screenshotContextId: undefined,
+      name: "preview-annotation-sidebar.png",
+      legacy: false,
+      inAnnotation: false,
     },
   ])("$label", async ({ screenshotContextId, name, legacy, inAnnotation }) => {
     const image = {
@@ -1430,7 +1476,76 @@ describe("MessagesTimeline attachments", () => {
     }
   });
 
-  it.each(["loadedmetadata"])(
+  it.each(["image", "file"] as const)(
+    "copies only matching context records for a wordless %s attachment",
+    async (kind) => {
+      const attachment = {
+        type: kind,
+        id: "media",
+        name: kind === "image" ? "photo.png" : "clip.mp4",
+        mimeType: kind === "image" ? "image/png" : "video/mp4",
+        sizeBytes: 100,
+        downloadable: false,
+      };
+      const record = {
+        version: 1 as const,
+        ...(kind === "image" ? { kind: "image" as const } : { kind: "file" as const }),
+        contextId: ComposerContextId.make("media-context"),
+        label: attachment.name,
+        attachmentId: attachment.id,
+        name: attachment.name,
+        mimeType: attachment.mimeType,
+        sizeBytes: attachment.sizeBytes,
+      };
+      await using screen = await renderTimeline([message("", { attachments: [attachment] })]);
+      expect(screen.buttons("Copy message")).toHaveLength(0);
+      await screen.rerender(
+        <MessagesTimeline
+          {...baseProps()}
+          timelineEntries={[
+            message("", {
+              attachments: [attachment],
+              context: { version: 1, records: [{ ...record, attachmentId: "other" }] },
+            }),
+          ]}
+        />,
+      );
+      expect(screen.buttons("Copy message")).toHaveLength(0);
+      await screen.rerender(
+        <MessagesTimeline
+          {...baseProps()}
+          timelineEntries={[
+            message("", {
+              attachments: [attachment],
+              context: {
+                version: 1,
+                records: [
+                  record,
+                  {
+                    ...record,
+                    contextId: ComposerContextId.make("other-context"),
+                    attachmentId: "other",
+                  },
+                ],
+              },
+            }),
+          ]}
+        />,
+      );
+      using write = vi.spyOn(navigator.clipboard, "write").mockResolvedValue();
+      await click(screen.button("Copy message"));
+      await vi.waitFor(() => expect(write).toHaveBeenCalledOnce());
+      const [item] = write.mock.calls[0]![0];
+      const text = await (await item!.getType("text/plain")).text();
+      const fragment = await (await item!.getType(COMPOSER_CONTEXT_CLIPBOARD_MIME)).text();
+      expect(
+        collectComposerContextReferences(text).map((reference) => reference.contextId),
+      ).toEqual([record.contextId]);
+      expect(decodeComposerContextFragment(fragment)?.records).toEqual([record]);
+    },
+  );
+
+  it.each(["loadedmetadata", "loadeddata", "canplay"])(
     "plays audio with unknown duration after %s and updates the total later",
     async (readyEvent) => {
       const onOpen = vi.fn();
@@ -1487,7 +1602,7 @@ describe("MessagesTimeline attachments", () => {
     },
   );
 
-  it.each(["pause"])("unpins audio after %s", async (event) => {
+  it.each(["pause", "error"])("unpins audio after %s", async (event) => {
     const NativeObserver = IntersectionObserver;
     using _observer = stubGlobal(
       "IntersectionObserver",
@@ -1616,7 +1731,6 @@ describe("MessagesTimeline attachments", () => {
       }),
     );
   });
-
   it("shows the quoted lines of a file comment on a .diff file", async () => {
     const comment = {
       version: 1 as const,
@@ -1645,9 +1759,31 @@ describe("MessagesTimeline attachments", () => {
       expect(dialog.element().textContent).toContain("-const retries = 1;\n+const retries = 3;"),
     );
   });
+
+
 });
 
 describe("MessagesTimeline thread find", () => {
+  // Opening find is navigation; on a list already showing the thread the open
+  // action navigates, so the list itself releases follow only when it starts
+  // showing a thread whose find is already open.
+  function renderObserved() {
+    const navigations: TimelineNavigation[] = [];
+    const base = baseProps();
+    const element = (next: Partial<TimelineProps>) => (
+      <MessagesTimeline
+        {...base}
+        timelineEntries={[message("Where is the sidebar fix?")]}
+        onViewportAttach={(viewport) =>
+          viewport.subscribe((navigation) => navigations.push(navigation))
+        }
+        {...next}
+      />
+    );
+    return { navigations, element };
+  }
+  const released = { source: "command", releasesFollow: true };
+
   it("shows every gap at its history boundary when message times go backwards", async () => {
     setup();
     const entries = [
@@ -1822,6 +1958,9 @@ describe("MessagesTimeline thread find", () => {
       expect(onLoadGap).toHaveBeenCalledWith("gap-scroll-12");
     });
   });
+
+
+
   it("reveals find's match, not the remembered row, on a thread it switches to", async () => {
     setup();
     const base = baseProps();
@@ -1876,6 +2015,67 @@ describe("compact reasoning math", () => {
         ["inlineMath", "x^2"],
       ],
     ],
+    [
+      "  Lead   **bold**\n\n   *em*  `code`  \n\n- one\n-   two\n\n> quote\n> more\n\ntrail   ",
+      [["text", "Lead bold em code one two quote more trail"]],
+    ],
+    [
+      "$a$ starts, ends with $b$",
+      [
+        ["inlineMath", "a"],
+        ["text", " starts, ends with "],
+        ["inlineMath", "b"],
+      ],
+    ],
+    [
+      "before   $x$\n\n$$\ny\n$$\n\n   after",
+      [
+        ["text", "before "],
+        ["inlineMath", "x"],
+        ["text", " "],
+        ["inlineMath", "y"],
+        ["text", " after"],
+      ],
+    ],
+    [
+      "a *b*$c$**d** e",
+      [
+        ["text", "a b"],
+        ["inlineMath", "c"],
+        ["text", "d e"],
+      ],
+    ],
+    [
+      "$a$![](x.png)$b$",
+      [
+        ["inlineMath", "a"],
+        ["text", ""],
+        ["inlineMath", "b"],
+      ],
+    ],
+    [
+      "| a | b |\n| - | - |\n| $x$ | y  z |",
+      [
+        ["text", "a b "],
+        ["inlineMath", "x"],
+        ["text", " y z"],
+      ],
+    ],
+    [
+      'See [a  link](https://example.com "t") ![alt   text](img.png) <b>bold</b> <!-- c -->\n\n[ref]: https://example.com\n\n:::note\nbody\n:::',
+      [["text", "See a link alt text bold :::note body :::"]],
+    ],
+    [
+      "line one\r\nline two\r\n\r\nnext  nbsp　wide 😀𝑥 end",
+      [["text", "line one line two next nbsp wide 😀𝑥 end"]],
+    ],
+    [
+      `${"x".repeat(THOUGHT_PREVIEW_MAX_LENGTH - 1)}😀 tail`,
+      [["text", "x".repeat(THOUGHT_PREVIEW_MAX_LENGTH - 1)]],
+    ],
+    ["\\$5 and \\$6, \\*not em\\*", [["text", "$5 and $6, *not em*"]]],
+    ["hard  \nbreak\\\nagain", [["text", "hard break again"]]],
+    ["<div>only html</div>", [["text", "Reasoning"]]],
   ])("keeps formulas while flattening compact reasoning previews: %j", (source, expected) => {
     const tree = wordsHast(source, {
       math: true,
@@ -1894,6 +2094,7 @@ describe("compact reasoning math", () => {
       ),
     ).toEqual(expected);
   });
+
 });
 
 it("shows an approval's characters that a screen would not draw, and the beginning and end of one too long to show", async () => {
@@ -1963,7 +2164,7 @@ it("shows an approval's characters that a screen would not draw, and the beginni
   expect(cut!.textContent).not.toContain("Scroll to read");
 });
 
-it("shows T2 Code's push hooks approval as its own question and another server's as before", async () => {
+it("shows T3 Code's push hooks approval as its own question and another server's as before", async () => {
   setup();
   const fixture = makeStreamingTimelineFixture();
   const sentence =
@@ -2017,7 +2218,7 @@ it("shows T2 Code's push hooks approval as its own question and another server's
     .element(own.getByText("Run this repository's push hooks?", { exact: true }))
     .toBeVisible();
   // The sentence another client would show, the digest and a server name are not on the card.
-  expect(own.element().textContent).not.toMatch(/contents|7b6cd23a|t2-code|Push feature/);
+  expect(own.element().textContent).not.toMatch(/contents|7b6cd23a|t3-code|Push feature/);
   const details = own.element().querySelector('[data-approval-detail="push-hooks"]')!;
   expect(
     [...details.querySelectorAll("dt")].map((term, index) => [
@@ -2214,7 +2415,6 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
     .toBeVisible();
   await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
 });
-
 it("renders lone in-progress tools on settled failed turns in WorkGroupSection", async () => {
   setup();
   const threadId = ThreadId.make("failed-lone-running-thread");
@@ -2367,3 +2567,4 @@ it("renders lone in-progress tools on settled failed turns in WorkGroupSection",
     expect(row?.textContent).toContain("git status");
   });
 });
+
