@@ -5098,4 +5098,43 @@ describe("AcpAdapter", () => {
         assert.notInclude(prompts.at(-1) ?? "", "external_mcp_app_item-1");
       }).pipe(Effect.provide(layerTest)),
   );
+  it.effect("finalizes a settled turn held open for background work when interrupted", () =>
+    Effect.gen(function* () {
+      const idAllocator = yield* IdAllocator.IdAllocatorV2;
+      const promptSettled = yield* Deferred.make<void>();
+      const acp = yield* openAcpHarness({
+        testHooks: {
+          afterPromptSettledWithBackgroundWork: () =>
+            Deferred.succeed(promptSettled, undefined).pipe(Effect.asVoid),
+        },
+        flavor: {
+          deferFinalizeForBackgroundWork: true,
+          extractSubagentUpdate: makeBgSubagentExtractor(() => "spawn"),
+        },
+        runtime: {
+          onPrompt: (_p, _o, ctrl) =>
+            ctrl
+              .emitSessionUpdate(
+                u.tc("tool-call-generic-1", "spawn_subagent", "other", "completed", {
+                  rawInput: {},
+                }),
+              )
+              .pipe(Effect.as(END_TURN)),
+        },
+      });
+      const t1 = yield* acp.thread.startTurn("turn 1");
+      yield* Deferred.await(promptSettled);
+      const providerTurnId = idAllocator.derive.providerTurn({
+        driver: ACP_TEST_DRIVER,
+        nativeTurnId: acpScopedNativeId(acp.instanceId, "mock-session-1:turn:1"),
+      });
+      yield* acp.harness.session.interruptTurn({
+        providerThread: acp.thread.currentProviderThread(),
+        providerTurnId,
+      });
+      const terminal = yield* t1.awaitTerminal();
+      assert.equal(terminal.providerTurnId, providerTurnId);
+      assert.equal(terminal.status, "interrupted");
+    }).pipe(Effect.provide(layerTest)),
+  );
 });
