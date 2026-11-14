@@ -488,8 +488,8 @@ describe("connection onboarding", () => {
         target: new PrimaryConnectionTarget({
           environmentId: PAIRED_ENVIRONMENT_ID,
           label: "Host environment",
-          httpBaseUrl: "http://127.0.0.1:3773",
-          wsBaseUrl: "ws://127.0.0.1:3773",
+          httpBaseUrl: "http://127.0.0.1:3772",
+          wsBaseUrl: "ws://127.0.0.1:3772",
         }),
       }),
     },
@@ -627,7 +627,7 @@ describe("connection onboarding", () => {
       const registration = yield* prepareBearerConnectionUpdate({
         input: {
           environmentId,
-          httpBaseUrl: "http://100.65.180.100:3773/path",
+          httpBaseUrl: "http://100.65.180.100:3772/path",
         },
         entry: Option.some({
           target: new BearerConnectionTarget({
@@ -658,8 +658,8 @@ describe("connection onboarding", () => {
         profile: {
           environmentId,
           label: "Old label",
-          httpBaseUrl: "http://100.65.180.100:3773/",
-          wsBaseUrl: "ws://100.65.180.100:3773/",
+          httpBaseUrl: "http://100.65.180.100:3772/",
+          wsBaseUrl: "ws://100.65.180.100:3772/",
         },
         credential: { token: "bearer-token" },
       });

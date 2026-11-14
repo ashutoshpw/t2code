@@ -4,12 +4,12 @@ import {
   DesktopBackendBootstrap,
   type DesktopBackendBootstrap as DesktopBackendBootstrapValue,
   DesktopTelemetryControlMessage,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import {
   DATABASE_MIGRATION_PROGRESS_MESSAGE,
   DATABASE_MIGRATIONS_FINISHED_MESSAGE,
   DATABASE_MIGRATIONS_STARTED_MESSAGE,
-} from "@t3tools/shared/databaseMigrationLog";
+} from "@t2code/shared/databaseMigrationLog";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
 import { assert, describe, it } from "@effect/vitest";
@@ -54,8 +54,8 @@ const baseConfig: DesktopBackendManager.DesktopBackendStartConfig = {
   bootstrap: {
     mode: "desktop",
     noBrowser: true,
-    port: 3773,
-    t3Home: "/tmp/t3",
+    port: 3772,
+    t2Home: "/tmp/t2",
     host: "127.0.0.1",
     desktopBootstrapToken: "token",
     tailscaleServeEnabled: false,
@@ -65,7 +65,7 @@ const baseConfig: DesktopBackendManager.DesktopBackendStartConfig = {
   },
   bootstrapDelivery: "fd3",
   extendEnv: true,
-  httpBaseUrl: new URL("http://127.0.0.1:3773"),
+  httpBaseUrl: new URL("http://127.0.0.1:3772"),
   captureOutput: true,
   preflightFailure: Option.none(),
 };
@@ -305,7 +305,7 @@ describe("DesktopBackendManager", () => {
       assert.isFalse((yield* instance.snapshot).ready);
       assert.deepStrictEqual(
         [...new Set(yield* Ref.get(probedUrls))],
-        ["http://127.0.0.1:3773/launch-proof?challenge=abc"],
+        ["http://127.0.0.1:3772/launch-proof?challenge=abc"],
       );
 
       yield* Ref.set(answersAsLaunch, true);
@@ -478,8 +478,8 @@ describe("DesktopBackendManager", () => {
             yield* Ref.set(activeTarget, null);
           } else {
             assert.isTrue(yield* Ref.get(loopbackProbed));
-            assert.deepEqual(args, ["serve", "--bg", "--https=8443", "http://127.0.0.1:3773"]);
-            yield* Ref.set(activeTarget, "http://127.0.0.1:3773");
+            assert.deepEqual(args, ["serve", "--bg", "--https=8443", "http://127.0.0.1:3772"]);
+            yield* Ref.set(activeTarget, "http://127.0.0.1:3772");
             yield* Deferred.succeed(published, undefined);
           }
           return makeProcess({ stdout: Stream.encodeText(Stream.make(stdout)) });
@@ -500,7 +500,7 @@ describe("DesktopBackendManager", () => {
           }
           if (url.protocol === "https:") {
             assert.equal(url.origin, "https://windows.example.ts.net:8443");
-            if ((yield* Ref.get(activeTarget)) !== "http://127.0.0.1:3773") {
+            if ((yield* Ref.get(activeTarget)) !== "http://127.0.0.1:3772") {
               return responseForRequest(request, 502);
             }
           }
@@ -520,7 +520,7 @@ describe("DesktopBackendManager", () => {
         Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner),
         Layer.succeed(HostProcess.Platform, "win32"),
         Layer.mock(NetService.NetService, {
-          hasListenerOnHost: (port) => Effect.succeed(port === 3773),
+          hasListenerOnHost: (port) => Effect.succeed(port === 3772),
         }),
         httpClientLayer,
       );
@@ -528,7 +528,7 @@ describe("DesktopBackendManager", () => {
         const backend = yield* DesktopBackendManager.runBackendProcess({
           ...pollingConfig,
           executablePath: "wsl.exe",
-          httpBaseUrl: new URL("http://172.27.0.99:3773"),
+          httpBaseUrl: new URL("http://172.27.0.99:3772"),
           readinessProbe: Effect.succeed({
             path: "/launch-proof",
             accept: (body) => Effect.succeed(body === "current launch"),
@@ -544,7 +544,7 @@ describe("DesktopBackendManager", () => {
         yield* Deferred.await(published);
         const endpoints = yield* resolveTailscaleAdvertisedEndpoints({
           networkInterfaces: {},
-          port: 3773,
+          port: 3772,
           serveEnabled: true,
           servePort: 8443,
         });

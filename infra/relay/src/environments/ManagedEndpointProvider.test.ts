@@ -442,7 +442,7 @@ describe("ManagedEndpointProvider", () => {
       const result = yield* provider.provision({
         userId: "user_ABC",
         environmentId: "env_ABC",
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
       });
 
       expect(result).toEqual({
@@ -482,7 +482,7 @@ describe("ManagedEndpointProvider", () => {
           ingress: [
             {
               hostname,
-              service: "http://127.0.0.1:3773",
+              service: "http://127.0.0.1:3772",
             },
             { service: "http_status:404" },
           ],
@@ -526,7 +526,7 @@ describe("ManagedEndpointProvider", () => {
         provider.provision({
           userId: "user_ABC",
           environmentId: "env_ABC",
-          origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+          origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
         }),
       );
 
@@ -555,7 +555,7 @@ describe("ManagedEndpointProvider", () => {
         provider.provision({
           userId: "user_ABC",
           environmentId: "env_ABC",
-          origin: { localHttpHost: "192.168.1.10", localHttpPort: 3773 },
+          origin: { localHttpHost: "192.168.1.10", localHttpPort: 3772 },
         }),
       );
 
@@ -567,7 +567,7 @@ describe("ManagedEndpointProvider", () => {
           userId: "user_ABC",
           environmentId: "env_ABC",
           host: "192.168.1.10",
-          port: 3773,
+          port: 3772,
         });
       }
     }).pipe(Effect.provide(layerProvider(makeTunnelClient(), makeDnsClient(dnsCalls))));
@@ -588,7 +588,7 @@ describe("ManagedEndpointProvider", () => {
       const request = {
         userId: "user_ABC",
         environmentId: "env_ABC",
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
       } as const;
       yield* provider.provision(request);
       yield* provider.provision(request);
@@ -635,7 +635,7 @@ describe("ManagedEndpointProvider", () => {
       const request = {
         userId: "user_ABC",
         environmentId: "env_ABC",
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
       } as const;
       const provisioned = yield* provider.provision(request);
       tunnelCalls.length = 0;
@@ -661,7 +661,7 @@ describe("ManagedEndpointProvider", () => {
       const request = {
         userId: "user_ABC",
         environmentId: "env_ABC",
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
         reuseReadyTunnel: true,
       } as const;
       yield* provider.provision(request);
@@ -710,7 +710,7 @@ describe("ManagedEndpointProvider", () => {
         const key = { userId: "user_ABC", environmentId: "env_ABC" } as const;
         yield* provider.provision({
           ...key,
-          origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+          origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
         });
         yield* provider.deprovision(key);
 
@@ -754,7 +754,7 @@ describe("ManagedEndpointProvider", () => {
       const key = { userId: "user_ABC", environmentId: "env_ABC" } as const;
       const request = {
         ...key,
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
       } as const;
       yield* provider.provision(request);
       const unlinkTarget = yield* provider.prepareDeprovision(key);
@@ -791,7 +791,7 @@ describe("ManagedEndpointProvider", () => {
     return Effect.gen(function* () {
       const provider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
       const key = { userId: "user_ABC", environmentId: "env_ABC" } as const;
-      const origin = { localHttpHost: "127.0.0.1", localHttpPort: 3773 } as const;
+      const origin = { localHttpHost: "127.0.0.1", localHttpPort: 3772 } as const;
       const first = yield* provider.provision({ ...key, origin });
       const released = yield* provider.release(key);
       const second = yield* provider.provision({ ...key, origin });
@@ -830,7 +830,7 @@ describe("ManagedEndpointProvider", () => {
       const key = { userId: "user_ABC", environmentId: "env_ABC" } as const;
       yield* provider.provision({
         ...key,
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
       });
       expect(yield* provider.release({ ...key, markReleased: true })).toBe(true);
       expect((yield* allocations.get(key))?.tunnelReleasedAt).toBe("2026-06-02T00:00:00.000Z");
@@ -851,7 +851,7 @@ describe("ManagedEndpointProvider", () => {
       const key = { userId: "user_ABC", environmentId: "env_ABC" } as const;
       yield* provider.provision({
         ...key,
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
       });
       const released = yield* provider.release(key);
 
@@ -872,7 +872,7 @@ describe("ManagedEndpointProvider", () => {
     return Effect.gen(function* () {
       const provider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
       const key = { userId: "user_ABC", environmentId: "env_ABC" } as const;
-      const origin = { localHttpHost: "127.0.0.1", localHttpPort: 3773 } as const;
+      const origin = { localHttpHost: "127.0.0.1", localHttpPort: 3772 } as const;
       const provisioned = yield* provider.provision({ ...key, origin });
       expect(yield* provider.release(key)).toBe(true);
 
@@ -896,7 +896,7 @@ describe("ManagedEndpointProvider", () => {
       const key = { userId: "user_ABC", environmentId: "env_ABC" } as const;
       const provisioned = yield* provider.provision({
         ...key,
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
       });
       tunnelCalls.length = 0;
 
@@ -948,7 +948,7 @@ describe("ManagedEndpointProvider", () => {
       const key = { userId: "user_ABC", environmentId: "env_ABC" } as const;
       yield* provider.provision({
         ...key,
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
       });
 
       expect(
@@ -989,7 +989,7 @@ describe("ManagedEndpointProvider", () => {
       const key = { userId: "user_ABC", environmentId: "env_ABC" } as const;
       yield* provider.provision({
         ...key,
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
       });
       expect(yield* provider.release({ ...key, markReleased: true })).toBe(false);
       expect((yield* allocations.get(key))?.tunnelReleasedAt).toBeNull();
@@ -1035,7 +1035,7 @@ describe("ManagedEndpointProvider", () => {
       const key = { userId: "user_ABC", environmentId: "env_ABC" } as const;
       yield* provider.provision({
         ...key,
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
       });
 
       const unforced = yield* Effect.flip(provider.deprovision(key));
@@ -1080,7 +1080,7 @@ describe("ManagedEndpointProvider", () => {
       const key = { userId: "user_ABC", environmentId: "env_ABC" } as const;
       yield* provider.provision({
         ...key,
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
       });
       const first = yield* Effect.result(provider.deprovision(key));
       expect(first._tag).toBe("Failure");
@@ -1144,7 +1144,7 @@ describe("ManagedEndpointProvider", () => {
         const key = { userId: "user_ABC", environmentId: "env_ABC" } as const;
         yield* provider.provision({
           ...key,
-          origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+          origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
         });
         yield* provider.deprovision(key);
 
@@ -1161,12 +1161,12 @@ describe("ManagedEndpointProvider", () => {
       yield* provider.provision({
         userId: "user_ABC",
         environmentId: "env_shared",
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
       });
       yield* provider.provision({
         userId: "user_DEF",
         environmentId: "env_shared",
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
       });
 
       expect(
