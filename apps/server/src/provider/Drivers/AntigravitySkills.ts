@@ -25,7 +25,12 @@ export function resolveAntigravityUserHome(
   return environment.HOME || home;
 }
 
-/** Link private GEMINI_HOME skills to ~/.gemini; ~/.agents/skills is ignored because .agents/skills is project-only. */
+/**
+ * The agent resolves both under `GEMINI_HOME`, which T2 points at a private
+ * profile, so the profile links these back to the user's `~/.gemini`.
+ * `~/.agents/skills` is not read: the agent only treats `.agents/skills` as a
+ * project directory.
+ */
 export function antigravityUserSkillDirectories(
   path: Path.Path,
   geminiHome: string,
