@@ -16,6 +16,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 import { omitLocalVisibleTurnItems } from "@t2code/shared/orchestrationV2BoundedSnapshot";
+import { dedupeSnapshotBodies } from "@t2code/shared/orchestrationV2DedupedBodies";
 
 import {
   buildBoundedThreadProjection,
