@@ -356,7 +356,7 @@ function wholeCjkFontsOnlyPlugin(): Plugin {
 // a copy of every changed chunk from every rebuild. Fixed names overwrite the previous copy.
 function bundledDevStableNamesPlugin(): Plugin {
   return {
-    name: "t3code:bundled-dev-stable-names",
+    name: "t2code:bundled-dev-stable-names",
     apply: "serve",
     outputOptions: (options) => ({
       ...options,
@@ -372,7 +372,7 @@ function bundledDevStableNamesPlugin(): Plugin {
 function bootstrapTitlePlugin(): Plugin {
   let development = false;
   return {
-    name: "t3code:bootstrap-title",
+    name: "t2code:bootstrap-title",
     configResolved(config) {
       // The same flag Vite exposes to the app as import.meta.env.DEV.
       development = !config.isProduction;
@@ -382,7 +382,7 @@ function bootstrapTitlePlugin(): Plugin {
         hostedAppChannel: configuredHostedAppChannel,
         development,
       });
-      const title = formatAppDisplayName({ baseName: "T3 Code", stageLabel });
+      const title = formatAppDisplayName({ baseName: "T2 Code", stageLabel });
       return html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
     },
   };
