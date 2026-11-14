@@ -409,7 +409,7 @@ const config: ExpoConfig = {
       "expo-audio",
       {
         microphonePermission: "Allow T2 Code to use your microphone for voice input.",
-        recordAudioAndroid: true,
+        recordAudioAndroid: false,
         enableBackgroundPlayback: true,
         enableBackgroundRecording: false,
       },
