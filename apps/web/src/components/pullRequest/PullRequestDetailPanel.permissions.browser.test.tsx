@@ -1,7 +1,7 @@
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
-import { PULL_REQUEST_ACTIVITY_STALE_TIME_MS } from "@t3tools/client-runtime/state/pull-requests";
-import { scopedProjectKey } from "@t3tools/client-runtime/environment";
+import { PULL_REQUEST_ACTIVITY_STALE_TIME_MS } from "@t2code/client-runtime/state/pull-requests";
+import { scopedProjectKey } from "@t2code/client-runtime/environment";
 import {
   AuthOrchestrationOperateScope,
   AuthSourceControlWriteScope,
@@ -10,7 +10,7 @@ import {
   SourceControlProviderKind,
   ThreadId,
   type PullRequestDetailView,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { ToastProvider } from "~/components/ui/toast";
