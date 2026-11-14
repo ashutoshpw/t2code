@@ -58,7 +58,8 @@ const TEST_ONLY_DEPS = {
     "@t2code/provider-cursor",
   ],
 };
-// The server bundles the web build without importing it.
+// Declared dependencies that only feed a build step: the server bundles the
+// built web app (apps/server/vite.config.ts) but never imports it.
 const BUILD_ONLY_DEPS = { t2: ["@t2code/web"] };
 
 const MOBILE_NATIVE =
@@ -79,6 +80,7 @@ const DESKTOP_LAUNCH = [
   /^scripts\/(smoke-desktop-app\.ts|fixtures\/desktop-launch\/)/,
 ];
 
+// Jobs that test every package except these, which have jobs of their own.
 const OWN_TEST_JOB = new Set(["t2", "@t2code/web", "@t2code/monorepo"]);
 
 function readWorkspace() {
