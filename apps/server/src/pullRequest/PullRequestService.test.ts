@@ -1,4 +1,4 @@
-import { SourceControlProviderKind } from "@t3tools/contracts";
+import { SourceControlProviderKind } from "@t2code/contracts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, expect, it } from "@effect/vitest";
@@ -17,23 +17,23 @@ import type {
   OrchestrationProjectShell,
   PullRequestReviewCapabilities,
   PullRequestReviewerCapabilities,
-} from "@t3tools/contracts";
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
-import { ProjectId, PullRequestOperationError } from "@t3tools/contracts";
+} from "@t2code/contracts";
+import { DEFAULT_SERVER_SETTINGS } from "@t2code/contracts/settings";
+import { ProjectId, PullRequestOperationError } from "@t2code/contracts";
 
-import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
-import { driver as bitbucketDriver } from "@t3tools/source-control-bitbucket/server/driver";
-import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
-import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
+import * as FeatureFlags from "@t2code/shared/FeatureFlags";
+import { driver as bitbucketDriver } from "@t2code/source-control-bitbucket/server/driver";
+import * as SourceControlRateLimit from "@t2code/source-control-core/server/SourceControlRateLimit";
+import * as TestSourceControlHost from "@t2code/source-control-testing/TestSourceControlHost";
 import {
   fakePullRequestProvider,
   fakeSourceControlProvider,
-} from "@t3tools/source-control-testing/fakeSourceControlDriver";
+} from "@t2code/source-control-testing/fakeSourceControlDriver";
 import {
   PullRequestProviderError,
   type ProviderChangeRequest,
   type PullRequestProviderApi,
-} from "@t3tools/source-control-core/server/PullRequestProvider";
+} from "@t2code/source-control-core/server/PullRequestProvider";
 import { makePullRequestServiceHarness } from "../../testkit/PullRequestServiceHarness.ts";
 import { resolveTarget } from "./pullRequestTarget.ts";
 
@@ -825,6 +825,27 @@ it.effect("routing verifies the current account on the requested host without ca
           workspaceRoot: "/a",
           repository: "acme/web",
           host: "github.example.test",
+          id: "p5",
+          workspaceRoot: "/e",
+          repository: "pingdotgg/t3code",
+          title: "uploadthing",
+          repository: "pingdotgg/ut",
+        project({ id: "p3", title: "broken", workspaceRoot: "/c", repository: "pingdotgg/broken" }),
+          id: "p4",
+          title: "elsewhere",
+          workspaceRoot: "/d",
+          repository: "group/app",
+          provider: "gitlab",
+          listRepositoryLabels: (input) => {
+            reads.push(input.repository);
+            return input.repository === "pingdotgg/broken"
+                  items:
+                    input.repository === "pingdotgg/t3code"
+                      ? [
+                          { name: "size:XL", color: "d93f0b" },
+                          { name: "bug", color: "d73a4a" },
+                        ]
+                      : [{ name: "Bug", color: "ee0701" }],
         }),
       ],
       providers: [

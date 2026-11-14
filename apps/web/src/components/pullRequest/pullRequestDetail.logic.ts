@@ -16,7 +16,7 @@ import { markdownProseDirection, type TextDirection } from "~/textDirection";
 import {
   sourceControlClients,
   type ChangeRequestTerminology,
-} from "@t3tools/client-runtime/source-control-clients";
+} from "@t2code/client-runtime/source-control-clients";
 import * as Schema from "effect/Schema";
 import type { AsyncResult } from "effect/reactivity";
 import {
@@ -47,12 +47,12 @@ import {
   type ThreadLinkedPullRequest,
   type ThreadPullRequestLink,
   type VcsRef,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import {
   resolveThreadCurrentPullRequestLink,
   threadPullRequestKeysEqual,
   visibleThreadPullRequests,
-} from "@t3tools/client-runtime/thread-pull-requests";
+} from "@t2code/client-runtime/thread-pull-requests";
 
 import { type M, mSource, msg, select } from "gt-react";
 

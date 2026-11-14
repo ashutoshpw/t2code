@@ -5,13 +5,13 @@ import {
   jumpReadAloudOnClick,
   readAloudHighlightRoot,
 } from "../../speech/readAloudHighlight";
-import { shouldPreserveAssistantLineBreaks } from "@t3tools/shared/assistantInsights";
-import { MessageId, type TurnItemId } from "@t3tools/contracts";
-import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
+import { shouldPreserveAssistantLineBreaks } from "@t2code/shared/assistantInsights";
+import { MessageId, type TurnItemId } from "@t2code/contracts";
+import { canForkProjectedAssistantItem } from "@t2code/client-runtime/state/thread-workflows";
 import {
   agentDelegateWorktrees,
   agentWorkingDirectories,
-} from "@t3tools/client-runtime/workspace-basename-lookup";
+} from "@t2code/client-runtime/workspace-basename-lookup";
 import { T, useGT, useMessages } from "gt-react";
 import { use, useState } from "react";
 import { type ChatMessage } from "../../types";
@@ -53,7 +53,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   return (
     <>
       <div className="relative min-w-0 px-1 py-0.5">
-        <MessageAuthorHeading>T3 Code</MessageAuthorHeading>
+        <MessageAuthorHeading>T2 Code</MessageAuthorHeading>
         <div
           data-thread-find-text="true"
           ref={readAloudHighlightRoot(readAloudId)}
@@ -65,6 +65,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
               void reading.then(() => toastReadAloudError(readAloudId, gt`Could not read aloud`));
           }}
         >
+        <div data-thread-find-text="true">
           <AssistantCitationSource
             messageId={row.message.id}
             {...(ctx.threadRef ? { threadRef: ctx.threadRef } : {})}

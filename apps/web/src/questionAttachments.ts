@@ -1,15 +1,16 @@
-import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@t2code/client-runtime/environment";
 import {
-  setPendingUserInputCustomAnswer,
   type PendingUserInputDraftAnswer,
   type PendingUserInputQuestion,
-} from "@t3tools/client-runtime/state/pending-user-input";
+  setPendingUserInputCustomAnswer,
+} from "@t2code/client-runtime/state/pending-user-input";
+
 import {
   onThreadRequestsResolved,
   pruneResolvedUserInputDrafts,
   resolvedQuestionDraftKeys,
   userInputDraftKey,
-} from "@t3tools/client-runtime/state/thread-requests";
+} from "@t2code/client-runtime/state/thread-requests";
 import {
   type EnvironmentId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
@@ -17,7 +18,7 @@ import {
   type ScopedThreadRef,
   type ThreadContextRecord,
   type ThreadId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { create } from "zustand";
 import {
   type ComposerThreadTarget,

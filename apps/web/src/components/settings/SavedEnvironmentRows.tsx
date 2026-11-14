@@ -1,5 +1,5 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
+import { thrownErrorMessage } from "@t2code/client-runtime/errors";
+import { managedCapabilityDenial } from "@t2code/client-runtime/contract-labels";
 import { SessionPermissions } from "./SessionPermissions";
 import {
   ChevronRightIcon,
@@ -18,7 +18,7 @@ import {
   connectReachabilityHelpUrl,
   formatConnectReachable,
   resolveEnvironmentMachineKind,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import {
   connectionRoutes,
   hasSavedBearerRoute,
@@ -27,7 +27,7 @@ import {
   environmentMcpUrl,
   localEnvironmentMcpUrl,
   type ConnectionCatalogEntry,
-} from "@t3tools/client-runtime/connection";
+} from "@t2code/client-runtime/connection";
 import * as Option from "effect/Option";
 import { mSource, msg, T, useGT, useMessages, plural, part } from "gt-react";
 import type { MessageResolver } from "../../i18n/messages";
@@ -872,13 +872,13 @@ function ConfiguredCloudLinkRow({
         </SettingsRow>
       ) : linkRevoked ? (
         <SettingsRow
-          title={setting("t3-connect").title}
-          description={gt`This environment was removed from T3 Connect. Run \`t3 connect link\` on the host to link it again.`}
+          title={setting("t2-connect").title}
+          description={gt`This environment was removed from T2 Connect. Run \`t2 connect link\` on the host to link it again.`}
         />
       ) : (
         <SettingsRow
-          title={setting("t3-connect").title}
-          description={gt`Run \`t3 connect link\` on the host, then restart T3 Code there.`}
+          title={setting("t2-connect").title}
+          description={gt`Run \`t2 connect link\` on the host, then restart T2 Code there.`}
         />
       )}
       {signedOut && showSwitch ? null : (

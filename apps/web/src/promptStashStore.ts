@@ -1,8 +1,8 @@
-import { ComposerContextRecord, ForwardCompatibleArray } from "@t3tools/contracts";
+import { ComposerContextRecord, ForwardCompatibleArray } from "@t2code/contracts";
 import {
   collectComposerContextReferences,
   toKindScopedComposerContextId,
-} from "@t3tools/shared/composerContextReferences";
+} from "@t2code/shared/composerContextReferences";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 

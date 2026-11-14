@@ -5,7 +5,7 @@ import {
   ScheduledTaskId,
   ThreadId,
   type ScheduledTask,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type {
@@ -84,8 +84,10 @@ describe("scheduled task settings scope", () => {
   it.each<{ search: SettingsScopeSearch; expected: string[] }>([
     { search: {}, expected: ["task-0", "task-1", "task-2", "task-3", "task-4"] },
     { search: { machine: laptopId }, expected: ["task-0", "task-1"] },
-    { search: { project: "t3code" }, expected: ["task-0", "task-1", "task-2"] },
+    { search: { project: "t2code" }, expected: ["task-0", "task-1", "task-2"] },
     { search: { project: "missing" }, expected: [] },
+    { search: { machine: "removed" }, expected: [] },
+    { search: { project: "other", machine: laptopId }, expected: [] },
   ])("lists only matching tasks for $search", ({ search, expected }) => {
     const scope = resolveSettingsScope(search, groups, environments);
     expect(

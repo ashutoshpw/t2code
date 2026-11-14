@@ -1,4 +1,4 @@
-import type { ThreadGroupRow } from "@t3tools/client-runtime/state/thread-groups";
+import type { ThreadGroupRow } from "@t2code/client-runtime/state/thread-groups";
 import { useAtomValue } from "@effect/atom-react";
 import * as Dialog from "../../components/ui/Dialog";
 import type { ThreadRowProviderInstance } from "./thread-provider-instance";
@@ -25,23 +25,23 @@ import type { ThreadMoveDestination } from "./threadOrder";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
-} from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
+} from "@t2code/client-runtime/state/shell";
+import type { EnvironmentThreadSearchMatch } from "@t2code/client-runtime/state/thread-search";
 import {
   formatWorkingDurationLabel,
   resolveThreadWorkingStartedAt,
   workingDurationShownMs,
-} from "@t3tools/client-runtime/state/models";
+} from "@t2code/client-runtime/state/models";
 import {
   type EnvironmentId,
   type EnvironmentMachineKind,
   type ThreadGroup,
-} from "@t3tools/contracts";
-import { toServerClock } from "@t3tools/client-runtime/clock";
-import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
-import { canSnooze, type SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
-import { shouldRecedeThreadListRow } from "@t3tools/client-runtime/state/thread-status";
-import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
+} from "@t2code/contracts";
+import { toServerClock } from "@t2code/client-runtime/clock";
+import type { SnoozePresetSetting } from "@t2code/contracts/settings";
+import { canSnooze, type SnoozePreset } from "@t2code/client-runtime/state/thread-settled";
+import { shouldRecedeThreadListRow } from "@t2code/client-runtime/state/thread-status";
+import { threadChipCopyTarget } from "@t2code/client-runtime/thread-reference";
 import type { MenuAction } from "@react-native-menu/menu";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import {
@@ -81,14 +81,14 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { Menu } from "../../components/ui/Menu";
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import { ProjectFavicon } from "../../components/ProjectFavicon";
-import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
+import { groupIconFallbacks } from "@t2code/client-runtime/state/project-grouping";
 import type {
   ProjectFolderDot,
   ThreadListGroupHeading,
   ThreadListProjectFolderListItem,
   ThreadListProjectFolderMoreListItem,
   ThreadListVariant,
-} from "@t3tools/client-runtime/state/thread-list";
+} from "@t2code/client-runtime/state/thread-list";
 import type { HomeProjectScope } from "../home/homeThreadList";
 import {
   ProviderIcon,
@@ -133,7 +133,7 @@ import {
   type ThreadSwipePreferences,
 } from "@t3tools/client-runtime/state/thread-list";
 import { threadCanArchive } from "../home/threadArchive";
-import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
+import { threadCanStartHandoff } from "@t2code/client-runtime/state/peerLinks";
 import {
   THREAD_LIST_SETTLED_PAGE_COUNT,
   threadListShowMoreAccessibilityLabel,
@@ -163,7 +163,7 @@ import {
   resolveSidebarRowLines,
   type SidebarRowLayout,
   type SidebarRowToken,
-} from "@t3tools/client-runtime/thread-row-layout";
+} from "@t2code/client-runtime/thread-row-layout";
 
 interface StatusLabel {
   // Null when the icon and timer carry the status on their own.
@@ -444,8 +444,13 @@ function ThreadListSection(props: {
     >
       <Text
         className={cn(
-          "text-xs font-t3-medium",
+          "text-xs font-t2-medium",
           sidebarPane ? "text-drawer-foreground-muted" : "text-foreground-tertiary",
+          sidebarPane
+            ? "text-drawer-foreground-muted"
+            : snoozed
+              ? "text-foreground-secondary"
+              : "text-foreground-tertiary",
         )}
       >
         {props.label}
@@ -536,7 +541,7 @@ function ThreadListShelfHeader(
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >
       <Text
-        className={cn("min-w-0 flex-1 text-xs font-t3-medium", textToneClassName)}
+        className={cn("min-w-0 flex-1 text-xs font-t2-medium", textToneClassName)}
         numberOfLines={1}
       >
         {m(copy.label)}
@@ -629,7 +634,7 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
         />
         <Text
           className={cn(
-            "min-w-0 flex-1 text-base font-t3-medium",
+            "min-w-0 flex-1 text-base font-t2-medium",
             sidebarPane ? "text-drawer-foreground" : "text-foreground",
           )}
           numberOfLines={1}
@@ -1019,6 +1024,8 @@ export const ThreadListShowMoreRow = memo(function ThreadListShowMoreRow(props: 
         size={14}
         tintColorClassName={
           sidebarPane ? "accent-drawer-foreground-muted" : "accent-foreground-muted"
+        className={
+          props.pane === "sidebar"
         }
         type="monochrome"
       />

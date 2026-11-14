@@ -1,8 +1,8 @@
-import type { ToolActivityIcon, ToolActivitySource } from "@t3tools/contracts";
+import type { ToolActivityIcon, ToolActivitySource } from "@t2code/contracts";
 import {
   isT3McpServerName,
   resolveT3McpToolDefinition,
-} from "@t3tools/shared/t3McpToolPresentation";
+} from "@t2code/shared/t2McpToolPresentation";
 
 export function normalizeMcpText(value: unknown, maxLength = 160): string | undefined {
   if (typeof value !== "string") return undefined;

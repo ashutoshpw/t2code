@@ -8,7 +8,7 @@ import type {
   OrchestrationV2ThreadShell,
   ScopedThreadRef,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import {
   useRouter,
   type AnyRouter,
@@ -19,7 +19,7 @@ import {
   formatAssistantCitationHref,
   MAX_CITATION_HREF_LENGTH,
   parseAssistantCitationHref,
-} from "@t3tools/shared/assistantCitations";
+} from "@t2code/shared/assistantCitations";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as Result from "effect/Result";
 import { useEffect } from "react";

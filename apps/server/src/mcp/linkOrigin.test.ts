@@ -19,9 +19,9 @@ import {
   type ThreadGroup,
   TurnItemId,
   withMessageSenderNote,
-} from "@t3tools/contracts";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import { makeSubagentChildThread } from "@t3tools/provider-core/server/subagentProjection";
+} from "@t2code/contracts";
+import type * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
+import { makeSubagentChildThread } from "@t2code/provider-core/server/subagentProjection";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -471,7 +471,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       const groupOf = (threadId: ThreadId) =>
         projections.getThreadShell(threadId).pipe(Effect.map((shell) => shell?.group ?? null));
       const listed = (scope: McpInvocationContext.McpInvocationScope) =>
-        call(scope, "t3_thread_list", { allProjects: true }).pipe(
+        call(scope, "t2_thread_list", { allProjects: true }).pipe(
           Effect.map((result) =>
             (
               result.structuredContent as {
@@ -498,7 +498,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
 
       // Off: no offered tool names groups, a direct call finds no tool, and a launch groups nothing.
       const whileOff = yield* offered(agent(false));
-      assert.isTrue(whileOff.some((tool) => tool.name === "t3_thread_organize"));
+      assert.isTrue(whileOff.some((tool) => tool.name === "t2_thread_organize"));
       assert.deepEqual(
         whileOff
           .filter((tool) =>
@@ -507,7 +507,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
           .map((tool) => tool.name),
         [],
       );
-      const direct = yield* call(agent(false), "t3_thread_group", {
+      const direct = yield* call(agent(false), "t2_thread_group", {
         action: "group",
         group: { id: "sneaky", name: "Sneaky" },
       }).pipe(Effect.flip);
@@ -529,7 +529,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
         });
 
       // On: a launch puts the parent and the new thread in one group named after the parent.
-      assert.isTrue((yield* offered(agent(true))).some((tool) => tool.name === "t3_thread_group"));
+      assert.isTrue((yield* offered(agent(true))).some((tool) => tool.name === "t2_thread_group"));
       const retry = { clientRequestId: "first-worker" };
       const first = yield* launch(agent(true), "First worker", retry);
       const group = yield* groupOf(parent);

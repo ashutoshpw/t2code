@@ -10,11 +10,11 @@ import {
   RunAttemptId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import * as Effect from "effect/Effect";
 
 import { ClaudeProviderCapabilities } from "./Adapters/ClaudeAdapter.ts";
-import { CursorProviderCapabilities } from "@t3tools/provider-cursor/testing";
+import { CursorProviderCapabilities } from "@t2code/provider-cursor/testing";
 import * as CommandPolicy from "./CommandPolicy.ts";
 import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
 

@@ -4,7 +4,7 @@ import {
   PullRequestComment,
   ThreadId,
   ThreadPullRequestWatch,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { assert, describe, it } from "@effect/vitest";
 import { offerablePromptSuggestion } from "@t3tools/provider-core/server/promptSuggestion";
 

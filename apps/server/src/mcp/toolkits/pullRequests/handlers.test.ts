@@ -22,7 +22,7 @@ import {
   type PullRequestThreadComment,
   type RuntimeMode,
   type ThreadPullRequestLink,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as Effect from "effect/Effect";

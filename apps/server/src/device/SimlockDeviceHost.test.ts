@@ -6,9 +6,9 @@ import {
   SecretProviderId,
   ThreadId,
   type SimlockDeviceHostConfig,
-} from "@t3tools/contracts";
-import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@t2code/contracts";
+import * as SecretResolver from "@t2code/secret-provider-core/server/SecretResolver";
+import * as HostProcess from "@t2code/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";

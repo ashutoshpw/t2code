@@ -22,11 +22,11 @@ import {
   type PullRequestStack,
   type RepositoryIdentity,
   type ThreadPullRequestKey,
-} from "@t3tools/contracts";
-import type { ReviewGuideStackLayer } from "@t3tools/provider-core/server/textGeneration";
-import { withoutRemoteUrlCredentials } from "@t3tools/shared/cloneUrl";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+} from "@t2code/contracts";
+import type { ReviewGuideStackLayer } from "@t2code/provider-core/server/textGeneration";
+import { withoutRemoteUrlCredentials } from "@t2code/shared/cloneUrl";
+import * as HostProcess from "@t2code/shared/HostProcess";
+import { resolveProjectSettings } from "@t2code/shared/projectSettings";
 import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
 
 import * as ServerConfig from "../config.ts";

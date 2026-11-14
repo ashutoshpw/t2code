@@ -15,7 +15,7 @@ import {
   ProviderUserInputAnswers,
   ThreadId,
   ThreadTokenUsageSnapshot,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import * as ProviderCommitBatch from "./ProviderCommitBatch.ts";
 import * as ThreadViewers from "./ThreadViewers.ts";
 import * as Context from "effect/Context";
