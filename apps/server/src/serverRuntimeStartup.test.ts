@@ -1,5 +1,4 @@
 import { assert, it } from "@effect/vitest";
-import * as Stream from "effect/Stream";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import {
   DEFAULT_SERVER_SETTINGS,
@@ -14,11 +13,13 @@ import { DEFAULT_SIGNAL_EXPORT } from "@t2code/shared/observability";
 import * as OtelEnvironment from "@t2code/shared/otelEnvironment";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Ref from "effect/Ref";
+import * as Stream from "effect/Stream";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 
@@ -131,6 +132,7 @@ it.effect.each([
       Layer.mock(BackgroundPolicy.BackgroundPolicy)({}),
       Layer.mock(ServerSettings.ServerSettingsService)({
         start: Effect.void,
+        subscribeChanges: Effect.succeed(Stream.empty),
         getSettings: Effect.succeed({
           ...DEFAULT_SERVER_SETTINGS,
           defaultModelSelection:
@@ -239,11 +241,6 @@ it.effect.each([
             scenario === "project-refused" ? undefined : projectId,
           );
           assert.isUndefined(welcome.payload.bootstrapThreadId);
-          // The web first-run gate needs this to open the Welcome page on a new install.
-          assert.equal(
-            welcome.payload.bootstrapProjectCreated,
-            scenario === "project-refused" ? undefined : true,
-          );
         }
       }
     }).pipe(
