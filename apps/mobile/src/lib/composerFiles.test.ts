@@ -104,7 +104,7 @@ import {
 import { isForegroundHandoffActive } from "./foreground-handoff";
 import { retainComposerAttachmentFile } from "./composerAttachmentFiles";
 
-const STORED = "file:///documents/t3-composer-attachments/attachment-id";
+const STORED = "file:///documents/t2-composer-attachments/attachment-id";
 
 function sizeOtherFilesAs(bytes: number): void {
   mocks.size.mockImplementation((uri: string) => {
@@ -669,7 +669,7 @@ describe("composer file attachments", () => {
         error: "unreadable image",
       });
       expect(mocks.delete).toHaveBeenCalledWith(
-        "file:///documents/t3-composer-attachments/attachment-id-photo.png",
+        "file:///documents/t2-composer-attachments/attachment-id-photo.png",
       );
     });
   });

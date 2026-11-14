@@ -354,7 +354,9 @@ export const make = Effect.gen(function* () {
 
   return ServerEnvironment.of({
     getEnvironmentId: Effect.succeed(environmentId),
-    setEnvironmentLabel: (label) => Ref.set(environmentLabel, label),
+    setEnvironmentLabel: Effect.fn("ServerEnvironment.setEnvironmentLabel")((label) =>
+      Ref.set(environmentLabel, label),
+    ),
     getDescriptor: Effect.all({
       agentActivityPublishing,
       customLabel: Ref.get(environmentLabel),

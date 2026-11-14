@@ -25,8 +25,8 @@ import { vi } from "vite-plus/test";
 import {
   checkPortAvailabilityOnHosts,
   createDevRunnerEnv,
-  devPortProbeHosts,
   findFirstAvailableOffset,
+  getDevRunnerModeArgs,
   isBrowserAllowedPort,
   resolveModePortOffsets,
   resolveOffset,
@@ -1468,7 +1468,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             );
             assert.deepStrictEqual(spawned.at(-1), [
               "run",
-              "--filter=t2",
+              "--filter=@t2code/cli",
               "dev",
               ...devServerInput.runArgs,
             ]);

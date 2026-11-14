@@ -571,7 +571,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Guest links"),
     to: "/settings/labs",
     scope: "environment",
-    searchTerms: [msg("beta share guest invite link teammate watch t3 connect tunnel")],
+    searchTerms: [msg("beta share guest invite link teammate watch t2 connect tunnel")],
+  },
+  {
+    id: "app-rail",
+    title: msg("App rail"),
+    to: "/settings/general",
+    searchTerms: [msg("sidebar rail navigation pull requests usage settings dock")],
   },
   {
     id: "linked-environments-beta",
