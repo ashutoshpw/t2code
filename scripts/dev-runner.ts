@@ -336,7 +336,7 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
     PORT: String(webPort),
     // Vite's loadRepoEnv can restore HOST, or this, from .env; set in every mode, it keeps
     // Vite's bind on the announced URL.
-    T3CODE_DEV_WEB_HOST: DEV_WEB_LOOPBACK_HOST,
+    T2CODE_DEV_WEB_HOST: DEV_WEB_LOOPBACK_HOST,
     VITE_DEV_SERVER_URL: devUrl?.toString() ?? `http://${DEV_WEB_LOOPBACK_HOST}:${webPort}`,
   };
 
@@ -348,6 +348,7 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
     output.T2CODE_HOME = resolvedBaseDir;
   } else {
     delete output.T2CODE_HOME;
+    delete output.T3CODE_HOME;
   }
 
   // A dev-runner server is never launcher-managed. When the shell that runs
@@ -385,6 +386,11 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
       output.VITE_HTTP_URL = `http://${backendLoopbackHost(host)}:${serverPort}`;
       output.VITE_WS_URL = `ws://${backendLoopbackHost(host)}:${serverPort}`;
       delete output.T2CODE_SINGLE_ORIGIN_DEV;
+      delete output.T2CODE_MODE;
+      delete output.T2CODE_NO_BROWSER;
+      delete output.T2CODE_HOST;
+      delete output.T2CODE_DEV_AUTH_TOKEN;
+      delete output.T3CODE_DEV_AUTH_TOKEN;
     }
   } else {
     output.T2CODE_PORT = String(serverPort);
@@ -816,7 +822,8 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
   const resolvedT2Home =
     (input.t2Home?.trim() || undefined) ??
     worktreeHome ??
-    (hostEnvironment.T2CODE_HOME?.trim() || undefined);
+    (hostEnvironment.T2CODE_HOME?.trim() || undefined) ??
+    (hostEnvironment.T3CODE_HOME?.trim() || undefined);
   const env = yield* createDevRunnerEnv({
     mode: input.mode,
     baseEnv: hostEnvironment,
