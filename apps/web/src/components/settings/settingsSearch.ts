@@ -997,6 +997,12 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "worktree-branch-prefix",
+    title: "Worktree branch prefix",
+    to: "/settings/general",
+    searchTerms: ["worktree branch namespace prefix branch name threads"],
+  },
+  {
     id: "add-project-starts-in",
     title: msg("Add project starts in"),
     to: "/settings/threads",
