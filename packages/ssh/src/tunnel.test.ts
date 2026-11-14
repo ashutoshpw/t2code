@@ -920,7 +920,7 @@ describe("ssh tunnel scripts", () => {
               ),
               Effect.as(makeRunningProcess(() => undefined)),
             )
-          : Effect.succeed(makeSuccessfulProcess('{"remotePort":3773}\n')),
+          : Effect.succeed(makeSuccessfulProcess('{"remotePort":3772}\n')),
       );
       const httpClient = HttpClient.make((request) =>
         Effect.gen(function* () {
@@ -995,7 +995,7 @@ describe("ssh tunnel scripts", () => {
           tunnelPorts.push(args[args.indexOf("-p") + 1]);
           return Effect.succeed(makeRunningProcess(() => undefined));
         }
-        return Effect.succeed(makeSuccessfulProcess('{"remotePort":3773}\n'));
+        return Effect.succeed(makeSuccessfulProcess('{"remotePort":3772}\n'));
       });
       const layer = Layer.mergeAll(
         NodeServices.layer,
@@ -2151,7 +2151,7 @@ describe("SSH launch during desktop update", () => {
     Effect.gen(function* () {
       const result = runLauncher(yield* captureLauncher, {
         marker: { startedAt: 0, expiresAt: 60_000 },
-        initialPort: 3773,
+        initialPort: 3772,
         readyAt: 3_000,
       });
       assert.deepEqual(result.output, { remotePort: 4888, serverKind: "external" });
