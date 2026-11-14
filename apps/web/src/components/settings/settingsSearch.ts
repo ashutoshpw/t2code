@@ -1158,6 +1158,15 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/scheduled-tasks",
   },
   {
+    id: "agent-history-import",
+    title: "Import chat history",
+    to: "/settings/providers",
+    searchTerms: [
+      "import chats conversations history claude codex sessions projects backfill onboarding date range",
+    ],
+    providerSettingsOnly: true,
+  },
+  {
     id: "agent-browser-access",
     title: msg("Agent browser access"),
     to: "/settings/browser",
