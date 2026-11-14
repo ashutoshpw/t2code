@@ -9,7 +9,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import { describe, expect, it } from "vite-plus/test";
 
 import { isEntrypoint } from "./entrypoint.ts";
-import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
+import { symlinksSupported } from "@t2code/shared/testing/symlinks";
 
 const binPath = NodeURL.fileURLToPath(new URL("./bin.ts", import.meta.url));
 const isLinux = HostProcess.Platform.defaultValue() === "linux";

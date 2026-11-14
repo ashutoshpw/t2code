@@ -24,7 +24,7 @@ import {
   isSecretReference,
   type SecretReference,
   withIdleCompaction,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import * as Cache from "effect/Cache";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -32,7 +32,7 @@ import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Equal from "effect/Equal";
 import * as Effect from "effect/Effect";
-import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import * as NodeSqliteClient from "@t2code/shared/nodeSqliteClient";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -47,18 +47,18 @@ import * as Semaphore from "effect/Semaphore";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
-import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
-import { redactConfiguredUrl } from "@t3tools/shared/httpObservability";
-import { resolveSymlinkTarget } from "@t3tools/shared/symlink";
+import { writeFileStringAtomically } from "@t2code/shared/atomicWrite";
+import { redactConfiguredUrl } from "@t2code/shared/httpObservability";
+import { resolveSymlinkTarget } from "@t2code/shared/symlink";
 import * as ServerConfig from "./config.ts";
-import { type DeepPartial, deepMerge } from "@t3tools/shared/Struct";
-import { fromJsonStringPretty, fromLenientJson } from "@t3tools/shared/schemaJson";
+import { type DeepPartial, deepMerge } from "@t2code/shared/Struct";
+import { fromJsonStringPretty, fromLenientJson } from "@t2code/shared/schemaJson";
 import {
   applyServerSettingsPatch,
   deriveLegacyProjectOverrides,
   fallbackTextGenerationModelSelection,
   isModelSelectionProviderEnabled,
-} from "@t3tools/shared/serverSettings";
+} from "@t2code/shared/serverSettings";
 import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
 import { secretProviderDefinitions } from "./secrets/secretProviderDefinitions.ts";
@@ -87,7 +87,7 @@ import {
 export {
   resolveReviewGuideModelSelection,
   resolveSourceControlWriterModelSelection,
-} from "@t3tools/shared/serverSettings";
+} from "@t2code/shared/serverSettings";
 
 const encodeServerSettings = Schema.encodeEffect(ServerSettings);
 const encodeServerSettingsJson = Schema.encodeUnknownEffect(fromJsonStringPretty(ServerSettings));
@@ -538,9 +538,11 @@ const decodeLegacyProviderSettingsJsonExit = Schema.decodeUnknownExit(LegacyProv
 
 /**
  * An MCP server written the way other agents' configs and server docs write one, as
- * `{command, args, env}` or `{url, headers, oauth}`, read as T3's shape. Headers (often a login)
+ * `{command, args, env}` or `{url, headers, oauth}`, read as T2's shape. Headers (often a login)
  * and the OAuth client secret read as sensitive: clients see them redacted, and saving the
  * redacted entry moves the value to the secret store.
+ * OAuth client secret count as secrets, so the load moves them to the secret store and rewrites
+ * the entry.
  */
 function readMcpServerSnippet(entry: unknown): unknown {
   if (!Predicate.isObject(entry) || "transport" in entry) return entry;

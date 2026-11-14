@@ -17,7 +17,7 @@ import {
   type ThreadPullRequestLink,
   type RuntimeMode,
   SourceControlProviderKind,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -29,7 +29,7 @@ import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import { McpSchema, type Tool } from "effect/ai";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import * as McpProviderSessions from "@t2code/provider-core/server/McpProviderSessions";
 
 import * as GitManager from "../../../git/GitManager.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
@@ -1116,7 +1116,7 @@ describe("source control tools", () => {
   it.effect("opens a PR from a project folder that is a repository without a remote", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-pr-root-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t2-pr-root-" });
       yield* fs.makeDirectory(`${root}/.git`);
       const opened: Array<string> = [];
       const harness = yield* makeHarness({
@@ -1137,6 +1137,59 @@ describe("source control tools", () => {
                 title: input.title,
               }),
             ),
+              status: "created" as const,
+              number: 43,
+              baseBranch: "main",
+              headBranch: "tools",
+              title: input.title,
+              notDrafted: "This host cannot draft a change request.",
+        number: 43,
+        created: true,
+        note: "It is open, and was not made a draft: This host cannot draft a change request. Say so, and leave it open.",
+  it.effect("reports the forge's reason for a failure as its code and keeps the message", () =>
+      const providerError = (reason: PullRequestProviderError["reason"]) =>
+        new PullRequestProviderError({
+          operation: "getChangeRequest",
+          reason,
+          detail: "glab said no.",
+      const failed = (error: PullRequestOperationError | PullRequestUnavailableError) =>
+            thread: branchThread,
+            pullRequests: { detail: () => Effect.fail(error) },
+          return yield* Effect.flip(harness.call("pull_request_read", {}));
+      const operation = (reason: PullRequestProviderError["reason"]) =>
+        new PullRequestOperationError({
+          operation: "detail",
+          detail: "glab said no.",
+          cause: providerError(reason),
+      const limited = yield* failed(operation("rate-limited"));
+      expect(ToolFailures.declaredFailureCode(limited)).toBe("PullRequestForgeRateLimited");
+      expect(limited.message).toBe("Pull request operation detail failed: glab said no.");
+      expect(
+        ToolFailures.declaredFailureCode(
+          yield* failed(
+            new PullRequestUnavailableError({
+              reason: "cli-unauthenticated",
+              cause: providerError("unauthenticated"),
+      ).toBe("PullRequestForgeUnauthenticated");
+      // A cause the forge layer could not name stays in the general bucket.
+      expect(ToolFailures.declaredFailureCode(yield* failed(operation("failed")))).toBe(
+        "PullRequestForgeError",
+      expect(
+        ToolFailures.declaredFailureCode(
+          yield* failed(new PullRequestOperationError({ operation: "detail", detail: "No." })),
+      ).toBe("PullRequestForgeError");
+      const list = yield* makeHarness({
+          list: () =>
+              viewers: {},
+              providers: [],
+              entries: [],
+              errors: [
+                  projectId: PROJECT_ID,
+                  projectTitle: "t3code",
+                  message: "octocat/t3code could not be read.",
+                  reason: "rate-limited",
+              truncated: false,
+              nextCursors: {},
         },
       });
       yield* harness.call("pull_request_create", { title: "Add tools", body: "Adds tools." });

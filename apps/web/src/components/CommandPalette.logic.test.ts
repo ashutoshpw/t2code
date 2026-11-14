@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@t2code/contracts";
 import type { Thread } from "../types";
 import { makeThreadFixture } from "../test-fixtures";
 import {
@@ -138,6 +139,110 @@ describe("buildThreadActionItems", () => {
   });
 
   it("hides subagent threads and delegated tasks but keeps forks", () => {
+  it("runs the command for its whole name over a thread with that title, and lists the open thread last", () => {
+      makeThread({ id: ThreadId.make("thread-new"), title: "New thread" }),
+      makeThread({ id: ThreadId.make("thread-open"), title: "New thread layout" }),
+      makeThread({ id: ThreadId.make("thread-other"), title: "New thread button" }),
+      activeThread: threads[1]!,
+              value: "action:new-thread",
+      query: "new thread",
+      threadSearchItems,
+    expect(groups.map((group) => group.label)).toEqual(["Actions", "Threads"]);
+    expect(groups[1]?.items.at(-1)?.title).toBe("New thread layout");
+  it("lists a project above threads that only hold its name when the name is typed", () => {
+      threads: [makeThread({ title: "Lakebed performance gains" })],
+    const projectSearchItems = [
+        kind: "action" as const,
+        value: "project:lakebed",
+        searchTerms: ["Lakebed", "/code/lakebed"],
+        title: "Lakebed",
+        icon: null,
+        run: async () => undefined,
+        projectSearchItems,
+    expect(labels("lakebed")).toEqual(["Projects", "Threads"]);
+    expect(labels("lake")).toEqual(["Threads", "Projects"]);
+  it("keeps a command first over a thread in daily use that matches as well", () => {
+          title: "New onboarding flow",
+          latestUserMessageAt: "2026-10-22T00:00:00.000Z",
+          opens: { openedAt: Date.parse("2026-10-22T00:00:00.000Z"), score: 7, picks: [] },
+              value: "action:new-thread",
+              searchTerms: ["new thread", "chat"],
+              title: "New thread",
+      query: "new",
+      threadSearchItems,
+      now,
+    expect(groups.map((group) => group.label)).toEqual(["Actions", "Threads"]);
+  it("ranks an order-independent setting title match above a split context match", () => {
+    const settingsSearchItems = [
+        kind: "action" as const,
+        value: "setting:context-match",
+        searchTerms: ["Pairing settings", "remote backend"],
+        title: "Context match",
+        icon: null,
+        run: async () => undefined,
+        kind: "action" as const,
+        value: "setting:remote-pairing",
+        searchTerms: ["Remote pairing", "connections"],
+        title: "Remote pairing",
+        icon: null,
+        run: async () => undefined,
+      query: "pairing remote",
+      settingsSearchItems,
+    expect(groups[0]?.value).toBe("settings-search");
+      "setting:remote-pairing",
+      "setting:context-match",
+  it("searches a styled command title by its plain text", () => {
+              value: "action:new-thread",
+              searchTerms: ["new thread", "chat"],
+              // Styled: not a string, so only `searchTitle` holds its words.
+    expect(groups.flatMap((group) => group.items.map((item) => item.value))).toEqual([
+      "action:new-thread",
+  it("forgives a typo in a setting name when nothing matches exactly", () => {
+      query: "keybindngs",
+      settingsSearchItems: [
+          value: "setting:keybindings",
+          title: "Keybindings",
+          searchTerms: ["Keybindings", "General", "shortcuts"],
+    expect(groups.flatMap((group) => group.items.map((item) => item.value))).toEqual([
+      "setting:keybindings",
+  it("normalizes case independently of the host locale", () => {
+    const toLocaleLowerCase = String.prototype.toLocaleLowerCase;
+    const localeLowerCase = vi
+      .spyOn(String.prototype, "toLocaleLowerCase")
+      .mockImplementation(function (this: string) {
+        return toLocaleLowerCase.call(this, "tr");
+      });
+    try {
+      const groups = filterCommandPaletteGroups({
+        query: "GIT",
+        threadSearchItems: [],
+          {
+            kind: "action",
+            value: "setting:version-control",
+            title: "Version control",
+            searchTerms: ["git"],
+            run: async () => undefined,
+      });
+      expect(groups.flatMap((group) => group.items.map((item) => item.value))).toEqual([
+        "setting:version-control",
+      ]);
+    } finally {
+      localeLowerCase.mockRestore();
+  it("surfaces threads when the query is their ID, without outranking title matches", () => {
+    const idThread = makeThread({
+      id: ThreadId.make("thread-alpha-1234"),
+      title: "Unrelated work",
+      updatedAt: "2026-03-05T00:00:00.000Z",
+    const titleThread = makeThread({
+      id: ThreadId.make("thread-other-9999"),
+      title: "Fix thread-alpha-1234 flakes",
+      updatedAt: "2026-03-04T00:00:00.000Z",
+      threads: [idThread, titleThread],
+      query: "  THREAD-ALPHA-1234  ",
+    expect(groups.flatMap((group) => group.items)).toEqual([
+      expect.objectContaining({ value: `thread:${LOCAL_ENVIRONMENT_ID}:${titleThread.id}` }),
+      expect.objectContaining({ value: `thread:${LOCAL_ENVIRONMENT_ID}:${idThread.id}` }),
+  it("hides subagent threads and tasks shown under their parent but keeps forks", () => {
     const parentId = ThreadId.make("parent");
     const delegatedId = ThreadId.make("delegated");
     const items = buildThreadActionItems({

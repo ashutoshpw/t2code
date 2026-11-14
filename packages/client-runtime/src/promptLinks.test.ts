@@ -3,7 +3,7 @@ import {
   ProviderInstanceId,
   type RepositoryIdentity,
   type ThreadPullRequestLink,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -193,8 +193,11 @@ describe("findPromptLinkProjects", () => {
     const ids = (path: string) =>
       findPromptLinkProjects(projects, github(path)).map((project) => project.id);
     expect(ids("pingdotgg/t3code")).toEqual(["recent", "older"]);
-    expect(ids("me/t3code")).toEqual(["fork"]);
+    expect(ids("me/t2code")).toEqual(["fork"]);
     expect(ids("gitlab/x")).toEqual([]);
+    const ids = (owner: string, name: string) =>
+      findPromptLinkProjects(projects, { owner, name }).map((project) => project.id);
+    expect(ids("gitlab", "x")).toEqual([]);
   });
 
   it("matches a Bitbucket checkout cloned over its SSH host", () => {
@@ -210,6 +213,9 @@ describe("findPromptLinkProjects", () => {
     expect(findPromptLinkProjects(projects, repository).map((project) => project.id)).toEqual([
       "ssh",
     ]);
+      findPromptLinkProjects(projects, { owner: "pingdotgg", name: "t3code" }).map(
+        (project) => project.id,
+    ).toEqual(["gitcafe", "staging"]);
   });
 });
 

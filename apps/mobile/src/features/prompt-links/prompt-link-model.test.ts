@@ -1,4 +1,4 @@
-import { parseNewThreadLink } from "@t3tools/client-runtime/prompt-links";
+import { parseNewThreadLink } from "@t2code/client-runtime/prompt-links";
 import { describe, expect, it } from "vite-plus/test";
 
 import { promptLinkSearchFromParams, stepPendingPromptLink } from "./prompt-link-model";
@@ -22,6 +22,7 @@ describe("promptLinkSearchFromParams", () => {
           path: "pingdotgg/t3code",
           url: "https://github.com/pingdotgg/t3code",
         },
+        repository: { owner: "pingdotgg", name: "t3code" },
         provider: "codex",
         model: null,
       },
