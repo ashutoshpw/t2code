@@ -90,7 +90,7 @@ const repositoryIdentity = {
   provider: SourceControlProviderKind.make("github"),
   owner: "t2tools",
   name: "t2code",
-  displayName: "T3 Code",
+  displayName: "T2 Code",
 };
 
 function makeProject(
