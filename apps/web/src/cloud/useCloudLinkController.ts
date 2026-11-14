@@ -78,7 +78,7 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
   const reportUpdateFailure = (cause: unknown, reason?: string) => {
     const message = thrownErrorMessage(cause, m) ?? m(msg("Could not update T2 Connect access."));
     const traceId = findErrorTraceId(cause);
-    console.error("[t3-connect] Could not update T2 Connect", { message, traceId, cause });
+    console.error("[t2-connect] Could not update T2 Connect", { message, traceId, cause });
     setOperationError(
       traceId ? m(msg("{message} Trace ID: {traceId}", { message, traceId })) : message,
     );
@@ -131,7 +131,7 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
       ) {
         reportUpdateFailure(
           new Error(
-            m(msg("This connection needs permission to view and manage T3 Connect settings.")),
+            m(msg("This connection needs permission to view and manage T2 Connect settings.")),
           ),
         );
         return false;
@@ -142,7 +142,7 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
       const state = readCachedCloudLinkState(target);
       if (state === null) {
         reportUpdateFailure(
-          new Error(m(msg("Wait until the current T3 Connect settings can be read."))),
+          new Error(m(msg("Wait until the current T2 Connect settings can be read."))),
         );
       }
       return state;
@@ -171,7 +171,7 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
           reportUpdateFailure(
             cause,
             relayKeptLink
-              ? m(msg("Disconnected here, but T3 Connect still lists it. Remove it in Account."))
+              ? m(msg("Disconnected here, but T2 Connect still lists it. Remove it in Account."))
               : undefined,
           );
         }
@@ -197,7 +197,7 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
             new Error(
               m(
                 msg(
-                  "This connection needs the relay configuration permission to configure T3 Connect.",
+                  "This connection needs the relay configuration permission to configure T2 Connect.",
                 ),
               ),
             ),
