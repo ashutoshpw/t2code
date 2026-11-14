@@ -110,6 +110,7 @@ import {
 import { PROMPT_LINK_MAX_PROMPT_LENGTH, sanitizeLinkedPrompt } from "@t2code/shared/promptLinks";
 import { parseWorkflowRunHref } from "@t2code/shared/workflowRunLinks";
 import {
+  formatComposerContextHref,
   parseComposerContextHref,
   collectComposerContextReferences,
   replaceComposerContextReferences,
@@ -3090,8 +3091,8 @@ function UserMessageContent(props: UserMessageContentProps) {
     const available = props.context?.records.some((record) => record.contextId === ref.contextId);
     const label = available
       ? displayLabel(ref.label, ref.contextId)
-      : gt`${{ label: ref.label }} (unavailable)`;
-    return `[${label}](t2-context://v1/${ref.kind}/${ref.contextId})`;
+      : gt("{label} (unavailable)", { label: ref.label });
+    return `[${label}](${formatComposerContextHref(ref.kind, ref.contextId)})`;
   });
   const onLinkPress = (href: string) => {
     const reference = parseComposerContextHref(href);
