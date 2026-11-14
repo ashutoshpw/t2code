@@ -31,7 +31,7 @@ import {
 } from "@t2code/provider-acp/server/clientPolicy";
 import type { AcpSessionModeState } from "@t2code/provider-acp/server/runtimeModel";
 import { imageMimeTypeFromBytes } from "@t2code/shared/image";
-import { T3_MCP_TOOL_NAMES } from "@t2code/shared/t3McpToolPresentation";
+import { T2_MCP_TOOL_NAMES } from "@t2code/shared/t3McpToolPresentation";
 import packageJson from "../../../package.json" with { type: "json" };
 import { TOOL_CALL, TOOL_SEARCH } from "../../mcp/McpToolExposure.ts";
 import { normalizeAntigravitySessionUpdate } from "./AntigravityProtocol.ts";
@@ -84,8 +84,8 @@ export const antigravitySteersWithPrompt = (
   return parsed !== undefined && compareVersions(parsed, PROMPT_STEERING_RELEASE) >= 0;
 };
 
-/** Whether a runtime that reported its version serves T3 Code, not only allowlisted editors. */
-export const antigravityServesT3Code = (version: string) => {
+/** Whether a runtime that reported its version serves T2 Code, not only allowlisted editors. */
+export const antigravityServesT2Code = (version: string) => {
   const parsed = parseAntigravityVersion(version);
   return parsed === undefined || compareVersions(parsed, OPEN_MODEL_ACCESS_RELEASE) >= 0;
 };
@@ -124,7 +124,7 @@ export const makeAntigravityAcpRuntime = Effect.fn("makeAntigravityAcpRuntime")(
       authenticateEagerly: true,
       resumeMethod: "resume",
       cancelBehavior: "wait-for-prompt",
-      clientInfo: { name: "t3-code", title: "T3 Code", version: packageJson.version },
+      clientInfo: { name: "t2-code", title: "T2 Code", version: packageJson.version },
       sessionMeta: (initializeResult) =>
         antigravitySessionMeta(initializeResult, input.sessionSystemPromptAppend),
       clientCapabilities: {
@@ -184,7 +184,7 @@ export function antigravitySessionMode(
 
 // Only calls that name T3's server: before agy 1.5.8 "Running <tool>" names no server, so another
 // MCP server's tool of the same name would pass.
-const ANTIGRAVITY_T3_MCP_TITLE = /^Run mcp_t3-code_(?<tool>[A-Za-z0-9_]+)\??$/;
+const ANTIGRAVITY_T2_MCP_TITLE = /^Run mcp_t2-code_(?<tool>[A-Za-z0-9_]+)\??$/;
 
 // call_mcp_tool is the one call whose rawInput names a server and tool; in every other call
 // rawInput is the tool's own arguments.
@@ -194,14 +194,14 @@ const isAntigravityT3McpTool = (
   tool: string,
   toolArgs: Record<string, unknown> | undefined,
 ): boolean => {
-  if (T3_MCP_TOOL_NAMES.has(tool) || tool === TOOL_SEARCH) return true;
+  if (T2_MCP_TOOL_NAMES.has(tool) || tool === TOOL_SEARCH) return true;
   if (tool !== TOOL_CALL) return false;
   const target = typeof toolArgs?.name === "string" ? toolArgs.name.trim() : "";
   return (
     target.length > 0 &&
     target !== TOOL_CALL &&
     target !== TOOL_SEARCH &&
-    T3_MCP_TOOL_NAMES.has(target)
+    T2_MCP_TOOL_NAMES.has(target)
   );
 };
 
@@ -211,13 +211,13 @@ function isAntigravityT3McpRequest(request: EffectAcpSchema.RequestPermissionReq
   const proxiedTool = ANTIGRAVITY_PROXIED_MCP_TITLE.exec(title)?.groups?.tool;
   if (proxiedTool !== undefined) {
     return (
-      rawInput?.ServerName === "t3-code" &&
+      rawInput?.ServerName === "t2-code" &&
       rawInput.ToolName === proxiedTool &&
       isAntigravityT3McpTool(proxiedTool, unknownRecord(rawInput.Arguments))
     );
   }
   if (typeof rawInput?.CommandLine === "string") return false;
-  const tool = ANTIGRAVITY_T3_MCP_TITLE.exec(title)?.groups?.tool;
+  const tool = ANTIGRAVITY_T2_MCP_TITLE.exec(title)?.groups?.tool;
   return tool !== undefined && isAntigravityT3McpTool(tool, rawInput);
 }
 

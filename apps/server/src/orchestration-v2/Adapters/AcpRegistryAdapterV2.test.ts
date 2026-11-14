@@ -1685,7 +1685,7 @@ describe("AcpRegistryAdapterV2", () => {
       });
       // Several agents can run from one directory at once; the spawn env is how
       // a process the agent starts (an MCP server, a shell tool) finds its own
-      // T3 thread, the same way Claude and Codex sessions do.
+      // T2 thread, the same way Claude and Codex sessions do.
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const spawnEnvironments: Array<Record<string, unknown> | undefined> = [];
       const capturingSpawner = ChildProcessSpawner.make((command) =>
@@ -1741,7 +1741,7 @@ describe("AcpRegistryAdapterV2", () => {
       assert.equal(agentEnvironment?.T2CODE_THREAD_ID, "thread-acp-registry-thread-env");
       assert.equal(agentEnvironment?.T2_ACP_MCP_ENDPOINT, endpoint);
       assert.equal(agentEnvironment?.T2_ACP_MCP_AUTHORIZATION, "Bearer thread-env-token");
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.provide(layerTest), Effect.scoped),
   );
 
   it.effect.each(["before", "after"] as const)(
