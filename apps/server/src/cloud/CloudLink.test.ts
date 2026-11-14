@@ -296,7 +296,7 @@ it.effect("an update the client walks away from still finishes", () => {
   );
 });
 
-it.effect("mints a T3 Connect credential under the host's device approval setting", () =>
+it.effect("mints a T2 Connect credential under the host's device approval setting", () =>
   withService({}, ({ mintCredential, connectCredentialRequests, stored }) =>
     Effect.gen(function* () {
       const before = new Set(stored.keys());
@@ -305,7 +305,7 @@ it.effect("mints a T3 Connect credential under the host's device approval settin
         typ: RELAY_MINT_REQUEST_TYP,
         payload: {
           iss: "https://relay.test",
-          aud: "t3-env:environment-1",
+          aud: "t2-env:environment-1",
           sub: "cloud-user-1",
           // Longer than a file name can be, and not one: the marker is named by a digest.
           jti: "../mint-jti-1".padEnd(300, "x"),

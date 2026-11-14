@@ -1,11 +1,11 @@
 import { msg, plural, part } from "gt-react-native";
-import { unseenConnectDevices } from "@t3tools/client-runtime/connect-device-notices";
+import { unseenConnectDevices } from "@t2code/client-runtime/connect-device-notices";
 import {
   AuthAccessWriteScope,
   type AuthConnectDevice,
   type AuthPairingLink,
   type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { Fragment, useEffect, useEffectEvent } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
@@ -24,7 +24,7 @@ import {
 } from "./connectDeviceApproval";
 
 /**
- * Asks to approve T3 Connect devices waiting on hosts that require it and this phone manages,
+ * Asks to approve T2 Connect devices waiting on hosts that require it and this phone manages,
  * and tells it about devices that got in on hosts that do not.
  */
 export function ConnectDeviceApprovalCoordinator() {
@@ -101,7 +101,7 @@ const newDeviceNotices = createApprovalPromptQueue<NewDeviceNotice>((notice, ans
       m(msg`New device signed in to ${{ environment: current.label }}`),
       unseen.length === 1
         ? m(
-            msg`${{ device: firstDevice }} connected through ${{ product: "T3 Connect" }}. If this was not you, remove it in Settings → Access in T3 Code on that computer.`,
+            msg`${{ device: firstDevice }} connected through ${{ product: "T2 Connect" }}. If this was not you, remove it in Settings → Access in T2 Code on that computer.`,
           )
         : m(
             msg`${plural(
@@ -110,7 +110,7 @@ const newDeviceNotices = createApprovalPromptQueue<NewDeviceNotice>((notice, ans
                 one: part`${{ count: unseen.length }} device`,
                 other: part`${{ count: unseen.length }} devices`,
               },
-            )} connected through ${{ product: "T3 Connect" }}. If this was not you, remove them in Settings → Access in T3 Code on that computer.`,
+            )} connected through ${{ product: "T2 Connect" }}. If this was not you, remove them in Settings → Access in T2 Code on that computer.`,
           ),
       [
         {
@@ -152,11 +152,11 @@ function NewConnectDeviceWatcher(props: {
       { pairingLinkId: `${props.environmentId}:${newest}`, environmentId: props.environmentId },
     ]);
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a device this phone has not announced opens a native alert
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- a device this phone has not announced opens a native alert
   useEffect(() => {
     if (devices !== undefined) void check(devices);
   }, [devices]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- forgets this host and drops its queued notice when it goes away
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- forgets this host and drops its queued notice when it goes away
   useEffect(() => {
     const environmentId = props.environmentId;
     return () => {
@@ -260,7 +260,7 @@ function EnvironmentApprovalWatcher(props: {
       })),
     );
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this host with the module-level prompt queue and drops its prompts when it goes away
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- registers this host with the module-level prompt queue and drops its prompts when it goes away
   useEffect(() => {
     const environmentId = props.environmentId;
     watchedEnvironments.add(environmentId);
@@ -269,7 +269,7 @@ function EnvironmentApprovalWatcher(props: {
       approvalPrompts.drop((prompt) => prompt.environmentId === environmentId);
     };
   }, [props.environmentId]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a new request on the access stream opens a native alert
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- a new request on the access stream opens a native alert
   useEffect(() => {
     if (pairingLinks !== undefined) offerPrompts(pairingLinks);
   }, [pairingLinks]);
