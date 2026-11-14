@@ -2,17 +2,45 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { ThreadId, TurnItemId, type OrchestrationV2TurnItem } from "@t2code/contracts";
 import * as DateTime from "effect/DateTime";
+import { compactT2McpToolOutput } from "@t2code/shared/toolOutput";
 
 import {
-  liveThoughtLine,
+  resolveViewedImageAsset,
   resolveWorkEntryToolPresentation,
   summarizeToolGroup,
+  toolGroupSummaryKind,
   toolItemForDisplay,
   type WorkLogPresentationEntry,
   workEntryIndicatesToolFailure,
   workEntryDisplayIndicatesToolFailure,
+  workEntriesViewedImagePaths,
   workEntriesViewedImages,
+  workEntryViewedImagePath,
 } from "./presentation.js";
+
+function commandItem(
+  fields: Partial<Extract<OrchestrationV2TurnItem, { type: "command_execution" }>> = {},
+): Extract<OrchestrationV2TurnItem, { type: "command_execution" }> {
+  return {
+    id: TurnItemId.make("command"),
+    threadId: ThreadId.make("thread"),
+    runId: null,
+    nodeId: null,
+    providerThreadId: null,
+    providerTurnId: null,
+    nativeItemRef: null,
+    parentItemId: null,
+    ordinal: 1,
+    status: "completed",
+    title: null,
+    startedAt: null,
+    completedAt: null,
+    updatedAt: DateTime.makeUnsafe("2026-09-08T00:00:00.000Z"),
+    type: "command_execution",
+    input: 'rg "command not found"',
+    ...fields,
+  };
+}
 
 describe("liveThoughtLine", () => {
   it.each([
@@ -59,30 +87,6 @@ describe("liveThoughtLine", () => {
   });
 });
 
-function commandItem(
-  fields: Partial<Extract<OrchestrationV2TurnItem, { type: "command_execution" }>> = {},
-): Extract<OrchestrationV2TurnItem, { type: "command_execution" }> {
-  return {
-    id: TurnItemId.make("command"),
-    threadId: ThreadId.make("thread"),
-    runId: null,
-    nodeId: null,
-    providerThreadId: null,
-    providerTurnId: null,
-    nativeItemRef: null,
-    parentItemId: null,
-    ordinal: 1,
-    status: "completed",
-    title: null,
-    startedAt: null,
-    completedAt: null,
-    updatedAt: DateTime.makeUnsafe("2026-09-08T00:00:00.000Z"),
-    type: "command_execution",
-    input: 'rg "command not found"',
-    ...fields,
-  };
-}
-
 describe("workEntryIndicatesToolFailure", () => {
   const base = {
     id: "w1",
@@ -93,6 +97,7 @@ describe("workEntryIndicatesToolFailure", () => {
   it.each([
     [{ exitCode: 2 }, true],
     [{ output: "sh: missing-command: command not found" }, true],
+    [{ output: `${"x".repeat(32_768)} command not found` }, false],
   ] as const)(
     "preserves command failure state after removing displayed output: %j",
     (fields, failed) => {
@@ -109,25 +114,54 @@ describe("workEntryIndicatesToolFailure", () => {
     },
   );
 
-  it.each(["logs/app.log:12: Error: ENOENT: no such file or directory"])(
-    "trusts a zero exit code over failure text in the output and command: %s",
-    (output) => {
-      const entry: WorkLogPresentationEntry = {
-        ...base,
-        tone: "tool",
-        itemType: "command_execution",
-        toolLifecycleStatus: "completed",
-        command: 'rg -n "ENOENT|exit code" logs fixtures',
-        structuredPayload: commandItem({ output, exitCode: 0, outputIndicatesFailure: true }),
-      };
-      expect(workEntryIndicatesToolFailure(entry)).toBe(false);
-      expect(workEntryDisplayIndicatesToolFailure(entry)).toBe(false);
-    },
-  );
+  it.each([
+    "logs/app.log:12: Error: ENOENT: no such file or directory",
+    "fixtures/ci.txt:3: Process exited with exit code 2",
+  ])("trusts a zero exit code over failure text in the output and command: %s", (output) => {
+    const entry: WorkLogPresentationEntry = {
+      ...base,
+      tone: "tool",
+      itemType: "command_execution",
+      toolLifecycleStatus: "completed",
+      command: 'rg -n "ENOENT|exit code" logs fixtures',
+      structuredPayload: commandItem({ output, exitCode: 0, outputIndicatesFailure: true }),
+    };
+    expect(workEntryIndicatesToolFailure(entry)).toBe(false);
+    expect(workEntryDisplayIndicatesToolFailure(entry)).toBe(false);
+  });
+
+  it("ignores failure phrases in reasoning text", () => {
+    const entry: WorkLogPresentationEntry = {
+      ...base,
+      label: "Thinking",
+      tone: "thinking",
+      itemType: "reasoning",
+      toolLifecycleStatus: "completed",
+      detail: "That exit code 2 is just from listing the deleted directory, which is expected.",
+    };
+    expect(workEntryIndicatesToolFailure(entry)).toBe(false);
+    expect(workEntryDisplayIndicatesToolFailure(entry)).toBe(false);
+  });
+
+  it("does not treat error text in a command as rendered failure", () => {
+    const entry = {
+      ...base,
+      label: "Ran command",
+      tone: "tool",
+      toolLifecycleStatus: "completed",
+      command: 'rg "file not found"',
+      detail: "Found 3 matches",
+    } satisfies WorkLogPresentationEntry;
+
+    expect(workEntryDisplayIndicatesToolFailure(entry)).toBe(false);
+
+    expect(workEntryIndicatesToolFailure(entry)).toBe(true);
+    expect(workEntryDisplayIndicatesToolFailure({ ...entry, detail: "File not found" })).toBe(true);
+  });
 });
 
 describe("resolveWorkEntryToolPresentation", () => {
-  it("presents and summarizes every T3 tool using the same structured identity", () => {
+  it("presents and summarizes every T2 tool using the same structured identity", () => {
     for (const tool of T2_MCP_TOOL_NAMES) {
       const entry: WorkLogPresentationEntry = {
         id: tool,
@@ -155,17 +189,17 @@ describe("resolveWorkEntryToolPresentation", () => {
   });
 
   it.each([
-    ["t3_project_list", "Listing projects", "Listed projects"],
-    ["t3_project_clone", "Cloning a repository", "Cloned a repository"],
-    ["t3_project_create", "Registering a project", "Registered a project"],
-    ["t3_thread_launch", "Launching a project thread", "Launched a project thread"],
-    ["t3_queue_edit", "Editing a queued message", "Edited a queued message"],
-    ["t3_pending_request_respond", "Answering pending questions", "Answered pending questions"],
-    ["t3_thread_configure", "Setting thread model", "Set thread model"],
-    ["t3_thread_fork", "Forking this thread", "Requested a fork of this thread"],
-    ["t3_thread_send_attachments", "Sending attachments", "Sent attachments"],
+    ["t2_project_list", "Listing projects", "Listed projects"],
+    ["t2_project_clone", "Cloning a repository", "Cloned a repository"],
+    ["t2_project_create", "Registering a project", "Registered a project"],
+    ["t2_thread_launch", "Launching a project thread", "Launched a project thread"],
+    ["t2_queue_edit", "Editing a queued message", "Edited a queued message"],
+    ["t2_pending_request_respond", "Answering pending questions", "Answered pending questions"],
+    ["t2_thread_configure", "Setting thread model", "Set thread model"],
+    ["t2_thread_fork", "Forking this thread", "Requested a fork of this thread"],
+    ["t2_thread_send_attachments", "Sending attachments", "Sent attachments"],
     ["run_scheduled_task_now", "Running a scheduled task", "Requested a run of a scheduled task"],
-    ["t3_workflow_stop", "Stopping a workflow", "Requested a stop for a workflow"],
+    ["t2_workflow_stop", "Stopping a workflow", "Requested a stop for a workflow"],
   ])("labels %s through its lifecycle", (tool, running, completed) => {
     expect(resolveWorkEntryToolPresentation({ label: `T2-code.${tool}` })?.displayName).toBe(
       running,
@@ -188,7 +222,7 @@ describe("resolveWorkEntryToolPresentation", () => {
       toolLifecycleStatus: "completed",
       toolData: {
         server: "t2-code",
-        tool: "t3_workflow_stop",
+        tool: "t2_workflow_stop",
         arguments: { threadId: "parent", subagentId: "workflow-1" },
         result: {},
       },
@@ -208,7 +242,7 @@ describe("resolveWorkEntryToolPresentation", () => {
           ...entry,
           toolData: {
             ...entry.toolData,
-            tool: "t3_thread_interrupt",
+            tool: "t2_thread_interrupt",
             arguments: { threadId: "parent" },
           },
         },
@@ -229,19 +263,19 @@ describe("resolveWorkEntryToolPresentation", () => {
       toolLifecycleStatus: "completed",
       toolData: {
         server: "t2-code",
-        tool: "t3_project_clone",
+        tool: "t2_project_clone",
         arguments: { url: "https://github.com/acme/repo" },
         result: { cwd: "/tmp/repo" },
       },
     };
-    const list = { ...entry, toolData: { server: "t2-code", tool: "t3_project_list" } };
+    const list = { ...entry, toolData: { server: "t2-code", tool: "t2_project_list" } };
     expect(summarizeToolGroup([list, entry])).toEqual({
       summary: "Listed projects 1 time and cloned 1 repository",
       hasFailure: false,
     });
     const failed = {
       ...entry,
-      toolData: { toolName: "T2-code.t3_project_clone", rawOutput: { isError: true } },
+      toolData: { toolName: "T2-code.t2_project_clone", rawOutput: { isError: true } },
     };
     expect(summarizeToolGroup([entry, failed])).toEqual({
       summary: "Cloned 1 repository",
@@ -249,14 +283,14 @@ describe("resolveWorkEntryToolPresentation", () => {
     });
   });
 
-  it("does not summarize a foreign structured identity as T3 work", () => {
+  it("does not summarize a foreign structured identity as T2 work", () => {
     const entry: WorkLogPresentationEntry = {
       id: "foreign",
       createdAt: "2026-09-19T00:00:00.000Z",
       tone: "tool",
-      label: "t3_project_clone",
+      label: "t2_project_clone",
       toolLifecycleStatus: "completed",
-      toolData: { server: "another-server", tool: "t3_project_clone" },
+      toolData: { server: "another-server", tool: "t2_project_clone" },
     };
     expect(summarizeToolGroup([entry]).summary).toBe("Used 1 tool");
   });
@@ -266,7 +300,7 @@ describe("resolveWorkEntryToolPresentation", () => {
       id: "clone",
       createdAt: "2026-09-19T00:00:00.000Z",
       tone: "tool",
-      label: "T2-code.t3_project_clone",
+      label: "T2-code.t2_project_clone",
       toolLifecycleStatus: "inProgress",
       itemType: "dynamic_tool",
       toolData: { output: { isError: true } },
@@ -313,7 +347,7 @@ describe("resolveWorkEntryToolPresentation", () => {
       resolveWorkEntryToolPresentation({
         label: `T2-code.${tool}`,
         toolLifecycleStatus: "completed",
-        toolData: { output: compactT3McpToolOutput(`t2-code.${tool}`, output) },
+        toolData: { output: compactT2McpToolOutput(`t2-code.${tool}`, output) },
       })?.displayName;
     expect(row("pull_request_create", { number: 470, created: false })).toBe(
       "Found 1 open pull request",
@@ -485,6 +519,33 @@ describe("workEntriesViewedImages", () => {
       ]),
     ).toEqual([{ path: "/repo/b.png", pending: false }]);
   });
+
+  it("orders the finished images like the strip shows them", () => {
+    expect(
+      workEntriesViewedImagePaths([
+        read("first", "/repo/a.png", "inProgress"),
+        read("other", "/repo/b.png", "completed"),
+        read("again", "/repo/a.png", "completed"),
+      ]),
+    ).toEqual(["/repo/a.png", "/repo/b.png"]);
+  });
+});
+
+it("distinguishes saved file globs from content searches in a tool group", () => {
+  const search = (pattern: string, title: string): WorkLogPresentationEntry => ({
+    id: pattern,
+    createdAt: "2026-09-08T00:00:00.000Z",
+    label: title,
+    tone: "tool",
+    itemType: "file_search",
+    structuredPayload: { ...commandItem(), type: "file_search", pattern, title },
+  });
+  const glob = search("**/*.ts", "Searched files **/*.ts in src");
+  const grep = search("files TODO", "Searched files TODO");
+
+  expect(toolGroupSummaryKind([glob])).toBe("file-search");
+  expect(toolGroupSummaryKind([grep])).toBe("code-search");
+  expect(summarizeToolGroup([glob, grep]).summary).toBe("Searched files and searched code 1 time");
 });
 
 describe("summarizeToolGroup read counts", () => {
@@ -525,5 +586,45 @@ describe("summarizeToolGroup read counts", () => {
         read("b", "/repo/src/b.ts"),
       ]).summary,
     ).toBe("Read 2 files");
+  });
+
+  it("counts filenames that differ only by trailing whitespace as separate files", () => {
+    expect(
+      summarizeToolGroup([
+        read("a", "report.txt"),
+        read("b", "report.txt "),
+        read("c", "report.txt "),
+      ]).summary,
+    ).toBe("Read 2 files");
+  });
+});
+
+describe("summarizeToolGroup approvals", () => {
+  const command: WorkLogPresentationEntry = {
+    id: "command",
+    createdAt: "2026-11-27T00:00:00.000Z",
+    label: "pwd",
+    tone: "tool",
+    itemType: "command_execution",
+    command: "pwd",
+    toolLifecycleStatus: "completed",
+  };
+  const approval: WorkLogPresentationEntry = {
+    id: "approval",
+    createdAt: "2026-11-27T00:00:00.000Z",
+    label: "Approval requested",
+    tone: "tool",
+    itemType: "approval_request",
+    requestKind: "command",
+    toolLifecycleStatus: "completed",
+  };
+
+  it("does not count the approval for a step as a tool of its own", () => {
+    expect(summarizeToolGroup([command, approval]).summary).toBe("Ran 1 command");
+    expect(toolGroupSummaryKind([command, approval])).toBe("command");
+  });
+
+  it("still summarizes a group that only holds an approval", () => {
+    expect(summarizeToolGroup([approval]).summary).toBe("Used 1 tool");
   });
 });
