@@ -370,6 +370,9 @@ it.effect("automatic pull backs off failing checkouts and paces slow ones", () =
     assert.strictEqual(yield* bigPassAfter(30), 1);
     // Once the scan is fast again, it runs on every pass.
     assert.strictEqual(yield* bigPassAfter(30), 1);
+  }),
+  );
+
 it.effect("enqueueCommand fails queued work when readiness fails", () =>
   Effect.gen(function* () {
     const commandGate = yield* ServerRuntimeStartup.makeCommandGate;

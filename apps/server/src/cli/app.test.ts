@@ -137,7 +137,7 @@ const withTempDirectory = <A, E, R>(
 
 describe("t2 server command safety", () => {
   it.effect("rejects unknown command words without creating a home or project", () =>
-    withTempDirectory("t3-cli-unknown-", (root) =>
+    withTempDirectory("t2-cli-unknown-", (root) =>
       Effect.gen(function* () {
         const baseDir = NodePath.join(root, "home");
         for (const word of [
@@ -159,8 +159,6 @@ describe("t2 server command safety", () => {
       }),
     ),
   );
-
-
 });
 
 describe("t2code app", () => {
@@ -212,9 +210,9 @@ describe("t2code app", () => {
   );
 
   it.effect("rejects SSH before it tries to reach a desktop app", () =>
-    withTempDirectory("t3-app-ssh-test-", (root) =>
+    withTempDirectory("t2-app-ssh-test-", (root) =>
       Effect.gen(function* () {
-        const baseDir = NodePath.join(root, "missing-t3-home");
+        const baseDir = NodePath.join(root, "missing-t2-home");
         const error = yield* runCli(["app", "--base-dir", baseDir], {
           SSH_CONNECTION: "client server",
         }).pipe(Effect.flip);
@@ -230,9 +228,9 @@ describe("t2code app", () => {
   );
 
   it.effect("rejects unsupported platforms without creating state", () =>
-    withTempDirectory("t3-app-platform-test-", (root) =>
+    withTempDirectory("t2-app-platform-test-", (root) =>
       Effect.gen(function* () {
-        const baseDir = NodePath.join(root, "missing-t3-home");
+        const baseDir = NodePath.join(root, "missing-t2-home");
         const error = yield* runCli(["app", "--base-dir", baseDir]).pipe(
           Effect.provideService(HostProcess.Platform, "freebsd"),
           Effect.flip,
@@ -249,9 +247,9 @@ describe("t2code app", () => {
   );
 
   it.effect("does not create state when only a server or no desktop app is running", () =>
-    withTempDirectory("t3-app-missing-test-", (root) =>
+    withTempDirectory("t2-app-missing-test-", (root) =>
       Effect.gen(function* () {
-        const baseDir = NodePath.join(root, "missing-t3-home");
+        const baseDir = NodePath.join(root, "missing-t2-home");
         const error = yield* runCli(["app", "--base-dir", baseDir]).pipe(Effect.flip);
 
         expect(error).toMatchObject({
@@ -267,9 +265,9 @@ describe("t2code app", () => {
   );
 
   it.effect("uses T2CODE_HOME or --base-dir and sends the default or explicit path", () =>
-    withTempDirectory("t3-app-command-test-", (root) =>
+    withTempDirectory("t2-app-command-test-", (root) =>
       Effect.gen(function* () {
-        const baseDir = NodePath.join(root, "t3-home");
+        const baseDir = NodePath.join(root, "t2-home");
         const explicitPath = NodePath.join(root, "project");
         const platform = yield* HostProcess.Platform;
         const workingDirectory = yield* HostProcess.WorkingDirectory;
@@ -287,8 +285,38 @@ describe("t2code app", () => {
     ),
   );
 
+  it.effect("prefers the installed desktop app when a dev desktop is also running", () =>
+    withTempDirectory("t2-app-preferred-test-", (root) =>
+      Effect.gen(function* () {
+        const baseDir = NodePath.join(root, ".t2");
+        const desktop = yield* fakeDesktop({ baseDir });
+        const development = yield* fakeDesktop({ baseDir, stateSubdirectory: "dev" });
+
+        yield* runCli(["app"]);
+
+        expect(desktop.received).toHaveLength(1);
+        expect(development.received).toHaveLength(0);
+      }).pipe(Effect.provideService(HostProcess.HomeDirectory, root), Effect.scoped),
+    ),
+  );
+
+  it.effect("finds the dev desktop when the default desktop socket is absent", () =>
+    withTempDirectory("t2-app-dev-test-", (root) =>
+      Effect.gen(function* () {
+        const baseDir = NodePath.join(root, ".t2");
+        const development = yield* fakeDesktop({ baseDir, stateSubdirectory: "dev" });
+
+        yield* runCli(["app"]);
+        yield* runCli(["app"], { T2CODE_HOME: "   " });
+
+        expect(development.received).toHaveLength(2);
+        expect(yield* pathExists(baseDir)).toBe(false);
+      }).pipe(Effect.provideService(HostProcess.HomeDirectory, root), Effect.scoped),
+    ),
+  );
+
   it.effect("never searches a dev state directory for an explicit T2 home", () =>
-    withTempDirectory("t3-app-explicit-test-", (root) =>
+    withTempDirectory("t2-app-explicit-test-", (root) =>
       Effect.gen(function* () {
         const baseDir = NodePath.join(root, ".t2");
         const development = yield* fakeDesktop({ baseDir, stateSubdirectory: "dev" });
@@ -306,7 +334,7 @@ describe("t2code app", () => {
   it.effect.each(["failure", "invalid"] as const)(
     "never falls back after the default desktop sends a %s response",
     (responseKind) =>
-      withTempDirectory("t3-app-response-test-", (root) =>
+      withTempDirectory("t2-app-response-test-", (root) =>
         Effect.gen(function* () {
           const baseDir = NodePath.join(root, ".t2");
           const desktop = yield* fakeDesktop({
