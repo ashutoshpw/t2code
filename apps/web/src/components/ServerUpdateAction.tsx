@@ -179,7 +179,7 @@ export function useServerUpdate() {
                   version: result.value.targetVersion,
                 }),
               )
-            : m(msg("Reconnected on t3@{version}.", { version: result.value.targetVersion })),
+            : m(msg("Reconnected on t2code@{version}.", { version: result.value.targetVersion })),
       });
     }
     return { status: "updated" };
@@ -323,12 +323,12 @@ export function ServerUpdateAction({
         type: "success",
         title: updatesInstall ? gt("Update command copied") : gt("Relaunch command copied"),
         description: updatesInstall
-          ? gt("Run `{command}` on {serverLabel}, then restart t3 with your usual options.", {
+          ? gt("Run `{command}` on {serverLabel}, then restart t2code with your usual options.", {
               command,
               serverLabel,
             })
           : gt(
-              "Stop t3 on {serverLabel}, then relaunch with `{command}` using the same subcommand and options. This does not update an installed t3 command.",
+              "Stop t2code on {serverLabel}, then relaunch with `{command}` using the same subcommand and options. This does not update an installed t2code command.",
               { command, serverLabel },
             ),
       });
@@ -461,26 +461,30 @@ export function OutdatedServerUpdateAction({
   const handleUpdate = async () => {
     if (pendingUpdateEnvironmentIds.has(environmentId)) return;
     pendingUpdateEnvironmentIds.add(environmentId);
-    const result = await update({
-      environmentId,
-      input: { targetVersion },
-      ...(fromVersion === undefined ? {} : { fromVersion }),
-    });
-    pendingUpdateEnvironmentIds.delete(environmentId);
-    if (result._tag === "Failure") {
-      if (isAtomCommandInterrupted(result)) return;
+    try {
+      const result = await update({
+        environmentId,
+        input: { targetVersion },
+        ...(fromVersion === undefined ? {} : { fromVersion }),
+      });
+      if (result._tag === "Failure") {
+        if (isAtomCommandInterrupted(result)) return;
+        throw squashAtomCommandFailure(result);
+      }
+      toastManager.add({
+        type: "success",
+        title: m(msg("{serverLabel} updated", { serverLabel })),
+        description: m(msg("Reconnected on t2code@{version}.", { version: result.value.targetVersion })),
+      });
+    } catch (error) {
       toastManager.add({
         type: "error",
         title: m(msg("{serverLabel} update failed", { serverLabel })),
-        description: updateFailureMessage(squashAtomCommandFailure(result)),
+        description: updateFailureMessage(error),
       });
-      return;
+    } finally {
+      pendingUpdateEnvironmentIds.delete(environmentId);
     }
-    toastManager.add({
-      type: "success",
-      title: m(msg("{serverLabel} updated", { serverLabel })),
-      description: m(msg("Reconnected on t3@{version}.", { version: result.value.targetVersion })),
-    });
   };
   if (fromVersion !== undefined && crossesReleaseTrack(fromVersion, targetVersion)) {
     return <CrossTrackNote />;
