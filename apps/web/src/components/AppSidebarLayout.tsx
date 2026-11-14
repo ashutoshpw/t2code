@@ -527,18 +527,11 @@ export function AppSidebarLayout({
               }}
               style={windowControlsInsetStyle}
             >
-              {spacesPage ? (
-                <SpacesSidebar />
-              ) : legacySidebarEnabled ? (
-                <LegacyThreadSidebar routeReveal={sidebarRouteReveal} />
-              ) : (
-                <ThreadSidebar routeReveal={sidebarRouteReveal} />
-              )}
+              {spacesPage ? <SpacesSidebar /> : <ThreadSidebar routeReveal={sidebarRouteReveal} />}
               <SidebarRail onDoubleClick={resetSidebarWidth} />
             </Sidebar>
           </>
-        ) : null}
-        {children}
+        ) : null}        {children}
         <BackgroundThreadAnnouncer />
         <SidebarControl showSidebar={showSidebar} />
         {isElectron ? <HistorySwipeNavigation /> : null}

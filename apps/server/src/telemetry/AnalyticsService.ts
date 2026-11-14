@@ -129,7 +129,21 @@ export class AnalyticsService extends Context.Service<
       observedBy: "server" | "client",
     ) => Effect.Effect<void>;
   }
->()("@t2code/cli/telemetry/AnalyticsService") {}
+>()("@t2code/cli/telemetry/AnalyticsService") {
+  /** No-op layer for callers that intentionally disable telemetry. */
+  static readonly layerTest = Layer.succeed(
+    AnalyticsService,
+    AnalyticsService.of({
+      record: Effect.fn("AnalyticsService.record")(function () {
+        return Effect.void;
+      }),
+      flush: Effect.void,
+      recordOwners: Effect.fn("AnalyticsService.recordOwners")(function () {
+        return Effect.void;
+      }),
+    }),
+  );
+}
 
 function serverOsFromNodePlatform(platform: string): ClientOs {
   switch (platform) {

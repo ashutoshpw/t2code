@@ -1,3 +1,15 @@
+import * as Schema from "effect/Schema";
+import {
+  PageContextRecord as PageContextRecordSchema,
+  BlockContextRecord as BlockContextRecordSchema,
+} from "@t2code/contracts";
+import { SpaceContextChip } from "./SpaceContextChip";
+import type {
+  ComposerContextDraft,
+  PageContextRecord,
+  BlockContextRecord,
+  SpaceContextSelector,
+} from "@t2code/contracts";
 import ChatMarkdown from "./ChatMarkdown";
 import { isSvgAttachment } from "@t2code/shared/image";
 import { ReadOnlySourcePreview } from "./files/AttachmentFilePreview";
@@ -69,6 +81,9 @@ export interface ComposerImageContextAttachment extends Omit<ComposerImageAttach
   readonly uploadedAttachmentId?: string | undefined;
 }
 
+const isPageContextRecord = Schema.is(PageContextRecordSchema);
+const isBlockContextRecord = Schema.is(BlockContextRecordSchema);
+
 export type ComposerDraftContextRecord =
   | { kind: "terminal"; record: TerminalContextDraft }
   | { kind: "review-comment"; record: ReviewCommentContext }
@@ -90,7 +105,11 @@ export type ComposerDraftContextRecord =
       contextId?: ComposerContextId | undefined;
     }
   | { kind: "thread"; record: ThreadContextRecord }
-  | { kind: "environment"; record: EnvironmentContextRecord };
+  | { kind: "environment"; record: EnvironmentContextRecord }
+  | {
+      kind: "page" | "block";
+      record: SpaceContextSelector | PageContextRecord | BlockContextRecord;
+    };
 
 export {
   ComposerContextActionsContext,
@@ -111,6 +130,7 @@ export const ComposerContextRecordsContext = createContext<ComposerDraftContextR
 );
 
 export function composerContextRecordsFromDraft(input: {
+  contextDraft?: ComposerContextDraft | undefined;
   terminalContexts: ReadonlyArray<TerminalContextDraft>;
   reviewComments?: ReadonlyArray<ReviewCommentContext>;
   previewAnnotations?: ReadonlyArray<PreviewAnnotationPayload>;
@@ -155,6 +175,17 @@ export function composerContextRecordsFromDraft(input: {
         });
       }
     }
+  }
+  for (const record of [
+    ...(input.contextDraft?.records ?? []),
+    ...(input.contextDraft?.selectors ?? []),
+  ]) {
+    if (
+      ("selection" in record && (record.kind === "page" || record.kind === "block")) ||
+      isPageContextRecord(record) ||
+      isBlockContextRecord(record)
+    )
+      records.set(record.contextId, { kind: record.kind, record });
   }
   for (const record of input.images ?? []) {
     records.set(imageContextReference(record).contextId, {
@@ -528,8 +559,28 @@ const composerContextPresentationRegistry = createContextPresentationRegistry<
     "preview-annotation",
     "thread",
     "environment",
+    "page",
+    "block",
   ],
   handlers: [
+    {
+      kind: "page",
+      render: (entry, context) =>
+        entry.kind === "page" ? (
+          <SpaceContextChip record={entry.record} />
+        ) : (
+          <UnresolvedContextChip label={context.label} />
+        ),
+    },
+    {
+      kind: "block",
+      render: (entry, context) =>
+        entry.kind === "block" ? (
+          <SpaceContextChip record={entry.record} />
+        ) : (
+          <UnresolvedContextChip label={context.label} />
+        ),
+    },
     {
       kind: "terminal",
       canRender: (entry) => entry.kind === "terminal",
