@@ -200,7 +200,7 @@ import {
   isLatestRunSettled,
   type TimelineEntry,
 } from "../session-logic";
-import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
+import { findRevertCheckpoint } from "@t2code/client-runtime/state/thread-checkpoints";
 import { type LegendListRef } from "@legendapp/list/react";
 import { useWorkspaceRevision } from "../hooks/useWorkspaceRevision";
 import { DEFAULT_INTERACTION_MODE, type ChatMessage } from "../types";
@@ -691,7 +691,7 @@ export default function ChatView(props: ChatViewProps) {
     environmentId === primaryEnvironment?.environmentId &&
     threadSyncError === null &&
     (threadSyncPhase === "loading" || threadSyncPhase === "syncing");
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep telemetry off the link while this view catches up.
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- Keep telemetry off the link while this view catches up.
   useEffect(
     () => (syncingPrimaryThread ? holdBrowserTraceUploads() : undefined),
     [syncingPrimaryThread],
