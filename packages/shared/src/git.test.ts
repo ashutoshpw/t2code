@@ -183,9 +183,6 @@ describe("parseGitRemoteRepository", () => {
       });
     }
   });
-
-
-
 });
 
 describe("isBareGitConfig", () => {
