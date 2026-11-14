@@ -278,7 +278,7 @@ describe("CodexAdapterV2 runtime policy", () => {
       });
       assert.deepEqual((yield* build("approval-required")).sandboxPolicy, { type: "readOnly" });
       assert.deepEqual((yield* build("full-access")).sandboxPolicy, { type: "dangerFullAccess" });
-      // The folder list reaches the model without T3 Code's MCP tools.
+      // The folder list reaches the model without T2 Code's MCP tools.
       assert.deepEqual(Object.keys(autoAcceptEdits.additionalContext ?? {}), ["t3_code_workspace"]);
       assert.include(
         autoAcceptEdits.additionalContext?.["t3_code_workspace"]?.value,
@@ -354,7 +354,7 @@ describe("CodexAdapterV2 native protocol logging", () => {
             payload: {
               id: requestId,
               method: "thread/start",
-              params: { config: { "shell_environment_policy.set.T3CODE_THREAD_ID": appThreadId } },
+              params: { config: { "shell_environment_policy.set.T2CODE_THREAD_ID": appThreadId } },
             },
           });
           yield* protocolLogger({
@@ -599,7 +599,7 @@ const CODEX_TEST_RUNTIME_POLICY = ProviderAdapter.ProviderAdapterV2RuntimePolicy
   interactionMode: "default",
   cwd: "/workspace",
 });
-const T3_THREAD_ENV_KEY = "shell_environment_policy.set.T3CODE_THREAD_ID";
+const T3_THREAD_ENV_KEY = "shell_environment_policy.set.T2CODE_THREAD_ID";
 const threadEnvOf = (params: unknown) =>
   Predicate.hasProperty(params, "config") && Predicate.hasProperty(params.config, T3_THREAD_ENV_KEY)
     ? params.config[T3_THREAD_ENV_KEY]
@@ -785,7 +785,7 @@ describe("CodexAdapterV2 session lifecycle & initialize", () => {
         scenario: "broken-version",
         ensureThread: false,
         client: {
-          userAgent: "T3 Code/0.144.3 (Mac OS 15.5.0; x86_64) unknown (T3 Code; 0.1.5)",
+          userAgent: "T2 Code/0.144.3 (Mac OS 15.5.0; x86_64) unknown (T2 Code; 0.1.5)",
         },
         compatibility: (version) =>
           Effect.succeed(
@@ -801,7 +801,7 @@ describe("CodexAdapterV2 session lifecycle & initialize", () => {
       assert.instanceOf(failure.cause, ProviderSetupError);
       assert.equal(
         failure.cause.message,
-        "Codex 0.144.3 does not work with this T3 Code release. Update Codex to >=0.159.0, then retry.",
+        "Codex 0.144.3 does not work with this T2 Code release. Update Codex to >=0.159.0, then retry.",
       );
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
@@ -926,14 +926,14 @@ describe("CodexAdapterV2 model, approvals, MCP & steering", () => {
 
   it.effect.each([
     {
-      serverName: "t3-code",
+      serverName: "t2-code",
       asked: true,
       runtimeMode: "auto-accept-edits" as const,
       decision: "accept" as const,
       expectedOwn: true,
     },
     {
-      serverName: "t3-code",
+      serverName: "t2-code",
       asked: true,
       runtimeMode: "full-access" as const,
       decision: "decline" as const,
@@ -947,14 +947,14 @@ describe("CodexAdapterV2 model, approvals, MCP & steering", () => {
       expectedOwn: false,
     },
     {
-      serverName: "t3-code",
+      serverName: "t2-code",
       asked: false,
       runtimeMode: "auto-accept-edits" as const,
       decision: "accept" as const,
       expectedOwn: false,
     },
   ])(
-    "shows approval from $serverName (asked=$asked, mode=$runtimeMode) as T3 Code's own: $expectedOwn",
+    "shows approval from $serverName (asked=$asked, mode=$runtimeMode) as T2 Code's own: $expectedOwn",
     ({ serverName, asked, runtimeMode, decision, expectedOwn }) =>
       Effect.gen(function* () {
         const message = "Push tools and run this repository's hook file .husky/pre-push?";
@@ -1526,16 +1526,16 @@ describe("CodexAdapterV2 model, approvals, MCP & steering", () => {
         ?.params as { readonly config?: Record<string, unknown> };
       const config = startParams?.config ?? {};
       assert.equal(config[T3_THREAD_ENV_KEY], `thread-${scenario}`);
-      assert.equal(config["mcp_servers.envprobe.env.T3CODE_THREAD_ID"], `thread-${scenario}`);
+      assert.equal(config["mcp_servers.envprobe.env.T2CODE_THREAD_ID"], `thread-${scenario}`);
       assert.deepEqual(config["mcp_servers.shared"], {
         command: "node",
         args: ["shared.js"],
-        env: { SOURCE: "pilot", T3CODE_THREAD_ID: `thread-${scenario}` },
+        env: { SOURCE: "pilot", T2CODE_THREAD_ID: `thread-${scenario}` },
       });
       assert.deepEqual(config["mcp_servers.managed"], {
         command: "node",
         args: [],
-        env: { T3CODE_THREAD_ID: `thread-${scenario}` },
+        env: { T2CODE_THREAD_ID: `thread-${scenario}` },
       });
       assert.deepEqual(config["mcp_servers.switched"], {
         url: "https://example.com/mcp",

@@ -890,7 +890,7 @@ describe("AntigravityAdapterV2 client file system", () => {
         readTextFile: true,
         writeTextFile: false,
       });
-      assert.equal(attached.clientInfo?.name, "t3-code");
+      assert.equal(attached.clientInfo?.name, "t2-code");
 
       const read = (
         filePath: string,
@@ -1089,10 +1089,10 @@ describe("AntigravityAdapterV2 silent prompts", () => {
             yield* ctrl.emitSessionUpdate(
               normalizeAntigravitySessionUpdate({
                 sessionId: SESSION_ID,
-                update: u.msg("The README describes T3 Code."),
+                update: u.msg("The README describes T2 Code."),
               }).update,
             );
-            yield* profile.appendStep(15, 3, "The README describes T3 Code.");
+            yield* profile.appendStep(15, 3, "The README describes T2 Code.");
             yield* Deferred.succeed(replied, undefined);
             return yield* Effect.never;
           }),

@@ -723,7 +723,7 @@ describe("ClaudeAdapterV2 query policy, launch args, MCP config & redaction", ()
   });
 
   const T3_MCP_SERVERS = {
-    "t3-code": {
+    "t2-code": {
       type: "http",
       url: "http://127.0.0.1:43123/mcp",
       headers: { Authorization: "Bearer secret-claude-token" },
@@ -908,7 +908,7 @@ describe("ClaudeAdapterV2 query policy, launch args, MCP config & redaction", ()
     assert.equal(systemPrompt.preset, "claude_code");
     assert.include(systemPrompt.append ?? "", "Use `delegate_task`");
     assert.include(systemPrompt.append ?? "", "call `t3_background_wait`");
-    assert.notInclude(systemPrompt.append ?? "", "## T3 Code devices");
+    assert.notInclude(systemPrompt.append ?? "", "## T2 Code devices");
 
     const logged = ClaudeAdapterV2.loggedClaudeQueryOptions(options);
     assert.equal(logged.hasMcpServers, true);
@@ -4668,7 +4668,7 @@ describe("ClaudeAdapterV2 MCP apps, startup status & elicitations", () => {
         }).pipe(Effect.provide(layerAdapterTest)),
     );
 
-    it.effect("shows T3 Code's own recorded approval without server name and asks every time", () =>
+    it.effect("shows T2 Code's own recorded approval without server name and asks every time", () =>
       Effect.gen(function* () {
         const h = yield* makeClaudeHarness();
         yield* h.startTurn("Push branch.");
@@ -4676,7 +4676,7 @@ describe("ClaudeAdapterV2 MCP apps, startup status & elicitations", () => {
         const message = "Push tools and run this repository's hook file .husky/pre-push?";
         const pushHooks = { branch: "tools", files: [".husky/pre-push"], commands: [] };
         const own: ElicitationRequest = {
-          serverName: "t3-code",
+          serverName: "t2-code",
           message,
           mode: "form",
           requestedSchema: { type: "object", properties: {} },
@@ -7840,18 +7840,6 @@ describe("ClaudeAdapterV2 background tasks, wakes, ScheduleWakeup, Monitor, Stop
               status: "Claude Code process exited with code 1",
               guidance: "Check the server logs for the provider's output, then retry the turn.",
               cause: new Error("Claude Code process exited with code 1"),
-        const nativeIds = ["native-thread-roster-a", "native-thread-roster-b"] as const;
-        let allocateIndex = 0;
-        // A shared queue would hide sibling process death on replacement.
-        const processQueues: Array<{
-          readonly nativeThreadId: string;
-          readonly queue: Queue.Queue<SDKMessage>;
-        }> = [];
-            allocateSessionId: Effect.sync(() => {
-              const next =
-                nativeIds[allocateIndex] ?? `native-thread-roster-extra-${allocateIndex}`;
-              allocateIndex += 1;
-              return next;
             }),
           });
 
@@ -9303,7 +9291,7 @@ describe("ClaudeAdapterV2 subagents, workflows & native goals", () => {
   const makeWorkflowHarness = (options: ClaudeHarnessOptions = {}) =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-wf-" });
+      const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-claude-wf-" });
       const transcriptDir = NodePath.join(configDir, "projects", "workflow");
       yield* fileSystem.makeDirectory(transcriptDir, { recursive: true });
       yield* fileSystem.writeFileString(

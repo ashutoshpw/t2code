@@ -231,6 +231,7 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
                 onSetEnabled={connections.onSetEnvironmentEnabled}
                 onSetPinned={connections.onSetEnvironmentPinned}
                 onUpdate={connections.onUpdateEnvironment}
+                onRename={(id) => navigation.navigate("EnvironmentRename", { environmentId: id })}
               />
               <SettingsSwitchRow
                 icon="pin"
