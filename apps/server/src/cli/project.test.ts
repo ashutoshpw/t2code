@@ -164,7 +164,7 @@ it.effect.each(["", "   "])(
   "refuses a blank project path (%j) instead of adding this folder",
   (path) =>
     Effect.gen(function* () {
-      const baseDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-v2-project-blank-"));
+      const baseDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-v2-project-blank-"));
       const error = yield* runCli(["project", "add", path, "--base-dir", baseDir]).pipe(
         Effect.match({
           onFailure: (failure) => failure,
@@ -180,9 +180,9 @@ it.effect(
   "adds, renames, and removes projects, and tracks folders on add, through the V2 project CLI domain",
   () =>
     Effect.gen(function* () {
-      const baseDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-v2-project-cli-"));
+      const baseDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-v2-project-cli-"));
       const workspaceRoot = NodeFS.mkdtempSync(
-        NodePath.join(NodeOS.tmpdir(), "t3-v2-project-workspace-"),
+        NodePath.join(NodeOS.tmpdir(), "t2-v2-project-workspace-"),
       );
 
       yield* runCli(["project", "add", workspaceRoot, "--title", "Alpha", "--base-dir", baseDir]);
@@ -196,8 +196,8 @@ it.effect(
       yield* runCli(["project", "remove", added?.id ?? "", "--base-dir", baseDir]);
       assert.deepEqual((yield* readProjects(baseDir)).projects, []);
 
-      const shared = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-v2-project-shared-"));
-      const liveBaseDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-v2-project-live-"));
+      const shared = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-v2-project-shared-"));
+      const liveBaseDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-v2-project-live-"));
       yield* persistServerRuntimeState({
         path: NodePath.join(liveBaseDir, "userdata", "server-runtime.json"),
         state: yield* makePersistedServerRuntimeState({
@@ -247,11 +247,11 @@ it.effect(
       assert.equal(liveRequests, 0);
 
       // Repositories inside the folder are found; `--track` adds one from outside it.
-      const homeShared = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-v2-project-home-"));
+      const homeShared = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-v2-project-home-"));
       NodeFS.mkdirSync(NodePath.join(workspaceRoot, "api", ".git"), { recursive: true });
       NodeFS.mkdirSync(NodePath.join(workspaceRoot, "notes"));
       // Names are cut to 128 UTF-16 units, never between the halves of an emoji.
-      const named = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-v2-project-names-"));
+      const named = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-v2-project-names-"));
       const straddling = NodePath.join(named, `${"a".repeat(127)}🚀`);
       const fitting = NodePath.join(named, `${"b".repeat(126)}🚀`);
       const padded = NodePath.join(named, `${" ".repeat(127)}🚀`);
@@ -289,7 +289,7 @@ it.effect.each(["snapshot", "mutation"] as const)(
   (slowRequest) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-live-project-cli-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t2-live-project-cli-" });
       const baseDir = NodePath.join(root, "state");
       const workspaceRoot = NodePath.join(root, "workspace");
       yield* fs.makeDirectory(workspaceRoot);
@@ -347,7 +347,7 @@ it.effect.each(["snapshot", "mutation"] as const)(
 it.effect("does not send a token to whatever took over a dead server's port", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
-    const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-dead-project-cli-" });
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: "t2-dead-project-cli-" });
     const baseDir = NodePath.join(root, "state");
     const workspaceRoot = NodePath.join(root, "workspace");
     yield* fs.makeDirectory(workspaceRoot);
@@ -377,7 +377,7 @@ it.effect("does not send a token to whatever took over a dead server's port", ()
 
 const makeProjectLookupFixture = Effect.fn("ProjectCliTest.makeProjectLookupFixture")(function* () {
   const fs = yield* FileSystem.FileSystem;
-  const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-v2-project-lookup-" });
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "t2-v2-project-lookup-" });
   const baseDir = NodePath.join(root, "state");
   const workspaceRoot = NodePath.join(root, "workspace");
   yield* fs.makeDirectory(workspaceRoot);
@@ -656,7 +656,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))(
         const { baseDir, workspaceRoot, project } = yield* makeProjectLookupFixture();
         yield* fs.rename(workspaceRoot, `${workspaceRoot}-removed`);
         const replacementDir = yield* fs.makeTempDirectoryScoped({
-          prefix: "t3-v2-project-empty-",
+          prefix: "t2-v2-project-empty-",
         });
         const error = yield* runCli([
           "project",
