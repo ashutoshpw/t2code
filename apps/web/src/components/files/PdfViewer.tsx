@@ -30,7 +30,7 @@ import {
 import { readBoundedDocument } from "./readBoundedDocument";
 import { previewErrorText } from "./previewFailureMessages";
 import { previewDownloadFailure, type PreviewFailure } from "./previewFailure";
-import { openPdf } from "./pdfDocument";
+import { openPdf, openPdfUrl } from "./pdfDocument";
 import {
   currentPdfPage,
   pdfFindIncludes,
@@ -266,6 +266,10 @@ export default function PdfViewer(props: {
   onViewChange?: (view: PdfViewState) => void;
   onOpenLink?: (url: string, event: MouseEvent) => void;
   actions?: ReactNode;
+  rangeBytes?: number;
+  initialPage?: () => number;
+  onPageChange?: (page: number) => void;
+  onRetry?: () => void;
 }) {
   const gt = useGT();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
@@ -332,14 +336,21 @@ export default function PdfViewer(props: {
         void task?.destroy();
       }, 30_000);
     let timeout = allowLargeFile ? undefined : startTimeout();
-    void readBoundedDocument(src, controller.signal, allowLargeFile ? Infinity : 50 * 1024 * 1024, {
-      cache: revision > 0 ? "reload" : "default",
-    })
-      .then(async (bytes) => {
+    const load = async () => {
+      if (props.rangeBytes !== undefined) {
+        task = openPdfUrl(src, props.rangeBytes);
+      } else {
+        const bytes = await readBoundedDocument(
+          src,
+          controller.signal,
+          allowLargeFile ? Infinity : 50 * 1024 * 1024,
+          { cache: revision > 0 ? "reload" : "default" },
+        );
         controller.signal.throwIfAborted();
         setRetrying(false);
         if (timeout === undefined) timeout = startTimeout();
         task = openPdf(bytes);
+      }
         task.onPassword = (updatePassword: (password: string) => void, reason: number) => {
           if (controller.signal.aborted) return;
           clearTimeout(timeout);
@@ -356,12 +367,12 @@ export default function PdfViewer(props: {
             m(msg("Preview limited to 2,000 pages. Save this PDF to read it in full.")),
           );
         const first = (await document.getPage(1)).getViewport({ scale: 1 });
-        const sizes = await Promise.all(
+      const sizes = props.rangeBytes === undefined ? await Promise.all(
           Array.from({ length: Math.min(initialPage + 1, document.numPages) }, async (_, index) => {
             const size = (await document.getPage(index + 1)).getViewport({ scale: 1 });
             return size.height / size.width;
           }),
-        );
+        ) : [];
         if (controller.signal.aborted) return;
         setPageWidth(first.width);
         setRatios(
@@ -373,7 +384,8 @@ export default function PdfViewer(props: {
               ),
         );
         setPdf(document);
-      })
+    };
+    void load()
       .catch((cause: unknown) => {
         if (!disposed && !controller.signal.aborted) {
           setDownloadTooLarge(previewDownloadFailure(cause));
@@ -402,7 +414,7 @@ export default function PdfViewer(props: {
     setLoadAnyway(true);
     retry();
   };
-  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- Measure the PDF viewport before paint and observe resizes for fit-width sizing and visible-page selection.
+  // oxlint-disable-next-line t2code/react-effect-budget -- Measure the PDF viewport before paint and observe resizes for fit-width sizing and visible-page selection.
   useLayoutEffect(() => {
     const node = scroll.current;
     if (!node) return;
@@ -416,7 +428,9 @@ export default function PdfViewer(props: {
   const resized = pdf !== null && scrolled.pdf === pdf && scrolled.width !== width;
   const scrollTop = resized ? pdfResizedScrollTop(ratios, scrolled, width) : scrolled.top;
   const current = currentPdfPage(offsets, ratios.length, scrollTop);
-  const visible = visiblePdfPages(ratios, offsets, scrollTop, viewport.height);
+  const visible = visiblePdfPages(ratios, offsets, scrollTop, viewport.height).filter(
+    ({ index }) => props.rangeBytes === undefined || Math.abs(index - current) <= 2,
+  );
   // Stable callbacks let page canvases survive scroll and find updates.
   const [onSize] = useState(
     () => (index: number, ratio: number) =>
@@ -447,6 +461,10 @@ export default function PdfViewer(props: {
   const restoreView = useEffectEvent(() => {
     const node = scroll.current;
     if (!pdf || !node) return;
+    if (props.initialPage) {
+      jumpToPage(Math.min(Math.max(0, props.initialPage()), Math.max(0, ratios.length - 1)));
+      return;
+    }
     node.scrollTo({
       top: pdfRestoredScrollTop(ratios, width, initialView, savedPosition?.width),
       left: initialView.left,
