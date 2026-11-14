@@ -28,7 +28,7 @@ import { buildRuntimeInstructions } from "@t2code/provider-core/server/runtimeIn
 import {
   OPENCODE_2_STILL_STOPPING,
   OPENCODE_PROVIDER,
-  t3McpServerName,
+  t2McpServerName,
 } from "@t2code/provider-opencode/testing";
 import * as AdapterHarness from "@t2code/provider-testing/adapterHarness";
 import { makeProviderReplayGate } from "@t2code/provider-testing/replayGate";

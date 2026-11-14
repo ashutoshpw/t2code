@@ -257,7 +257,7 @@ const makeTestRunner = (
     currentModels: {},
     compatibility: [CODEX_DRIVER, OPENCODE_DRIVER].map((driver) => ({
       driver,
-      t3CodeRange: ">=0.0.42",
+      t2CodeRange: ">=0.0.42",
       ranges: [],
     })),
   },
@@ -978,7 +978,7 @@ it.effect.each([
       compatibility: [
         {
           driver: OPENCODE_DRIVER,
-          t3CodeRange: ">=0.0.42",
+          t2CodeRange: ">=0.0.42",
           recommendedVersion: "1.14.20",
           ranges: [{ range: "=1.14.20", status: "supported" }],
         },
@@ -1076,7 +1076,7 @@ it.effect("refuses incompatible latest versions and unapproved or unpinnable tar
     compatibility: [
       {
         driver: "codex",
-        t3CodeRange: ">=0.0.42",
+        t2CodeRange: ">=0.0.42",
         recommendedVersion: "2.0.0",
         ranges: [
           { range: "=2.0.0", status: "supported" },
@@ -1168,7 +1168,7 @@ it.effect(
       compatibility: [
         {
           driver: CODEX_DRIVER,
-          t3CodeRange: ">=0.0.42",
+          t2CodeRange: ">=0.0.42",
           recommendedVersion: "1.5.22",
           ranges: [{ range: "=1.5.25", status: "broken" }],
         },
@@ -1235,7 +1235,7 @@ it.effect(
       compatibility: [
         {
           driver: CODEX_DRIVER,
-          t3CodeRange: ">=0.0.42",
+          t2CodeRange: ">=0.0.42",
           recommendedVersion: "1.5.22",
           ranges: [{ range: "=1.5.25", status: "broken" }],
         },
@@ -1261,7 +1261,7 @@ it.effect(
                 compatibility: [
                   {
                     driver: CODEX_DRIVER,
-                    t3CodeRange: ">=0.0.42",
+                    t2CodeRange: ">=0.0.42",
                     recommendedVersion: "1.5.21",
                     ranges: [
                       { range: "=1.5.25", status: "broken" },

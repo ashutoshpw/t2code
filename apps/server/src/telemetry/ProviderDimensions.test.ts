@@ -46,7 +46,7 @@ const thread = (
 it("reports custom models as custom:<driver> and never instance names", () => {
   expect(
     agentToolProperties({
-      tool: "t3_thread_send",
+      tool: "t2_thread_send",
       providers,
       caller: thread("claudeAgent", "my-private-finetune"),
       targets: [thread("opencode", "ollama/acme-internal"), thread("removed-instance", "gpt-5.5")],
@@ -71,6 +71,29 @@ it("reports custom models as custom:<driver> and never instance names", () => {
       targetModel: undefined,
     },
   ]);
+});
+
+it("drops input strings outside the schema's literals, since rejected calls are recorded too", () => {
+  expect(handoffSettings("delegate_task", { mode: "/home/me/secret" }, undefined)).toEqual({
+    targetChosen: false,
+    mode: "async",
+  });
+  expect(
+    handoffSettings("t2_thread_launch", { workspaceStrategy: { type: "/home/me/secret" } }, {}),
+  ).toEqual({ targetChosen: false, workspace: "root" });
+});
+
+it("records the binding the saved scheduled task resolved to, and none for failures", () => {
+  expect(handoffSettings("schedule_task", {}, { boundThreadId: null })).toEqual({
+    bindToCurrentThread: false,
+  });
+  expect(
+    handoffSettings(
+      "schedule_task",
+      { bindToCurrentThread: true },
+      { _tag: "OrchestratorMcpFailure", code: "invalid_request", message: "Different project." },
+    ),
+  ).toEqual({});
 });
 
 it("reports only identifier-shaped failure codes and known delivery values", () => {

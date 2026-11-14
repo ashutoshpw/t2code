@@ -741,9 +741,9 @@ describe("ClaudeAdapterV2 query policy, launch args, MCP config & redaction", ()
     assert.deepEqual(overrides, {
       allowedTools: [
         ...ClaudeAdapterV2.CLAUDE_READ_ONLY_ALLOWED_TOOLS,
-        ...ClaudeAdapterV2.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS,
+        ...ClaudeAdapterV2.CLAUDE_READ_ONLY_T2_MCP_ALLOWED_TOOLS,
       ],
-      mcpServers: T3_MCP_SERVERS,
+      mcpServers: T2_MCP_SERVERS,
     });
     assert.isFalse(overrides.allowedTools?.includes(ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_WILDCARD));
 
@@ -907,7 +907,7 @@ describe("ClaudeAdapterV2 query policy, launch args, MCP config & redaction", ()
     assert.equal(systemPrompt.type, "preset");
     assert.equal(systemPrompt.preset, "claude_code");
     assert.include(systemPrompt.append ?? "", "Use `delegate_task`");
-    assert.include(systemPrompt.append ?? "", "call `t3_background_wait`");
+    assert.include(systemPrompt.append ?? "", "call `t2_background_wait`");
     assert.notInclude(systemPrompt.append ?? "", "## T2 Code devices");
 
     const logged = ClaudeAdapterV2.loggedClaudeQueryOptions(options);
@@ -1052,7 +1052,7 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
       encodeJsonString(
         await subagentContext({ mcp: true, deviceToolsAvailable: true, agentFeedback: "auto" }),
       ),
-      "t3_feedback",
+      "t2_feedback",
     );
   });
 
