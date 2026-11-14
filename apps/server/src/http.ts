@@ -360,6 +360,13 @@ export const layerBrowserApiCors = Layer.unwrap(
     const wildcardCors = HttpMiddleware.cors({
       allowedMethods: browserApiCorsAllowedMethods,
       allowedHeaders: browserApiCorsAllowedHeaders,
+      exposedHeaders: [
+        "accept-ranges",
+        "content-range",
+        "content-length",
+        "content-encoding",
+        "etag",
+      ],
       maxAge: 600,
     });
     const devCors = devOrigin
