@@ -266,7 +266,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
       let relaunchable = false;
       let nativeSessionId: string | undefined;
       let thread: OrchestrationV2ProviderThread | undefined;
-      let hasT3Mcp = false;
+      let hasT2Mcp = false;
       let hasBrowserTools = false;
       let active: ActiveTurn | undefined;
       let lastProviderTurn: OrchestrationV2ProviderTurn | undefined;
@@ -1878,7 +1878,8 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
           const config = mcpSession
             ? {
                 mcpServers: {
-                  // Muse's required default fails runs if T3 tools are unreachable; make them optional.
+                  // Muse defaults to "required", which fails the whole run when T2's
+                  // tools cannot be reached. The agent should still work without them.
                   "t3-code": {
                     transport: "streamableHttp",
                     mode: "optional",
@@ -1954,7 +1955,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
                 createdAt,
                 updatedAt: createdAt,
               };
-          hasT3Mcp = mcpSession !== undefined;
+          hasT2Mcp = mcpSession !== undefined;
           hasBrowserTools = mcpSession?.capabilities?.has("preview") === true;
           session = {
             ...session,
@@ -2135,7 +2136,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
                     type: "text",
                     text:
                       buildRuntimeInstructions({
-                        agentFeedback: hasT3Mcp ? (turnInput.agentFeedback ?? "off") : "off",
+                        agentFeedback: hasT2Mcp ? (turnInput.agentFeedback ?? "off") : "off",
                         harness: "Muse Code",
                         model: session.model ?? undefined,
                         reasoningEffort: effort,
@@ -2436,14 +2437,15 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
                 }),
             ),
           ),
-        // Muse rejects completed-turn forks with InvalidCut; use portable handoff without rewinding.
+        // Muse rejects forks at completed-turn boundaries (InvalidCut), so T2 uses
+        // portable context handoff for forks and does not rewind Muse conversations.
         rollbackThread: (args) =>
           Effect.fail(
             new ProviderAdapter.ProviderAdapterRollbackThreadError({
               driver: MUSE_PROVIDER,
               providerThreadId: args.providerThread.id,
               checkpointId: args.target.checkpointId,
-              cause: "Muse Code does not support conversation rollback in T3 Code.",
+              cause: "Muse Code does not support conversation rollback in T2 Code.",
             }),
           ),
         forkThread: (args) =>
@@ -2451,7 +2453,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
             new ProviderAdapter.ProviderAdapterForkThreadError({
               driver: MUSE_PROVIDER,
               providerThreadId: args.sourceProviderThread.id,
-              cause: "Muse Code does not support native forks in T3 Code.",
+              cause: "Muse Code does not support native forks in T2 Code.",
             }),
           ),
       };

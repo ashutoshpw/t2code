@@ -69,7 +69,7 @@ import {
   summarizeNativeProtocolPayload,
 } from "@t2code/provider-core/server/nativeProtocolLogging";
 import { mergeProviderInstanceEnvironment } from "@t2code/provider-core/server/instanceEnvironment";
-import { t3OrchestrationSystemPrompt } from "@t2code/provider-core/server/orchestrationInstructions";
+import { t2OrchestrationSystemPrompt } from "@t2code/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@t2code/provider-core/server/runtimeInstructions";
 import * as OpenCodeRuntime from "./OpenCodeRuntime.ts";
 import { readableProviderErrorMessage } from "./providerErrorMessage.ts";
@@ -1225,13 +1225,13 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
         });
 
         const mcpSession = yield* mcpSessions.read(input.threadId);
-        const hasT3Mcp = mcpSession !== undefined && !connection.external;
-        const orchestrationSystemPrompt = t3OrchestrationSystemPrompt(
-          hasT3Mcp,
+        const hasT2Mcp = mcpSession !== undefined && !connection.external;
+        const orchestrationSystemPrompt = t2OrchestrationSystemPrompt(
+          hasT2Mcp,
           mcpSession?.capabilities?.has("device") === true,
           mcpSession?.capabilities?.has("preview") === true,
         );
-        if (hasT3Mcp) {
+        if (hasT2Mcp) {
           yield* OpenCodeRuntime.runOpenCodeSdk("mcp.add", () =>
             client.mcp.add({
               name: "t3-code",
@@ -3765,7 +3765,7 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
               buildRuntimeInstructions({
                 harness: "OpenCode",
                 model: turn.modelSelection.model,
-                agentFeedback: hasT3Mcp ? turn.agentFeedback : "off",
+                agentFeedback: hasT2Mcp ? turn.agentFeedback : "off",
                 runtimePolicy: turn.runtimePolicy,
               }),
             ]

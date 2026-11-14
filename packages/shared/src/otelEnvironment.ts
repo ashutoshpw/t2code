@@ -349,7 +349,7 @@ export const isDoNotTrackSet = (env: Readonly<Record<string, string | undefined>
 export const isRelayTracingEnabled = (env: Readonly<Record<string, string | undefined>>) =>
   Config.all({
     ...sdkFlags,
-    telemetry: flag("T3CODE_TELEMETRY_ENABLED", T3CODE_TRUE, T3CODE_FALSE, String),
+    telemetry: flag("T2CODE_TELEMETRY_ENABLED", T2CODE_TRUE, T2CODE_FALSE, String),
   }).pipe(
     Effect.map(
       ({ telemetry, t3, spec }) =>
