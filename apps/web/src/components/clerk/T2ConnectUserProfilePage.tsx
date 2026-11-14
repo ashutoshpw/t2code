@@ -331,7 +331,7 @@ export function T2ConnectUserProfilePage() {
                 </EmptyTitle>
                 <EmptyDescription>
                   <T>
-                    Link an environment from its local Settings to make it available through T3
+                    Link an environment from its local Settings to make it available through T2
                     Connect.
                   </T>
                 </EmptyDescription>
