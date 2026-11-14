@@ -1,4 +1,4 @@
-import { ProviderInstanceId } from "@t3tools/contracts";
+import { ProviderInstanceId } from "@t2code/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { cursorSdkModelSelection } from "./sdkModel.ts";
@@ -67,6 +67,7 @@ describe("cursorSdkModelSelection", () => {
 
   it.each([
     { context: undefined, maxMode: true },
+    { context: "1m", maxMode: true },
     { context: "300k", maxMode: undefined },
   ])("sets Max Mode from the catalog for context $context", ({ context, maxMode }) => {
     const sdkModels = [

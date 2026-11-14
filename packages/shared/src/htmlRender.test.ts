@@ -240,6 +240,7 @@ describe("readHtmlRenderImageRequest", () => {
         }),
       ).toEqual({ images: [{ src: generic, name: "Image" }], index: 0 });
     }
+  });
 
   it("keeps the page's other images, dropping unsafe ones, around the clicked image", () => {
     const b = { src: "https://example.com/b.png", name: "B" };
@@ -251,7 +252,7 @@ describe("readHtmlRenderImageRequest", () => {
     const request = (overrides: object) =>
       readHtmlRenderImageRequest({
         jsonrpc: "2.0",
-        method: "t2/notifications/open-image",
+        method: "@t2code/cli/notifications/open-image",
         params: { ...params, ...overrides },
       });
     expect(request({})).toEqual({

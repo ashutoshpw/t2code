@@ -1,5 +1,3 @@
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import * as NodeHttpPlatform from "@effect/platform-node/NodeHttpPlatform";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   CommandId,
@@ -17,11 +15,10 @@ import {
   ThreadId,
   TurnItemId,
   guestSessionCookieName,
-} from "@t3tools/contracts";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import * as RelayClient from "@t3tools/shared/relayClient";
+} from "@t2code/contracts";
+import type * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
+import * as RelayClient from "@t2code/shared/relayClient";
 import { assert, it } from "@effect/vitest";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
@@ -49,8 +46,26 @@ import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
 import * as GuestShareService from "./GuestShareService.ts";
 import * as GuestHttp from "./http.ts";
 
-const decodeGuestStreamEvent = Schema.decodeUnknownSync(
-  Schema.fromJsonString(Schema.toCodecJson(GuestStreamEvent)),
+it.effect("keeps a JSON file a guest attaches as a file, not a form field", () =>
+  Effect.gen(function* () {
+    const form = new FormData();
+    form.append("shareId", "share-1");
+    form.append("text", "");
+    form.append("file", new File(['{"a":1}'], "data.json", { type: "application/json" }));
+    const request = HttpServerRequest.fromWeb(
+      new Request("http://localhost/api/guest/messages?share=share-1", {
+        method: "POST",
+        body: form,
+      }),
+    );
+    const submission = yield* readSubmission.pipe(
+      Effect.provideService(HttpServerRequest.HttpServerRequest, request),
+    );
+    assert.deepEqual(
+      submission?.uploads.map((upload) => [upload.name, upload.contentType]),
+      [["data.json", "application/json"]],
+    );
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 const decodeHistoryPage = Schema.decodeUnknownSync(
   Schema.toCodecJson(OrchestrationV2ThreadHistoryPage),

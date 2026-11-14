@@ -1,5 +1,5 @@
-import { loadProviderModule } from "@t3tools/provider-core/server/lazyAdapter";
-import { resolveProviderProbeTimeoutMs } from "@t3tools/provider-core/server/snapshotProbe";
+import { loadProviderModule } from "@t2code/provider-core/server/lazyAdapter";
+import { resolveProviderProbeTimeoutMs } from "@t2code/provider-core/server/snapshotProbe";
 import {
   type ModelCapabilities,
   ProviderDriverKind,
