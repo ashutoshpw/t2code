@@ -3,6 +3,7 @@ import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
 import { Discovery } from "@t2code/client-runtime/relay";
+import { useCallback } from "react";
 import type { EnvironmentId } from "@t2code/contracts";
 import * as Cause from "effect/Cause";
 import { msg } from "gt-react-native";
@@ -12,7 +13,6 @@ import { runAtomCommand } from "@t2code/client-runtime/state/runtime";
 import { hasCloudPublicConfig } from "../features/cloud/publicConfig";
 import { m } from "../i18n/messages";
 import { useConnectionController } from "../features/connection/useConnectionController";
-import { useRetryEnvironment } from "../features/connection/useRetryEnvironment";
 import { environmentPresentations } from "./presentation";
 import { useWorkspaceConnectionState, useWorkspaceEnvironments } from "./workspace";
 import type { SavedRemoteConnection } from "../lib/connection";
@@ -174,13 +174,22 @@ export function useRemoteConnections() {
   const onConnectPress = (pairingUrl?: string, expectedEnvironmentId?: EnvironmentId) =>
     pairEnvironment(pairingUrl ?? connectionPairingUrl, expectedEnvironmentId);
 
-  const onReconnectEnvironment = useRetryEnvironment();
-  const onSetEnvironmentEnabled = (environmentId: EnvironmentId, enabled: boolean) =>
-    controller.setEnvironmentEnabled(environmentId, enabled);
-  const onUpdateEnvironment = (
-    environmentId: EnvironmentId,
-    updates: { readonly label: string; readonly displayUrl: string },
-  ) => controller.updateEnvironment(environmentId, updates);
+  const onReconnectEnvironment = useCallback(
+    (environmentId: EnvironmentId) => controller.retryEnvironment(environmentId),
+    [controller],
+  );
+  const onSetEnvironmentEnabled = useCallback(
+    (environmentId: EnvironmentId, enabled: boolean) =>
+      controller.setEnvironmentEnabled(environmentId, enabled),
+    [controller],
+  );
+  const onUpdateEnvironment = useCallback(
+    (
+      environmentId: EnvironmentId,
+      updates: { readonly label?: string; readonly displayUrl: string },
+    ) => controller.updateEnvironment(environmentId, updates),
+    [controller],
+  );
 
   const onRemoveEnvironmentPress = (environmentId: EnvironmentId) => {
     const environment = connectedEnvironments.find(
