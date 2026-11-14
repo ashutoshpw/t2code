@@ -113,7 +113,7 @@ vi.mock("./threads", async () => {
       familyAtom: () => Atom.make(AsyncResult.success({})),
       refresh: vi.fn(),
     },
-    environmentThreadDetails: { stateAtom: () => Atom.make(null) },
+    environmentThreadDetails: { threadAtom: () => Atom.make(null) },
   };
 });
 vi.mock("./git", async () => ({
@@ -455,8 +455,7 @@ describe("queued task operation access", () => {
       );
       await state.manager.enqueue(queued);
       const started = Promise.withResolvers<void>();
-      const delivery =
-        Promise.withResolvers<AsyncResult.AsyncResult<{ readonly sequence?: number }, Error>>();
+      const delivery = Promise.withResolvers<AsyncResult.AsyncResult<void, Error>>();
       state.start.mockImplementationOnce(() => {
         started.resolve();
         return delivery.promise;
@@ -466,7 +465,7 @@ describe("queued task operation access", () => {
       setOperateGrant("secondary", false);
       delivery.resolve(
         accepted
-          ? AsyncResult.success({})
+          ? AsyncResult.success(undefined)
           : AsyncResult.failure(Cause.fail(new Error("This connection cannot control this task."))),
       );
       await drained;
