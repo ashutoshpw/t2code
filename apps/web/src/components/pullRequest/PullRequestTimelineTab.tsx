@@ -2,7 +2,7 @@ import {
   parsePullRequestAnchor,
   pullRequestAnchorMatchesUrl,
   resolvePullRequestReviewAnchor,
-} from "@t3tools/shared/pullRequestAnchor";
+} from "@t2code/shared/pullRequestAnchor";
 import { holdLinkedNodeInView } from "./holdLinkedNodeInView";
 import { sourceControlClients } from "@t2code/client-runtime/source-control-clients";
 import { useAtomCommand } from "~/state/use-atom-command";
