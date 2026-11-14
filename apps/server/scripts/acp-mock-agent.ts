@@ -1376,7 +1376,7 @@ const program = Effect.gen(function* () {
             rawOutput: {
               action: {
                 type: "search",
-                query: "t3 code",
+                query: "t2 code",
                 sources: [
                   { type: "url", url: "https://t2.codes" },
                   { type: "url", url: "https://t2.codes" },
