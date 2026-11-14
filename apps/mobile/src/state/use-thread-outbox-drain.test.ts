@@ -171,7 +171,7 @@ import {
   completeQueuedMessageDelivery,
   prepareQueuedMessageAttachments,
   restoreRejectedQueuedMessage,
-} from "./threadOutboxDelivery";
+} from "./use-thread-outbox-drain";
 
 function queuedMessage(input: {
   readonly messageId: string;
