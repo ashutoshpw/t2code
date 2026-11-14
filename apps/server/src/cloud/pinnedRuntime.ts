@@ -36,8 +36,6 @@ import {
   SERVICE_STATE_FILE,
 } from "./serviceProtocol.ts";
 
-const CLI_PACKAGE_NAME = "@t2code/cli";
-
 /**
  * A pinned runtime is an exact t2 release archive unpacked into
  * <baseDir>/runtime/versions/<version>: the self-contained executable, the web

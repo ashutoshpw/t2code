@@ -609,21 +609,27 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "guest-links",
     title: msg("Guest links"),
     to: "/settings/labs",
-    scope: "environment-defaults",
-    searchTerms: [msg("beta share guest invite link teammate watch t3 connect tunnel")],
+    scope: "environment",
+    searchTerms: [msg("beta share guest invite link teammate watch t2 connect tunnel")],
+  },
+  {
+    id: "app-rail",
+    title: msg("App rail"),
+    to: "/settings/general",
+    searchTerms: [msg("sidebar rail navigation pull requests usage settings dock")],
   },
   {
     id: "linked-environments-beta",
     title: msg("Linked environments"),
     to: "/settings/labs",
-    scope: "environment-defaults",
+    scope: "environment",
     searchTerms: [msg("beta link another machine vps peer agents work there delegate")],
   },
   {
     id: "workflows-beta",
     title: msg("Workflows"),
     to: "/settings/labs",
-    scope: "environment-defaults",
+    scope: "environment",
     searchTerms: [msg("beta workflow durable runs automation steps schedule webhook folder")],
   },
   {
@@ -632,14 +638,14 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/labs",
     // Shown only while workflows are on, so search lands on the switch that turns them on.
     targetId: "workflows-beta",
-    scope: "environment-defaults",
+    scope: "environment",
     searchTerms: [msg("workflow history retention delete old skipped runs webhook")],
   },
   {
     id: "prompt-suggestions-beta",
     title: msg("Suggest next prompt"),
     to: "/settings/labs",
-    scope: "environment-defaults",
+    scope: "environment",
     searchTerms: [msg("beta tab autocomplete predict next message claude codex ghost text")],
   },
   {
@@ -653,7 +659,7 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "simlock-hosts",
     title: msg("Simlock device hosts (alpha)"),
     to: "/settings/labs",
-    scope: "environment-defaults",
+    scope: "environment",
     searchTerms: [
       msg("beta alpha simlock callstack simulator emulator ios android pool lease gateway"),
     ],
