@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { AgentScope } from "@t3tools/shared/AgentScope";
+import { AgentScope } from "@t2code/shared/AgentScope";
 import {
   CommandId,
   ContextTransferId,
@@ -119,7 +119,7 @@ const watch = (threadId: ThreadId, number: number) =>
       threadId,
       ...pullRequest(number),
       watching: true,
-      link: { url: `https://github.com/pingdotgg/t2code/pull/${number}`, source: "agent" },
+      link: { url: `https://github.com/ashutoshpw/t2code/pull/${number}`, source: "agent" },
     });
   });
 

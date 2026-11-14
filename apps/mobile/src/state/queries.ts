@@ -51,7 +51,7 @@ import { composerPullRequests } from "./pull-requests";
 import {
   buildCheckpointDiffTargets,
   type CheckpointDiffTarget,
-} from "@t3tools/client-runtime/state/threads";
+} from "@t2code/client-runtime/state/threads";
 import { normalizeComposerPathSearchQuery } from "./queryTargets";
 
 const COMPOSER_PATH_SEARCH_DEBOUNCE_MS = 200;
@@ -100,7 +100,7 @@ export interface ComposerPathSearchTarget {
 export function useDebouncedValue<A>(value: A, delayMs: number): A {
   const [debounced, setDebounced] = useState(value);
 
-  // oxlint-disable-next-line t2code/react-effect-budget -- timer that publishes the value after the delay and clears on change
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- timer that publishes the value after the delay and clears on change
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebounced(value);
@@ -311,7 +311,7 @@ export function useThreadSearch(
       : result.isLoading
         ? THREAD_SEARCH_SETTLE_MS
         : 0;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- locks multi-environment result order after the final response renders or the settle window expires
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- locks multi-environment result order after the final response renders or the settle window expires
   useEffect(() => {
     if (settleDelayMs === null || shownKey === null) return;
     const timer = setTimeout(() => {
