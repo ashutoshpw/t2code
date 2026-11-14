@@ -177,7 +177,7 @@ function ProviderLedger({
     <View className="rounded-2xl border-continuous bg-grouped-card px-4">
       <View className="min-h-[46px] flex-row flex-wrap items-center gap-x-2">
         <ProviderIcon provider={pool.driver} size={18} />
-        <Text className="text-base font-t3-medium text-foreground">{provider}</Text>
+        <Text className="text-base font-t2-medium text-foreground">{provider}</Text>
         {count > 1 && <Text className="text-xs text-foreground-muted">{summary}</Text>}
         {first && (
           <Pressable
@@ -187,7 +187,7 @@ function ProviderLedger({
             className="ml-auto min-h-[46px] flex-row items-center gap-1 active:opacity-60"
             onPress={() => setSchedule(!schedule)}
           >
-            <Text className="text-xs font-t3-medium text-foreground">{gt`Schedule`}</Text>
+            <Text className="text-xs font-t2-medium text-foreground">{gt`Schedule`}</Text>
             <SymbolView
               accessibilityLabel=""
               name={schedule ? "chevron.up" : "chevron.down"}
@@ -218,7 +218,7 @@ function ProviderLedger({
                 <Text
                   className={
                     window.id === selected.window.id
-                      ? "text-sm font-t3-bold text-foreground"
+                      ? "text-sm font-t2-bold text-foreground"
                       : "text-sm text-foreground-muted"
                   }
                 >
@@ -325,7 +325,7 @@ function ProviderLedger({
             <View className="flex-row items-center gap-2">
               <Text
                 numberOfLines={1}
-                className="min-w-0 flex-1 text-sm font-t3-bold text-foreground"
+                className="min-w-0 flex-1 text-sm font-t2-bold text-foreground"
               >
                 {names.get(account.key)}
               </Text>
@@ -443,10 +443,10 @@ export function UsageLimitsSection({
       ) : null}
       {quotaSources.map((source) => (
         <View key={source.key} className="gap-3 rounded-[24px] bg-grouped-card p-4">
-          <Text className="text-base font-t3-medium text-foreground">{source.label}</Text>
+          <Text className="text-base font-t2-medium text-foreground">{source.label}</Text>
           {source.quotaAccounts?.map((account) => (
             <View key={account.id} className="gap-1">
-              <Text className="text-sm font-t3-medium text-foreground">{account.label}</Text>
+              <Text className="text-sm font-t2-medium text-foreground">{account.label}</Text>
               {account.windows.map((window) => {
                 const remaining = remainingPercent(window);
                 const reset = resetLabels(window, now, m);
@@ -539,7 +539,7 @@ export function UsageLimitsSection({
           key={`${link.driver}:${link.url}`}
           className="gap-3 rounded-xl border border-border-subtle p-4"
         >
-          <Text className="text-base font-t3-medium text-foreground">{link.label}</Text>
+          <Text className="text-base font-t2-medium text-foreground">{link.label}</Text>
           <Text className="text-xs text-foreground-muted">{link.accounts.join(", ")}</Text>
           {link.message ? (
             <Text className="text-sm text-foreground-muted">{link.message}</Text>
@@ -549,7 +549,7 @@ export function UsageLimitsSection({
             className="min-h-[46px] justify-center"
             onPress={() => void tryOpenExternalUrl(link.url)}
           >
-            <Text className="text-sm font-t3-medium text-primary">
+            <Text className="text-sm font-t2-medium text-primary">
               <T>Manage usage</T>
             </Text>
           </Pressable>
@@ -569,12 +569,12 @@ export function UsageLimitsSection({
           />
           <View className="min-w-0 flex-1 gap-0.5">
             {notices.map((notice) => (
-              <Text key={notice} className="text-sm font-t3-medium text-warning-foreground">
+              <Text key={notice} className="text-sm font-t2-medium text-warning-foreground">
                 {notice}
               </Text>
             ))}
             {failedLabels.length > 0 ? (
-              <Text className="text-sm font-t3-medium text-warning-foreground">
+              <Text className="text-sm font-t2-medium text-warning-foreground">
                 <T>
                   <Var>{failedLabels.join(", ")}</Var> could not refresh limits. Showing the last
                   known values.
@@ -632,7 +632,7 @@ export function UsageLimitAccountScreen({ route }: AccountScreenProps) {
             <View className="gap-2">
               <View className="flex-row items-center gap-2">
                 <ProviderIcon provider={account.driver} size={24} />
-                <Text className="flex-1 text-xl font-t3-bold text-foreground">
+                <Text className="flex-1 text-xl font-t2-bold text-foreground">
                   {ledger.names.get(accountKey) ??
                     providerClients.get(account.driver)?.label ??
                     account.driver}
@@ -657,7 +657,7 @@ export function UsageLimitAccountScreen({ route }: AccountScreenProps) {
               ) : null}
             </View>
             <View className="gap-3 rounded-2xl border-continuous bg-grouped-card p-4">
-              <Text className="text-sm font-t3-medium text-foreground">{ledgerStatus(row, m)}</Text>
+              <Text className="text-sm font-t2-medium text-foreground">{ledgerStatus(row, m)}</Text>
               <BalanceLines
                 row={row}
                 fields={ledger.fields}
@@ -675,7 +675,7 @@ export function UsageLimitAccountScreen({ route }: AccountScreenProps) {
             <View className="gap-2 rounded-2xl border-continuous bg-grouped-card p-4">
               {account.readings ? (
                 <>
-                  <Text className="text-sm font-t3-medium text-foreground">
+                  <Text className="text-sm font-t2-medium text-foreground">
                     {gt`${{ count: account.readings.length }} machines`} ·{" "}
                     {gt`Latest from ${{ machine: account.readings[0]!.label }}`}
                   </Text>
@@ -725,7 +725,7 @@ export function UsageLimitAccountScreen({ route }: AccountScreenProps) {
             </View>
             {account.redeem && account.limits.resetCredits ? (
               <View className="gap-3 rounded-[24px] border-continuous bg-grouped-card p-4">
-                <Text className="text-sm font-t3-medium text-foreground">
+                <Text className="text-sm font-t2-medium text-foreground">
                   <T>Reset credits</T>
                 </Text>
                 <ResetCredits

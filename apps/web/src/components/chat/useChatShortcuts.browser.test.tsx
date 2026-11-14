@@ -4,7 +4,7 @@ import {
   ThreadId,
   type KeybindingCommand,
   type ResolvedKeybindingsConfig,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { expect, it } from "vite-plus/test";

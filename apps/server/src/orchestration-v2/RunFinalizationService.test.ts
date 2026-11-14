@@ -13,7 +13,6 @@ import {
   ThreadId,
 } from "@t2code/contracts";
 import * as DateTime from "effect/DateTime";
-  type OrchestrationV2ThreadShell,
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
