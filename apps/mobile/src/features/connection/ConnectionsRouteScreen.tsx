@@ -62,6 +62,7 @@ export function ConnectionsRouteScreen() {
           onRemove={onRemoveEnvironmentPress}
           onSetEnabled={onSetEnvironmentEnabled}
           onUpdate={onUpdateEnvironment}
+          onRename={(environmentId) => navigation.navigate("EnvironmentRename", { environmentId })}
         />
         {connectedEnvironments
           .filter((environment) => environment.connectionState === "connected")
