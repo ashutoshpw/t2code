@@ -1822,23 +1822,14 @@ const program = Effect.gen(function* () {
                   },
                 ],
               },
-              content: [
-                {
-                  type: "content",
-                  content: {
-                    type: "text",
-                    text: `Not in allowlist: ${command}`,
-                  },
-                },
-              ],
             },
-          },
-          options: permissionOptions,
-        });
-        cancelled =
-          cancelled ||
-          cancelledSessions.delete(requestedSessionId) ||
-          permission.outcome.outcome === "cancelled";
+            options: permissionOptions,
+          });
+          cancelled =
+            cancelled ||
+            cancelledSessions.delete(requestedSessionId) ||
+            permission.outcome.outcome === "cancelled";
+        }
 
         yield* agent.client.sessionUpdate({
           sessionId: requestedSessionId,
