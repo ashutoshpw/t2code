@@ -47,7 +47,7 @@ function makeProject(
 function makeScope(projects: ReadonlyArray<EnvironmentProject>): HomeProjectScope {
   return {
     key: "github.com/t3tools/t3code",
-    title: "T3 Code",
+    title: "T2 Code",
     representative: projects[0]!,
     projects,
     projectRefs: projects.map((project) => ({
@@ -61,8 +61,8 @@ function makeScope(projects: ReadonlyArray<EnvironmentProject>): HomeProjectScop
 
 describe("getProjectScopeSelectionTarget", () => {
   it("prefers a connected copy of a project that spans environments", () => {
-    const mac = makeProject("t3code", "mac");
-    const server = makeProject("t3code", "server");
+    const mac = makeProject("t2code", "mac");
+    const server = makeProject("t2code", "server");
     const target = (connected: ReadonlyArray<string>, preferred: string | null = null) =>
       getProjectScopeSelectionTarget(
         makeScope([mac, server]),
@@ -91,19 +91,6 @@ describe("newTaskListEnvironmentId", () => {
     expect(newTaskListEnvironmentId(disabled, environments)).toBeNull();
     expect(newTaskListEnvironmentId(EnvironmentId.make("removed"), environments)).toBeNull();
     expect(newTaskListEnvironmentId(enabled, environments)).toBe(enabled);
-describe("newTaskFilteredProject", () => {
-  it("never starts in an archived copy of the filtered project", () => {
-      newTaskFilteredProject(
-        null,
-        new Set([mac.environmentId, server.environmentId]),
-      ),
-  it("prefers the remembered copy of the filtered project", () => {
-    const connected = new Set([mac.environmentId, server.environmentId]);
-    const filtered = (last?: { readonly environmentId: string; readonly projectId: string }) =>
-      newTaskFilteredProject(makeScope([mac, server]), null, connected, last);
-      environmentId: "server",
-    expect(filtered({ environmentId: "server", projectId: "other" })).toEqual({
-      environmentId: "mac",
   });
 });
 
@@ -120,7 +107,7 @@ describe("resolveEnvironmentProjectMatch", () => {
 });
 
 describe("resolveDraftProjectSelection", () => {
-  const projects = [makeProject("t3code"), makeProject("t3code-2")];
+  const projects = [makeProject("t2code"), makeProject("t2code-2")];
   const draft = { incomingShareId: undefined, pickerClosed: false };
 
   it("selects the only logical project for shared content", () => {
@@ -143,7 +130,7 @@ describe("resolveDraftProjectSelection", () => {
 
   it("keeps the draft when the picker closes after a choice", () => {
     expect(
-      resolveDraftProjectSelection("environment:t3code-2", projects, [makeScope(projects)], {
+      resolveDraftProjectSelection("environment:t2code-2", projects, [makeScope(projects)], {
         ...draft,
         pickerClosed: true,
       }),

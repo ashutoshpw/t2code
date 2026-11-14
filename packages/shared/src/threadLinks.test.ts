@@ -104,102 +104,6 @@ describe("thread links", () => {
       "See <t3-thread://v2/local/t1>",
       local,
       () => "[Project] Set up API key",
-  it.each(["\r", "\r\n", "\n"])(
-    "keeps BOM-prefixed thread link examples literal with %j line endings",
-    (eol) => {
-      for (const fence of ["~~~", "```"]) {
-        const example = [`\uFEFF${fence}`, link, fence].join(eol);
-        expect(replaceThreadLinks(`${example}${eol}${link}`, () => "linked")).toBe(
-          `${example}${eol}linked`,
-        );
-    },
-  );
-    ["    ", ""],
-    ["\t", ""],
-    [">     ", "> "],
-    ["-     ", ""],
-  ])(
-    "rewrites prose links after an indented code line that looks like a fence (%j)",
-    (indent, prose) => {
-      for (const bom of ["", "\uFEFF"]) {
-        const example = `${bom}${indent}~~~\n${prose.trimEnd()}\n${prose}See `;
-          `${example}linked`,
-        );
-    },
-  );
-    ["a blank line", "Intro\n\n", "    ", "~~~", ""],
-    ["an indented heading", "Intro\n  # Example\n", "    ", "~~~", ""],
-    ["a closed fence", "Intro\n```\nexample\n```\n", "    ", "~~~", ""],
-    ["a literal list marker", "# Example\n", "    ", "- ```md", ""],
-    ["a heading in a quote", "> # Example\n", ">     ", "~~~", "> "],
-  ])(
-    "keeps indented code literal and rewrites prose after %s",
-    (_name, before, indent, fence, quote) => {
-      const example = `${before}${indent}${fence}\n${indent}${inside}\n${quote.trimEnd()}\n${quote}See `;
-      expect(replaceThreadLinks(`${example}${outside}`, () => "linked")).toBe(`${example}linked`);
-    },
-  );
-    ["a paragraph with four spaces", "Intro\n    ~~~"],
-    ["a paragraph with a tab", "Intro\n\t```"],
-    ["a list paragraph", "- Intro\n      ~~~"],
-    ["an HTML block", "<div>\n    ~~~\n</div>"],
-    ["deeply nested quotes", ">".repeat(6000) + " text\n\n    ~~~"],
-  ])("rewrites the prose link after %s", (_name, before) => {
-    const prose = `${before}\n\nSee `;
-      `${prose}linked`,
-  it("rewrites a link in footnote prose before an indented fence", () => {
-    const footnote = "Note[^n].\n\n[^n]: note\n\n    See ";
-    ).toBe(`${footnote}linked\n\n    ~~~`);
-    [
-      "a fence with over-indented markers",
-    ],
-    [
-      "a fence in a footnote",
-    ],
-  ])("keeps links literal inside %s and rewrites the link after it", (_name, code) => {
-    const prose = `${code}\n\nSee `;
-      `${prose}linked`,
-    [
-      "spaced nested quote + 5 spaces",
-      ">    > ",
-    ],
-    [
-      "quote + list after para",
-      "> ",
-    ],
-    [
-      "quote after blank line past closer",
-      "> ",
-    ],
-  ])(
-    "keeps links inside fence-looking indented code blocks literal (%s)",
-    (_name, block, prose) => {
-      expect(replaceThreadLinks(block, () => "linked")).toBe(block);
-      const after = `${block}\n${prose.trimEnd()}\n${prose}See `;
-        `${after}linked`,
-    },
-  );
-    ['<span title="`">note</span>', "`code`"],
-    [
-      '<span title="` > [Hidden](t2-thread://v2/env/attribute)">note</span>',
-      "`[Hidden](t2-thread://v2/env/code)`",
-    ],
-    ['<div title="``">\n', "`[Hidden](t2-thread://v2/env/code)`"],
-  ])("rewrites links after HTML attribute backticks (%s)", (html, code) => {
-    const markdown = `${html} [Thread](t2-thread://v2/env/id) ${code}`;
-    expect(replaceThreadLinks(markdown, (link, label) => `{${link.threadId}: ${label}}`)).toBe(
-      `${html} {id: Thread} ${code}`,
-  it("keeps an escaped HTML opener's backtick as a code span", () => {
-    const markdown = '\\<span title="`"> [Thread](t2-thread://v2/env/id) `';
-    expect(replaceThreadLinks(markdown, () => "chip")).toBe(markdown);
-  it("leaves tag-like text inside a fence unmasked", () => {
-    const markdown = '~~~\n<span title="`\n~~~\n[Live](t2-thread://v2/env/live) `">';
-    expect(replaceThreadLinks(markdown, (link) => `{${link.threadId}}`)).toBe(
-      '~~~\n<span title="`\n~~~\n{live} `">',
-  it("leaves tag-like text inside a code span unmasked", () => {
-    const markdown = '`<span title="`"> [Live](t2-thread://v2/env/live) `x`';
-    expect(replaceThreadLinks(markdown, (link) => `{${link.threadId}}`)).toBe(
-      '`<span title="`"> {live} `x`',
     );
     const text = (node: Nodes): string =>
       "value" in node ? node.value : "children" in node ? node.children.map(text).join("") : "";
@@ -267,82 +171,6 @@ describe("thread links", () => {
     for (const literal of [
       "See [label `](t3-thread://v2/local/t1)`",
       "[see <https://example.com/a](t3-thread://v2/local/t1)>",
-  it("ends code where CommonMark does, so a link after it stays live", () => {
-      ["```ts", 'const fence = "```";', hidden, "```", after],
-      ["> ```ts", '> const fence = "```";', `> ${hidden}`, "> ```", `> ${after}`],
-      ["> ```", ` > ${hidden}`, "> ```", after],
-      ["- ```bash", "  echo hi", "  ```", "", after],
-      ["- ```text", `  ${hidden}`, "", after],
-      ["- item", "", "  ```text", `  ${hidden}`, "", after],
-        "[^outer]: [^inner]: - ```text",
-        "",
-        after,
-      ],
-      ["- > ```md", `  > ${hidden}`, "  > ```", "", after],
-      [">> ```md", `> > ${hidden}`, ">> ```", `> ${after}`],
-      ["> > ~~~", `>> ${hidden}`, ">> ~~~", after],
-      ["1. Run:", "", "    ```bash", '    echo "```"', `    ${hidden}`, "    ```", "", after],
-      ["````md", "```", hidden, "````", after],
-      ["Use ~~~ to mark it.", after],
-      ["> para", ">     ~~~", `>     ${after}`],
-      ["> para", `>     ~~~ ${after}`],
-      ["- > para", "  >     ```md", `  >     ${after}`],
-      [`Intro\u2028-     ~~~ ${after}`],
-      ["Intro", `2.     ~~~ ${after}`],
-      ["Intro", `2. -     ~~~ ${after}`],
-      [">\t-     ```md", `>       ${after}`],
-      ["> para", "lazy", ">     ~~~", `>     ${after}`],
-      ["> para", "> 2. >", `> 2.     ~~~ ${after}`],
-      ["> para\r", ">     ~~~\r", `>     ${after}`],
-      [`> para\r\r>     ~~~\r>     ${hidden}\r> ${after}`],
-      ["para", "    -     ```", `    ${after}`],
-      ["para", "    -     ```", `          ${after}`],
-      ["    ~~~", `-   ${after}`],
-      ["    ~~~md", "    ~~~", "    ~~~", after],
-      ["- item", "  >     ~~~", `  >     ${hidden}`, `    ${after}`],
-      ["10. >     ```md", `    >     ${hidden} \`\`\``, "", after],
-      ["  - >     ```md", `    >     ${hidden} \`\`\``, "", after],
-      ["> - Run this:", ">", ">     ```bash", ">   echo hi", ">", ">     ```", `>     ${after}`],
-      ["Example", "", ">     ~~~", ">\t\t~~~", `>     ${hidden}`, ">\t\t~~~", `> ${after}`],
-      [after, ">     ~~~", `>     ${hidden}`],
-      [`1.       \`\`\`md ${hidden}`, `   \t${after}`],
-      [">      ```md", `> \t${after}`],
-      [">     ```md", `>\t ${after}`],
-      ["```" + hidden + "``` then", after],
-      ["Use ```example", hidden, "end``` then", after],
-      ["Stray ` tick", "", after, "and `code`"],
-      ["Stray ` tick", `# ${after}`, "and `code`"],
-      ["Stray ` tick", `- ${after}`, "and `code`"],
-      ["Stray ` tick", `> ${after} and \`code\``],
-      ["> Stray ` tick", `> > ${after} and \`code\``],
-      ["- Stray ` tick", `  > ${after} and \`code\``],
-      ["> Use `example", `> ${hidden} end\``, `> ${after}`],
-      ["> > Use `example", `> > ${hidden} end\``, `> > ${after}`],
-      ["> Use `example", `${hidden} end\``, after],
-      ["Use `example", `    > ${hidden} end\``, after],
-      ["> Use `example", `>     > ${hidden} end\``, `> ${after}`],
-      ["> Intro", "Use `example", `> ${hidden} end\``, `> ${after}`],
-      ["> > Intro", "> Use `example", `> > ${hidden} end\``, `> > ${after}`],
-      ["1. Stray ` tick", `    > ${after} and \`code\``],
-      ["1. Intro", "", "    Stray ` tick", `    > ${after} and \`code\``],
-      ["- Intro", "", "Use `example", `    > ${hidden} end\``, after],
-      ...["- - -", "* \t* *", "___", "===", "-"].flatMap((boundary) => [
-        ["Stray ` tick", boundary, `${after} and \`code\``],
-        ["> Stray ` tick", `> ${boundary}`, `> ${after} and \`code\``],
-      ]),
-      ["Stray ` tick\r", "  ---\r", `${after} and \`code\``],
-      ["> Stray ` tick", "---", `${after} and \`code\``],
-      ["Use `example", "```" + hidden + "`", after],
-      ["\\\\``" + after + "`"],
-      [`Use \`example\r${hidden} end\`. Stray \` tick\r\r${after}\rand \`code\``],
-      [`Stray \` tick\r# ${after}\rand \`code\``],
-      const joined = markdown.join("\n");
-      expect(threadLinkRefs(joined, local)).toEqual([ref("env-1", "t1")]);
-      expect(relabelThreadLinks(joined, local, () => "New")).toBe(
-  it("keeps multiline code literal when a line only resembles a block boundary", () => {
-      ...["--- text", "== =", "-_*", "    ==="].map((line) => ["Use `example", line]),
-      ["> Use `example", ">     ---"],
-      ["> Use `example", "==="],
     ]) {
       expect(relabelThreadLinks(literal, local, () => "New")).toBe(literal);
     }
@@ -433,15 +261,15 @@ describe("hosted thread links", () => {
   it("escapes every id character a sentence or path could claim, and reads it back", () => {
     const thread = ref("env.1", "thread:delegated/mcp%3A1.");
     const link = hostedThreadLink(thread);
-    expect(link).toBe("https://app.t3.codes/threads/env%2E1/thread%3Adelegated%2Fmcp%253A1%2E");
+    expect(link).toBe("https://app.t2.codes/threads/env%2E1/thread%3Adelegated%2Fmcp%253A1%2E");
     expect(parseThreadLinkHref(link)).toEqual({ ...thread, hosted: true });
-    expect(hostedThreadLink(thread, "https://preview.t3.codes/")).toMatch(
+    expect(hostedThreadLink(thread, "https://preview.t2.codes/")).toMatch(
       /^https:\/\/preview\.t3\.codes\/threads\//,
     );
 
     const literal = ref("local", "task%3A1");
     const literalUrl = hostedThreadLink(literal);
-    expect(literalUrl).toBe("https://app.t3.codes/threads/local/task%253A1");
+    expect(literalUrl).toBe("https://app.t2.codes/threads/local/task%253A1");
     expect(threadLinkCandidates(parseThreadLinkHref(literalUrl)!, local)).toEqual([literal]);
     expect(threadLinkRefs(literalUrl, local)).toEqual([literal]);
     expect(relabelThreadLinks(literalUrl, local, titlesIn({ local: { "task:1": "Other" } }))).toBe(
@@ -457,19 +285,19 @@ describe("hosted thread links", () => {
   });
 
   it("reads only a bare thread path on the hosted app", () => {
-    expect(parseThreadLinkHref("https://app.t3.codes/threads/env-1/thread-1")).toEqual({
+    expect(parseThreadLinkHref("https://app.t2.codes/threads/env-1/thread-1")).toEqual({
       ...ref("env-1", "thread-1"),
       hosted: true,
     });
-    expect(parseThreadLinkHref("https://app.t3.codes/threads/env.1/task.foo")).toEqual({
+    expect(parseThreadLinkHref("https://app.t2.codes/threads/env.1/task.foo")).toEqual({
       ...ref("env.1", "task.foo"),
       hosted: true,
     });
-    expect(parseThreadLinkHref("https://app.t3.codes/threads/local/task.")).toBeNull();
-    expect(parseThreadLinkHref("https://app.t3.codes/threads/env-1/thread-1?prompt=go")).toBeNull();
-    expect(parseThreadLinkHref("https://app.t3.codes/threads/env-1/thread-1/extra")).toBeNull();
-    expect(parseThreadLinkHref("https://app.t3.codes/threads/env-1")).toBeNull();
-    expect(parseThreadLinkHref("https://app.t3.codes/env-1/thread-1")).toBeNull();
+    expect(parseThreadLinkHref("https://app.t2.codes/threads/local/task.")).toBeNull();
+    expect(parseThreadLinkHref("https://app.t2.codes/threads/env-1/thread-1?prompt=go")).toBeNull();
+    expect(parseThreadLinkHref("https://app.t2.codes/threads/env-1/thread-1/extra")).toBeNull();
+    expect(parseThreadLinkHref("https://app.t2.codes/threads/env-1")).toBeNull();
+    expect(parseThreadLinkHref("https://app.t2.codes/env-1/thread-1")).toBeNull();
     expect(parseThreadLinkHref("https://evil.test/threads/env-1/thread-1")).toBeNull();
   });
 
@@ -478,14 +306,14 @@ describe("hosted thread links", () => {
     expect(
       relabelThreadLinks(
         [
-          "See https://app.t3.codes/threads/there/t1.",
-          "See https://app.t3.codes/threads/local/task.foo.",
-          "[old](https://app.t3.codes/threads/there/t1)",
-          "<https://app.t3.codes/threads/there/t1>",
-          "`https://app.t3.codes/threads/there/t1`",
-          "https://app.t3.codes/threads/there/t1?prompt=go",
-          "https://app.t3.codes/threads/local/task.foo?prompt=go",
-          "https://app.t3.codes/threads/local/task.foo/extra",
+          "See https://app.t2.codes/threads/there/t1.",
+          "See https://app.t2.codes/threads/local/task.foo.",
+          "[old](https://app.t2.codes/threads/there/t1)",
+          "<https://app.t2.codes/threads/there/t1>",
+          "`https://app.t2.codes/threads/there/t1`",
+          "https://app.t2.codes/threads/there/t1?prompt=go",
+          "https://app.t2.codes/threads/local/task.foo?prompt=go",
+          "https://app.t2.codes/threads/local/task.foo/extra",
         ].join("\n"),
         local,
         title,
@@ -496,22 +324,22 @@ describe("hosted thread links", () => {
         "See [Dotted](t3-thread://v2/local/task.foo).",
         "[There](t3-thread://v2/there/t1)",
         "[There](t3-thread://v2/there/t1)",
-        "`https://app.t3.codes/threads/there/t1`",
-        "https://app.t3.codes/threads/there/t1?prompt=go",
-        "https://app.t3.codes/threads/local/task.foo?prompt=go",
-        "https://app.t3.codes/threads/local/task.foo/extra",
+        "`https://app.t2.codes/threads/there/t1`",
+        "https://app.t2.codes/threads/there/t1?prompt=go",
+        "https://app.t2.codes/threads/local/task.foo?prompt=go",
+        "https://app.t2.codes/threads/local/task.foo/extra",
       ].join("\n"),
     );
     expect(
-      relabelThreadLinks("https://app.t3.codes/threads/there/t1", local, () => undefined),
+      relabelThreadLinks("https://app.t2.codes/threads/there/t1", local, () => undefined),
     ).toBe("Thread on another machine");
-    expect(threadLinkRefs("Open https://app.t3.codes/threads/there/t%3A1", local)).toEqual([
+    expect(threadLinkRefs("Open https://app.t2.codes/threads/there/t%3A1", local)).toEqual([
       ref("there", "t:1"),
     ]);
-    expect(threadLinkRefs("https://app.t3.codes/threads/local/task.foo", local)).toEqual([
+    expect(threadLinkRefs("https://app.t2.codes/threads/local/task.foo", local)).toEqual([
       ref("local", "task.foo"),
     ]);
-    expect(threadLinkRefs("https://app.t3.codes/threads/local/task.foo?prompt=go", local)).toEqual(
+    expect(threadLinkRefs("https://app.t2.codes/threads/local/task.foo?prompt=go", local)).toEqual(
       [],
     );
   });

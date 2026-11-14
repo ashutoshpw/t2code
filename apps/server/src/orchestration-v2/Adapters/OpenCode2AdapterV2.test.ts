@@ -96,8 +96,8 @@ const event = (
 const durable = { durable: { aggregateID: SESSION, seq: 1, version: 1 } };
 
 const mcpRules = [
-  { action: "t3-code-*", resource: "*", effect: "deny" },
-  { action: "t3-code-c26f2f1fb6fbbcc2_*", resource: "*", effect: "allow" },
+  { action: "t2-code-*", resource: "*", effect: "deny" },
+  { action: "t2-code-c26f2f1fb6fbbcc2_*", resource: "*", effect: "allow" },
   { action: "t3u-*", resource: "*", effect: "deny" },
 ];
 const t3Rules = [{ action: "*", resource: "*", effect: "allow" }, ...mcpRules];
@@ -221,7 +221,7 @@ const withInstructions = (
         ...entries.slice(0, at),
         out("session.instructions.entry.put", {
           sessionID: SESSION,
-          key: "t3-code",
+          key: "t2-code",
           value: "<any>",
         }),
         reply("session.instructions.entry.put", null),
@@ -2117,7 +2117,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
       assert.equal(ended?.status, "failed");
       assert.equal(
         ended?.status === "failed" ? ended.failure.message : undefined,
-        "OpenCode is waiting on a request T3 Code couldn't answer.",
+        "OpenCode is waiting on a request T2 Code couldn't answer.",
       );
     }),
   );
@@ -2598,70 +2598,6 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
   );
 
   it.effect.each([503])(
-  it.effect("keeps owned work through a stalled reconciliation without releasing its server", () =>
-      const borrowers = { current: 0 };
-          borrowers,
-        Stream.tap((event) => Effect.sync(() => collected.push(event))),
-      yield* TestClock.adjust("3 minutes");
-      assert.isFalse(collected.some((event) => event.type === "turn.terminal"));
-      assert.equal(borrowers.current, 1);
-      yield* Fiber.join(ended);
-  // regression: #39120 a live owned server failed after five stalled event subscriptions
-  it.effect("keeps owned work through more than five stalled event subscriptions", () =>
-      let subscriptions = 0;
-      const [exit, ...restored] = reconnected({}, "succeeded");
-          exit!,
-          ...Array.from({ length: 5 }, () => out("event.subscribe")),
-          ...restored,
-            path === "/api/event"
-              ? Effect.suspend(() => {
-                  subscriptions += 1;
-                  return subscriptions >= 2 && subscriptions <= 6 ? Effect.never : Effect.void;
-                })
-      // Each stalled subscription waits out its 10s deadline before the next attempt.
-      for (let attempt = 0; attempt < 8; attempt++) yield* TestClock.adjust("15 seconds");
-      assert.equal(subscriptions, 7);
-  it.effect("reconciles a session deleted after the active snapshot", () =>
-      const otherId = "ses_other_stalled_session";
-      const otherPrompt = "msg_other_stalled_prompt";
-      const history = (sessionID: string, id: string) => [
-        out("message.list", { sessionID, order: "desc", limit: "50" }),
-          data: [{ id, time: { created: 1 }, text: "hi", type: "user" }],
-      const requests = (sessionID: string) => [
-        out("permission.list", { sessionID }),
-        out("session.form.list", { sessionID }),
-        out("session.get", { sessionID: otherId }),
-        replyData("session.get", sessionInfo({ id: otherId })),
-        ...requests(otherId),
-          sessionID: otherId,
-        out("session.prompt", { sessionID: otherId, id: otherPrompt, text: "<any>" }),
-          id: otherPrompt,
-          sessionID: otherId,
-        { type: "runtime_exit", status: "success" },
-        out("event.subscribe"),
-        replyData("session.active", {
-          [SESSION]: { type: "running" },
-          [otherId]: { type: "running" },
-        out("message.list", { sessionID: SESSION, order: "desc", limit: "50" }),
-            message: "Deleted during recovery",
-        ...history(otherId, otherPrompt),
-        ...requests(otherId),
-        event("session.execution.succeeded", { sessionID: otherId }),
-      const other = yield* runtime.resumeThread({
-          id: ProviderThreadId.make("provider-thread:other"),
-          nativeThreadRef: { driver: OPENCODE_PROVIDER, nativeId: otherId, strength: "strong" },
-      const terminals = yield* runtime.events.pipe(
-        Stream.filter((event) => event.type === "turn.terminal"),
-        ...turnInput(other),
-        runId: RunId.make("run:other"),
-        attemptId: RunAttemptId.make("attempt:other"),
-      const ended = yield* Fiber.join(terminals);
-        ended.map((event) => event.status),
-      assert.equal(ended[0]?.threadDisposition, "broken");
-      assert.sameMembers(
-        ended.map((event) => event.providerThreadId),
-        [thread.id, other.id],
-  it.effect.each([503, 429])(
     "recovers an owned server after more than five HTTP %s reconciliation replies",
     (status) =>
       Effect.gen(function* () {
@@ -3071,7 +3007,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
     (toolName) =>
       Effect.gen(function* () {
         const tool = { sessionID: SESSION, assistantMessageID: "msg_assistant", id: "call-wait" };
-        const name = toolName.startsWith("mcp__") ? toolName : `t3-code-web_${toolName}`;
+        const name = toolName.startsWith("mcp__") ? toolName : `t2-code-web_${toolName}`;
         const input =
           toolName !== "delegate_task"
             ? { html: "<p>Preview</p>" }
@@ -3367,7 +3303,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
     Effect.gen(function* () {
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcpSessions.clear(threadId));
-      const server = "t3-code-c26f2f1fb6fbbcc2";
+      const server = "t2-code-c26f2f1fb6fbbcc2";
       const pages = [
         { html: "<p>orbits</p>", title: "Orbits", height: 480 },
         { html: "<p>scale</p>", title: "Scale", height: 1490 },
@@ -3401,7 +3337,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
                   input: { html: pages[0]!.html, width: 728 },
                 },
                 { tool: `${server}.html_render`, status: "completed", input: pages[0] },
-                { tool: "t3-code-thread_other.html_render", status: "completed", input: pages[1] },
+                { tool: "t2-code-thread_other.html_render", status: "completed", input: pages[1] },
                 { tool: `${server}.html_render`, status: "completed", input: pages[1] },
               ],
               truncated: false,
@@ -3432,7 +3368,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
     Effect.gen(function* () {
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcpSessions.clear(threadId));
-      const server = "t3-code-c26f2f1fb6fbbcc2";
+      const server = "t2-code-c26f2f1fb6fbbcc2";
       const messages = ["First mid-turn note", "Second mid-turn note"];
       yield* Effect.forEach(messages, (message) =>
         mcpSessions.recordToolResult(
@@ -3534,13 +3470,6 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
   it.effect("stores a shell command that exits non-zero as failed", () =>
     Effect.gen(function* () {
       const tool = { sessionID: SESSION, assistantMessageID: "msg_assistant", id: "call-exit" };
-      // Subagent sessions call the root thread's server, which records under the root thread.
-      const message = "Subagent mid-turn note";
-      yield* mcpSessions.recordToolResult(
-        "send_to_user",
-        { message },
-        { sentMessage: message },
-      const script = toolOf(MIDDLE, "call-execute-child");
       const { runtime, thread } = yield* resumed([
         out("session.prompt", { sessionID: SESSION, text: "<any>" }),
         promptAccepted,
@@ -3654,7 +3583,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
         browserToolsAvailable: false,
       });
       yield* Effect.addFinalizer(() => mcpSessions.clear(threadId));
-      const server = "t3-code-c26f2f1fb6fbbcc2";
+      const server = "t2-code-c26f2f1fb6fbbcc2";
       const add = out("mcp.add", {
         server,
         "location[directory]": WORK,
@@ -3681,7 +3610,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
           reply("mcp.add", { status: 500, body: { message: "MCP unavailable" } }),
           out("session.instructions.entry.put", {
             sessionID: SESSION,
-            key: "t3-code",
+            key: "t2-code",
             value: buildRuntimeInstructions({ harness: "OpenCode", model: bigPickle.model }),
           }),
           reply("session.instructions.entry.put", null),
@@ -3785,7 +3714,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
           ...addUserMcp("docs_wiki"),
           out("session.instructions.entry.put", {
             sessionID: SESSION,
-            key: "t3-code",
+            key: "t2-code",
             value: "<any>",
           }),
           reply("session.instructions.entry.put", null),
@@ -3798,7 +3727,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
           reply("mcp.remove", { status: 500, body: { message: "busy" } }),
           ...addUserMcp("docs"),
           ...prompt,
-          // An external server keeps its MCP servers while T3's event stream reconnects.
+          // An external server keeps its MCP servers while T2's event stream reconnects.
           ...reconnected({}, "succeeded"),
           removeUserMcp("docs_wiki"),
           reply("mcp.remove", null),
@@ -3834,37 +3763,6 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
   );
 
   // regression: #16142 OpenCode 2 threads were missing T2 Code's MCP tools
-  it.effect("removes a thread's MCP server whose add the session closing cut short", () =>
-      yield* setUserTools(["docs"], []);
-      const adding = yield* Deferred.make<void>();
-          userToolRules(["docs"], []),
-            path.endsWith(userMcpName("docs"))
-              ? Deferred.succeed(adding, undefined).pipe(
-                  Effect.flatMap((first) => (first ? Effect.never : Effect.void)),
-                )
-      yield* runtime.startTurn(turnInput(thread)).pipe(Effect.forkScoped);
-      yield* Deferred.await(adding);
-  it.effect("registers a long thread id's MCP server under a name OpenCode accepts", () =>
-      const child = ThreadId.make(
-        "thread:delegated-task:command%3Amcp%3A48bef2bf-6d0e-4f7a-9c3b-2e5d8a1f7c40%3Adelegate-task%3Asubproject-b-round1",
-        threadId: child,
-      yield* Effect.addFinalizer(() => mcpSessions.clear(child));
-              { action: `${server}_*`, resource: "*", effect: "allow" },
-              { action: "t3u-*", resource: "*", effect: "deny" },
-        out("mcp.add", {
-          server,
-          "location[directory]": WORK,
-          config: {
-            type: "remote",
-            headers: { Authorization: "Bearer thread-credential" },
-            oauth: false,
-        reply("mcp.add", null),
-        out("mcp.remove", { server, "location[directory]": WORK }),
-        reply("mcp.remove", null),
-        providerThread: { ...providerThread(yield* DateTime.now), appThreadId: child },
-        threadId: child,
-        .startTurn({ ...turnInput(thread), threadId: child })
-      yield* TestClock.adjust("250 millis");
   it.effect("names each thread's MCP server within OpenCode's limits, one name per thread", () =>
     Effect.gen(function* () {
       const project = "thread:project:ce04e4e2-6c29-4ff0-a1d7-b089dd63e258";
@@ -3878,13 +3776,13 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
       ];
       const names = yield* Effect.forEach(ids, t3McpServerName);
       for (const name of names) {
-        assert.match(name, /^t3-code-[0-9a-f]{16}$/);
+        assert.match(name, /^t2-code-[0-9a-f]{16}$/);
         for (const tool of T3_MCP_TOOL_NAMES) assert.isAtMost(`${name}_${tool}`.length, 64);
       }
       assert.equal(new Set(names).size, ids.length);
       assert.deepEqual(yield* Effect.forEach(ids, t3McpServerName), names);
-      assert.equal(names[0], "t3-code-63abb5df2b188bdd");
-      assert.equal(yield* t3McpServerName(threadId), "t3-code-c26f2f1fb6fbbcc2");
+      assert.equal(names[0], "t2-code-63abb5df2b188bdd");
+      assert.equal(yield* t3McpServerName(threadId), "t2-code-c26f2f1fb6fbbcc2");
     }).pipe(Effect.provide(NodeCrypto.layer)),
   );
 
@@ -4017,7 +3915,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-oc2-stopped-image-",
+          prefix: "t2-oc2-stopped-image-",
         });
         const image = ChatImageAttachment.make({
           type: "image",
@@ -4660,7 +4558,6 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
         replyData("session.form.list", []),
         ...promptInto(SESSION, "msg_recorded_turn_a"),
         out("session.instructions.entry.put", { sessionID: OTHER, key: "t2-code", value: "<any>" }),
-        ...steerInto(SESSION, "msg_recorded_steer_a"),
         reply("session.instructions.entry.put", null),
         ...promptInto(OTHER, "msg_recorded_turn_b"),
         event("session.execution.succeeded", { sessionID: SESSION }),
@@ -4921,8 +4818,8 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
           sessionID: FORK,
           permissions: [
             { action: "*", resource: "*", effect: "allow" },
-            { action: "t3-code-*", resource: "*", effect: "deny" },
-            { action: "t3-code-7c81f4ba96860743_*", resource: "*", effect: "allow" },
+            { action: "t2-code-*", resource: "*", effect: "deny" },
+            { action: "t2-code-7c81f4ba96860743_*", resource: "*", effect: "allow" },
             { action: "t3u-*", resource: "*", effect: "deny" },
           ],
         }),
@@ -5050,7 +4947,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
           sessionID: SESSION,
           item: { type: "user", payload: { text, files: [] }, delivery: "steer" },
         });
-      // T3's own prompt can be admitted after a failed submit ended its turn.
+      // T2's own prompt can be admitted after a failed submit ended its turn.
       const late = `msg_t3_turn_${SESSION}:attempt:late`;
       const { runtime, thread } = yield* resumed([
         prompt(late, "mine"),

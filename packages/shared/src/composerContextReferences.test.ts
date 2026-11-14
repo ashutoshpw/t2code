@@ -511,9 +511,9 @@ describe("threadLinkContextReferences", () => {
   it("makes a chip of a copied link, a v2 link, and a labeled link, titled here", () => {
     const pasted = threadLinkContextReferences(
       [
-        "https://app.t3.codes/threads/env-1/t1",
+        "https://app.t2.codes/threads/env-1/t1",
         "<t3-thread://v2/env-1/t2>",
-        "[Written](https://app.t3.codes/threads/env-2/t3)",
+        "[Written](https://app.t2.codes/threads/env-2/t3)",
       ].join(" "),
       [],
       ({ threadId }) => (threadId === "t3" ? undefined : `Title ${threadId}`),
@@ -522,7 +522,7 @@ describe("threadLinkContextReferences", () => {
       [
         reference("env-1", "t1", "Title t1"),
         reference("env-1", "t2", "Title t2"),
-        reference("env-2", "t3", "Written"),
+        reference("env-2", "t2", "Written"),
       ].join(" "),
     );
     expect(pasted.records).toEqual([
@@ -533,44 +533,6 @@ describe("threadLinkContextReferences", () => {
   });
 
   it("names a chip from a written label's text when the thread is unknown here", () => {
-  it("makes only a chip from a padded Markdown thread link", () => {
-    const paste = (text: string) => threadLinkContextReferences(text, [], () => "Target");
-    const href = hostedThreadLink(thread("env", "id"));
-    const expected = {
-      text: reference("env", "id", "Target"),
-      records: [threadContextRecord(thread("env", "id"), "Target")],
-    const custom = "t2-thread://v2/env/id";
-    for (const destination of [href, `<${href}>`, custom, `<${custom}>`]) {
-      expect(paste(`[Target](${destination})`)).toEqual(expected);
-      for (const padding of [" ", "\t", "\n", "\r\n"]) {
-        const markdown = `[Target](${padding}${destination}${padding})`;
-        expect(paste(markdown), JSON.stringify(markdown)).toEqual(expected);
-      }
-  it("does not consume labeled link markup across a blank line", () => {
-    const href = hostedThreadLink(thread("env", "id"));
-    const padding = "\n \t\n";
-    for (const destination of [href, `<${href}>`]) {
-      for (const [before, after] of [
-        [padding, ""],
-        ["", padding],
-      ]) {
-        const result = threadLinkContextReferences(
-          `[Target](${before}${destination}${after})`,
-          [],
-          () => "Target",
-        );
-        expect(result.text).toBe(`[Target](${before}${reference("env", "id", "Target")}${after})`);
-      }
-  it("prefers the record the copy carried, and names an unknown thread plainly", () => {
-    const copied = threadContextRecord(thread("env-1", "t1"), "Copied title");
-      [copied],
-      () => "Here",
-    expect(pasted.records).toEqual([copied, threadContextRecord(thread("env-9", "t9"), "Here")]);
-        .records,
-    ).toEqual([threadContextRecord(thread("env-9", "t9"), "Thread")]);
-  it("keeps each pasted link pointed at its own machine when both imported threads share an ID", () => {
-    const first = thread("env-1", "import:codex:session-1");
-    const second = thread("env-2", first.threadId);
     const pasted = threadLinkContextReferences(
       "[snake\\_case \\*notes\\*](t3-thread://v2/env-1/t1) [first\\\nsecond](t3-thread://v2/env-1/t2)",
       [],

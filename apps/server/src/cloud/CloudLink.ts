@@ -100,6 +100,7 @@ import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { relayUrlConfig } from "./publicConfig.ts";
+import { synchronizeCurrentEnvironmentLabelWithRelay } from "./EnvironmentLabelRelaySync.ts";
 import {
   filterRelayResponse,
   relayRequestError,
@@ -838,6 +839,13 @@ const make = Effect.gen(function* () {
       // partial write the machine stays unlinked, recovery skips it, and `--for` can ask again.
       yield* secrets.set(CLOUD_LINKED_USER_ID, stringToBytes(payload.cloudUserId));
       yield* awarenessRelay.requestCatchUp();
+      yield* synchronizeCurrentEnvironmentLabelWithRelay().pipe(
+        Effect.catch((cause) =>
+          Effect.logWarning("failed to synchronize environment label after relay configuration", {
+            cause,
+          }),
+        ),
+      );
       if (payload.endpointRuntime === null || options?.confirmedOrigin === undefined) {
         return {
           ok: true,

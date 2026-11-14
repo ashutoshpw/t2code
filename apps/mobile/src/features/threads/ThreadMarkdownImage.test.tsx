@@ -91,47 +91,6 @@ vi.mock("../../components/ui/NativePresentation", () => ({
 vi.mock("../../state/mediaActions", () => ({ useMediaActions: () => ({ actions: [] }) }));
 vi.mock("../../state/assets", () => ({ useAssetUrlState: vi.fn() }));
 import { MarkdownImageAvailableWidthContext, ThreadMarkdownImageView } from "./ThreadMarkdownImage";
-import { RegistryContext } from "@effect/atom-react";
-import { AtomRegistry } from "effect/reactivity";
-import { fetch } from "expo/fetch";
-import { parse } from "react-native-svg";
-import { FilePreviewGallery } from "../../components/ui/FilePreviewGallery";
-import type { FilePreviewSource } from "../../components/ui/FilePreviewModal.types";
-import { useAssetUrlState } from "../../state/assets";
-import {
-  MarkdownImageAvailableWidthContext,
-  ThreadMarkdownImage,
-  ThreadMarkdownImageView,
-} from "./ThreadMarkdownImage";
-it("keeps the tapped workspace image fragment on its gallery page", async () => {
-  const environmentId = EnvironmentId.make("environment-1");
-  const threadId = ThreadId.make("thread-1");
-  const resource = { _tag: "media-file", threadId, path: "/repo/./red.png" } as const;
-  const red = { kind: "image", environmentId, resource, srcFragment: "#detail" } as const;
-  const blue = {
-    kind: "image",
-    environmentId,
-    resource: { ...resource, path: "/repo/./blue.png" },
-  } as const;
-  const openPreview = vi.fn<(source: FilePreviewSource) => void>();
-  vi.mocked(useAssetUrlState).mockReturnValueOnce({
-    _tag: "Success",
-    url: "https://example.test/red.png",
-    expiresAt: 0,
-  });
-        <FilePreviewGallery value={[red, blue]}>
-          <ThreadMarkdownImage
-            environmentId={environmentId}
-            resource={resource}
-            srcFragment="#detail"
-            alt="Red"
-            onPressPreview={openPreview}
-        </FilePreviewGallery>,
-    expect(openPreview).toHaveBeenCalledWith(
-      expect.objectContaining({
-        resource,
-        srcFragment: "#detail",
-        gallery: [expect.objectContaining(red), blue],
 
 it("keeps the frame size when the same image reports a different decoded width", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

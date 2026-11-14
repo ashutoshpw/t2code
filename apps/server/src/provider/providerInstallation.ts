@@ -217,14 +217,6 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
       });
     const customExecutable = () =>
       new ProviderSetupError({
-    const config = isCodex
-      ? yield* decodeCodexSettings(entries[instanceId]?.config ?? {}).pipe(
-          Effect.mapError(invalidConfig),
-        )
-      : yield* decodeAntigravitySettings(entries[instanceId]?.config ?? {}).pipe(
-          Effect.mapError(invalidConfig),
-    if (isCodex && (!("setupMode" in config) || config.setupMode !== "managed")) {
-    if (managedOnly && config.binaryPath && (!isCodex || config.binaryPath !== "codex")) {
         instanceId,
         operation,
         detail:
