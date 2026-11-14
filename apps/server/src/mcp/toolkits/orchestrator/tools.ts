@@ -148,7 +148,7 @@ const WorkflowStopTool = Tool.make("t2_workflow_stop", {
   .annotate(Tool.Title, "Stop a workflow")
   .annotate(Tool.Destructive, true);
 
-const BackgroundWaitTool = Tool.make("t3_background_wait", {
+const BackgroundWaitTool = Tool.make("t2_background_wait", {
   description:
     "Keep thread Working for background shells/Monitors (not subagents, dev servers). `waiting=false` clears.",
   parameters: Schema.Struct({
@@ -328,7 +328,7 @@ const ThreadInterruptTool = Tool.make("t2_thread_interrupt", {
   .annotate(Tool.Title, "Interrupt a T3 thread")
   .annotate(Tool.Destructive, true);
 
-const ThreadForceStopTool = Tool.make("t3_thread_force_stop", {
+const ThreadForceStopTool = Tool.make("t2_thread_force_stop", {
   description:
     "Force stop a thread's specified run after it ignores Stop. Can kill the thread's agent process. Use only when the user asks to force stop. For a delegate, use `task_cancel`.",
   parameters: OrchestratorMcpThreadForceStopInput,
@@ -337,11 +337,11 @@ const ThreadForceStopTool = Tool.make("t3_thread_force_stop", {
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "Force stop a T3 thread")
+  .annotate(Tool.Title, "Force stop a T2 thread")
   .annotate(Tool.Destructive, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromThreads);
 
-const ThreadHandoffTool = Tool.make("t3_thread_handoff", {
+const ThreadHandoffTool = Tool.make("t2_thread_handoff", {
   description:
     "Move THIS thread with its code and edits. Call this even if the destination is unlinked or unknown: the move card handles linking. Stop at a safe point when the user is leaving. `environmentId` suggests a machine. Call this instead of asking in chat, then end your turn. Put remaining work in `continuationPrompt`.",
   parameters: OrchestratorMcpThreadHandoffInput,
@@ -355,9 +355,9 @@ const ThreadHandoffTool = Tool.make("t3_thread_handoff", {
   .annotate(Tool.OpenWorld, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWhileLinksOff);
 
-const EnvironmentLinksTool = Tool.make("t3_environment_links", {
+const EnvironmentLinksTool = Tool.make("t2_environment_links", {
   description:
-    "List linked environments (the user's other machines) and whether each answers now. Pass one's `environmentId` to a tool to act there; `delegate_task` takes `target.environmentId`. Expired: link it again with `t3_environment_link`.",
+    "List linked environments (the user's other machines) and whether each answers now. Pass one's `environmentId` to a tool to act there; `delegate_task` takes `target.environmentId`. Expired: link it again with `t2_environment_link`.",
   success: OrchestratorMcpEnvironmentLinksResult,
   failure: OrchestratorMcpFailure,
   failureMode: "return",
@@ -369,7 +369,7 @@ const EnvironmentLinksTool = Tool.make("t3_environment_links", {
   .annotate(Tool.Idempotent, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWhileLinksOff);
 
-const EnvironmentLinkTool = Tool.make("t3_environment_link", {
+const EnvironmentLinkTool = Tool.make("t2_environment_link", {
   description:
     "Ask the user to link another machine, in a card. For a machine the user names that is not linked. Pass `hint` from their words, `environmentId` when one names it (already linked: returns `linked`), `url` only when the user gave an address. Returns `pending`; the outcome arrives as a message in this thread. Do not wait, poll, or call it again to check. Never ask for a pairing code in chat.",
   parameters: OrchestratorMcpEnvironmentLinkInput,
