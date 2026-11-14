@@ -182,7 +182,6 @@ export function Inspector(props: {
     syncRegistration();
   });
 
-  // oxlint-disable-next-line t2code/react-effect-budget -- Navigation focus events own the inspector registration lifetime.
   useEffect(() => {
     if (navigation === undefined) return;
     const focus = () => {
