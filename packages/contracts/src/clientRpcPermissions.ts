@@ -23,6 +23,20 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   // An MCP sign-in stores a credential for the agent, as an account sign-in does.
   [WS_METHODS.providerMcpSignInStart]: AuthProvidersManageScope,
   [WS_METHODS.providerMcpSignInComplete]: AuthProvidersManageScope,
+  [WS_METHODS.spacesSearch]: AuthOrchestrationReadScope,
+  [WS_METHODS.spacesCreate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.spacesRename]: AuthOrchestrationOperateScope,
+  [WS_METHODS.spacesSetDefault]: AuthOrchestrationOperateScope,
+  [WS_METHODS.spacesPagesCreate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.spacesPagesUpdate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.spacesBlocksApply]: AuthOrchestrationOperateScope,
+  [WS_METHODS.spacesPagesCreateChild]: AuthOrchestrationOperateScope,
+  [WS_METHODS.spacesPagesMove]: AuthOrchestrationOperateScope,
+  [WS_METHODS.spacesBlocksMove]: AuthOrchestrationOperateScope,
+  [WS_METHODS.spacesPagesTrash]: AuthOrchestrationOperateScope,
+  [WS_METHODS.spacesPagesRestore]: AuthOrchestrationOperateScope,
+  [WS_METHODS.spacesPagesPermanentlyDelete]: AuthOrchestrationOperateScope,
+
   [WS_METHODS.previewClose]: AuthPreviewOperateScope,
   // Stopping a server signals its processes, as closing a terminal does.
   [WS_METHODS.previewStopLocalServer]: AuthTerminalOperateScope,

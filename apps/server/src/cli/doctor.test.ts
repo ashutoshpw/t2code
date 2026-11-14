@@ -1,12 +1,12 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import * as NetService from "@t3tools/shared/Net";
-import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import * as HostProcess from "@t2code/shared/HostProcess";
+import * as NetService from "@t2code/shared/Net";
+import * as NodeSqliteClient from "@t2code/shared/nodeSqliteClient";
 import { assert, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
-import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
+import * as Console from "effect/Console";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -22,9 +22,14 @@ import * as ProcessRunner from "../processRunner.ts";
 import { acquireServerOwnership } from "../serverOwnership.ts";
 import { makePersistedServerRuntimeState } from "../serverRuntimeState.ts";
 
+import * as SpacesDatabaseTools from "../spaces/SpacesDatabaseTools.ts";
+import * as SpacesSql from "../spaces/SpacesSql.ts";
+import * as SpacesSqlite from "../spaces/Sqlite.ts";
+
 // An empty home, so no boot service unit installed on this machine is read.
 const layerHost = Layer.mergeAll(
   ProcessRunner.layer,
+  SpacesDatabaseTools.layer,
   Layer.effect(
     HostProcess.HomeDirectory,
     Effect.gen(function* () {
@@ -38,7 +43,7 @@ it.effect("doctor --dry-run leaves the data directory and uploads alone", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-doctor-dry-run-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-doctor-dry-run-" });
     const stateDir = path.join(baseDir, "userdata");
     const attachmentsDir = path.join(stateDir, "attachments");
     const upload = path.join(attachmentsDir, "upload.part");
@@ -62,7 +67,7 @@ it.effect("doctor --dry-run leaves the data directory and uploads alone", () =>
           ConfigProvider.fromEnv({
             env: {
               T3CODE_PORT: "3773",
-              T3CODE_TRACE_FILE: path.join(baseDir, "trace", "trace.ndjson"),
+              T2CODE_TRACE_FILE: path.join(baseDir, "trace", "trace.ndjson"),
             },
           }),
         ),
@@ -104,6 +109,8 @@ it.effect(
         ).pipe(
           Effect.provide(
             Layer.mergeAll(
+              NodeServices.layer,
+              SpacesDatabaseTools.layer.pipe(Layer.provide(NodeServices.layer)),
               Layer.mock(BootService.BootService)({
                 withStopped: (operation) =>
                   Effect.sync(() => calls.push("pause")).pipe(
@@ -193,6 +200,49 @@ it.effect("reports sizes just under the next unit in that unit", () =>
     const [summary] = yield* TestConsole.logLines;
     assert.strictEqual(summary, "Database: 1.00 GiB, 1.0 MiB reclaimable.");
   }).pipe(Effect.provide(Layer.merge(layerHost, TestConsole.layer))),
+);
+
+it.effect("doctor reports Spaces without creating chat or missing Spaces databases", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const directory = yield* fs.makeTempDirectoryScoped({ prefix: "doctor-spaces-" });
+    const chatPath = path.join(directory, "statev2.sqlite");
+    const spacesPath = path.join(directory, "spaces.sqlite");
+    const messages: string[] = [];
+    const console = yield* Console.Console;
+    const inspect = runDoctor({ dbPath: chatPath, serverRuntimeStatePath: path.join(directory, "server-runtime.json") }, { fix: true, dryRun: false, interactive: false }).pipe(
+      Effect.provideService(Console.Console, {
+        ...console,
+        log: (...args: readonly unknown[]) => messages.push(args.map(String).join(" ")),
+      }),
+    );
+    yield* inspect;
+    assert.include(messages, "Spaces database: not found.");
+    assert.deepEqual(yield* fs.readDirectory(directory), []);
+
+    yield* Effect.gen(function* () {
+      const sql = yield* SpacesSql.SpacesSql;
+      yield* sql`UPDATE spaces SET title = 'Keep Spaces' WHERE is_default = 1`;
+    }).pipe(Effect.provide(SpacesSqlite.layerFromPath(spacesPath)));
+    const before = yield* fs.readFile(spacesPath);
+    messages.length = 0;
+    yield* inspect;
+    assert.include(messages, "Database: not found.");
+    assert.isTrue(messages.some((line) => /^Spaces database: [1-9].*WAL.*reclaimable/.test(line)));
+    assert.equal(Buffer.compare(yield* fs.readFile(spacesPath), before), 0);
+    assert.isFalse(yield* fs.exists(chatPath));
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        DatabaseMaintenance.layer,
+        SpacesDatabaseTools.layer,
+        Layer.mock(BootService.BootService)({
+          withStopped: () => Effect.die("Inspection must not pause a service or compact Spaces"),
+        }),
+      ).pipe(Layer.provideMerge(NodeServices.layer)),
+    ),
+  ),
 );
 
 it.effect("warns how long reclaiming can take and reports each step with its elapsed time", () =>
