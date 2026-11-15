@@ -1,3 +1,6 @@
+// oxlint-disable effecttsgo/node-builtin-import -- The test observes a real cleanup-shell spawn failure.
+import * as NodeChildProcess from "node:child_process";
+
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -10,7 +13,7 @@ import * as TestConsole from "effect/testing/TestConsole";
 import { Command } from "effect/cli";
 import * as HostProcess from "@t2code/shared/HostProcess";
 import * as NetService from "@t2code/shared/Net";
-import { afterEach, vi } from "vite-plus/test";
+import { afterEach, expect, vi } from "vite-plus/test";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as BootService from "../cloud/bootService.ts";
@@ -36,6 +39,22 @@ it.layer(layerTest)("t3 uninstall command", (it) => {
       otherFromRead: 1,
       removed: [],
       output: "--base-dir '/home/me/.t3'",
+    },
+    {
+      label: "leaves a service that serves another home by the time it is removed",
+      installedBaseDir: "/home/me/.t3",
+      otherFromRead: 2,
+      removed: [],
+      output: "Left the background service: it now serves another T3 home.",
+    },
+    {
+      // A unit that names no home T3 Code can read, such as a quoted Environment= line.
+      label: "names a service whose home it cannot read instead of saying nothing is installed",
+      installedBaseDir: undefined,
+      otherFromRead: Infinity,
+      removed: [],
+      output:
+        "A T3 Code service definition was found, but its T3 home could not be determined, so it was not removed. Check /home/me/.config/systemd/user/t3code.service.",
     },
   ])("$label", (input) =>
     Effect.gen(function* () {
@@ -184,7 +203,7 @@ it.layer(NodeServices.layer)("t2 uninstall launcher", (it) => {
         ),
         script,
       );
-      const editedScript = path.join(scriptDir, "t3-edited");
+      const editedScript = path.join(scriptDir, "t2-edited");
       yield* fs.writeFileString(editedScript, `${posixLauncherScript(exe)}# mine\n`);
 
       // On Windows, only the shim exactly as written is ours; a user's wrapper stays.
