@@ -273,7 +273,7 @@ describe("AgentDevice startup", () => {
   it.effect("uses the SDK a later shell environment selects", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-device-sdk-" });
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t2-device-sdk-" });
       const standard = `${home}/Library/Android/sdk`;
       const profile = `${home}/profile-sdk`;
       for (const root of [standard, profile]) {
