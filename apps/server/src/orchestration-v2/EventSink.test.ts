@@ -17,17 +17,15 @@ import {
   type OrchestrationV2ExecutionNode,
   type OrchestrationV2RuntimeRequest,
   type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as Layer from "effect/Layer";
-import * as Result from "effect/Result";
 
 import * as Sqlite from "../persistence/Sqlite.ts";
 import * as EventSink from "./EventSink.ts";
 import * as EventStore from "./EventStore.ts";
-import { planProjectCommand } from "./ProjectCommands.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 
 const layer = EventSink.layer.pipe(
@@ -125,7 +123,6 @@ it.effect("rejects a planned fork whose source was deleted before it committed",
     assert.instanceOf(missing, ProjectionStore.ProjectionStoreThreadNotFoundError);
   }).pipe(Effect.provide(layer)),
 );
-
 it.effect("skips a project command's pre-commit write when a thread command owns its id", () =>
   Effect.gen(function* () {
     const sink = yield* EventSink.EventSinkV2;

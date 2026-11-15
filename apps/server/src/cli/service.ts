@@ -169,8 +169,8 @@ function formatProtection(
     !protection.memoryControllerAvailable
       ? `  Memory protection: unavailable, ${MEMORY_CONTROLLER_DISABLED}`
       : protection.unprotected === undefined
-        ? `  Memory protection: on${protection.setByProtect ? " (t3 service protect)" : ""}`
-        : `  Memory protection: off, ${protection.unprotected} grants none. Run \`t3 service protect\`.`,
+        ? `  Memory protection: on${protection.setByProtect ? " (t2 service protect)" : ""}`
+        : `  Memory protection: off, ${protection.unprotected} grants none. Run \`t2 service protect\`.`,
     ...(protection.oomScoreAdj === undefined ? [] : [`  OOM score: ${protection.oomScoreAdj}`]),
   ];
 }
@@ -405,7 +405,7 @@ const serviceProtectCommand = Command.make("protect", {
       // Before resolving config, which creates T3 directories that root would then own.
       if ((yield* HostProcess.UserId) === 0) {
         return yield* Console.log(
-          "Run `t3 service protect` as the user that runs T2 Code, without sudo. It asks for sudo when it needs root.",
+          "Run `t2 service protect` as the user that runs T2 Code, without sudo. It asks for sudo when it needs root.",
         );
       }
       return yield* runServiceCommand(
@@ -442,7 +442,7 @@ const serviceProtectCommand = Command.make("protect", {
             if (!(yield* confirm(flags.yes, "Remove T2 Code service protection?"))) return;
             yield* ServiceProtection.removeProtection(installed);
             return yield* Console.log(
-              "Removed T2 Code service protection. The server's OOM score returns to normal after `t3 service restart`.",
+              "Removed T2 Code service protection. The server's OOM score returns to normal after `t2 service restart`.",
             );
           }
 
@@ -482,8 +482,8 @@ const serviceProtectCommand = Command.make("protect", {
           yield* ServiceProtection.applyProtection(plan);
           yield* Console.log(
             memoryController
-              ? "Protected T2 Code. Memory protection applies now; the server takes its OOM score after `t3 service restart`. Undo with `t3 service protect --undo`."
-              : "Protected T2 Code's OOM score; the server takes it after `t3 service restart`. Memory protection applies once the kernel's memory controller is enabled. Undo with `t3 service protect --undo`.",
+              ? "Protected T2 Code. Memory protection applies now; the server takes its OOM score after `t2 service restart`. Undo with `t2 service protect --undo`."
+              : "Protected T2 Code's OOM score; the server takes it after `t2 service restart`. Memory protection applies once the kernel's memory controller is enabled. Undo with `t2 service protect --undo`.",
           );
         }).pipe(Effect.provide(ProcessRunner.layer)),
       );
