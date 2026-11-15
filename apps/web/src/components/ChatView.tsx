@@ -3216,15 +3216,7 @@ export default function ChatView(props: ChatViewProps) {
     setTerminalUiLaunchContext(null);
   }
 
-  // Entering a thread with its drawer open focuses the drawer terminal; opening
-  // it from a handler requests focus there. A closed drawer leaves focus to the
-  // composer effect above.
-  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- focuses the open drawer terminal when entering a thread
-  useEffect(() => {
-    if (activeThreadRef && !embedded) return focusTerminalOnThreadEnter(activeThreadRef);
-  }, [activeThreadRef, embedded]);
-
-  const getShortcutContext = (target?: EventTarget | null) => {
+const getShortcutContext = (target?: EventTarget | null) => {
     // A thread pop-out has its own window and focus. The terminal and the preview are in the
     // main window, and keep their focus there while it is in the back.
     const inMainWindow = ownerDocument === document;

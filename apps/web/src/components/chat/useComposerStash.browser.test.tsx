@@ -15,7 +15,6 @@ import {
   hydrateImagesFromPersisted,
   useComposerDraftStore,
 } from "../../composerDraftStore";
-import { dismissContextMenu, showContextMenuFallback } from "../../contextMenuFallback";
 import { useAttachmentUploadStore } from "../../lib/attachmentUploadQueue";
 import { removeLocalStorageItem } from "../../hooks/useLocalStorage";
 import { isMacPlatform } from "../../lib/utils";
@@ -59,6 +58,8 @@ function Harness({ input }: { input: StashInput }) {
 
 it("keeps the draft when stashing while a pasted image is still compressing", async () => {
   const target = DraftId.make("stash-preparing-image");
+  // A durable recovery from another file hydrates this store; start from empty.
+  writePromptStashStorageForTest("");
   using _draft = {
     [Symbol.dispose]: () => useComposerDraftStore.getState().clearComposerContent(target),
   };
@@ -83,6 +84,7 @@ it("keeps the draft when stashing while a pasted image is still compressing", as
   const promptRef = { current: "Describe this screenshot" };
   const input = {
     environmentId,
+    linkedEnvironments: new Map(),
     composerDraftTarget: target,
     promptRef,
     readAttachmentDraft: () => ({ images: [], files: [] }),
@@ -173,6 +175,7 @@ it("stashes a side chat's prompt when Mod+S is pressed inside its pane", async (
   const promptRef = { current: "Side chat question" };
   const input = {
     environmentId,
+    linkedEnvironments: new Map(),
     composerDraftTarget: target,
     promptRef,
     readAttachmentDraft: () => ({ images: [], files: [] }),

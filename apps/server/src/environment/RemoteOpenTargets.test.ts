@@ -130,7 +130,7 @@ describe("RemoteOpenTargets", () => {
         sshd: { ipv4, ipv6: false, lan },
         tailscale: { status: noTailscale, prefs: noTailscale },
         hostname: "bb-1",
-        username: "t3-user",
+        username: "t2-user",
       });
       expect(targets.length > 0).toBe(lan);
     }),
@@ -168,10 +168,10 @@ describe("RemoteOpenTargets", () => {
         sshd: { ipv4: false, ipv6: false, tailnet: true },
         tailscale: TAILSCALE_UP,
         hostname: "bb-1",
-        username: "t3-user",
+        username: "t2-user",
       });
       expect(targets).toEqual([
-        { kind: "tailscale", host: "bb-1.tail1234.ts.net", username: "t3-user" },
+        { kind: "tailscale", host: "bb-1.tail1234.ts.net", username: "t2-user" },
       ]);
     }),
   );
@@ -208,13 +208,13 @@ describe("RemoteOpenTargets", () => {
           prefs: prefsJson({ RunSSH: false, WantRunning: false }),
         },
         hostname: "bb-1",
-        username: "t3-user",
+        username: "t2-user",
       });
-      expect(targets).toEqual([{ kind: "mdns", host: "bb-1.local", username: "t3-user" }]);
+      expect(targets).toEqual([{ kind: "mdns", host: "bb-1.local", username: "t2-user" }]);
     }),
   );
 
-  it.effect("accepts an sshd bound to IPv6 loopback only", () =>
+  it.effect("advertises nothing when sshd is bound to IPv6 loopback only", () =>
     Effect.gen(function* () {
       const targets = yield* resolveTargets({
         sshd: { ipv4: false, ipv6: true },
@@ -222,7 +222,8 @@ describe("RemoteOpenTargets", () => {
         hostname: "bb-1",
         username: "t2-user",
       });
-      expect(targets).toEqual([{ kind: "mdns", host: "bb-1.local", username: "t2-user" }]);
+      // A loopback-bound sshd is unreachable from the LAN, so it makes no mdns target.
+      expect(targets).toEqual([]);
     }),
   );
 });
