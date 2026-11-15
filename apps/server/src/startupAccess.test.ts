@@ -50,22 +50,23 @@ it("skips public and container addresses for a private-network listener", () => 
     eth1: [ipv4("10.0.0.5")],
   };
 
-  expect(resolveHeadlessConnectionString("0.0.0.0", 3773, { interfaces, platform: "linux" })).toBe(
-    "http://203.0.113.7:3773",
+  expect(resolveHeadlessConnectionString("0.0.0.0", 3772, { interfaces, platform: "linux" })).toBe(
+    "http://203.0.113.7:3772",
   );
   expect(
-    resolveHeadlessConnectionString("0.0.0.0", 3773, {
+    resolveHeadlessConnectionString("0.0.0.0", 3772, {
       interfaces,
       privateNetworkOnly: true,
       platform: "linux",
     }),
-  ).toBe("http://10.0.0.5:3773");
+  ).toBe("http://10.0.0.5:3772");
   expect(
-    resolveHeadlessConnectionString("0.0.0.0", 3773, {
+    resolveHeadlessConnectionString("0.0.0.0", 3772, {
       interfaces: { eth0: [ipv4("203.0.113.7")] },
       privateNetworkOnly: true,
       platform: "linux",
     }),
+<<<<<<< HEAD
   ).toBe("http://127.0.0.1:3773");
 });
 
@@ -77,16 +78,19 @@ it("names the bound loopback address instead of localhost", () => {
   expect(resolveLocalOrigin("0.0.0.0", 3773)).toBe("http://127.0.0.1:3773");
   expect(resolveLocalOrigin("[::]", 3773)).toBe("http://[::1]:3773");
   expect(resolveLocalOrigin("192.168.1.42", 3773)).toBe("http://192.168.1.42:3773");
+=======
+  ).toBe("http://localhost:3772");
+>>>>>>> 90022820f8 (fix: rebrand the seams the later upstream commits reintroduced and repair the lockfile)
 });
 
 it("prefers a LAN address over a tailnet one for a private-network pairing URL", () => {
   expect(
-    resolveHeadlessConnectionString("0.0.0.0", 3773, {
+    resolveHeadlessConnectionString("0.0.0.0", 3772, {
       interfaces: { tailscale0: [ipv4("100.101.102.103")], en0: [ipv4("192.168.1.42")] },
       privateNetworkOnly: true,
       platform: "linux",
     }),
-  ).toBe("http://192.168.1.42:3773");
+  ).toBe("http://192.168.1.42:3772");
 });
 
 it("skips Windows VirtualBox and VMware host-only adapters for a private-network listener", () => {
@@ -105,12 +109,12 @@ it("skips Windows VirtualBox and VMware host-only adapters for a private-network
 
 it("skips NixOS container and systemd-nspawn veths for a private-network pairing URL", () => {
   expect(
-    resolveHeadlessConnectionString("0.0.0.0", 3773, {
+    resolveHeadlessConnectionString("0.0.0.0", 3772, {
       interfaces: { "ve-jellyfin": [ipv4("192.168.53.193")], eth0: [ipv4("192.168.0.18")] },
       privateNetworkOnly: true,
       platform: "linux",
     }),
-  ).toBe("http://192.168.0.18:3773");
+  ).toBe("http://192.168.0.18:3772");
 });
 
 it("targets the bound interface when the listener binds a specific address", () => {
