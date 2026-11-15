@@ -7,7 +7,7 @@ import {
   resolveTheme,
 } from "@pierre/diffs";
 import type { FileDiffMetadata } from "@pierre/diffs/types";
-import type { ThemeSyntax } from "@t3tools/shared/themePalettes";
+import type { ThemeSyntax } from "@t2code/shared/themePalettes";
 import { msg } from "gt-react";
 import { useSyncExternalStore } from "react";
 
@@ -36,7 +36,7 @@ const loadingSyntaxThemes = new Set<string>();
 function syntaxThemeName(theme: "light" | "dark", syntax: ThemeSyntax): string {
   const known = syntaxThemeNames.get(syntax);
   if (known) return known;
-  const name = `t3-syntax-${theme}-${fnv1a32(JSON.stringify(syntax)).toString(36)}`;
+  const name = `t2-syntax-${theme}-${fnv1a32(JSON.stringify(syntax)).toString(36)}`;
   syntaxThemeNames.set(syntax, name);
   return name;
 }
@@ -562,7 +562,7 @@ export const DIFF_SURFACE_THEME_UNSAFE_CSS = `
   );
   --diffs-bg-addition-hover-override: color-mix(in srgb, var(--code-background) 85%, var(--diff-addition));
   /* Pierre resolves emphasis on the host, before the diff's overrides can inherit. */
-  /* Light emphasis stays above t3-light's readable syntax luminance floor. */
+  /* Light emphasis stays above t2-light's readable syntax luminance floor. */
   --diffs-bg-addition-emphasis: light-dark(
     rgb(from var(--diffs-addition-base) r g b / 15%),
     rgb(from var(--diffs-addition-base) r g b / calc(20% + var(--appearance-contrast-boost, 0%) / 4))
