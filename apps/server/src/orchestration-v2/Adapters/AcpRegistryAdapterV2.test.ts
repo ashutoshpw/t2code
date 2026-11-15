@@ -1639,7 +1639,7 @@ describe("AcpRegistryAdapterV2", () => {
         expectedAgyStdio,
       );
       // Command Code cannot start the stdio bridge on Windows: it spawns MCP commands through
-      // cmd.exe, which splits the unquoted T3 executable path at the space.
+      // cmd.exe, which splits the unquoted T2 executable path at the space.
       const commandCode = {
         source: "local",
         commandPath: "C:\\tools\\cmdc.exe",
