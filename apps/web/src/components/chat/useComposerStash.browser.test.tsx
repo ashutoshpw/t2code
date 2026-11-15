@@ -4,7 +4,8 @@ import {
   RuntimeRequestId,
   ThreadId,
 } from "@t2code/contracts";
-import { useState } from "react";import { expect, it, vi } from "vite-plus/test";
+import { useState } from "react";
+import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../../test/render";
@@ -57,6 +58,8 @@ function Harness({ input }: { input: StashInput }) {
 
 it("keeps the draft when stashing while a pasted image is still compressing", async () => {
   const target = DraftId.make("stash-preparing-image");
+  // A durable recovery from another file hydrates this store; start from empty.
+  writePromptStashStorageForTest("");
   using _draft = {
     [Symbol.dispose]: () => useComposerDraftStore.getState().clearComposerContent(target),
   };
