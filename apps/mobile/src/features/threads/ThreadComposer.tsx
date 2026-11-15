@@ -5,7 +5,7 @@ import { useAppearancePreferences } from "../settings/appearance/AppearancePrefe
 import type { EnvironmentThreadShell } from "@t2code/client-runtime/state/shell";
 import { settlePromise, squashAtomCommandFailure } from "@t2code/client-runtime/state/runtime";
 import { AsyncResult } from "effect/reactivity";
-import { isSkillReloadCommand } from "@t3tools/client-runtime/providerSkills";
+import { isSkillReloadCommand } from "@t2code/client-runtime/providerSkills";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { saveMobilePreferences } from "../../state/preferences";
@@ -98,7 +98,7 @@ import {
 } from "../../components/ComposerSurface";
 import { fileRoutePathSegments } from "../files/filePath";
 import { ComposerActionButton, ComposerInlineControl } from "../../components/ComposerToolbar";
-import { formatTokens } from "@t3tools/shared/usageFormat";
+import { formatTokens } from "@t2code/shared/usageFormat";
 import { ComposerModelControl } from "../../components/ComposerModelControl";
 import {
   composerStripAttachments,
@@ -754,6 +754,36 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     });
   };
 
+  const nativeImageSubmit = useSubmitAfterNativeImages({
+    draftKey: composerDraftKey,
+    readResetGeneration,
+    blocked: isSubmissionLocked || sendBlockedReason !== null,
+    onPasteImages: props.onNativePasteImages,
+    onSubmit: (followUp) => void handleSend(followUp),
+  });
+
+  const [releasedDictationSend, setReleasedDictationSend] = useState<{
+    readonly draftKey: string;
+    readonly followUp?: ActiveTurnComposerAction;
+  } | null>(null);
+  const consumedDictationSend = useRef<object | null>(null);
+  const sendAfterDictation = useEffectEvent((followUp?: ActiveTurnComposerAction) => {
+    if (canSend) void handleSend(followUp);
+  });
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- sends from the render where the voice session has committed the transcript to the draft and released its lock
+  useEffect(() => {
+    if (
+      !releasedDictationSend ||
+      voiceInput.blocksSubmission ||
+      consumedDictationSend.current === releasedDictationSend
+    ) {
+      return;
+    }
+    consumedDictationSend.current = releasedDictationSend;
+    // The composer may show another draft by now; that draft was never the one dictated into.
+    if (releasedDictationSend.draftKey !== composerDraftKey) return;
+    sendAfterDictation(releasedDictationSend.followUp);
+  }, [composerDraftKey, releasedDictationSend, voiceInput.blocksSubmission]);
   const handleDictationSend = (followUp?: ActiveTurnComposerAction) => {
     // Native paste events can precede the render that disables Send.
     if (!canTapSend || nativePasteSubmit.isPending()) return;
