@@ -78,7 +78,7 @@ describe("buildEnvironmentCaptureCommand", () => {
     vi.stubEnv("PATH", "/opt/a\\b'c\\");
     try {
       expect(buildEnvironmentCaptureCommand("/usr/bin/fish", ["PATH"])).toContain(
-        " t3 '/opt/a\\\\b\\'c\\\\'); ",
+        " t2 '/opt/a\\\\b\\'c\\\\'); ",
       );
     } finally {
       vi.unstubAllEnvs();
@@ -138,7 +138,7 @@ describe("readEnvironmentFromLoginShell", () => {
   it.runIf(NodeFS.existsSync("/bin/bash"))(
     "captures values when the profile replaces PATH and a DEBUG trap echoes commands",
     () => {
-      const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-bash-env-"));
+      const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-bash-env-"));
       try {
         const tools = NodePath.join(home, "tools 'quoted $dir");
         NodeFS.mkdirSync(tools);
@@ -597,6 +597,25 @@ describe("mergePathValues", () => {
       "C:\\Users\\testuser\\AppData\\Roaming\\npm;C:\\Program Files\\nodejs;C:\\Windows\\System32",
     );
   });
+  it.effect("returns the listed casing of a Windows executable found by case folding", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t2-listed-casing-" });
+      const executable = path.join(cwd, "audit-command.cmd");
+      yield* fs.writeFileString(executable, "@echo off\n");
+
+      const resolved = yield* resolveCommandPath("audit-command", {
+        env: { PATH: cwd, PATHEXT: ".CMD" },
+      }).pipe(
+        Effect.provideService(HostProcess.Platform, "win32"),
+        Effect.provideService(CommandResolutionCache, new Map()),
+        Effect.provideServiceEffect(PathDirectoryListings, makePathDirectoryListings),
+      );
+      expect(resolved).toBe(executable);
+    }),
+  );
+
 
   it("removes stray quotes from Windows entries", () => {
     expect(
@@ -620,25 +639,6 @@ describe("mergePathValues", () => {
 });
 
 effectIt.layer(NodeServices.layer)("resolveCommandPath", (it) => {
-  it.effect("returns the listed casing of a Windows executable found by case folding", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t2-listed-casing-" });
-      const executable = path.join(cwd, "audit-command.cmd");
-      yield* fs.writeFileString(executable, "@echo off\n");
-
-      const resolved = yield* resolveCommandPath("audit-command", {
-        env: { PATH: cwd, PATHEXT: ".CMD" },
-      }).pipe(
-        Effect.provideService(HostProcess.Platform, "win32"),
-        Effect.provideService(CommandResolutionCache, new Map()),
-        Effect.provideServiceEffect(PathDirectoryListings, makePathDirectoryListings),
-      );
-      expect(resolved).toBe(executable);
-    }),
-  );
-
   // Windows rejects `"` in file names.
   it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
     "finds executables in a POSIX PATH directory ending in whitespace and quotes",
@@ -646,7 +646,7 @@ effectIt.layer(NodeServices.layer)("resolveCommandPath", (it) => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const cwd = yield* fs.makeTempDirectoryScoped({ directory: ".", prefix: "t3-path-" });
+        const cwd = yield* fs.makeTempDirectoryScoped({ directory: ".", prefix: "t2-path-" });
         const directory = `${cwd}/bin \u00a0"`;
         yield* fs.makeDirectory(directory);
         const executable = `${directory}/audit-command`;
@@ -674,7 +674,7 @@ effectIt.layer(NodeServices.layer)("resolveCommandPath", (it) => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-backslash-path-" });
+        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t2-backslash-path-" });
         const command = "lint\\fast";
         const executable = path.join(directory, command);
         yield* fs.writeFileString(executable, "#!/bin/sh\n");
@@ -967,13 +967,13 @@ console.log(JSON.stringify({ resolved, resolvedGit }));
         const path = yield* Path.Path;
         // Real paths: the child's process.cwd() reports them, and anchored matches start with it.
         const cwd = yield* fs.realPath(
-          yield* fs.makeTempDirectoryScoped({ prefix: "t3-empty-path-cwd-" }),
+          yield* fs.makeTempDirectoryScoped({ prefix: "t2-empty-path-cwd-" }),
         );
-        const listed = yield* fs.makeTempDirectoryScoped({ prefix: "t3-empty-path-listed-" });
+        const listed = yield* fs.makeTempDirectoryScoped({ prefix: "t2-empty-path-listed-" });
         const empty = yield* fs.realPath(
-          yield* fs.makeTempDirectoryScoped({ prefix: "t3-empty-path-absent-" }),
+          yield* fs.makeTempDirectoryScoped({ prefix: "t2-empty-path-absent-" }),
         );
-        const command = "t3-empty-path-cli";
+        const command = "t2-empty-path-cli";
         const inCwd = path.join(cwd, command);
         const inListed = path.join(listed, command);
         const gitShim = path.join(listed, "git");
@@ -1161,11 +1161,11 @@ console.log(JSON.stringify({ ...result, cached: cache.size }));
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const listed = yield* fs.makeTempDirectoryScoped({ prefix: "t3-gone-cwd-listed-" });
-        const parent = yield* fs.makeTempDirectoryScoped({ prefix: "t3-gone-cwd-parent-" });
+        const listed = yield* fs.makeTempDirectoryScoped({ prefix: "t2-gone-cwd-listed-" });
+        const parent = yield* fs.makeTempDirectoryScoped({ prefix: "t2-gone-cwd-parent-" });
         const removed = path.join(parent, "removed");
         yield* fs.makeDirectory(removed);
-        const command = "t3-gone-cwd-cli";
+        const command = "t2-gone-cwd-cli";
         const inListed = path.join(listed, command);
         const gitShim = path.join(listed, "git");
         const xcodeGit = path.join(listed, "xcode-git");
@@ -1222,9 +1222,9 @@ console.log(JSON.stringify(resolved));
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const parent = yield* fs.makeTempDirectoryScoped({ prefix: "t3-renamed-cwd-" });
+        const parent = yield* fs.makeTempDirectoryScoped({ prefix: "t2-renamed-cwd-" });
         const cwd = path.join(parent, "before");
-        const command = "t3-renamed-cwd-cli";
+        const command = "t2-renamed-cwd-cli";
         yield* fs.makeDirectory(path.join(cwd, "bin"), { recursive: true });
         yield* fs.writeFileString(path.join(cwd, "bin", command), "#!/bin/sh\n", { mode: 0o755 });
 
@@ -1472,7 +1472,7 @@ effectIt.layer(NodeServices.layer)("resolveSpawnCommand", (it) => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-spawn-" });
+        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t2-spawn-" });
         const executable = path.join(directory, "tool.EXE");
         yield* fs.writeFileString(executable, "");
         let settled = false;
@@ -1496,7 +1496,7 @@ effectIt.layer(NodeServices.layer)("resolveSpawnCommand", (it) => {
     Effect.scoped(
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-spawn-" });
+        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t2-spawn-" });
         const fixture = NodePath.join(directory, "tool.EXE");
         yield* fs.writeFileString(fixture, "");
         const stat = yield* Effect.promise(() => NodeFS.promises.stat(fixture));
