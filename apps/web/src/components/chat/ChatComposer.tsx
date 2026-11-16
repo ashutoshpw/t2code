@@ -35,7 +35,6 @@ import {
 import type {
   KeybindingCommand,
   AssistantCitation,
-  ComposerContextId,
   ResponseContextRecord,
   ChatAttachment as ContractChatAttachment,
   ChatFileAttachment,
@@ -325,7 +324,11 @@ import {
   type ComposerPromptHistoryPosition,
 } from "./composerPromptHistory";
 import { usePendingUserInputDraft } from "./usePendingThreadRequests";
-import type { LatestProposedPlanState, PendingApproval, PendingUserInput } from "../../session-logic";
+import type {
+  LatestProposedPlanState,
+  PendingApproval,
+  PendingUserInput,
+} from "../../session-logic";
 import {
   composerRunsDraftLocally,
   resolveComposerDispatchMode,
@@ -895,7 +898,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     activePendingProgress?.activeQuestion?.allowCustomAnswer !== false &&
     !activePendingIsResponding;
   const questionRequest = pendingUserInputs[0];
-  // oxlint-disable-next-line t2code/react-effect-budget -- registers the open question request so off-screen voice commits ignore requests resolved afterward
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- registers the open question request so off-screen voice commits ignore requests resolved afterward
   useLayoutEffect(() => {
     if (!activeThreadId || !questionRequest) return;
     trackPendingUserInputRequest(environmentId, activeThreadId, questionRequest.requestId);
@@ -1344,6 +1347,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     activeThreadModelSelection,
     modelOptionsByInstance,
   );
+  const activeContextWindow = deriveLatestContextWindowSnapshot(
+    contextWindowEntries,
+    contextWindowLiveUsage,
+    contextWindowProviderThread,
+  );
   const reserveContextWindowMeter = shouldReserveContextWindowMeter({
     meterEnabled: settings.contextWindowMeterEnabled,
     detailLoading: props.threadSyncPhase === "loading",
@@ -1421,11 +1429,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const backgroundThread = use(BackgroundThreadContext);
   const hiddenThread = use(HiddenThreadContext);
   const hiddenThreadRef = useRef(hiddenThread);
-  // oxlint-disable-next-line t2code/react-effect-budget -- publishes the committed visibility flag so background KeepAlive dictation does not steal focus
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- publishes the committed visibility flag so background KeepAlive dictation does not steal focus
   useLayoutEffect(() => {
     hiddenThreadRef.current = hiddenThread;
   });
-  // oxlint-disable-next-line t2code/react-effect-budget -- subscribes to keydown, window blur and the desktop paste-as-text event to arm plain-text paste
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- subscribes to keydown, window blur and the desktop paste-as-text event to arm plain-text paste
   useEffect(() => {
     // A background composer listens on its own form, so it never hears the main composer's keys.
     const target: EventTarget | null = backgroundThread ? composerFormRef.current : window;
@@ -1837,6 +1845,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     onRestoreQueuedAttachment: onRestoreEditingQueuedAttachment,
   });
 
+  const answeringPendingQuestion = activePendingProgress !== null;
   // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- keeps the shared prompt ref in step with the committed draft prompt for imperative handlers
   useEffect(() => {
     if (isLiteralPendingAnswer) return;
@@ -2439,7 +2448,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     readonly draftKey: string;
     readonly draft: VoiceInputPersistentDraft;
   } | null>(null);
-  // oxlint-disable-next-line t2code/react-effect-budget -- publishes the active question draft for citation saves that run during thread switches
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- publishes the active question draft for citation saves that run during thread switches
   useLayoutEffect(() => {
     committedQuestionVoiceDraftRef.current =
       questionAttachmentTarget && questionVoicePersistentDraft
@@ -2495,7 +2504,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     (speechInput.state.phase === "recording" || speechInput.state.phase === "transcribing");
   // The stack holds this form and the cards a parent renders above it, so the meter clears them all.
   const [dictationPillHost, setDictationPillHost] = useState<HTMLElement | null>(null);
-  // oxlint-disable-next-line t2code/react-effect-budget -- finds the composer stack a parent renders, in the DOM
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- finds the composer stack a parent renders, in the DOM
   useLayoutEffect(() => {
     setDictationPillHost(
       dictationLevelFloats

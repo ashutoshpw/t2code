@@ -32,7 +32,6 @@ import {
   GitRunStackedActionInput,
   GitRunStackedActionResult,
   GitStackedAction,
-  LEGACY_WORKTREE_BRANCH_PREFIXES,
   VcsStatusInput,
   type VcsStatusLocalResult,
   type VcsStatusRemoteResult,
@@ -365,7 +364,7 @@ interface SharedPrLookupGitReads {
 }
 
 const prLookupGitReads = Context.Reference<SharedPrLookupGitReads | null>(
-  "t3/GitManager/prLookupGitReads",
+  "@t2code/cli/GitManager/prLookupGitReads",
   { defaultValue: () => null },
 );
 
@@ -3281,7 +3280,7 @@ export const make = Effect.gen(function* () {
       preferredName: companion.repository.split("/")[0] || "private",
       url: companion.url,
     });
-    // Recorded before the push, so a later push of this branch, by T3 or by plain `git push`,
+    // Recorded before the push, so a later push of this branch, by T2 or by plain `git push`,
     // goes to the companion too and never publishes the branch.
     const pushRemoteKey = `branch.${branch}.pushRemote`;
     const readPushRemote = gitCore
@@ -4039,7 +4038,11 @@ export const make = Effect.gen(function* () {
     const checkedOutUrl = yield* gitCore
       .readConfigValue(cwd, checkedOutPullRequestKey(branch))
       .pipe(Effect.orElseSucceed(() => null));
-    return checkedOutUrl === url;
+    if (checkedOutUrl !== null) return checkedOutUrl === url;
+    const legacyUrl = yield* gitCore
+      .readConfigValue(cwd, `branch.${branch}.t3-pull-request`)
+      .pipe(Effect.orElseSucceed(() => null));
+    return legacyUrl === url;
   });
 
   // Whether this checkout holds `commit` and last saw its remotes hold `branch` elsewhere. A

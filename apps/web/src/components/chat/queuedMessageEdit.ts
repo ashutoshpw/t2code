@@ -20,6 +20,7 @@ import {
   type ThreadId,
 } from "@t2code/contracts";
 import {
+  composerDraftHasUserContent,
   useComposerDraftStore,
   type ComposerFileAttachment,
   type ComposerImageAttachment,
@@ -291,6 +292,7 @@ export async function stashExitedQueuedMessageEdit(input: {
       const config = appAtomRegistry.get(environmentServerConfigsAtom).get(input.environmentId);
       const reason = fileAttachmentCapabilityBlockReason({
         files: filesWithoutHandles,
+        environmentId: input.environmentId,
         attachmentUploadsCapabilityKnown: config !== undefined,
         supportsAttachmentUploads: config?.environment.capabilities.attachmentUploads === true,
         maxFileAttachmentBytes:

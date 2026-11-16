@@ -250,13 +250,13 @@ export function useEnvironmentSpeechInput(input: HookInput) {
   };
   const latestSetupRef = useRef(setup);
   const latestRef = useRef({ input, clientSettings, cleanupPrepared, projectWords, session });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes committed props before an async completion can read them through the session
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- publishes committed props before an async completion can read them through the session
   useLayoutEffect(() => {
     latestRef.current = { input, clientSettings, cleanupPrepared, projectWords, session };
     latestSetupRef.current = setup;
   });
   const mountedRef = useRef(false);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- abandons this editor's pending work, and a recording that cannot outlive it, on unmount or a destination change
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- abandons this editor's pending work, and a recording that cannot outlive it, on unmount or a destination change
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -265,7 +265,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
       session?.ownerChanged(latestRef.current.input.ownerKey);
     };
   }, [session]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the global indicator this draft is on screen
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- tells the global indicator this draft is on screen
   useEffect(
     () => (input.presented === false ? undefined : presentVoiceOwner(input.ownerKey)),
     [input.ownerKey, input.presented],
@@ -378,7 +378,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
     };
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a remounted editor takes over its draft's running recording so a queued Send still sees the transcript
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- a remounted editor takes over its draft's running recording so a queued Send still sees the transcript
   useEffect(() => {
     if (session?.ownerKey === input.ownerKey && voiceInputBlocksSubmission(session.state))
       session.adopt(createTarget());
@@ -593,7 +593,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
     await session.start(createTarget(), (latestStatus) => void handleStatus(latestStatus));
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- continues the mic press that granted this machine as the destination once that grant's session and connection exist
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- continues the mic press that granted this machine as the destination once that grant's session and connection exist
   useEffect(() => {
     const press = grantedPressRef.current;
     // The status probe decides between recording and the model download, so the press waits for it.

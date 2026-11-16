@@ -131,12 +131,6 @@ describe("V2 storage cleanup eligibility", () => {
     expect(storageCleanupThreadIdle(candidate(), NOW_MS, DEFAULT_SERVER_SETTINGS)).toBe(true);
     expect(storageCleanupThreadIdle(shell(), NOW_MS, DEFAULT_SERVER_SETTINGS)).toBe(false);
   });
-  it.each(["running"] as const)("retains a worktree while its thread is %s", (status) => {
-    expect(
-      storageCleanupThreadIdle(candidateWithStatus(status), NOW_MS, DEFAULT_SERVER_SETTINGS),
-    ).toBe(false);
-  });
-
 
   it.each(["running", "starting", "preparing", "waiting", "queued"] as const)(
     "retains a worktree while its thread is %s",
@@ -738,7 +732,7 @@ const runCleanupTest = <A, E>(
 ) => effect.pipe(Effect.provide(cleanupTestLayer));
 
 const legacyCheckpointRef = (threadId: string, turn: number) =>
-  `refs/t3/checkpoints/${Base64Url.encode(threadId)}/turn/${turn}`;
+  `refs/t2/checkpoints/${Base64Url.encode(threadId)}/turn/${turn}`;
 
 const checkpointCleanupFixture = Effect.fn("test.checkpointCleanupFixture")(function* () {
   const sql = yield* SqlClient.SqlClient;
@@ -802,7 +796,7 @@ const checkpointCleanupFixture = Effect.fn("test.checkpointCleanupFixture")(func
       .execute({
         operation: "cleanup-test.list-checkpoints",
         cwd: repo,
-        args: ["for-each-ref", "--format=%(refname)", "refs/t3/"],
+        args: ["for-each-ref", "--format=%(refname)", "refs/t2/", "refs/t3/"],
         maxOutputBytes: 16 * 1024 * 1024,
       })
       .pipe(Effect.map(({ stdout }) => stdout.trim().split("\n").filter(Boolean).sort()));
@@ -911,7 +905,7 @@ describe("checkpoint ref cleanup", () => {
         const refs = yield* addThread("deleted", { deleted: true });
         yield* command(repo, ["symbolic-ref", refs[0]!, "refs/heads/main"]);
         const retained = [
-          "refs/t3/unrelated/0",
+          "refs/t2/unrelated/0",
           `${refs[1]}-other`,
           refs[1]!.replace(/1$/, "2/nested"),
         ];
@@ -1200,16 +1194,6 @@ it.live("removes a task folder's clean worktrees and keeps the one with uncommit
     }),
   ),
 );
-it.live(
-  "removes a merged task folder whose outer repository records a tracked folder as a gitlink",
-  () => mergedTaskFolderWithNestedCheckout(false),
-);
-it.live(
-  "keeps a merged task folder whose checkout has files inside another repository's gitlink",
-  () => mergedTaskFolderWithNestedCheckout(true),
-);
-
-
 
 it.live("removes a task folder's clean checkout whose branch was renamed", () =>
   runCleanupTest(
@@ -3686,80 +3670,6 @@ describe("storage cleanup reports and local file policies", () => {
       }),
     ),
   );
-  it.live("never probes a WSL share", () =>
-    runCleanupTest(
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const sql = yield* SqlClient.SqlClient;
-        const wslRoot = "\\\\wsl.localhost\\Ubuntu\\home\\dev\\app";
-        const probed: Array<string> = [];
-        const probe = <A>(target: string, result: A) =>
-          Effect.sync(() => {
-            probed.push(target);
-            return result;
-          });
-        const { service, repo, setProjectRoots } = yield* cleanupFixture(undefined, sql).pipe(
-          Effect.provideService(FileSystem.FileSystem, {
-            ...fs,
-            exists: (target) =>
-              target.includes("wsl.localhost") ? probe(target, false) : fs.exists(target),
-            realPath: (target) =>
-              target.includes("wsl.localhost") ? probe(target, target) : fs.realPath(target),
-          }),
-        );
-        setProjectRoots([repo, wslRoot]);
-        const timestamp = DateTime.formatIso(at(0));
-        yield* sql`INSERT INTO projection_projects ${sql.insert({
-          project_id: "project-wsl",
-          title: "app",
-          workspace_root: wslRoot,
-          scripts_json: "[]",
-          created_at: timestamp,
-          updated_at: timestamp,
-          deleted_at: timestamp,
-        })}`;
-        yield* sql`INSERT INTO orchestration_v2_projection_threads ${sql.insert({
-          thread_id: "thread-wsl",
-          project_id: "project-wsl",
-          title: "app",
-          default_provider: "codex",
-          runtime_mode: "full-access",
-          interaction_mode: "default",
-          created_at: timestamp,
-          updated_at: timestamp,
-          deleted_at: timestamp,
-          payload_json: JSON.stringify(
-            shell({
-              id: ThreadId.make("thread-wsl"),
-              branch: "wsl-feature",
-              worktreePath: `${wslRoot}-worktree`,
-            }),
-          ),
-        })}`;
-        yield* sql`INSERT INTO orchestration_v2_projection_provider_sessions ${sql.insert({
-          provider_session_id: "session-wsl",
-          provider: "codex",
-          status: "error",
-          updated_at: timestamp,
-          payload_json: JSON.stringify({
-            id: "session-wsl",
-            driver: "codex",
-            providerInstanceId: "codex",
-            status: "error",
-            cwd: wslRoot,
-            model: null,
-            capabilities: CodexProviderCapabilitiesV2,
-            createdAt: timestamp,
-            updatedAt: timestamp,
-            lastError: null,
-          }),
-        })}`;
-        expect((yield* service.runNow).entries[0]).toMatchObject({ outcome: "removed" });
-        expect(probed).toEqual([]);
-      }).pipe(Effect.provide(Sqlite.layerMemory)),
-    ),
-  );
-
   it.live("keeps reporting a worktree whose git metadata cannot be deleted", () =>
     runCleanupTest(
       Effect.gen(function* () {

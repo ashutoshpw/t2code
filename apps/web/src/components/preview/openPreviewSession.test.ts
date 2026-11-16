@@ -35,12 +35,13 @@ const threadRef = {
   threadId: "thread-1" as ScopedThreadRef["threadId"],
 };
 
+const initialUrl = "https://example.com/";
 const snapshot: PreviewSessionSnapshot = {
   threadId: threadRef.threadId,
   tabId: "tab-1",
   navStatus: {
     _tag: "Loading",
-    url: "https://example.com/",
+    url: initialUrl,
     title: "",
   },
   canGoBack: false,
@@ -79,7 +80,7 @@ describe("openPreviewSession", () => {
       environmentId: threadRef.environmentId,
       input: {
         threadId: threadRef.threadId,
-        url: "https://t3.chat/",
+        url: initialUrl,
         profileId: "work",
         viewport: source.viewport,
         runtime: "server",

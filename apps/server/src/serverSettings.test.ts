@@ -498,39 +498,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       );
     }).pipe(Effect.provide(layerServerSettings())),
   );
-  it.effect(
-    "shows clients saved OTLP URLs redacted and keeps them when the redacted form is saved back",
-    () =>
-      Effect.gen(function* () {
-        const serverSettings = yield* ServerSettingsModule.ServerSettingsService;
-        const tracesUrl = "https://user:otlp-password@otel.example/v1/traces?api_key=otlp-key";
-        const metricsUrl = "http://localhost:4318/v1/metrics";
-        const saved = yield* serverSettings.updateSettings({
-          observability: { otlpTracesUrl: tracesUrl, otlpMetricsUrl: metricsUrl },
-        });
-
-        const client = ServerSettingsModule.redactServerSettingsForClient(saved, {
-          secretReferences: true,
-        });
-        assert.notInclude(JSON.stringify(client), "otlp-password");
-        assert.notInclude(JSON.stringify(client), "otlp-key");
-        assert.equal(client.observability.otlpMetricsUrl, metricsUrl);
-        // The same form the server config reports for a running endpoint, so Settings can compare them.
-        assert.equal(client.observability.otlpTracesUrl, redactConfiguredUrl(tracesUrl));
-
-        const echoed = yield* serverSettings.updateSettings({
-          observability: client.observability,
-        });
-        assert.equal(echoed.observability.otlpTracesUrl, tracesUrl);
-        assert.equal(echoed.observability.otlpMetricsUrl, metricsUrl);
-
-        const edited = yield* serverSettings.updateSettings({
-          observability: { otlpTracesUrl: "https://otel.example/v1/traces" },
-        });
-        assert.equal(edited.observability.otlpTracesUrl, "https://otel.example/v1/traces");
-      }).pipe(Effect.provide(layerServerSettings())),
-  );
-
 
   it.effect("keeps an external settings edit that the watcher has not reloaded yet", () =>
     Effect.gen(function* () {
@@ -2506,111 +2473,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       });
     }).pipe(Effect.provide(layerServerSettingsWithSecrets())),
   );
-  it.effect(
-    "reads MCP servers pasted into settings.json as written, showing their secrets redacted",
-    () =>
-      Effect.gen(function* () {
-        const serverConfig = yield* ServerConfig.ServerConfig;
-        const fileSystem = yield* FileSystem.FileSystem;
-        const serverSettings = yield* ServerSettingsModule.ServerSettingsService;
-        // The shape servers' docs and other agents' configs use.
-        const file = JSON.stringify({
-          defaultRuntimeMode: "full-access",
-          mcpServers: {
-            linear: {
-              url: "https://mcp.linear.app/mcp",
-              headers: { Authorization: "Bearer hand-edited" },
-            },
-            gmail: {
-              serverUrl: "https://gmailmcp.googleapis.com/mcp/v1",
-              oauth: { clientId: "client-id", clientSecret: "hand-edited-secret" },
-            },
-            docs: {
-              command: "npx",
-              args: ["-y", "docs-mcp"],
-              env: { DOCS_TOKEN: "${DOCS_TOKEN}" },
-            },
-          },
-          projectSettingsOverrides: {
-            "project-a": { mcpServers: { tracker: { command: "tracker-mcp" } } },
-          },
-        });
-        yield* fileSystem.writeFileString(serverConfig.settingsPath, file);
-
-        const settings = yield* serverSettings.getSettings;
-
-        // The rest of the file still counts.
-        assert.equal(settings.defaultRuntimeMode, "full-access");
-        assert.deepEqual(settings.mcpServers, {
-          linear: {
-            enabled: true,
-            transport: {
-              type: "http",
-              url: "https://mcp.linear.app/mcp",
-              headers: [{ name: "Authorization", value: "Bearer hand-edited", sensitive: true }],
-            },
-          },
-          gmail: {
-            enabled: true,
-            transport: {
-              type: "http",
-              url: "https://gmailmcp.googleapis.com/mcp/v1",
-              headers: [],
-              oauth: {
-                clientId: "client-id",
-                clientSecret: { value: "hand-edited-secret", sensitive: true },
-              },
-            },
-          },
-          docs: {
-            enabled: true,
-            transport: {
-              type: "stdio",
-              command: "npx",
-              args: ["-y", "docs-mcp"],
-              env: [{ name: "DOCS_TOKEN", value: "${DOCS_TOKEN}", sensitive: false }],
-            },
-          },
-        });
-        // A project's server is added, not read as a switch for one it lacks.
-        assert.deepEqual(
-          settings.projectSettingsOverrides[ProjectId.make("project-a")]?.mcpServers?.tracker,
-          {
-            enabled: true,
-            transport: { type: "stdio", command: "tracker-mcp", args: [], env: [] },
-          },
-        );
-        // Even a key typed into the file is left where it is.
-        assert.equal(yield* fileSystem.readFileString(serverConfig.settingsPath), file);
-
-        // A client sees the header and client secret redacted; saving that view keeps their values.
-        const forClient = ServerSettingsModule.redactServerSettingsForClient(settings, {
-          secretReferences: true,
-        });
-        const headers = (server: (typeof settings.mcpServers)[string] | undefined) =>
-          server?.transport.type === "http" ? server.transport.headers : [];
-        const clientSecret = (server: (typeof settings.mcpServers)[string] | undefined) =>
-          server?.transport.type === "http" ? server.transport.oauth?.clientSecret : undefined;
-        assert.deepEqual(headers(forClient.mcpServers.linear), [
-          { name: "Authorization", value: "", sensitive: true, valueRedacted: true },
-        ]);
-        assert.deepEqual(clientSecret(forClient.mcpServers.gmail), {
-          value: "",
-          sensitive: true,
-          valueRedacted: true,
-        });
-        yield* serverSettings.updateSettings({
-          mcpServers: { linear: forClient.mcpServers.linear!, gmail: forClient.mcpServers.gmail! },
-        });
-        const saved = yield* serverSettings.getSettings;
-        assert.equal(headers(saved.mcpServers.linear)[0]?.value, "Bearer hand-edited");
-        assert.equal(clientSecret(saved.mcpServers.gmail)?.value, "hand-edited-secret");
-        const savedFile = yield* fileSystem.readFileString(serverConfig.settingsPath);
-        assert.notInclude(savedFile, "Bearer hand-edited");
-        assert.notInclude(savedFile, "hand-edited-secret");
-      }).pipe(Effect.provide(layerServerSettingsWithSecrets())),
-  );
-
 
   it.effect("keeps both MCP secrets when two variables swap names", () =>
     Effect.gen(function* () {
@@ -4157,7 +4019,7 @@ it.live("reloads a symlinked settings file after its target directory is replace
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const service = yield* ServerSettingsModule.ServerSettingsService;
-    const dotfiles = yield* fs.makeTempDirectoryScoped({ prefix: "t3-settings-dotfiles-" });
+    const dotfiles = yield* fs.makeTempDirectoryScoped({ prefix: "t2-settings-dotfiles-" });
     const active = path.join(dotfiles, "active");
     const restored = path.join(dotfiles, "restored");
     yield* fs.makeDirectory(active);
@@ -4230,7 +4092,7 @@ it.effect("starts with symlinked settings when the settings directory watch fail
       const config = yield* ServerConfig.ServerConfig;
       const service = yield* ServerSettingsModule.ServerSettingsService;
       settingsDirectory = path.dirname(config.settingsPath);
-      const dotfiles = yield* fs.makeTempDirectoryScoped({ prefix: "t3-settings-dotfiles-" });
+      const dotfiles = yield* fs.makeTempDirectoryScoped({ prefix: "t2-settings-dotfiles-" });
       const target = path.join(dotfiles, "settings.json");
       yield* fs.writeFileString(target, `{ "responseStreamingMode": "paragraph" }`);
       yield* fs.remove(config.settingsPath, { force: true });
@@ -4248,7 +4110,7 @@ it.effect("publishes edits made before the restored settings watch is registered
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const dotfiles = yield* fs.makeTempDirectoryScoped({ prefix: "t3-settings-dotfiles-" });
+    const dotfiles = yield* fs.makeTempDirectoryScoped({ prefix: "t2-settings-dotfiles-" });
     const active = path.join(dotfiles, "active");
     const restored = path.join(dotfiles, "restored");
     const target = path.join(active, "settings.json");

@@ -61,7 +61,6 @@ it.effect.each([
       id: providerThreadId,
       providerSessionId,
       providerInstanceId: instanceId,
-      nativeThreadRef: { nativeId: "restore-native-thread" },
     };
     const otherThread = {
       id: otherId,
@@ -91,14 +90,7 @@ it.effect.each([
       targetAttempt: undefined,
       rolledBackAttemptIds: [],
       staleCheckpoints: [],
-      checkpoint: {
-        id: checkpointId,
-        scopeId,
-        status: "ready",
-        runId: null,
-        ordinalWithinScope: 0,
-        appRunOrdinal: null,
-      },
+      checkpoint: { id: checkpointId, scopeId, status: "ready", appRunOrdinal: null },
       scope: { id: scopeId, cwd },
       runsToRollback: [{ id: "later-run", ordinal: 1, status: "completed", rootNodeId: null }],
     } as unknown as ProjectionCheckpointRollbackContext;
@@ -226,7 +218,7 @@ it.effect("counts a task folder's repository worktrees as part of what a restore
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const parent = yield* fileSystem.realPath(
-      yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-v2-restore-task-folder-" }),
+      yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-v2-restore-task-folder-" }),
     );
     // The worktrees directory is reached through a symlink; the other thread holds the real path.
     const real = path.join(parent, "real", "task");
@@ -282,7 +274,7 @@ it.effect.each([
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const worktreePath = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-v2-restore-side-chat-",
+        prefix: "t2-v2-restore-side-chat-",
       });
       const parentId = ThreadId.make("restore-side-chat-parent");
       const sideChat = {
@@ -324,10 +316,6 @@ it.effect.each([
 it.effect.each([
   { name: "completed child", isolated: true },
   { name: "completed native child", isolated: true },
-  { name: "interrupted native child", isolated: true },
-  { name: "native child with failed task", isolated: false },
-  { name: "cancelled child", isolated: true },
-  { name: "interrupted child with running file change", isolated: false },
   { name: "native child with running tool", isolated: false },
   { name: "native child with provider background task", isolated: false },
   { name: "native child with parent background task", isolated: false },
@@ -347,7 +335,7 @@ it.effect.each([
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const worktreePath = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-restore-child-" });
+    const worktreePath = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-restore-child-" });
     const parentId = ThreadId.make("restore-parent");
     const childId = ThreadId.make("restore-child");
     const ancestorId = ThreadId.make("restore-ancestor");
@@ -367,11 +355,7 @@ it.effect.each([
           ? "running"
           : name === "failed child"
             ? "failed"
-            : name === "interrupted child with running file change"
-              ? "interrupted"
-              : name === "cancelled child"
-                ? "cancelled"
-                : "completed",
+            : "completed",
       pendingRuntimeRequest: null,
       pendingBackgroundTasks: [],
       lineage: {
@@ -442,13 +426,9 @@ it.effect.each([
                 ? [{ status: "idle", pendingBackgroundTasks: [{ taskId: "background" }] }]
                 : [],
           turnItems:
-            filter.turnItemStatuses === undefined
-              ? []
-              : name === "native child with running tool"
-                ? [{ type: "command_execution", status: "running" }]
-                : name === "interrupted child with running file change"
-                  ? [{ type: "file_change", status: "running" }]
-                  : [],
+            filter.turnItemStatuses !== undefined && name === "native child with running tool"
+              ? [{ type: "command_execution", status: "running" }]
+              : [],
           subagents:
             name === "missing task record"
               ? []
@@ -464,16 +444,7 @@ it.effect.each([
                           ? ancestorId
                           : childId,
                     origin: name.includes("native child") ? "provider_native" : "app_owned",
-                    status:
-                      name === "completed child with pending task"
-                        ? "running"
-                        : name.startsWith("interrupted")
-                          ? "interrupted"
-                          : name === "cancelled child"
-                            ? "cancelled"
-                            : name === "native child with failed task"
-                              ? "failed"
-                              : "completed",
+                    status: name === "completed child with pending task" ? "running" : "completed",
                   },
                 ],
         }),

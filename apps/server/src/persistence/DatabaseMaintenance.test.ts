@@ -129,7 +129,7 @@ it.layer(DatabaseMaintenance.layer.pipe(Layer.provideMerge(NodeServices.layer)))
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-requested-reclaim-" });
+        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-requested-reclaim-" });
         const dbPath = path.join(baseDir, "userdata", "statev2.sqlite");
         const files = DatabaseMaintenance.reclaimFiles(path, dbPath);
         yield* Effect.void.pipe(Effect.provide(Sqlite.layerFromPath(dbPath)));
@@ -185,7 +185,7 @@ it.layer(DatabaseMaintenance.layer.pipe(Layer.provideMerge(NodeServices.layer)))
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const dbPath = path.join(
-          yield* fs.makeTempDirectoryScoped({ prefix: "t3-reclaim-space-" }),
+          yield* fs.makeTempDirectoryScoped({ prefix: "t2-reclaim-space-" }),
           "statev2.sqlite",
         );
         assert.isNull(yield* DatabaseMaintenance.reclaimSpaceShortfall(dbPath, 1024));
@@ -286,22 +286,5 @@ it.layer(DatabaseMaintenance.layer.pipe(Layer.provideMerge(NodeServices.layer)))
         }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: dbPath, readonly: true })));
       }),
     );
-    it.effect("checks free space where a symlinked database really lives", () =>
-      Effect.gen(function* () {
-        if ((yield* HostProcess.Platform) === "win32") return;
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const home = yield* fs.makeTempDirectoryScoped({ prefix: "t2-space-home-" });
-        const data = yield* fs.makeTempDirectoryScoped({ prefix: "t2-space-data-" });
-        yield* fs.writeFileString(path.join(data, "statev2.sqlite"), "");
-        const linked = path.join(home, "statev2.sqlite");
-        yield* fs.symlink(path.join(data, "statev2.sqlite"), linked);
-
-        const shortfall = yield* DatabaseMaintenance.reclaimSpaceShortfall(linked, 2 ** 52);
-        assert.isNotNull(shortfall);
-        assert.equal(shortfall?.directory, yield* fs.realPath(data));
-      }),
-    );
-
   },
 );

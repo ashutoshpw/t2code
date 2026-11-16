@@ -9,10 +9,10 @@ import {
   ProviderTurnId,
   ThreadId,
   type OrchestrationV2DomainEvent,
-} from "@t3tools/contracts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
+} from "@t2code/contracts";
+import * as IdAllocator from "@t2code/provider-core/server/IdAllocator";
+import * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
+import { checkpointWorkspace } from "@t2code/provider-testing/replayWorkspace";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -302,6 +302,28 @@ it.effect("a delegated child that fails to start reaches its parent after a fail
     parentEndsFirst: false,
     // Only finalizing the parent's task reads its rows by child thread.
     failRead: ({ filter }) => Effect.succeed(filter?.subagentChildThreadIds !== undefined),
+  }),
+);
+
+it.effect("an idle parent is woken when its wake fails after the task settles", () =>
+  runDelegation({
+    name: "delegated-child-terminal-wake-retry",
+    parentEndsFirst: true,
+    failRead: ({ store, threadId, fields, filter }) =>
+      threadId !== parentThreadId || fields.join() !== "runs" || filter?.runIds === undefined
+        ? Effect.succeed(false)
+        : store.getThreadRecords(parentThreadId, ["subagents"]).pipe(
+            Effect.map((records) => records.subagents.some((task) => task.result !== null)),
+            Effect.orDie,
+          ),
+  }),
+);
+
+it.effect("a delegated child reaches its parent after its own delivery read fails", () =>
+  runDelegation({
+    name: "delegated-child-terminal-delivery-read",
+    parentEndsFirst: false,
+    failChildRunMessage: true,
   }),
 );
 

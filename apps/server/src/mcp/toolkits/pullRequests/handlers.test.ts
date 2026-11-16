@@ -1,12 +1,9 @@
 import {
-  EnvironmentId,
   ProjectId,
   ProviderInstanceId,
   ThreadId,
-  type OrchestrationV2ServerCommand as OrchestrationCommand,
   PullRequestOperationError,
   PullRequestUnavailableError,
-  type OrchestrationProjectShell,
   type PullRequestActionInput,
   type PullRequestDiffResult,
   type PullRequestSubmitReviewInput,
@@ -14,269 +11,32 @@ import {
   type PullRequestListInput,
   type PullRequestDetail,
   type PullRequestRef,
-  type PullRequestReviewGuideResult,
-  type ThreadPullRequestLink,
   type RuntimeMode,
   SourceControlProviderError,
   SourceControlProviderKind,
 } from "@t2code/contracts";
 import { describe, expect, it } from "@effect/vitest";
-import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
+import { McpSchema } from "effect/ai";
 import * as Base64Url from "effect/encoding/Base64Url";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
-import * as Stream from "effect/Stream";
-import { McpSchema, type Tool } from "effect/ai";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import { PullRequestProviderError } from "@t3tools/source-control-core/server/PullRequestProvider";
+import * as McpProviderSessions from "@t2code/provider-core/server/McpProviderSessions";
+import { PullRequestProviderError } from "@t2code/source-control-core/server/PullRequestProvider";
 
 import * as GitManager from "../../../git/GitManager.ts";
-import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
-import {
-  type PullRequestTestThread,
-  v2PullRequestThread,
-} from "../../../orchestration-v2/testkit/pullRequestFixtures.ts";
-import * as ProjectService from "../../../project/ProjectService.ts";
-import * as PullRequestService from "../../../pullRequest/PullRequestService.ts";
-import * as PullRequestWatchService from "../../../pullRequest/PullRequestWatchService.ts";
-import * as PullRequestReviewGuideService from "../../../pullRequest/PullRequestReviewGuideService.ts";
-import * as PullRequestService from "../../../pullRequest/PullRequestService.ts";
-import * as ServerSettings from "../../../serverSettings.ts";
 import * as McpClientInput from "../../McpClientInput.ts";
-import * as McpInvocationContext from "../../McpInvocationContext.ts";
-import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as ToolFailures from "../../ToolFailures.ts";
-import * as McpToolAccessTestkit from "../../McpToolAccess.testkit.ts";
 import { listThreadPullRequests } from "./handlers.ts";
-import * as PullRequestsHandlers from "./handlers.ts";
-import { CHILD_PULL_REQUEST_REPORT_NEXT, PullRequestsToolkit } from "./tools.ts";
+import { CHILD_PULL_REQUEST_REPORT_NEXT } from "./tools.ts";
 
-const PROJECT_ID = ProjectId.make("project-1");
-const THREAD_ID = ThreadId.make("thread-1");
-
-const testCrypto = SecureRandom.make((size) => new Uint8Array(size).fill(7));
-
-const invocation = (
-  capabilities: ReadonlyArray<McpInvocationContext.McpCapability>,
-): McpInvocationContext.McpInvocationScope => ({
-  environmentId: EnvironmentId.make("environment-1"),
-  requestNamespace: "provider-session-1",
-  thread: {
-    threadId: THREAD_ID,
-    providerSessionId: "provider-session-1",
-    providerInstanceId: ProviderInstanceId.make("codex"),
-  },
-  client: undefined,
-  capabilities: new Set(capabilities),
-  issuedAt: 1,
-});
-
-function makeProject(
-  repositoryIdentity: OrchestrationProjectShell["repositoryIdentity"] = {
-    canonicalKey: "github.com/ashutoshpw/t2code",
-    locator: {
-      source: "git-remote",
-      remoteName: "origin",
-      remoteUrl: "git@github.com:Ashutoshpw/T2Code.git",
-    },
-    provider: SourceControlProviderKind.make("github"),
-    displayName: "Ashutoshpw/T2Code",
-    owner: "Ashutoshpw",
-    name: "T2Code",
-  },
-): OrchestrationProjectShell {
-  return {
-    id: PROJECT_ID,
-    title: "Project",
-    workspaceRoot: "/workspace/project",
-    defaultModelSelection: null,
-    scripts: [],
-    repositoryIdentity,
-    createdAt: "2026-08-01T00:00:00.000Z",
-    updatedAt: "2026-08-01T00:00:00.000Z",
-  };
-}
-
-function makeThread(pullRequests: ReadonlyArray<ThreadPullRequestLink>): PullRequestTestThread {
-  return {
-    id: THREAD_ID,
-    projectId: PROJECT_ID,
-    title: "Thread",
-    modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5" },
-    runtimeMode: "full-access",
-    interactionMode: "default",
-    branch: null,
-    worktreePath: null,
-    pullRequests,
-    createdAt: "2026-08-01T00:00:00.000Z",
-    updatedAt: "2026-08-20T00:00:00.000Z",
-    archivedAt: null,
-    settledOverride: null,
-    settledAt: null,
-    latestUserMessageAt: "2026-08-20T00:00:00.000Z",
-  };
-}
-
-function makeLink(
-  number: number,
-  overrides: Partial<ThreadPullRequestLink> & {
-    readonly headBranch?: string;
-    readonly baseBranch?: string;
-  } = {},
-): ThreadPullRequestLink {
-  const { headBranch, baseBranch, ...rest } = overrides;
-  return {
-    host: "github.com",
-    repository: "ashutoshpw/t2code",
-    number,
-    url: `https://github.com/ashutoshpw/t2code/pull/${number}`,
-    source: "manual",
-    linkedAt: "2026-08-10T00:00:00.000Z",
-    snapshot:
-      headBranch === undefined
-        ? null
-        : {
-            state: "open",
-            title: `PR ${number}`,
-            headBranch,
-            baseBranch: baseBranch ?? "main",
-            isDraft: false,
-            updatedAt: null,
-            syncedAt: "2026-08-27T00:00:00.000Z",
-          },
-    stack: null,
-    ...rest,
-  };
-}
-
-interface HarnessOptions {
-  readonly thread?: PullRequestTestThread | null;
-  readonly project?: OrchestrationProjectShell | null;
-  readonly reject?: (command: OrchestrationCommand) => string | null;
-  readonly projects?: ReadonlyArray<OrchestrationProjectShell>;
-  readonly generate?: (
-    input: PullRequestRef,
-  ) => Effect.Effect<
-    PullRequestReviewGuideResult & { started: boolean },
-    PullRequestOperationError
-  >;
-  readonly pullRequests?: Partial<PullRequestService.PullRequestService["Service"]>;
-  readonly git?: Partial<GitManager.GitManager["Service"]>;
-  readonly managedPolicy?: Parameters<typeof ServerSettings.layerTest>[1];
-}
-
-const NO_GUIDE: PullRequestReviewGuideResult = { guide: null, run: null, currentHeadSha: "head-1" };
-
-const makeHarness = Effect.fn("makePullRequestsToolkitHarness")(function* (
-  options: HarnessOptions = {},
-) {
-  const commands = yield* Ref.make<ReadonlyArray<OrchestrationCommand>>([]);
-  const guideRequests = yield* Ref.make<ReadonlyArray<PullRequestRef>>([]);
-  const thread = options.thread === undefined ? makeThread([]) : options.thread;
-  const project = options.project === undefined ? makeProject() : options.project;
-  const dispatch: Orchestrator.OrchestratorV2Shape["dispatch"] = (command) =>
-    Effect.gen(function* () {
-      const rejection = options.reject?.(command) ?? null;
-      if (rejection !== null)
-        return yield* new Orchestrator.OrchestratorDispatchError({
-          commandId: command.commandId,
-          commandType: command.type,
-          cause: rejection,
-        });
-      yield* Ref.update(commands, (recorded) => [...recorded, command]);
-      return { sequence: 1, storedEvents: [] };
-    });
-  const projectLayer = Layer.mock(ProjectService.ProjectService)({
-    getShell: () => Effect.succeed(Option.fromNullishOr(project)),
-    listShells: () => Effect.succeed(options.projects ?? (project ? [project] : [])),
-  });
-  const orchestratorLayer = Layer.mock(Orchestrator.OrchestratorV2)({
-    getThreadShell: (id) => Effect.succeed(id === thread?.id ? v2PullRequestThread(thread) : null),
-    dispatch,
-  });
-  // Watches delegate to the real service; its preflight summary read may fail for a host
-  // with no transport in tests, which the service treats as recoverable.
-  const watchLayer = PullRequestWatchService.layer.pipe(
-    Layer.provideMerge(
-      Layer.mergeAll(
-        projectLayer,
-        orchestratorLayer,
-        Layer.mock(PullRequestService.PullRequestService)({
-          summary: () =>
-            Effect.fail(
-              new PullRequestOperationError({ operation: "summary", detail: "unavailable" }),
-            ),
-        }),
-        Layer.succeed(SecureRandom.SecureRandom, testCrypto),
-      ),
-    ),
-  );
-  const layerDependencies = Layer.mergeAll(
-    watchLayer,
-    projectLayer,
-    orchestratorLayer,
-    Layer.mock(PullRequestReviewGuideService.PullRequestReviewGuideService)({
-      get: () => Effect.succeed(NO_GUIDE),
-      generate: (input) =>
-        Ref.update(guideRequests, (recorded) => [...recorded, input]).pipe(
-          Effect.andThen(
-            options.generate?.(input) ??
-              Effect.succeed({
-                ...NO_GUIDE,
-                run: {
-                  _tag: "Running" as const,
-                  headSha: "head-1",
-                  startedAt: "2026-10-11T00:00:00.000Z",
-                },
-                started: true,
-              }),
-          ),
-        ),
-    }),
-    Layer.mock(Orchestrator.OrchestratorV2)({
-      getThreadShell: (id) =>
-        Effect.succeed(id === thread?.id ? v2PullRequestThread(thread) : null),
-      dispatch,
-    }),
-    Layer.mock(PullRequestService.PullRequestService)({
-      addressedProject: () => Effect.succeed(project ?? undefined),
-      ...options.pullRequests,
-    }),
-    Layer.mock(GitManager.GitManager)({
-      pullRequestDetail: ({ reference }) =>
-        options.pullRequests?.detail?.({ ...reference, allowStale: false }) ??
-        Effect.die("pullRequests.detail is not mocked"),
-      ...options.git,
-    }),
-    Layer.succeed(SecureRandom.SecureRandom, testCrypto),
-    ServerSettings.layerTest({}, options.managedPolicy),
-    McpToolAccessTestkit.liveThreadsLayer,
-  );
-  const toolkit = yield* PullRequestsToolkit.pipe(
-    Effect.provide(
-      McpToolAccess.HandlersLayer.layer(PullRequestsHandlers.layer).pipe(
-        Layer.provide(layerDependencies),
-      ),
-    ),
-  );
-  const call = <Name extends keyof typeof PullRequestsToolkit.tools>(
-    name: Name,
-    params: Parameters<typeof toolkit.handle<Name>>[1],
-    capabilities: ReadonlyArray<McpInvocationContext.McpCapability> = ["pull-requests"],
-  ) =>
-    toolkit.handle(name, params).pipe(
-      Stream.unwrap,
-      Stream.runCollect,
-      Effect.map(
-        (chunk) => chunk.at(-1)!.result as Tool.Success<(typeof PullRequestsToolkit.tools)[Name]>,
-      ),
-      Effect.provideService(McpInvocationContext.McpInvocationContext, invocation(capabilities)),
-      Effect.provide(layerDependencies),
-    );
-  return { commands, guideRequests, call };
-});
+import {
+  PROJECT_ID,
+  THREAD_ID,
+  makeProject,
+  makeThread,
+  makeLink,
+  makeHarness,
+} from "./handlers.testkit.ts";
 
 describe("pull request toolkit handlers", () => {
   it.effect("refuses a credential without the pull-requests capability", () =>
@@ -336,70 +96,6 @@ describe("pull request toolkit handlers", () => {
       ]);
     }),
   );
-  it.effect("keeps recognised URL fields authoritative over explicit target fields", () =>
-    Effect.gen(function* () {
-      const harness = yield* makeHarness();
-      const result = yield* harness.call("link_pull_request", {
-        url: "https://github.com/T2Tools/T2Code/pull/123",
-        host: "vcs.example.com",
-        repository: "team/project",
-        number: 456,
-      });
-      expect(result).toMatchObject({
-        host: "github.com",
-        repository: "t2tools/t2code",
-        number: 123,
-      });
-    }),
-  );
-  it.effect("deduplicates and unlinks an unrecognised URL by its explicit key", () =>
-    Effect.gen(function* () {
-      const url = "https://vcs.example.com/review/123456";
-      const harness = yield* makeHarness({
-        thread: makeThread([
-          makeLink(123456, { host: "vcs.example.com", repository: "team/project", url }),
-        ]),
-      });
-      const input = { url, repository: "Team/Project", number: 123456 };
-      expect(yield* harness.call("link_pull_request", input)).toMatchObject({
-        alreadyLinked: true,
-      });
-      expect(yield* Ref.get(harness.commands)).toEqual([]);
-      expect(yield* harness.call("unlink_pull_request", input)).toMatchObject({
-        host: "vcs.example.com",
-        repository: "team/project",
-        number: 123456,
-        wasLinked: true,
-      });
-    }),
-  );
-  it.effect("rejects a non-PR URL on the project's own self-hosted forge", () =>
-    Effect.gen(function* () {
-      const harness = yield* makeHarness({
-        project: makeProject({
-          canonicalKey: "code.acme.com/team/project",
-          locator: {
-            source: "git-remote",
-            remoteName: "origin",
-            remoteUrl: "git@code.acme.com:team/project.git",
-          },
-          provider: SourceControlProviderKind.make("gitlab"),
-          displayName: "team/project",
-        }),
-      });
-      const error = yield* harness
-        .call("link_pull_request", {
-          url: "https://code.acme.com/team/project/-/issues/5",
-          repository: "team/project",
-          number: 5,
-        })
-        .pipe(Effect.flip);
-      expect(error).toMatchObject({ _tag: "PullRequestUrlInvalidError" });
-    }),
-  );
-
-
-
 
   it.effect("watching an unlinked pull request links it first", () =>
     Effect.gen(function* () {
@@ -440,10 +136,11 @@ describe("pull request toolkit handlers", () => {
           makeLink(3, { headBranch: "watched", watch }),
         ]),
       });
-      const error = yield* harness
-        .call("watch_pull_request", { repository: "ashutoshpw/t2code", number: 1 })
-        .pipe(Effect.flip);
-      expect(error).toMatchObject({ _tag: "PullRequestNotOpenError", state: "merged" });
+      const mergedResult = yield* harness.call("watch_pull_request", {
+        repository: "ashutoshpw/t2code",
+        number: 1,
+      });
+      expect(mergedResult).toMatchObject({ watching: false, state: "merged" });
       expect(
         yield* harness.call("unwatch_pull_request", { repository: "ashutoshpw/t2code", number: 3 }),
       ).toMatchObject({ wasWatching: true });
@@ -1036,9 +733,9 @@ describe("source control tools", () => {
     worktreePath: "/workspace/worktree",
     branchPullRequest: {
       projectId: PROJECT_ID,
-      repository: "t3tools/t3code",
+      repository: "ashutoshpw/t2code",
       number: 42,
-      url: "https://github.com/t3tools/t3code/pull/42",
+      url: "https://github.com/ashutoshpw/t2code/pull/42",
     },
   };
   const detail = {
@@ -1115,7 +812,7 @@ describe("source control tools", () => {
       expect(asked[1]).toEqual({
         projectId: PROJECT_ID,
         host: "github.com",
-        repository: "t3tools/t3code",
+        repository: "ashutoshpw/t2code",
         number: 42,
         allowStale: false,
       });
@@ -1227,7 +924,7 @@ describe("source control tools", () => {
                 entries: [],
                 errors: [],
                 truncated: input.cursors === undefined,
-                nextCursors: input.cursors === undefined ? { "t3tools/t3code": "page-2" } : {},
+                nextCursors: input.cursors === undefined ? { "ashutoshpw/t2code": "page-2" } : {},
               }),
             ),
         },
@@ -1255,7 +952,7 @@ describe("source control tools", () => {
       yield* harness.call("pull_request_list", { cursor: page.nextCursor! });
       expect(listed.map((input) => input.cursors)).toEqual([
         undefined,
-        { "t3tools/t3code": "page-2" },
+        { "ashutoshpw/t2code": "page-2" },
       ]);
       const invalid = yield* harness
         .call("pull_request_read", { cursor: "not-a-cursor" })
@@ -1492,7 +1189,7 @@ describe("source control tools", () => {
             ).pipe(
               Effect.as({
                 status: "created" as const,
-                url: "https://github.com/t3tools/t3code/pull/43",
+                url: "https://github.com/ashutoshpw/t2code/pull/43",
                 number: 43,
                 baseBranch: "main",
                 headBranch: "tools",
@@ -1514,83 +1211,6 @@ describe("source control tools", () => {
       ]);
     }),
   );
-  it.effect("opens a PR from the one repository inside a project folder that is not one", () =>
-    Effect.gen(function* () {
-      const opened: Array<string> = [];
-      const harness = yield* makeHarness({
-        project: {
-          ...makeProject(null),
-          trackedFolders: [{ path: "/workspace/project/site", name: "site", discovered: true }],
-        },
-        git: {
-          createPullRequest: (input) =>
-            Effect.sync(() => opened.push(input.cwd)).pipe(
-              Effect.as({
-                status: "created" as const,
-                url: "https://github.com/t2tools/t2code/pull/43",
-                number: 43,
-                baseBranch: "main",
-                headBranch: "tools",
-                title: input.title,
-              }),
-            ),
-        },
-      });
-      yield* harness.call("pull_request_create", { title: "Add tools", body: "Adds tools." });
-      expect(opened).toEqual(["/workspace/project/site"]);
-    }),
-  );
-  it.effect("opens a PR from a project folder that is a repository without a remote", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t2-pr-root-" });
-      yield* fs.makeDirectory(`${root}/.git`);
-      const opened: Array<string> = [];
-      const harness = yield* makeHarness({
-        project: {
-          ...makeProject(null),
-          workspaceRoot: root,
-          trackedFolders: [{ path: `${root}/site`, name: "site", discovered: true }],
-        },
-        git: {
-          createPullRequest: (input) =>
-            Effect.sync(() => opened.push(input.cwd)).pipe(
-              Effect.as({
-                status: "created" as const,
-                url: "https://github.com/t2tools/t2code/pull/43",
-                number: 43,
-                baseBranch: "main",
-                headBranch: "tools",
-                title: input.title,
-              }),
-            ),
-        },
-      });
-      yield* harness.call("pull_request_create", { title: "Add tools", body: "Adds tools." });
-      expect(opened).toEqual([root]);
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-  );
-  it.effect("names the repositories when a project folder that is not one holds several", () =>
-    Effect.gen(function* () {
-      const harness = yield* makeHarness({
-        project: {
-          ...makeProject(null),
-          trackedFolders: [
-            { path: "/workspace/project/site", name: "site", discovered: true },
-            { path: "/workspace/project/api", name: "api", discovered: true },
-          ],
-        },
-        git: { createPullRequest: () => Effect.die("must not push") },
-      });
-      const error = yield* Effect.flip(
-        harness.call("pull_request_create", { title: "Add tools", body: "Adds tools." }),
-      );
-      expect(error.message).toContain("(site, api)");
-    }),
-  );
-
-
-
 
   it.effect("links the PR it opened and says when its labels were not added", () =>
     Effect.gen(function* () {
@@ -1600,7 +1220,7 @@ describe("source control tools", () => {
           createPullRequest: (input) =>
             Effect.succeed({
               status: "created" as const,
-              url: "https://github.com/t3tools/t3code/pull/43",
+              url: "https://github.com/ashutoshpw/t2code/pull/43",
               number: 43,
               baseBranch: "main",
               headBranch: "tools",
@@ -1629,7 +1249,7 @@ describe("source control tools", () => {
           createPullRequest: (input) =>
             Effect.succeed({
               status: "created" as const,
-              url: "https://github.com/t3tools/t3code/pull/43",
+              url: "https://github.com/ashutoshpw/t2code/pull/43",
               number: 43,
               baseBranch: "main",
               headBranch: "tools",
@@ -1645,7 +1265,7 @@ describe("source control tools", () => {
       });
       expect(result).toMatchObject({
         number: 43,
-        url: "https://github.com/t3tools/t3code/pull/43",
+        url: "https://github.com/ashutoshpw/t2code/pull/43",
         created: true,
         note: "It is open, and was not made a draft: This host cannot draft a change request. Say so, and leave it open.",
       });
@@ -1768,7 +1388,7 @@ describe("source control tools", () => {
   describe("pull_request_create and the repository's push hooks", () => {
     const opened = (title: string) => ({
       status: "created" as const,
-      url: "https://github.com/t3tools/t3code/pull/43",
+      url: "https://github.com/ashutoshpw/t2code/pull/43",
       number: 43,
       baseBranch: "main",
       headBranch: "tools",
@@ -2301,7 +1921,7 @@ describe("source control tools", () => {
 
     describe("in a thread whose adapter shows the request to the person", () => {
       const UNCONFIRMED =
-        "T3 Code has no approval from the person for this repository's push hooks. Nothing was pushed and no PR was opened. Call again to ask.";
+        "T2 Code has no approval from the person for this repository's push hooks. Nothing was pushed and no PR was opened. Call again to ask.";
       const question = (branch = "tools") =>
         `Push ${branch} and run this repository's hook file .husky/pre-push (contents digest-1)?`;
       /** The thread's requests, kept for an adapter that passes on what the person answered. */

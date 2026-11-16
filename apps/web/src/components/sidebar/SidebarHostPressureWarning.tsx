@@ -1,12 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef } from "@t2code/client-runtime/environment";
 import {
   canHideHostPressureUntilClear,
   type HostPressureHide,
   HostPressureDismissals,
   hideHostPressure,
   shownHostPressureKinds,
-} from "@t3tools/client-runtime/host-pressure-dismissals";
+} from "@t2code/client-runtime/host-pressure-dismissals";
 import {
   type EnvironmentId,
   HOST_PRESSURE_KINDS,
@@ -14,7 +14,7 @@ import {
   type HostPressureAgent,
   type HostPressureKind,
   hostPressureRanking,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, plural, part } from "gt-react";
 import { TriangleAlertIcon, XIcon } from "lucide-react";
@@ -179,7 +179,7 @@ function kindExplanation(gt: GT, kind: HostPressureKind, pressure: HostPressure 
     case "disk":
       return pressure === null || pressure.diskFreeBytes === null
         ? gt`Agents fail once the disk is full. Remove worktrees you no longer need.`
-        : gt`${{ free: formatBytes(pressure.diskFreeBytes) }} left where T3 Code keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need.`;
+        : gt`${{ free: formatBytes(pressure.diskFreeBytes) }} left where T2 Code keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need.`;
     case "cpu":
       return gt`Work waits for a free CPU most of the time, so agents and builds run slowly.`;
     case "io":

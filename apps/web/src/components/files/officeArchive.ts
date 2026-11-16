@@ -1,4 +1,4 @@
-import { boundedZip } from "@t3tools/client-runtime/zip/bounded-zip";
+import { boundedZip } from "@t2code/client-runtime/zip/bounded-zip";
 import JSZip from "jszip";
 import { checkZipDirectory } from "@t2code/client-runtime/zip/directory";
 import { SaxesParser } from "saxes";

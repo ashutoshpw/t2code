@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t2code/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
@@ -41,6 +41,7 @@ const target = {
 
 describe("SSH route onboarding", () => {
   it.effect.each([
+    { failure: "ConnectionPersistenceError", provisionedId: environmentId },
     { failure: "ConnectionBlockedError", provisionedId: EnvironmentId.make("different-machine") },
   ] as const)("releases the unsaved route after $failure", ({ failure, provisionedId }) =>
     Effect.gen(function* () {
@@ -51,7 +52,6 @@ describe("SSH route onboarding", () => {
         Layer.mock(Persistence.ConnectionTargetStore)({
           list: Effect.succeed([saved]),
           listDisabled: Effect.succeed([]),
-          listPinned: Effect.succeed([]),
         }),
         Layer.mock(Persistence.ConnectionRegistrationStore)({
           register: () =>

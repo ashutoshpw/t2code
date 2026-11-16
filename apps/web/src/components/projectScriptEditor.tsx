@@ -1,4 +1,4 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@t2code/client-runtime/errors";
 import {
   AuthOrchestrationOperateScope,
   AuthSettingsWriteScope,
@@ -547,7 +547,7 @@ function ProjectScriptEditorForm({
               <Textarea
                 id="script-command"
                 data-script-command-input
-                // oxlint-disable-next-line t3code/no-untranslated-copy -- example shell command
+                // oxlint-disable-next-line t2code/no-untranslated-copy -- example shell command
                 placeholder="bun test"
                 value={command}
                 onChange={(event) => setCommand(event.target.value)}

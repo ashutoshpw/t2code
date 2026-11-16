@@ -82,7 +82,7 @@ import { resolvePullRequestState } from "./pullRequest/pullRequestPresentation";
 import { ThreadDetailsIssueRows } from "./chat/ThreadDetailsIssueRows";
 import { IssueGlyph, issueStatePresentation } from "./issue/issuePresentation";
 import { useSidebarLinkedIssueState } from "../state/issues";
-import type { ThreadIssueLink } from "@t3tools/contracts";
+import type { ThreadIssueLink } from "@t2code/contracts";
 
 export interface PrStatusIndicator {
   label: string;
@@ -251,7 +251,6 @@ function linkedPullRequestSnapshotStatus(
     sourceControlProvider: { kind, name: kind, baseUrl: "" },
   };
 }
-
 
 export interface ThreadPullRequestBadgePresentation {
   readonly Icon: PullRequestGlyphIcon;
@@ -464,7 +463,7 @@ function prStatusLabels(
   }
 }
 
-function resolveThreadPullRequestBadgePresentation(
+export function resolveThreadPullRequestBadgePresentation(
   {
     badge,
     number,

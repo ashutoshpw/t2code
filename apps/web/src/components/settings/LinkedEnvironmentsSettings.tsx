@@ -6,12 +6,12 @@ import {
 } from "@t2code/client-runtime/link-batch";
 import {
   ANOTHER_ADDRESS,
-  type LinkPairingInput,
   linkPairing,
-  staleLinkChoices,
+  type LinkPairingInput,
   linkRequestFailureMessage,
+  staleLinkChoices,
 } from "@t2code/client-runtime/link-request";
-import { ANOTHER_ADDRESS, linkRequestFailureMessage } from "@t2code/client-runtime/link-request";
+
 import {
   AuthAccessWriteScope,
   type AuthMcpClientAccess,
@@ -31,7 +31,7 @@ import { T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { type ReactNode, useId, useRef, useState } from "react";
 
 import { requestConfirmDialog } from "~/confirmDialog";
-import { useEnvironment } from "~/state/environments";
+import { useEnvironment, useEnvironments } from "~/state/environments";
 import { mintPairingCodeOn } from "~/state/peerPairingCode";
 import {
   peerLinkEnvironment,
@@ -39,7 +39,7 @@ import {
   useLinkBackOffers,
   useLinkThroughRoutes,
 } from "~/state/peerLinks";
-import { useEnvironments } from "~/state/environments";
+
 import { useEnvironmentQuery } from "~/state/query";
 import {
   useEnvironmentScope,
@@ -154,7 +154,7 @@ export function LinkedEnvironmentsSettings({
       ) : links.data.links.length === 0 ? (
         <SettingsRow
           title={gt`No linked environments`}
-          description={gt`Link another machine running T3 Code, such as a VPS, so agents here can launch and drive threads there.`}
+          description={gt`Link another machine running T2 Code, such as a VPS, so agents here can launch and drive threads there.`}
         />
       ) : (
         links.data.links.map((link) => (
@@ -763,7 +763,7 @@ export function useForgetPeerLink(environmentId: EnvironmentId, link: PeerLinkSu
         toastManager.add({
           type: "warning",
           title: gt`${{ label: link.label }} did not answer`,
-          description: gt`Revoke "T3 Code · …" in ${{ label: link.label }}'s Sharing & access to end the session there too.`,
+          description: gt`Revoke "T2 Code · …" in ${{ label: link.label }}'s Sharing & access to end the session there too.`,
         });
       }
     } else if (!isAtomCommandInterrupted(result)) {
