@@ -1,4 +1,9 @@
-import { T2_PROJECT_FILE_NAME, type EnvironmentId, type ProjectReadFileResult, type T2ProjectFile } from "@t2code/contracts";
+import {
+  T2_PROJECT_FILE_NAME,
+  type EnvironmentId,
+  type ProjectReadFileResult,
+  type T2ProjectFile,
+} from "@t2code/contracts";
 import { parseT2ProjectFile } from "@t2code/shared/t2ProjectFile";
 import { executeAtomQuery } from "@t2code/client-runtime/state/runtime";
 import { AsyncResult } from "effect/reactivity";

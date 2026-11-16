@@ -21,7 +21,7 @@ import {
   withStoredThreadModelOptions,
   type ModelOption,
 } from "./modelOptions";
-import { groupModelsBySubProvider } from "@t3tools/client-runtime/providerSubProviders";
+import { groupModelsBySubProvider } from "@t2code/client-runtime/providerSubProviders";
 
 describe("mobile model options", () => {
   it("presents fx catalog models with fx routing metadata", () => {

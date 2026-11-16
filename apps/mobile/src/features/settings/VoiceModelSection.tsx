@@ -1,4 +1,4 @@
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@t2code/client-runtime/errors";
 import { T, useGT, useLocale, Var } from "gt-react-native";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
@@ -147,7 +147,7 @@ function ModelStats(props: { readonly model: EnvironmentSpeechModel; readonly la
             "score",
             <T key="score">
               <Var>{languageLabel(code, locale)}</Var>{" "}
-              <Text className="font-t3-medium text-foreground">
+              <Text className="font-t2-medium text-foreground">
                 <Var>{score.grade}</Var>
               </Text>{" "}
               (<Var>{score.errorPercent}</Var>% error)
@@ -160,7 +160,7 @@ function ModelStats(props: { readonly model: EnvironmentSpeechModel; readonly la
           [
             "speed",
             <>
-              <Text className="font-t3-medium text-foreground">
+              <Text className="font-t2-medium text-foreground">
                 {Number(data.secondsPer30s.accelerated.toFixed(2))} s
               </Text>{" "}
               / 30 s

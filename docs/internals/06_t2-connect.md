@@ -52,12 +52,36 @@ Deployment and Clerk configuration live in the [Connect setup runbook](../operat
 - Idle tunnel reclamation deletes only tunnels whose host has registered recovery (and never
   unallocated orphans) so hosts that cannot self-heal are left alone.
 
-## T3 Chat plan cap link
+## Managed tunnel limits
 
-T3 Chat uses WorkOS rather than Clerk, so accounts link by user consent via a shared secret. T3 Chat
-owns the link and plan state; the relay stores no copy and queries T3 Chat only when an account hits
-its default cap for a new environment, failing closed to the default cap without disrupting existing
-slots.
+The relay defaults to three managed tunnels per account. The limit and usage
+are checked under the same per-account database lock when allocating a tunnel.
+An account can free a slot by unlinking an environment it no longer uses.
+
+## The relay client follows the server's pin
+
+The host runs `cloudflared` pinned by `CLOUDFLARED_VERSION` in
+[`relayClient.ts`](../../packages/shared/src/relayClient.ts), and bumping it there
+(version, URLs, and checksums) is the whole release step. A linked host that
+starts a server with a new pin keeps its connector up on the newest older managed
+release, installs the pinned one in the background, then starts a second
+connector on it for the same tunnel. The old connector stops only after the new
+one registers, so the swap never takes the host off the relay. If the new one
+fails to spawn, the old one keeps serving and the install retries later. A host
+with no relay client installs one first. A `cloudflared` on `PATH` or an explicit `T2CODE_CLOUDFLARED_PATH` is the
+user's choice and is never replaced, since linking asks before downloading.
+
+Once the pinned release registers a connection, managed releases older than the
+pin are deleted except the newest of them. That one, and any newer release, can
+belong to another server sharing the same T2 home, such as a rollback after a
+failed update, which could not run again without it.
+
+The version comes from running `cloudflared version`, not from the folder name.
+Connectors from before `--no-autoupdate` replaced themselves in place, so a
+managed folder can hold another release. Such a binary still runs as a fallback
+while the pin installs. Every binary needs `CLOUDFLARED_MIN_VERSION`, the oldest
+release that accepts every flag the connector is started with. Raise it whenever
+a new flag is added.
 
 ## OAuth traps
 

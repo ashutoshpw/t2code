@@ -834,11 +834,11 @@ const ServerWsRpcGroup = WsRpcGroup.omit(
   .merge(SpacesRpc.group)
   .middleware(RpcInstrumentation);
 
-// RpcGroup.toLayer derives each handler's requirements by scanning every RPC in
-// the group, so its type cost grows with handlers × RPCs. Near 200 methods that
-// crosses TypeScript's instantiation limit and the layer's requirements degrade to
-// `any`, so the handlers are registered as two disjoint, smaller groups.
+// Handler requirements are derived across each group. Keep the Spaces methods
+// in their own group so the two upstream groups stay below TypeScript's limit.
 type ServerWsRpc = RpcGroup.Rpcs<typeof ServerWsRpcGroup>;
+type SpacesWsRpc = Extract<ServerWsRpc, { readonly _tag: `spaces.${string}` }>;
+const isSpacesWsRpc = (rpc: ServerWsRpc): rpc is SpacesWsRpc => rpc._tag.startsWith("spaces.");
 const SPLIT_WS_RPC_PREFIXES = [
   "server",
   "pullRequests",
@@ -853,11 +853,14 @@ type SplitWsRpc = Extract<
 >;
 const isSplitWsRpc = (rpc: ServerWsRpc): rpc is SplitWsRpc =>
   SPLIT_WS_RPC_PREFIXES.some((prefix) => rpc._tag.startsWith(`${prefix}.`));
-const isOtherWsRpc = (rpc: ServerWsRpc): rpc is Exclude<ServerWsRpc, SplitWsRpc> =>
-  !isSplitWsRpc(rpc);
+type OtherWsRpc = Exclude<ServerWsRpc, SplitWsRpc | SpacesWsRpc>;
+const isOtherWsRpc = (rpc: ServerWsRpc): rpc is OtherWsRpc =>
+  !isSplitWsRpc(rpc) && !isSpacesWsRpc(rpc);
 const serverWsRpcs = Array.from(ServerWsRpcGroup.requests.values());
+const SpacesWsRpcGroup = RpcGroup.make(...serverWsRpcs.filter(isSpacesWsRpc));
 const SplitWsRpcGroup = RpcGroup.make(...serverWsRpcs.filter(isSplitWsRpc));
 const OtherWsRpcGroup = RpcGroup.make(...serverWsRpcs.filter(isOtherWsRpc));
+
 function toAuthAccessStreamEvent(
   change: Exclude<
     PairingGrantStore.BootstrapCredentialChange | SessionStore.SessionCredentialChange,
@@ -4075,13 +4078,13 @@ export const layerWsRpc = (
             ),
           ),
       });
+      const registeredSpacesHandlers: Pick<typeof handlers, SpacesWsRpc["_tag"]> = handlers;
       const splitHandlers: Pick<typeof handlers, SplitWsRpc["_tag"]> = handlers;
-      const otherHandlers: Pick<typeof handlers, Exclude<ServerWsRpc, SplitWsRpc>["_tag"]> =
-        handlers;
-      return Context.merge(
-        yield* SplitWsRpcGroup.toHandlers(splitHandlers),
-        yield* OtherWsRpcGroup.toHandlers(otherHandlers),
-      );
+      const otherHandlers: Pick<typeof handlers, OtherWsRpc["_tag"]> = handlers;
+      const spaces = yield* SpacesWsRpcGroup.toHandlers(registeredSpacesHandlers);
+      const split = yield* SplitWsRpcGroup.toHandlers(splitHandlers);
+      const other = yield* OtherWsRpcGroup.toHandlers(otherHandlers);
+      return Context.merge(Context.merge(spaces, split), other);
     }),
   );
 

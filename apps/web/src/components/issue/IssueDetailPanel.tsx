@@ -1,6 +1,6 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { issueEventSentence, issueWriteAccess } from "@t3tools/client-runtime/issue-presentation";
-import { createIssueCommentPager } from "@t3tools/client-runtime/state/issues";
+import { issueEventSentence, issueWriteAccess } from "@t2code/client-runtime/issue-presentation";
+import { createIssueCommentPager } from "@t2code/client-runtime/state/issues";
 import {
   issueAssigneeHeld,
   issueAssigneeSearchView,
@@ -10,9 +10,9 @@ import {
   issuePicksFor,
   issueWriteAfterPicks,
   noIssuePicks,
-} from "@t3tools/client-runtime/issue-selection";
-import { isSelected, toggleSelection } from "@t3tools/client-runtime/pull-request-selection";
-import { executeAtomQuery, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+} from "@t2code/client-runtime/issue-selection";
+import { isSelected, toggleSelection } from "@t2code/client-runtime/pull-request-selection";
+import { executeAtomQuery, squashAtomCommandFailure } from "@t2code/client-runtime/state/runtime";
 import type {
   EnvironmentId,
   IssueAssigneeCandidate,
@@ -27,7 +27,7 @@ import type {
   IssueRef,
   PullRequestRef,
   ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -483,7 +483,7 @@ export function IssueDetailPanel({
         ]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const restoringScroll = useRef(false);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- restores the issue scroller before paint, including when detail loads after a remount
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- restores the issue scroller before paint, including when detail loads after a remount
   useLayoutEffect(() => {
     const scroller = scrollRef.current;
     if (scrollKey === null || scroller === null) return;

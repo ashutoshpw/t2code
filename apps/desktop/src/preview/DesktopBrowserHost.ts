@@ -18,7 +18,17 @@ import * as Stream from "effect/Stream";
 
 import { createCdpRelayConnection, type CdpRelayConnection } from "./CdpRelay.ts";
 import {
-  type FrameDetachWatch,
+  type DesktopBrowserTabKey,
+  FD_TRANSPORT,
+  keyOf,
+  turnKey,
+  transportOf,
+  hostedKeyOf,
+} from "./DesktopBrowserTabIdentity.ts";
+export type { DesktopBrowserTabKey } from "./DesktopBrowserTabIdentity.ts";
+
+import { trackFrameSession, watchFrameDetach } from "./FrameSessions.ts";
+import {
   type PointerRoute,
   routeKeysToFrame,
   routeMouseToFrame,
@@ -50,13 +60,6 @@ const PAINT_NUDGE_IN_FLIGHT = 2;
 const FIRST_PAGE_TIMEOUT = "5 seconds";
 const ERR_ABORTED = -3;
 
-export interface DesktopBrowserTabKey {
-  readonly threadId: string;
-  readonly tabId: string;
-  /** Which server this tab belongs to; bundled tabs omit it. */
-  readonly transportId?: string | undefined;
-}
-
 export interface DesktopBrowserTabDebugger {
   readonly webContents: Electron.WebContents;
   readonly debugger: Electron.Debugger;
@@ -65,63 +68,6 @@ export interface DesktopBrowserTabDebugger {
   /** Whether the person at this window is annotating the page, whose overlay is theirs alone. */
   readonly annotating?: () => boolean;
 }
-
-const keyOf = ({ threadId, tabId }: DesktopBrowserTabKey) => `${threadId}\u0000${tabId}`;
-
-/** Tabs of the bundled server cross the bootstrap fds; every remote server gets its own id. */
-const FD_TRANSPORT = "fd";
-const turnKey = (transport: string, threadId: string) => `${transport}\u0000${threadId}`;
-const transportOf = (key: DesktopBrowserTabKey) => key.transportId ?? FD_TRANSPORT;
-const hostedKeyOf = (key: DesktopBrowserTabKey) => `${transportOf(key)}\u0000${keyOf(key)}`;
-
-const trackFrameSession = (
-  tab: {
-    readonly frameSessions: Map<string, string>;
-    readonly frameDetachListeners: Map<string, Set<() => void>>;
-  },
-  method: string,
-  params: unknown,
-) => {
-  if (method === "Target.attachedToTarget") {
-    const { sessionId, targetInfo } = params as {
-      readonly sessionId?: string;
-      readonly targetInfo?: { readonly targetId?: string; readonly type?: string };
-    };
-    if (targetInfo?.type === "iframe" && targetInfo.targetId && sessionId) {
-      tab.frameSessions.set(targetInfo.targetId, sessionId);
-    }
-  } else if (method === "Target.detachedFromTarget") {
-    const { sessionId } = params as { readonly sessionId?: string };
-    for (const [frameId, frameSession] of tab.frameSessions) {
-      if (frameSession === sessionId) tab.frameSessions.delete(frameId);
-    }
-    if (sessionId === undefined) return;
-    const listeners = tab.frameDetachListeners.get(sessionId);
-    tab.frameDetachListeners.delete(sessionId);
-    for (const listener of listeners ?? []) listener();
-  }
-};
-
-const watchFrameDetach =
-  (tab: {
-    readonly frameSessions: Map<string, string>;
-    readonly frameDetachListeners: Map<string, Set<() => void>>;
-  }): FrameDetachWatch =>
-  (sessionId, listener) => {
-    if (![...tab.frameSessions.values()].includes(sessionId)) {
-      listener();
-      return () => {};
-    }
-    const listeners = tab.frameDetachListeners.get(sessionId) ?? new Set();
-    tab.frameDetachListeners.set(sessionId, listeners);
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-      if (listeners.size === 0 && tab.frameDetachListeners.get(sessionId) === listeners) {
-        tab.frameDetachListeners.delete(sessionId);
-      }
-    };
-  };
 
 interface AttachedTab {
   readonly key: DesktopBrowserTabKey;
@@ -458,12 +404,12 @@ export const make = Effect.gen(function* () {
     syncPainting(tab);
     const sendNudged = () => nudgedUntilSettled(tab, () => tab.capturing.has(sent), send);
     // Sent at once when already drawn, so it keeps its place among the commands after it.
-    return (drawnTabs.has(hostedKeyOf(tab.key)) ? sendNudged() : whenDrawn(tab).then(sendNudged)).finally(
-      () => {
-        tab.capturing.delete(sent);
-        syncPainting(tab);
-      },
-    );
+    return (
+      drawnTabs.has(hostedKeyOf(tab.key)) ? sendNudged() : whenDrawn(tab).then(sendNudged)
+    ).finally(() => {
+      tab.capturing.delete(sent);
+      syncPainting(tab);
+    });
   };
 
   /**

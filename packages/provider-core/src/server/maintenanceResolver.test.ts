@@ -368,7 +368,7 @@ it.layer(
     "uses npm's registry for $install installs (exit $exitCode, output $stdout)",
     (fixture) =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-registry-version");
+        const tempDir = yield* makeTempDir("t2-registry-version");
         const npmBinDir = NodePath.join(tempDir, "npm-bin");
         writeExecutable(NodePath.join(npmBinDir, "npm"));
         const binaryPath = NodePath.join(tempDir, ".local/bin/native-package-tool");
@@ -441,7 +441,7 @@ it.layer(
     "neither a refresh nor the probe timeout kills a slow npm version check or starts another download",
     () =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-interrupted-npm-view");
+        const tempDir = yield* makeTempDir("t2-interrupted-npm-view");
         const npmBinDir = NodePath.join(tempDir, "npm-bin");
         writeExecutable(NodePath.join(npmBinDir, "npm"));
         const binaryPath = NodePath.join(tempDir, ".local/bin/native-package-tool");
@@ -582,10 +582,10 @@ it.layer(
   );
 
   it.effect.skipIf(windowsHost)(
-    "gives npm view T3's own lasting npm cache and drops its partial download on interrupt",
+    "gives npm view T2's own lasting npm cache and drops its partial download on interrupt",
     () =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-npm-view-cache");
+        const tempDir = yield* makeTempDir("t2-npm-view-cache");
         yield* Effect.addFinalizer(() =>
           Effect.sync(() => NodeFS.rmSync(tempDir, { recursive: true, force: true })),
         );
@@ -593,7 +593,7 @@ it.layer(
         writeExecutable(NodePath.join(npmBinDir, "npm"));
         const binaryPath = NodePath.join(tempDir, ".local/bin/native-package-tool");
         writeExecutable(binaryPath);
-        const npmCacheDir = NodePath.join(tempDir, "t3-caches", "npm");
+        const npmCacheDir = NodePath.join(tempDir, "t2-caches", "npm");
         const cacheDirs: Array<unknown> = [];
         const viewStarted = yield* Deferred.make<void>();
         const spawner = ChildProcessSpawner.make((command) => {
@@ -650,7 +650,7 @@ it.layer(
     "keeps configured npm registries' latest versions apart for one install",
     () =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-npm-registry-isolation");
+        const tempDir = yield* makeTempDir("t2-npm-registry-isolation");
         yield* Effect.addFinalizer(() =>
           Effect.sync(() => NodeFS.rmSync(tempDir, { recursive: true, force: true })),
         );
@@ -979,7 +979,7 @@ it.layer(
   ]) {
     it.effect.skipIf(windowsHost)(`checks MacPorts ownership for ${fixture.name}`, () =>
       Effect.gen(function* () {
-        const prefix = yield* makeTempDir("t3-macports-owner");
+        const prefix = yield* makeTempDir("t2-macports-owner");
         const port = NodePath.join(prefix, "bin", "port");
         writeExecutable(port);
         const real = fixture.npm
@@ -1386,7 +1386,7 @@ it.layer(
 
   it.effect.skipIf(windowsHost)("upgrades a mise tool through a shim of a Nix-installed mise", () =>
     Effect.gen(function* () {
-      const tempDir = yield* makeTempDir("t3-nix-mise-shim");
+      const tempDir = yield* makeTempDir("t2-nix-mise-shim");
       const mise = miseFixture(tempDir, { misePresent: false });
       const nixMise = "/nix/store/0c2kbzqz3m0m4hcx2g7hq1n5wfs9a6xd-mise-2026.1.0/bin/mise";
       const spawned: Array<ReadonlyArray<string>> = [];
@@ -1711,7 +1711,7 @@ it.layer(
     "asks npm about every provider package installed into the same global prefix",
     () =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-npm-latest-shared");
+        const tempDir = yield* makeTempDir("t2-npm-latest-shared");
         const npmBinDir = NodePath.join(tempDir, "npm-bin");
         writeExecutable(NodePath.join(npmBinDir, "npm"));
         const binaryPath = linkIntoPackage(tempDir, "package-tool", [
@@ -1804,7 +1804,7 @@ it.layer(
     "advertises $case for bun-global installs",
     (fixture) =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-bun-latest");
+        const tempDir = yield* makeTempDir("t2-bun-latest");
         const bunBinDir = NodePath.join(tempDir, ".bun", "bin");
         writeExecutable(NodePath.join(bunBinDir, "bun"));
         writeExecutable(NodePath.join(bunBinDir, "package-tool"));
@@ -1990,7 +1990,7 @@ it.layer(
     "prefers npm ownership over the Node keg the package lives under",
     () =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-homebrew-node-capabilities");
+        const tempDir = yield* makeTempDir("t2-homebrew-node-capabilities");
         const keg = NodePath.join(tempDir, "Cellar", "node", "22.1.0");
         const target = NodePath.join(
           keg,
@@ -2372,7 +2372,7 @@ it.layer(
     "upgrades the mapped mise tool through $name requested as latest",
     (fixture) =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-mise-upgrade");
+        const tempDir = yield* makeTempDir("t2-mise-upgrade");
         const mise = miseFixture(tempDir, {
           ...(fixture.dataDir ? { dataDir: NodePath.join(tempDir, fixture.dataDir) } : {}),
           ...(fixture.backend ? { backend: fixture.backend } : {}),
@@ -2420,7 +2420,7 @@ it.layer(
     "leaves $name manual-only",
     (fixture) =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-mise-manual");
+        const tempDir = yield* makeTempDir("t2-mise-manual");
         const mise = miseFixture(tempDir, {
           misePresent: !("misePresent" in fixture),
           tool: "tool" in fixture ? fixture.tool : "package-tool",
@@ -2472,7 +2472,7 @@ it.layer(
     "keeps the provider's own updater for an install mise does not own",
     () =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-mise-native");
+        const tempDir = yield* makeTempDir("t2-mise-native");
         const nativePath = NodePath.join(tempDir, ".local", "bin", "native-package-tool");
         writeExecutable(nativePath);
         const miseMappedNative = makePackageManagedProviderMaintenanceResolver({
@@ -2519,7 +2519,7 @@ it.layer(
     "keeps $name in a custom data dir manual-only instead of running its own updater",
     (fixture) =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-mise-custom-manual");
+        const tempDir = yield* makeTempDir("t2-mise-custom-manual");
         const mise = miseFixture(tempDir, { dataDir: NodePath.join(tempDir, "data") });
         let binaryPath = mise.latestBinaryPath;
         let installed = mise.installed("pinned" in fixture ? { requested_version: "1.0.0" } : {});
@@ -2554,7 +2554,7 @@ it.layer(
     "updates an npm global under mise's Node with npm even when mise runs it",
     () =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-mise-node-npm");
+        const tempDir = yield* makeTempDir("t2-mise-node-npm");
         const mise = miseFixture(tempDir);
         const nodePrefix = NodePath.join(tempDir, "mise", "installs", "node", "22.0.0");
         const binaryPath = NodePath.join(nodePrefix, "bin", "package-tool");
@@ -2597,7 +2597,7 @@ it.layer(
     "asks mise for its latest release only while update checks are enabled",
     () =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-mise-latest");
+        const tempDir = yield* makeTempDir("t2-mise-latest");
         const mise = miseFixture(tempDir);
         const spawned: Array<ReadonlyArray<string>> = [];
         const capabilities = yield* resolveProviderMaintenanceCapabilitiesEffect(miseToolUpdate, {
@@ -2645,7 +2645,7 @@ it.layer(
     "keeps each mise environment's latest release apart",
     () =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-mise-latest-env");
+        const tempDir = yield* makeTempDir("t2-mise-latest-env");
         const mise = miseFixture(tempDir);
         const advise = (env: NodeJS.ProcessEnv, latest: string) =>
           resolveProviderMaintenanceCapabilitiesEffect(miseToolUpdate, {
@@ -2688,7 +2688,7 @@ it.layer(
     "reports an unknown latest version when mise latest $name",
     (fixture) =>
       Effect.gen(function* () {
-        const tempDir = yield* makeTempDir("t3-mise-latest-unknown");
+        const tempDir = yield* makeTempDir("t2-mise-latest-unknown");
         const mise = miseFixture(tempDir);
         const capabilities = yield* resolveProviderMaintenanceCapabilitiesEffect(miseToolUpdate, {
           binaryPath: mise.latestBinaryPath,

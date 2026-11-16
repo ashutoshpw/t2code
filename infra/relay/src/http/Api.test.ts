@@ -1460,6 +1460,7 @@ describe("relay routing fallback", () => {
       });
       const environmentLinks = EnvironmentLinks.EnvironmentLinks.of({
         updateLabel: () => Effect.die("unused updateLabel"),
+        updateLiveActivityPreference: () => Effect.die("unused updateLiveActivityPreference"),
         upsert: () => Effect.die("unused upsert"),
         listDeliveryUsersForEnvironment: () => Effect.succeed([]),
         listForUser: () => Effect.succeed([]),

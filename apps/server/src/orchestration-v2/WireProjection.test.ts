@@ -169,11 +169,11 @@ describe("orchestration V2 wire projection", () => {
     const thread = {
       threadId: "thread-1",
       title: "Recorded title",
-      link: "[Recorded title](t3-thread://v2/linked-environment/thread-1)",
+      link: "[Recorded title](t2-thread://v2/linked-environment/thread-1)",
     };
     const item = {
       ...base,
-      toolName: "mcp__t3-code__t3_thread_read",
+      toolName: "mcp__t2-code__t2_thread_read",
       output: [{ type: "text", text: JSON.stringify({ thread, items: ["x".repeat(24_000)] }) }],
     };
     expect(projectTurnItemForWire(item)).toEqual({

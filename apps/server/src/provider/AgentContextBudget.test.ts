@@ -1,3 +1,5 @@
+import { SourceControlDrivers } from "../sourceControl/builtInDrivers.ts";
+import { WorkspacePreviewRevisions } from "../assets/WorkspacePreviewRevisions.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
@@ -71,6 +73,8 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(AssetSigner)({}),
   Layer.mock(SpacesService)({}),
   Layer.mock(WorkspacePaths)({}),
+  Layer.mock(WorkspacePreviewRevisions)({}),
+  Layer.succeed(SourceControlDrivers, []),
   Layer.mock(ProjectFaviconResolver)({}),
   Layer.mock(DeviceService)({}),
   Layer.mock(DocumentText)({}),

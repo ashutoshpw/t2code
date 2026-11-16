@@ -24,6 +24,8 @@ import type { ModelOption } from "../../lib/modelOptions";
 import {
   buildComposerModelItems,
   buildComposerSlashCommandItems,
+} from "./composerCommandMenuItems";
+import {
   resolveComposerCommandSelection,
   resolveComposerMenuSelection,
 } from "./use-composer-command-menu";

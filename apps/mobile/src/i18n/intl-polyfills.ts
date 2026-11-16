@@ -26,6 +26,7 @@ import { Platform } from "react-native";
 if (Platform.OS === "android") {
   const collator = new Intl.Collator();
   const localeCompare = String.prototype.localeCompare;
+  // oxlint-disable-next-line eslint/no-extend-native -- Locally patches the Hermes prototypes so default formatting can reuse formatters.
   String.prototype.localeCompare = function (
     this: string,
     that: string,
@@ -89,12 +90,15 @@ if (Platform.OS === "android") {
       }
       return formatter.format(this);
     };
+  // oxlint-disable-next-line eslint/no-extend-native -- Locally patches the Hermes prototypes so default formatting can reuse formatters.
   Date.prototype.toLocaleString = cachedDateMethod(Date.prototype.toLocaleString, "any", "all");
+  // oxlint-disable-next-line eslint/no-extend-native -- Locally patches the Hermes prototypes so default formatting can reuse formatters.
   Date.prototype.toLocaleDateString = cachedDateMethod(
     Date.prototype.toLocaleDateString,
     "date",
     "date",
   );
+  // oxlint-disable-next-line eslint/no-extend-native -- Locally patches the Hermes prototypes so default formatting can reuse formatters.
   Date.prototype.toLocaleTimeString = cachedDateMethod(
     Date.prototype.toLocaleTimeString,
     "time",

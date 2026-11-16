@@ -1,10 +1,10 @@
-import { EnvironmentId } from "@t3tools/contracts";
-import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
+import { EnvironmentId } from "@t2code/contracts";
+import { BUILT_IN_THEMES } from "@t2code/shared/themePalettes";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 const query = vi.hoisted(() => vi.fn());
 vi.mock(
-  import("@t3tools/client-runtime/state/runtime"),
+  import("@t2code/client-runtime/state/runtime"),
   () =>
     ({
       executeAtomQuery: query,

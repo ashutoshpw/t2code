@@ -1,5 +1,5 @@
 import { m } from "../i18n/messages";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@t2code/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t2code/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t2code/client-runtime/state/runtime";

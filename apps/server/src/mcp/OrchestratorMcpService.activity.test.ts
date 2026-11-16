@@ -692,7 +692,7 @@ it("readThread includes completed user input answers in activity text", async ()
   }).pipe(Effect.provide(layer), Effect.runPromise);
 });
 
-it("readThread does not attribute the /compact T3 Code sends before a stale send to the user", async () => {
+it("readThread does not attribute the /compact T2 Code sends before a stale send to the user", async () => {
   const compactRunId = RunId.make("run-mcp-compact-on-return");
   const sendRunId = RunId.make("run-mcp-held-send");
   const compactMessageId = MessageId.make("message-mcp-compact-on-return");
@@ -916,7 +916,7 @@ it("readThread returns the newest items that fit the response budget", async () 
         thread: undefined,
         client: {
           sessionId: "laptop",
-          label: "T3 Code · laptop",
+          label: "T2 Code · laptop",
           access: "auto",
           linked: true,
         },
@@ -939,7 +939,7 @@ it("readThread returns the newest items that fit the response budget", async () 
     expect(outside.items.at(-1)?.position).toBe(99);
     expect(outside.earlierPosition).toBe(outside.items[0]?.position);
     expect(outside.hasMore).toBe(false);
-    // The t3 thread CLI pages forward from here, following only hasMore.
+    // The t2 thread CLI pages forward from here, following only hasMore.
     expect(fromStart.items[0]?.position).toBe(0);
     expect(fromStart.hasMore).toBe(true);
     expect(fromStart.nextPosition).toBe(fromStart.items.at(-1)?.position);

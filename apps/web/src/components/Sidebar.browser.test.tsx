@@ -1025,7 +1025,11 @@ describe("sidebar thread card layout", () => {
     stack.defer(() => style.remove());
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarRowLayout: layout });
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      sidebarRowLayout: layout,
+      sidebarWorkingShelfEnabled: true,
+    });
     const shortProject = project("web");
     const longName = "a-project-name-long-enough-to-crowd-any-line-it-is-placed-on";
     const remoteId = EnvironmentId.make("remote");
@@ -1071,9 +1075,9 @@ describe("sidebar thread card layout", () => {
           pullRequests: [
             {
               host: "github.com",
-              repository: "pingdotgg/t2code",
+              repository: "pingdotgg/t3code",
               number: 4242,
-              url: "https://github.com/pingdotgg/t2code/pull/4242",
+              url: "https://github.com/pingdotgg/t3code/pull/4242",
               source: "manual" as const,
               linkedAt: "2026-01-01T00:00:00.000Z",
               snapshot: null,
@@ -1084,10 +1088,10 @@ describe("sidebar thread card layout", () => {
             {
               tracker: IssueTrackerKind.make("github"),
               host: "github.com",
-              scope: "pingdotgg/t2code",
+              scope: "pingdotgg/t3code",
               key: "123",
               projectId: shortProject.id,
-              url: "https://github.com/pingdotgg/t2code/issues/123",
+              url: "https://github.com/pingdotgg/t3code/issues/123",
               source: "manual" as const,
               linkedAt: "2026-01-01T00:00:00.000Z",
               displayKey: "#123",

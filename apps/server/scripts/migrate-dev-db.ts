@@ -433,7 +433,7 @@ export const dropResumableFamilies = Effect.fn("dropResumableDevDbFamilies")(fun
       Effect.map((info) => Option.map(info.ino, (ino) => `${info.dev}:${ino}`)),
       Effect.orElseSucceed(() => Option.none<string>()),
     );
-  const sharedHome = path.resolve(options.sharedHome ?? path.join(NodeOS.homedir(), ".t3"));
+  const sharedHome = path.resolve(options.sharedHome ?? path.join(NodeOS.homedir(), ".t2"));
   const liveDatabase = path.join(sharedHome, "userdata", "statev2.sqlite");
   const [target, live] = yield* Effect.all([resolve(databasePath), resolve(liveDatabase)]);
   const targetIdentity = yield* identity(target);
@@ -971,7 +971,11 @@ export const migrateDevDbCommand = Command.make(
 
 if (import.meta.main) {
   Command.run(migrateDevDbCommand, { version: "0.0.0" }).pipe(
-    Effect.provide(SpacesDatabaseTools.layer.pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest)))),
+    Effect.provide(
+      SpacesDatabaseTools.layer.pipe(
+        Layer.provideMerge(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest)),
+      ),
+    ),
     NodeRuntime.runMain,
   );
 }

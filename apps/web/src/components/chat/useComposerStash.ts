@@ -205,12 +205,16 @@ export function useComposerStash(input: {
   });
 
   const refuseOwnedEditMutation = () => {
-    if (editingQueuedMessage?.canMoveToStash || !isQueuedEditDraftOwned(composerDraftTarget)) return false;
+    if (editingQueuedMessage?.canMoveToStash || !isQueuedEditDraftOwned(composerDraftTarget))
+      return false;
     toastManager.add({
       type: "info",
-      title: "Finish the queued edit first",
-      description:
-        "Save the queued message or use Save recovery before stashing or restoring into this edit. You can still delete other stash entries to free space.",
+      title: m(msg("Finish the queued edit first")),
+      description: m(
+        msg(
+          "Save the queued message or use Save recovery before stashing or restoring into this edit. You can still delete other stash entries to free space.",
+        ),
+      ),
     });
     return true;
   };
@@ -227,16 +231,29 @@ export function useComposerStash(input: {
           toastManager.add({
             type: uncertain || attempt.outcome === "failed" ? "warning" : "info",
             title: `${attempt.selection.model.slice(0, 160)}: ${attempt.outcome}`,
-            description: `Saved model options: ${JSON.stringify(attempt.selection.options ?? []).slice(0, 1000)}.${uncertain ? " The environment may have accepted this send. Check its thread before retrying." : " Accepted models are excluded from recovery sends."}`,
+            description: m(msg("Saved model options: {options}. {details}"), {
+              options: JSON.stringify(attempt.selection.options ?? []).slice(0, 1000),
+              details: uncertain
+                ? m(
+                    msg(
+                      "The environment may have accepted this send. Check its thread before retrying.",
+                    ),
+                  )
+                : m(msg("Accepted models are excluded from recovery sends.")),
+            }),
             ...(uncertain
               ? {
                   timeout: 0,
                   data: {
                     secondaryActionProps: {
-                      children: "Restore this model anyway",
+                      children: m(msg("Restore this model anyway")),
                       onClick: async () => {
                         const confirmed = await readLocalApi()?.dialogs.confirm(
-                          "This model's earlier request may already be running. Check its thread first. Restore it for a new send that could create a duplicate thread?",
+                          m(
+                            msg(
+                              "This model's earlier request may already be running. Check its thread first. Restore it for a new send that could create a duplicate thread?",
+                            ),
+                          ),
                         );
                         if (confirmed)
                           await restoreStashEntry(menuEntry, {
@@ -251,7 +268,7 @@ export function useComposerStash(input: {
                 ? {
                     data: {
                       secondaryActionProps: {
-                        children: "Restore only this model",
+                        children: m(msg("Restore only this model")),
                         onClick: () =>
                           restoreStashEntry(menuEntry, { fanoutAttemptIds: [attempt.id] }),
                       },
@@ -261,7 +278,7 @@ export function useComposerStash(input: {
             ...(uncertain || attempt.outcome === "accepted"
               ? {
                   actionProps: {
-                    children: "Open thread",
+                    children: m(msg("Open thread")),
                     onClick: () => {
                       void navigate({
                         to: "/$environmentId/$threadId",
@@ -293,17 +310,43 @@ export function useComposerStash(input: {
         setIsStashMenuOpen(false);
         toastManager.add({
           type: restored.expiredFiles.length ? "warning" : "info",
-          title: "Recovery prompt copied to the composer",
-          description: `The recovery copy stays in the stash until you delete it.${menuEntry.recovery.queuedEdit ? (menuEntry.recovery.queuedEdit.saveOutcome === "uncertain" ? " The earlier queued-edit request may have committed; check the thread before a new send." : " The old run left the queue. This is a separate draft for a new send.") : ""}${restored.fanoutRetry ? (restored.fanoutRetry.uncertain ? " You explicitly selected an uncertain model; a new send may duplicate it." : " Only definite failures and unsent models were selected.") : ""}${restored.expiredFiles.length ? ` Attach expired files again: ${restored.expiredFiles.join(", ")}.` : ""}`,
+          title: m(msg("Recovery prompt copied to the composer")),
+          description: [
+            m(msg("The recovery copy stays in the stash until you delete it.")),
+            menuEntry.recovery.queuedEdit
+              ? menuEntry.recovery.queuedEdit.saveOutcome === "uncertain"
+                ? m(
+                    msg(
+                      "The earlier queued-edit request may have committed. Check the thread before a new send.",
+                    ),
+                  )
+                : m(msg("The old run left the queue. This is a separate draft for a new send."))
+              : "",
+            restored.fanoutRetry
+              ? restored.fanoutRetry.uncertain
+                ? m(msg("You explicitly selected an uncertain model. A new send may duplicate it."))
+                : m(msg("Only definite failures and unsent models were selected."))
+              : "",
+            restored.expiredFiles.length
+              ? m(
+                  msg("Attach expired files again: {files}.", {
+                    files: restored.expiredFiles.join(", "),
+                  }),
+                )
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
         });
       } catch (error) {
         const origin = menuEntry.recovery;
         toastManager.add({
           type: "error",
-          title: "Could not restore the recovery prompt",
-          description: error instanceof Error ? error.message : "Could not restore this prompt.",
+          title: m(msg("Could not restore the recovery prompt")),
+          description:
+            error instanceof Error ? error.message : m(msg("Could not restore this prompt.")),
           actionProps: {
-            children: "Open original composer",
+            children: m(msg("Open original composer")),
             onClick: () => {
               void navigate(
                 origin.draftId
@@ -620,8 +663,8 @@ export function useComposerStash(input: {
     if (usePromptStashStore.getState().activeRecoveryIds.includes(entry.id)) {
       toastManager.add({
         type: "info",
-        title: "Wait for this send to finish",
-        description: "Its recovery copy can be deleted after the send finishes.",
+        title: m(msg("Wait for this send to finish")),
+        description: m(msg("Its recovery copy can be deleted after the send finishes.")),
       });
       return;
     }
@@ -666,9 +709,12 @@ export function useComposerStash(input: {
     if (useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.fanoutRetry) {
       toastManager.add({
         type: "info",
-        title: "Keep the recovered fanout in this composer",
-        description:
-          "Its original recovery is in the stash. Send this retry, or open a fresh draft to choose different models; manual stashing cannot discard its exact retry choices.",
+        title: m(msg("Keep the recovered fanout in this composer")),
+        description: m(
+          msg(
+            "Its original recovery is in the stash. Send this retry, or open a fresh draft to choose different models; manual stashing cannot discard its exact retry choices.",
+          ),
+        ),
       });
       return;
     }

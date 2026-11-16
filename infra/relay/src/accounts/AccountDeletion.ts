@@ -1,4 +1,4 @@
-import { RelayApi } from "@t3tools/contracts/relay";
+import { RelayApi } from "@t2code/contracts/relay";
 import { and, asc, eq, gt, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -33,7 +33,6 @@ import {
   relayManagedTunnelLimits,
   relayMobileDevices,
 } from "../persistence/schema.ts";
-import * as T3ChatAccounts from "../t3chat/T3ChatAccounts.ts";
 
 export class AccountDeletionFailed extends Schema.TaggedError<AccountDeletionFailed>()(
   "AccountDeletionFailed",
@@ -45,7 +44,6 @@ export class AccountDeletionFailed extends Schema.TaggedError<AccountDeletionFai
       "clear-held-webhooks",
       "deprovision",
       "delete-rows",
-      "unlink-t3chat",
     ]),
     cause: Schema.Defect(),
   },
@@ -95,13 +93,12 @@ export class AccountDeletion extends Context.Service<
       AccountDeletionQueueFailed
     >;
   }
->()("t3code-relay/accounts/AccountDeletion") {}
+>()("t2code-relay/accounts/AccountDeletion") {}
 
 const make = Effect.gen(function* () {
   const db = yield* RelayDb.RelayDb;
   const transactions = yield* RelayDb.RelayTransactions;
   const config = yield* RelayConfiguration.RelayConfiguration;
-  const t3Chat = yield* T3ChatAccounts.T3ChatAccounts;
   const inbox = yield* HookInbox.HookInbox;
   const emails = yield* AccountEmails.AccountEmails;
   // unlinkEnvironmentRecord reads these from context; capture them once for the service.
@@ -244,14 +241,6 @@ const make = Effect.gen(function* () {
           isAccountDeletionFailed(cause) ? cause : fail("delete-rows")(cause),
         ),
       );
-
-    if (t3Chat.available) {
-      // T3 Chat owns the link; only ask it to drop one that exists.
-      yield* t3Chat.getLink({ userId }).pipe(
-        Effect.flatMap((link) => (link === null ? Effect.void : t3Chat.unlink({ userId }))),
-        Effect.mapError(fail("unlink-t3chat")),
-      );
-    }
   });
 
   const request = Effect.fn("relay.account_deletion.request")(function* (input: {

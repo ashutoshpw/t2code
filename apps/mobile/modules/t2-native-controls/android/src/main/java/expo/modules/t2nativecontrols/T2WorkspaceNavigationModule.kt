@@ -385,8 +385,8 @@ class T2WorkspaceNavigationView(
     when (tab) {
       "threads" -> R.drawable.t3_chats
       "pullRequests" -> R.drawable.t3_pull_requests
-      "issues" -> R.drawable.t3_issues
-      "workflows" -> R.drawable.t3_workflows
+      "issues" -> R.drawable.t2_issues
+      "workflows" -> R.drawable.t2_workflows
       "usage" -> R.drawable.t3_usage
       else -> R.drawable.t3_settings
     }

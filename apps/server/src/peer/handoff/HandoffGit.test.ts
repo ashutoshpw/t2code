@@ -64,7 +64,7 @@ const status = (cwd: string) =>
 const repos = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-handoff-git-" });
+  const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-handoff-git-" });
   const origin = path.join(root, "origin.git");
   const seed = path.join(root, "seed");
   yield* fileSystem.makeDirectory(seed);

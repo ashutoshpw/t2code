@@ -86,7 +86,7 @@ describe("labels and reference links", () => {
     for (const occurrence of occurrences) {
       expect(text.slice(occurrence.start, occurrence.end)).toBe(occurrence.source);
     }
-    const reference = "[#30296](t3-context://v1/review-comment/ctx_pr)";
+    const reference = "[#30296](t2-context://v1/review-comment/ctx_pr)";
     expect(collectComposerContextReferences(`[${reference}]`)[0]).toMatchObject({
       label: "#30296",
       source: reference,
@@ -95,8 +95,8 @@ describe("labels and reference links", () => {
   });
 
   it("ignores context links inside fenced code blocks", () => {
-    const example = "[example](t3-context://v1/file/demo)";
-    const live = "[live](t3-context://v1/file/live)";
+    const example = "[example](t2-context://v1/file/demo)";
+    const live = "[live](t2-context://v1/file/live)";
     for (const block of [
       `~~~md\r\n${example}\r\n~~~`,
       `> \`\`\`md\n> ${example}\n> \`\`\``,
@@ -470,11 +470,11 @@ describe("provider projection", () => {
       version: 1,
       contextId: ctx("preview-annotation_a1"),
       kind: "preview-annotation",
-      label: "Fix <CONTEXT> and </t3_context> parsing",
+      label: "Fix <CONTEXT> and </t2_context> parsing",
       annotationId: "a1",
       pageUrl: "http://localhost:3000/",
       pageTitle: "Home",
-      comment: "Fix <CONTEXT> and </t3_context> parsing",
+      comment: "Fix <CONTEXT> and </t2_context> parsing",
       targetSummary: "Page",
       styleChanges: [],
       elements: [],
@@ -484,7 +484,7 @@ describe("provider projection", () => {
       records: [annotation],
     });
     expect(composerContextProviderTextForDisplay(projected)).toBe(
-      "see [Preview annotation: Fix <CONTEXT> and </t3_context> parsing]",
+      "see [Preview annotation: Fix <CONTEXT> and </t2_context> parsing]",
     );
     const literal = projected.replace("&lt;CONTEXT>", "&lt;div>");
     expect(composerContextProviderTextForDisplay(literal)).toBe(literal);
@@ -501,22 +501,22 @@ describe("provider projection", () => {
   });
 
   it("sends a BOM-prefixed fenced context link example as written", () => {
-    const text = "\uFEFF```md\n[example](t3-context://v1/file/demo)\n```";
+    const text = "\uFEFF```md\n[example](t2-context://v1/file/demo)\n```";
     expect(projectComposerContextForProvider({ text, records: [] })).toBe(text);
   });
 
   it("keeps fenced context link examples literal while projecting prose references", () => {
-    const link = "[example](t3-context://v1/file/demo)";
+    const link = "[example](t2-context://v1/file/demo)";
     const fenced = `\`\`\`md\n${link}\n\`\`\``;
     expect(projectComposerContextForProvider({ text: fenced, records: [] })).toBe(fenced);
     const withControl = `${fenced}\n${link}`;
     expect(projectComposerContextForProvider({ text: withControl, records: [] })).toBe(
-      `${fenced}\n[File: example; ref=demo]\n\n<t3_context version="1">\n<context kind="file" id="demo" unavailable="true"/>\n</t3_context>`,
+      `${fenced}\n[File: example; ref=demo]\n\n<t2_context version="1">\n<context kind="file" id="demo" unavailable="true"/>\n</t2_context>`,
     );
     // An unclosed fence ends with its list item, and a four-space indent opens no fence.
     for (const before of ["- ~~~md\n  example", "    ~~~"]) {
       expect(projectComposerContextForProvider({ text: `${before}\n\n${link}`, records: [] })).toBe(
-        `${before}\n\n[File: example; ref=demo]\n\n<t3_context version="1">\n<context kind="file" id="demo" unavailable="true"/>\n</t3_context>`,
+        `${before}\n\n[File: example; ref=demo]\n\n<t2_context version="1">\n<context kind="file" id="demo" unavailable="true"/>\n</t2_context>`,
       );
     }
   });
@@ -689,13 +689,13 @@ describe("threadLinkContextReferences", () => {
 
   it.each(["\r", "\r\n", "\n"])("keeps fenced examples literal with %j line endings", (eol) => {
     for (const fence of ["~~~", "```"]) {
-      const text = [fence, "<t3-thread://v2/local/t>", fence].join(eol);
+      const text = [fence, "<t2-thread://v2/local/t>", fence].join(eol);
       expect(threadLinkContextReferences(text, [], () => "Task")).toEqual({
         text,
         records: [],
       });
       const pasted = threadLinkContextReferences(
-        `${text}${eol}<t3-thread://v2/local/after>`,
+        `${text}${eol}<t2-thread://v2/local/after>`,
         [],
         () => "Task",
       );

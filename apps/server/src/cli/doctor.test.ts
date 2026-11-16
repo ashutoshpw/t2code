@@ -7,7 +7,6 @@ import { assert, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -18,7 +17,10 @@ import * as TestConsole from "effect/testing/TestConsole";
 
 import * as BootService from "../cloud/bootService.ts";
 import { doctorCommand, runDoctor } from "./doctor.ts";
-import { DatabaseMaintenance } from "../persistence/DatabaseMaintenance.ts";
+import {
+  DatabaseMaintenance,
+  layer as databaseMaintenanceLayer,
+} from "../persistence/DatabaseMaintenance.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { acquireServerOwnership } from "../serverOwnership.ts";
 import { makePersistedServerRuntimeState } from "../serverRuntimeState.ts";
@@ -210,7 +212,10 @@ it.effect("doctor reports Spaces without creating chat or missing Spaces databas
     const spacesPath = path.join(directory, "spaces.sqlite");
     const messages: string[] = [];
     const console = yield* Console.Console;
-    const inspect = runDoctor({ dbPath: chatPath, serverRuntimeStatePath: path.join(directory, "server-runtime.json") }, { fix: true, dryRun: false, interactive: false }).pipe(
+    const inspect = runDoctor(
+      { dbPath: chatPath, serverRuntimeStatePath: path.join(directory, "server-runtime.json") },
+      { fix: true, dryRun: false, interactive: false },
+    ).pipe(
       Effect.provideService(Console.Console, {
         ...console,
         log: (...args: readonly unknown[]) => messages.push(args.map(String).join(" ")),

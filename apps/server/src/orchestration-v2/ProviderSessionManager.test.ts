@@ -4110,7 +4110,7 @@ it.effect.each(["stream failure", "detach"] as const)(
           },
           {
             kind: "task",
-            label: "mcp__t3-code__t3_worktree_handoff",
+            label: "mcp__t2-code__t2_worktree_handoff",
             id: seededToolCalls.cutOff.id,
           },
         ];

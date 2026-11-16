@@ -9,6 +9,10 @@ const state = vi.hoisted(() => ({
   next: vi.fn(),
   retry: vi.fn(),
 }));
+vi.mock("gt-react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("gt-react")>();
+  return { ...actual, useGT: () => actual.gtFallback, useMessages: () => actual.gtFallback };
+});
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   useState: <A>(initial: A | (() => A)) =>

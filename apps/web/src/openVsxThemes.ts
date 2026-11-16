@@ -4,6 +4,7 @@ import { parse, type ParseError } from "jsonc-parser";
 import { msg } from "gt-react";
 
 import { m } from "./i18n/messages";
+import { sanitizeThemeObject } from "./openVsxThemeColors";
 import type { ThemeDefinition } from "./themePalette";
 import {
   isVsCodeThemeFile,
@@ -25,7 +26,6 @@ const MAX_COMPRESSION_RATIO = 200;
 const MAX_THEMES_PER_EXTENSION = 40;
 const MAX_INCLUDE_DEPTH = 8;
 const MAX_PACKAGE_PATH_LENGTH = 1_024;
-const MAX_COLOR_VALUE_LENGTH = 128;
 const MAX_RESOLVED_THEME_FILES = MAX_THEMES_PER_EXTENSION * MAX_INCLUDE_DEPTH;
 const SUPPORTED_LICENSES = new Set([
   "0BSD",
@@ -38,55 +38,6 @@ const SUPPORTED_LICENSES = new Set([
   "MPL-2.0",
   "Unlicense",
 ]);
-const USED_WORKBENCH_COLORS = new Set([
-  "activityBar.background",
-  "activityBarBadge.background",
-  "badge.background",
-  "button.background",
-  "button.foreground",
-  "contrastBorder",
-  "descriptionForeground",
-  "disabledForeground",
-  "dropdown.background",
-  "dropdown.border",
-  "editor.background",
-  "editor.foreground",
-  "editor.findMatchBackground",
-  "editor.findMatchForeground",
-  "editor.findMatchHighlightBackground",
-  "editor.findMatchHighlightForeground",
-  "editor.selectionBackground",
-  "editorCursor.foreground",
-  "editorError.foreground",
-  "editorGroup.border",
-  "editorPane.background",
-  "editorWarning.foreground",
-  "editorWidget.background",
-  "errorForeground",
-  "focusBorder",
-  "foreground",
-  "input.border",
-  "input.placeholderForeground",
-  "list.activeSelectionBackground",
-  "list.hoverBackground",
-  "list.inactiveSelectionBackground",
-  "menu.background",
-  "panel.background",
-  "panel.border",
-  "progressBar.background",
-  "quickInput.background",
-  "scrollbarSlider.background",
-  "sideBar.background",
-  "sideBar.border",
-  "sideBar.foreground",
-  "terminal.background",
-  "terminal.foreground",
-  "terminal.selectionBackground",
-  "terminalCursor.foreground",
-  "textCodeBlock.background",
-  "textLink.foreground",
-]);
-
 export type OpenVsxThemeSort = "downloadCount" | "rating" | "timestamp" | "relevance";
 
 export type OpenVsxThemeExtension = {
@@ -331,25 +282,6 @@ function parseJsoncObject(source: string, description: string): Record<string, u
   if (errors.length > 0 || !isRecord(value))
     throw new Error(m(msg("{description} is not valid JSON.", { description })));
   return value;
-}
-
-function sanitizeThemeObject(value: Record<string, unknown>): Record<string, unknown> {
-  const colors: Record<string, string> = {};
-  if (isRecord(value.colors)) {
-    for (const [key, color] of Object.entries(value.colors)) {
-      if (
-        USED_WORKBENCH_COLORS.has(key) &&
-        typeof color === "string" &&
-        color.length <= MAX_COLOR_VALUE_LENGTH
-      ) {
-        colors[key] = color;
-      }
-    }
-  }
-  return {
-    ...(typeof value.include === "string" ? { include: value.include } : {}),
-    colors,
-  };
 }
 
 function normalizePackagePath(path: string, relativeTo = "extension/"): string {

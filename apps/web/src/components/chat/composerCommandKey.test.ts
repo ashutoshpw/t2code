@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t2code/shared/keybindings";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { DraftId } from "../../composerDraftStore";
@@ -24,6 +24,8 @@ function setup(prompt: string, composerRichTextEnabled: boolean) {
     canSteer: true,
     followUpBehavior: "queue",
     isSoftwareKeyboardOpen: false,
+    planModeUiEnabled: false,
+    toggleInteractionMode: vi.fn(),
     isLiteralPendingAnswer: false,
     pendingUserInputs: [],
     promptHistoryEntries: [],

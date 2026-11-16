@@ -137,7 +137,7 @@ it.layer(ProcessRunner.layer.pipe(Layer.provideMerge(NodeServices.layer)))(
             ),
           ),
         );
-        const fixture = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-container-test-" });
+        const fixture = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-container-test-" });
         const source = path.join(fixture, "source");
         yield* fileSystem.makeDirectory(source);
         yield* git(source, "init", "-b", "develop");

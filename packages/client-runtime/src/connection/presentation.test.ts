@@ -126,8 +126,8 @@ describe("connection presentation", () => {
     const primary = new PrimaryConnectionTarget({
       environmentId: TARGET.environmentId,
       label: "This machine",
-      httpBaseUrl: "http://127.0.0.1:3773",
-      wsBaseUrl: "ws://127.0.0.1:3773",
+      httpBaseUrl: "http://127.0.0.1:3772",
+      wsBaseUrl: "ws://127.0.0.1:3772",
     });
     const entry: ConnectionCatalogEntry = {
       ...ENTRY,
@@ -135,15 +135,15 @@ describe("connection presentation", () => {
       profile: Option.none(),
     };
 
-    expect(localEnvironmentMcpUrl({ entry })).toBe("http://127.0.0.1:3773/mcp");
+    expect(localEnvironmentMcpUrl({ entry })).toBe("http://127.0.0.1:3772/mcp");
 
     const lan: ConnectionCatalogEntry = {
       ...entry,
       target: new PrimaryConnectionTarget({
         environmentId: TARGET.environmentId,
         label: "This machine",
-        httpBaseUrl: "http://192.168.4.53:3773",
-        wsBaseUrl: "ws://192.168.4.53:3773",
+        httpBaseUrl: "http://192.168.4.53:3772",
+        wsBaseUrl: "ws://192.168.4.53:3772",
       }),
     };
     expect(localEnvironmentMcpUrl({ entry: lan })).toBeNull();

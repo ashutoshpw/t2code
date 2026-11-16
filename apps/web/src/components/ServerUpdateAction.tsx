@@ -179,7 +179,11 @@ export function useServerUpdate() {
                   version: result.value.targetVersion,
                 }),
               )
-            : m(msg("Reconnected on @t2code/cli@{version}.", { version: result.value.targetVersion })),
+            : m(
+                msg("Reconnected on @t2code/cli@{version}.", {
+                  version: result.value.targetVersion,
+                }),
+              ),
       });
     }
     return { status: "updated" };
@@ -461,30 +465,28 @@ export function OutdatedServerUpdateAction({
   const handleUpdate = async () => {
     if (pendingUpdateEnvironmentIds.has(environmentId)) return;
     pendingUpdateEnvironmentIds.add(environmentId);
-    try {
-      const result = await update({
-        environmentId,
-        input: { targetVersion },
-        ...(fromVersion === undefined ? {} : { fromVersion }),
-      });
-      if (result._tag === "Failure") {
-        if (isAtomCommandInterrupted(result)) return;
-        throw squashAtomCommandFailure(result);
+    const result = await update({
+      environmentId,
+      input: { targetVersion },
+      ...(fromVersion === undefined ? {} : { fromVersion }),
+    }).finally(() => pendingUpdateEnvironmentIds.delete(environmentId));
+    if (result._tag === "Failure") {
+      if (!isAtomCommandInterrupted(result)) {
+        toastManager.add({
+          type: "error",
+          title: m(msg("{serverLabel} update failed", { serverLabel })),
+          description: updateFailureMessage(squashAtomCommandFailure(result)),
+        });
       }
-      toastManager.add({
-        type: "success",
-        title: m(msg("{serverLabel} updated", { serverLabel })),
-        description: m(msg("Reconnected on t2code@{version}.", { version: result.value.targetVersion })),
-      });
-    } catch (error) {
-      toastManager.add({
-        type: "error",
-        title: m(msg("{serverLabel} update failed", { serverLabel })),
-        description: updateFailureMessage(error),
-      });
-    } finally {
-      pendingUpdateEnvironmentIds.delete(environmentId);
+      return;
     }
+    toastManager.add({
+      type: "success",
+      title: m(msg("{serverLabel} updated", { serverLabel })),
+      description: m(
+        msg("Reconnected on t2code@{version}.", { version: result.value.targetVersion }),
+      ),
+    });
   };
   if (fromVersion !== undefined && crossesReleaseTrack(fromVersion, targetVersion)) {
     return <CrossTrackNote />;

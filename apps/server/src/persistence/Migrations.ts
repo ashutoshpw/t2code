@@ -9,7 +9,12 @@ import {
   DATABASE_MIGRATIONS_FINISHED_MESSAGE,
   DATABASE_MIGRATIONS_STARTED_MESSAGE,
 } from "@t2code/shared/databaseMigrationLog";
-import { reconcileForkMigrations, runForkMigrations } from "./forkMigrations.ts";
+import {
+  hasLegacyForkMigrations,
+  hasPendingForkMigrations,
+  reconcileForkMigrations,
+  runForkMigrations,
+} from "./forkMigrations.ts";
 import { reconcileV2PreviewMigration } from "./reconcileV2PreviewMigration.ts";
 
 import Migration0001 from "./Migrations/001_OrchestrationEvents.ts";
@@ -331,7 +336,12 @@ export const hasPendingMigrations = Effect.fn("hasPendingMigrations")(function* 
     FROM effect_sql_migrations
   `;
   const row = rows[0];
-  return (row?.latestId ?? 0) < latestMigrationId || (row?.previewRows ?? 0) > 0;
+  return (
+    (row?.latestId ?? 0) < latestMigrationId ||
+    (row?.previewRows ?? 0) > 0 ||
+    (yield* hasLegacyForkMigrations()) ||
+    (yield* hasPendingForkMigrations())
+  );
 });
 
 const run = Migrator.make({});
@@ -352,7 +362,7 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   // The reconcile takes the write lock; CLI startup must not contend with the server for a no-op.
   const previewMigrations = includesV2 && hasPending ? yield* reconcileV2PreviewMigration() : [];
   if (includesV2) {
-    yield* reconcileForkMigrations();
+    if (hasPending && (yield* hasLegacyForkMigrations())) yield* reconcileForkMigrations();
     yield* assertV2MigrationsCanRun(toMigrationInclusive);
   }
   const sql = yield* SqlClient.SqlClient;
@@ -393,7 +403,10 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   }).pipe(
     Effect.ensuring(Option.isSome(progress) ? Ref.set(progress.value.current, null) : Effect.void),
   );
-  const forkMigrations = toMigrationInclusive === undefined ? yield* runForkMigrations() : [];
+  const forkMigrations =
+    toMigrationInclusive === undefined && (yield* hasPendingForkMigrations())
+      ? yield* runForkMigrations()
+      : [];
   const migrations = [...executedMigrations, ...forkMigrations].map(
     ([id, name]) => `${id}_${name}`,
   );

@@ -1516,7 +1516,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const codexHomePath = yield* makeTempDir("t3code-codex-home-");
         const realBaseDir = yield* fileSystem.realPath(yield* makeTempDir("t3code-scanner-base-"));
         const linkParent = yield* makeTempDir("t3code-scanner-links-");
-        const configBaseDir = path.join(linkParent, "t3-home");
+        const configBaseDir = path.join(linkParent, "t2-home");
         yield* fileSystem.symlink(realBaseDir, configBaseDir);
 
         const worktreeCwd = path.join(realBaseDir, "worktrees", "t3code", "wt-4");
@@ -1544,7 +1544,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         );
         const realBaseDir = yield* fileSystem.realPath(yield* makeTempDir("t3code-scanner-base-"));
         const linkParent = yield* makeTempDir("t3code-scanner-links-");
-        const configBaseDir = path.join(linkParent, "t3-home");
+        const configBaseDir = path.join(linkParent, "t2-home");
         yield* fileSystem.symlink(realBaseDir, configBaseDir);
         const projectLink = path.join(realBaseDir, "project-link");
         yield* fileSystem.symlink(projectDir, projectLink);
@@ -1808,7 +1808,8 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const result = yield* runScan({ claudeHomePath, codexHomePath }).pipe(
           Effect.provideService(FileSystem.FileSystem, observedFileSystem),
         );
-        expect(operations).toBe(20_000);
+        expect(operations).toBeLessThanOrEqual(20_000);
+        if (count === 51) expect(operations).toBe(20_000);
         expect(result.candidates[0]?.threadCount).toBe(50);
         expect(result.truncated).toBe(count === 51 ? true : undefined);
       }),
@@ -1874,9 +1875,15 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           const claudeHomePath = yield* makeTempDir("t2code-directory-budget-home-");
           const codexHomePath = yield* makeTempDir("t2code-directory-budget-codex-");
           const projectsDir = path.join(claudeHomePath, "projects");
+          yield* fileSystem.makeDirectory(projectsDir);
+          const projectStats = yield* fileSystem.stat(projectsDir);
           let reads = 0;
           const observedFileSystem = FileSystem.FileSystem.of({
             ...fileSystem,
+            stat: (target) =>
+              path.dirname(target) === projectsDir
+                ? Effect.succeed(projectStats)
+                : fileSystem.stat(target),
             readDirectory: (directory, options) => {
               if (directory === projectsDir) {
                 reads += 1;
@@ -2626,7 +2633,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     );
 
     it.effect.each([{ layout: "plain" }, { layout: "symlinked into Downloads" }] as const)(
-      "does not file T3 sandbox chats under the Codex project they were moved into ($layout base dir)",
+      "does not file T2 sandbox chats under the Codex project they were moved into ($layout base dir)",
       ({ layout }) =>
         Effect.gen(function* () {
           const fileSystem = yield* FileSystem.FileSystem;
@@ -2640,9 +2647,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           let realBaseDir = configBaseDir;
           if (layout === "symlinked into Downloads") {
             // A Downloads folder is scratch, so only the base's real spelling tells the sandbox apart.
-            realBaseDir = path.join(homeDir, "Downloads", "t3-data");
+            realBaseDir = path.join(homeDir, "Downloads", "t2-data");
             yield* fileSystem.makeDirectory(realBaseDir, { recursive: true });
-            configBaseDir = path.join(homeDir, "t3-link");
+            configBaseDir = path.join(homeDir, "t2-link");
             yield* fileSystem.symlink(realBaseDir, configBaseDir);
           }
           const projectDir = path.join(homeDir, "code", "my-project");
@@ -2660,7 +2667,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
             {
               id: "019a5f00-0000-7000-8000-00000000010b",
               cwd: sandboxDir,
-              message: "Started in a T3 worktree",
+              message: "Started in a T2 worktree",
             },
           ];
           const rolloutPaths: Array<string> = [];

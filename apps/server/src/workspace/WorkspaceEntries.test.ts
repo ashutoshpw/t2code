@@ -11,7 +11,7 @@ import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
-import { FilesystemBrowseResult } from "@t3tools/contracts";
+import { FilesystemBrowseResult } from "@t2code/contracts";
 import { vi } from "vite-plus/test";
 
 import * as ServerConfig from "../config.ts";

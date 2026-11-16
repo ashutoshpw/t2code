@@ -1,7 +1,7 @@
 import { msg, T, useGT, useMessages } from "gt-react";
 import type { MessageResolver } from "~/i18n/messages";
 import { useNativeFileDrag } from "../../useNativeFileDrag";
-import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
+import { resolvePathLinkTarget } from "@t2code/shared/fileLinks";
 import { SpaceContextChip } from "../SpaceContextChip";
 import { documentChipKindForFileName } from "~/pierre-icons";
 import { isSvgAttachment } from "@t2code/shared/image";

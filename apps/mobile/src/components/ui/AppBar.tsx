@@ -93,6 +93,7 @@ export function AppBar(props: AppBarProps) {
   const { colors } = useControlTheme();
   const usesNativeMailSearchToolbar = useNativeMailSearchToolbar();
   const { search, menus } = props;
+  const refresh = search?.refreshInToolbar ? search.onRefresh : undefined;
   const menu = menus?.[0];
   const searchBarRef = useRef<SearchBarCommands>(null);
   const nativeSearchText = useRef(search?.value ?? "");

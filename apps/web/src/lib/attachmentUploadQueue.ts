@@ -41,12 +41,12 @@ import { environmentCatalog } from "../connection/catalog";
 import { assetEnvironment } from "../state/assets";
 import { attachmentEnvironment } from "../state/attachments";
 import { readEnvironmentScope, readPreparedConnection } from "../state/session";
-import { uploadBytes } from "./uploadBytes";
 import { MAX_STASH_ENTRIES, usePromptStashStore } from "../promptStashStore";
 import type { AttachmentUploadState, ReadyAttachmentUpload } from "./attachmentUploadState";
 import { m } from "../i18n/messages";
 
 const MAX_UPLOADS_PER_ENVIRONMENT = 3;
+const UPLOAD_TIMEOUT_MS = 5 * 60_000;
 
 interface AttachmentUploadStore {
   readonly uploadsByImageId: Readonly<Record<string, AttachmentUploadState>>;
@@ -547,12 +547,12 @@ function hasAttachmentOwner(input: {
       if (ownsRecords(draft.contextDraft?.records)) return true;
     }
   }
-  for (const [id, job] of jobsByImageId) {
+  for (const [id, { job }] of heldUploads) {
     if (++inspected > MAX_ATTACHMENT_OWNERS_TO_INSPECT) return true;
     if (
       id !== input.id &&
       job.environmentId === input.environmentId &&
-      (job.persistedAttachmentId === input.attachmentId || job.attachmentId === input.attachmentId)
+      (job.persistedAttachmentId === input.attachmentId || ownsUpload(readAttachmentUpload(id)))
     )
       return true;
   }

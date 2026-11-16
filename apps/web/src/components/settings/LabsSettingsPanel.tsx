@@ -1,4 +1,4 @@
-import { msg } from "gt-react";
+import { Var, msg } from "gt-react";
 import { managedCapabilityDenial } from "@t2code/client-runtime/contract-labels";
 import { useAuth } from "@clerk/react";
 import { Link } from "@tanstack/react-router";
@@ -16,6 +16,7 @@ import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-fi
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
 import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
+import { LegacyFeaturesSection } from "./SettingsPanels";
 import { ScopedSwitch } from "./ScopedSwitch";
 import {
   SettingResetButton,
@@ -223,7 +224,7 @@ function WorkflowsRow() {
       {...searchableSetting("workflows-beta")}
       settingKeys={["workflowsEnabled"]}
       description={gt(
-        "Run multi-step workflows from files in the workflows folder of this server's T3 home. Open them from the command palette. While off, nothing in that folder runs; runs wait until it is on again.",
+        "Run multi-step workflows from files in the workflows folder of this server's T2 home. Open them from the command palette. While off, nothing in that folder runs; runs wait until it is on again.",
       )}
       control={
         <ScopedSwitch
@@ -406,12 +407,12 @@ const AGENT_FEEDBACK_MODE_LABELS: Record<AgentFeedbackMode, string> = {
   auto: msg("Automatic"),
 };
 const AGENT_FEEDBACK_MODE_DESCRIPTIONS: Record<AgentFeedbackMode, string> = {
-  off: msg("Agents send no feedback to the T3 team."),
+  off: msg("Agents send no feedback to the T2 team."),
   "on-request": msg(
-    "When you ask, agents show you a short report about T2 Code and send it to the T3 team if you approve.",
+    "When you ask, agents show you a short report about T2 Code and send it to the T2 team if you approve.",
   ),
   auto: msg(
-    "Agents also report T2 Code problems they hit on their own, such as a T3 tool that failed.",
+    "Agents also report T2 Code problems they hit on their own, such as a T2 tool that failed.",
   ),
 };
 
@@ -481,12 +482,14 @@ function PageLinksRow() {
       settingKeys={["spacesPageSharingEnabled"]}
       description={
         <>
-          Share a Spaces page and its sub-pages as a read-only link. Needs T2 Connect: sign in and
-          link this machine in{" "}
+          <T>
+            Share a Spaces page and its sub-pages as a read-only link. Needs T2 Connect: sign in and
+            link this machine in<Var> </Var>
+          </T>
           <Link to="/settings/access" className="underline underline-offset-2">
-            Sharing & access
+            <T>Sharing & access</T>
           </Link>
-          . While it is off, every page link stops working.
+          <T>. While it is off, every page link stops working.</T>
         </>
       }
       control={

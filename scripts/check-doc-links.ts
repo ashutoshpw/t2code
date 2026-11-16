@@ -2,7 +2,7 @@
 // @effect-diagnostics nodeBuiltinImport:off globalConsole:off - zero-dependency git hook CLI; uses Node builtins and console directly.
 // Offline link checker for tracked Markdown. Relative link targets must exist
 // and heading anchors must resolve, so a rename like
-// docs/internals/t3-connect.md -> t2-connect.md cannot leave stale links
+// docs/internals/t2-connect.md -> t2-connect.md cannot leave stale links
 // behind. External URLs are intentionally not fetched (flaky and rate limited).
 //
 // Usage:

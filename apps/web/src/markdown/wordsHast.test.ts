@@ -1,13 +1,13 @@
 import type { Element, Root } from "hast";
 import { toHtml } from "hast-util-to-html";
 import { describe, expect, it } from "vite-plus/test";
-import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
-import { searchableMessageSegments } from "@t3tools/shared/threadFindText";
+import { serializeComposerFileLink } from "@t2code/shared/composerTrigger";
+import { searchableMessageSegments } from "@t2code/shared/threadFindText";
 import {
   encodeMarkdownLinkBoundaryWhitespace,
   extractMarkdownLinkHrefs,
   isMarkdownFileLinkLabel,
-} from "@t3tools/shared/markdownLinks";
+} from "@t2code/shared/markdownLinks";
 
 import {
   decodeMarkdownLinkEscapes,
@@ -580,7 +580,7 @@ describe("wordsHast", () => {
 
   it("keeps authored SVG and ids out of the math it restores", () => {
     const html = wordsHtml(
-      '<svg width="99999" viewBox="0 0 1 1"><rect x="0" y="0" width="1" height="1"/></svg> <svg data-sourcepos="0-3" height="99999"></svg> <span id="t3-math-0">kept</span> $x$',
+      '<svg width="99999" viewBox="0 0 1 1"><rect x="0" y="0" width="1" height="1"/></svg> <svg data-sourcepos="0-3" height="99999"></svg> <span id="t2-math-0">kept</span> $x$',
       { math: true },
     );
     expect(html).not.toContain("99999");
