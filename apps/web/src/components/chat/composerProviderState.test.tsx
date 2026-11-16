@@ -178,6 +178,7 @@ describe("getComposerProviderState", () => {
         model,
         models: [{ slug: catalogModel, name: catalogModel, isCustom: false, capabilities: {} }],
         modelOptions: options,
+        planModeEnabled: false,
       });
 
       expect(state.modelOptionsForDispatch).toEqual(options);

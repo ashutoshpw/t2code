@@ -858,7 +858,8 @@ export default defineConfig({
         excludeFiles: [
           "**/*.{test,spec,story,bench}.{ts,tsx}",
           "**/{test,testkit,testing,fixtures}/**",
-          "**/*.test-fixtures.ts",
+          "**/*.{test-fixtures,testkit}.ts",
+          "**/*TestSupport.mjs",
           "**/{test-fixtures,*TestFixtures}.ts",
           "apps/mobile/src/features/development/**",
           "packages/client-runtime/src/rpc/**",

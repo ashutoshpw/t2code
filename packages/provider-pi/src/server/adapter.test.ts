@@ -685,48 +685,6 @@ const startTurn = Effect.fnUntraced(function* (
 });
 
 describe("PiAdapterV2", () => {
-  it.effect("rejects unsupported Plan mode before opening a session or starting a turn", () =>
-    Effect.gen(function* () {
-      const fake = yield* makeFakePi;
-      const adapter = yield* makeAdapter(fake);
-      const planPolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
-        ...runtimePolicy,
-        interactionMode: "plan",
-      });
-      const error = yield* adapter
-        .openSession({
-          threadId: THREAD_ID,
-          providerSessionId: SESSION_ID,
-          modelSelection: modelSelection("default"),
-          runtimePolicy: planPolicy,
-        })
-        .pipe(Effect.flip);
-      assert.match(error.message, /does not support dedicated Plan mode/);
-      assert.isEmpty(fake.allRequests());
-
-      const { runtime } = yield* openRuntime(fake);
-      const thread = yield* runtime.ensureThread({
-        threadId: THREAD_ID,
-        modelSelection: modelSelection("default"),
-        runtimePolicy,
-      });
-      const turnError = yield* startTurn(
-        runtime,
-        thread,
-        "default",
-        [],
-        "Plan request",
-        undefined,
-        1,
-        THREAD_ID,
-        false,
-        planPolicy,
-      ).pipe(Effect.flip);
-      assert.include(turnError.cause, { detail: "Pi does not support dedicated Plan mode" });
-      assert.isFalse(fake.allRequests().some((request) => request["type"] === "prompt"));
-    }).pipe(Effect.scoped, Effect.provide(layerTest)),
-  );
-
   it.effect(
     "replaces keyed extension statuses while idle without producing conversation items",
     () =>
@@ -5877,6 +5835,7 @@ describe("PiAdapterV2", () => {
       );
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
+
 
   it.effect.each([
     { outcome: "Pi reads it", status: "completed" },

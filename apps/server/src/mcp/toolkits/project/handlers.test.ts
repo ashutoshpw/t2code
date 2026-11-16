@@ -202,6 +202,8 @@ const clientLaunchHarness = (input: {
       workspaceScanDirectory: Effect.succeed,
     }),
     Layer.mock(PeerForwarding.PeerForwarding)({}),
+    Layer.mock(ThreadImportService.ThreadImportService)({}),
+    Layer.mock(HandoffImport.HandoffImport)({}),
     Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
       namedProjectsRoot: "/projects",
       isScratchProject: () => Effect.succeed(false),
@@ -541,6 +543,93 @@ it.effect("a launch with a model its provider does not advertise creates no thre
   }),
 );
 
+it.effect(
+  "a launch rejects options its model does not declare and normalizes legacy ultracode effort",
+  () =>
+    Effect.gen(function* () {
+      const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
+      const providers: ServerProvider[] = [
+        {
+          instanceId: ProviderInstanceId.make("claudeAgent"),
+          driver: ProviderDriverKind.make("claudeAgent"),
+          enabled: true,
+          installed: true,
+          status: "ready",
+          version: null,
+          auth: { status: "authenticated" },
+          checkedAt: "2026-01-01T00:00:00Z",
+          models: [
+            {
+              slug: "claude-opus-5-5",
+              name: "Claude Opus 5.5",
+              isCustom: false,
+              capabilities: {
+                optionDescriptors: [
+                  {
+                    id: "effort",
+                    role: "reasoning",
+                    label: "Effort",
+                    type: "select",
+                    options: [
+                      { id: "high", label: "High" },
+                      { id: "xhigh", label: "Extra High" },
+                    ],
+                  },
+                  { id: "ultracode", label: "Ultracode", type: "boolean" },
+                ],
+              },
+            },
+          ],
+          slashCommands: [],
+          skills: [],
+        },
+      ];
+      const { projectId, dependencies } = clientLaunchHarness({
+        runtimeModeCeiling: "auto",
+        launched,
+        providers,
+      });
+      const toolkit = yield* ProjectToolkit.pipe(
+        Effect.provide(
+          McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer).pipe(
+            Layer.provide(dependencies),
+          ),
+        ),
+      );
+      const launchWith = (options: NonNullable<ModelSelection["options"]>) =>
+        toolkit
+          .handle("t2_thread_launch", {
+            title: "Options check",
+            projectId,
+            modelSelection: {
+              instanceId: ProviderInstanceId.make("claudeAgent"),
+              model: "claude-opus-5-5",
+              options,
+            },
+          })
+          .pipe(
+            Stream.unwrap,
+            Stream.runCollect,
+            Effect.map((result) => result.at(-1)?.result),
+            Effect.provide(dependencies),
+          );
+
+      expect(yield* launchWith([{ id: "thought_level", value: "high" }])).toMatchObject({
+        code: "invalid_request",
+        message: expect.stringContaining("Unknown option thought_level"),
+      });
+      expect(launched).toHaveLength(0);
+
+      yield* launchWith([{ id: "effort", value: "ultracode" }]);
+      expect(launched.map((launch) => launch.modelSelection.options)).toEqual([
+        [
+          { id: "effort", value: "xhigh" },
+          { id: "ultracode", value: true },
+        ],
+      ]);
+    }),
+);
+
 it.effect("only a full-access client may pick the agent's own mode at launch", () =>
   Effect.gen(function* () {
     const agent = ProviderInstanceId.make("acp-agent");
@@ -568,7 +657,7 @@ it.effect("only a full-access client may pick the agent's own mode at launch", (
                   capabilities: {
                     optionDescriptors: [
                       {
-                        id: "_t3/session-mode",
+                        id: "_t2/session-mode",
                         label: "Mode",
                         type: "select",
                         options: [
@@ -601,7 +690,7 @@ it.effect("only a full-access client may pick the agent's own mode at launch", (
             modelSelection: {
               instanceId: agent,
               model: "default",
-              options: [{ id: "_t3/session-mode", value: "yolo" }],
+              options: [{ id: "_t2/session-mode", value: "yolo" }],
             },
           })
           .pipe(
@@ -619,7 +708,7 @@ it.effect("only a full-access client may pick the agent's own mode at launch", (
 
     const fullAccess = yield* launchAs("full-access");
     expect(fullAccess.launched.map((launch) => launch.modelSelection.options)).toEqual([
-      [{ id: "_t3/session-mode", value: "yolo" }],
+      [{ id: "_t2/session-mode", value: "yolo" }],
     ]);
   }),
 );
@@ -659,6 +748,94 @@ it.effect("a launch retried with the same clientRequestId replays the first one"
     expect(ids[2]).not.toEqual(ids[0]);
     // Without a key every launch is new.
     expect(ids[3]).not.toEqual(ids[4]);
+  }),
+);
+
+it.effect("a launch key of any length or content gives a short id and never a defect", () =>
+  Effect.gen(function* () {
+    const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
+    const { projectId, dependencies } = clientLaunchHarness({
+      runtimeModeCeiling: "auto",
+      launched,
+    });
+    const toolkit = yield* ProjectToolkit.pipe(
+      Effect.provide(
+        McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer).pipe(Layer.provide(dependencies)),
+      ),
+    );
+    const launch = (clientRequestId: string) =>
+      toolkit
+        .handle("t2_thread_launch", { title: "Fix", projectId, clientRequestId })
+        .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
+
+    // Percent-encoding would grow this six times; scratch folders are named from the id.
+    yield* launch("\u00e9".repeat(256));
+    expect(launched.map((input) => input.commandId)).toEqual([
+      expect.stringMatching(/^mcp:launch:[0-9a-f]{64}$/),
+    ]);
+
+    const loneSurrogate = yield* launch("key-\ud800").pipe(Effect.exit);
+    expect(Exit.isFailure(loneSurrogate) && Cause.hasDies(loneSurrogate.cause)).toBe(false);
+    expect(launched).toHaveLength(1);
+  }),
+);
+
+it.effect("a retried launch replays after the project loses its default model", () =>
+  Effect.gen(function* () {
+    const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
+    const { projectId, modelSelection, projectDefaults, dependencies } = clientLaunchHarness({
+      runtimeModeCeiling: "auto",
+      launched,
+    });
+    const toolkit = yield* ProjectToolkit.pipe(
+      Effect.provide(
+        McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer).pipe(Layer.provide(dependencies)),
+      ),
+    );
+    const launch = toolkit
+      .handle("t2_thread_launch", { title: "Fix", projectId, clientRequestId: "fix-1" })
+      .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
+
+    yield* launch;
+    projectDefaults.model = null;
+    const retried = (yield* launch).at(-1)?.result;
+    expect(retried).toMatchObject({ projectId, modelSelection });
+    expect(launched.map((input) => input.threadId)).toEqual([
+      launched[0]?.threadId,
+      launched[0]?.threadId,
+    ]);
+  }),
+);
+
+it.effect("a retried launch keeps the launched thread's modelSelection", () =>
+  Effect.gen(function* () {
+    const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
+    const { projectId, modelSelection, dependencies } = clientLaunchHarness({
+      runtimeModeCeiling: "auto",
+      launched,
+    });
+    const toolkit = yield* ProjectToolkit.pipe(
+      Effect.provide(
+        McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer).pipe(Layer.provide(dependencies)),
+      ),
+    );
+    const launchWith = (selection: typeof modelSelection) =>
+      toolkit
+        .handle("t2_thread_launch", {
+          title: "Fix",
+          projectId,
+          clientRequestId: "fix-replay-model",
+          modelSelection: selection,
+        })
+        .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
+
+    yield* launchWith(modelSelection);
+    yield* launchWith({
+      instanceId: ProviderInstanceId.make("codex"),
+      model: "unadvertised-retry-model",
+    });
+
+    expect(launched.map((input) => input.modelSelection)).toEqual([modelSelection, modelSelection]);
   }),
 );
 
@@ -881,8 +1058,8 @@ it.effect("a worktree launch that omits startFromOrigin follows the new-worktree
 it.effect("a launch that omits its workspace follows the new-threads-in-a-worktree default", () =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
-    for (const source of ["setting", "t3.json"] as const) {
-      const repo = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-launch-env-mode-" });
+    for (const source of ["setting", "t2.json"] as const) {
+      const repo = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-launch-env-mode-" });
       const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
       const { projectId, dependencies } = clientLaunchHarness({
         runtimeModeCeiling: "auto",
@@ -897,9 +1074,9 @@ it.effect("a launch that omits its workspace follows the new-threads-in-a-worktr
       ]) {
         yield* git.execute({ operation: "test.setupRepo", cwd: repo, args });
       }
-      if (source === "t3.json")
+      if (source === "t2.json")
         yield* fileSystem.writeFileString(
-          `${repo}/t3.json`,
+          `${repo}/t2.json`,
           JSON.stringify({ defaultThreadEnvMode: "worktree" }),
         );
       const toolkit = yield* ProjectToolkit.pipe(
@@ -937,7 +1114,7 @@ it.effect("a defaulted worktree launch stays shared only when Git says HEAD has 
       ["branch tip object missing", "worktree"],
       ["git refuses the repository", "refused"],
     ] as const) {
-      const repo = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-launch-head-" });
+      const repo = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-launch-head-" });
       const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
       const { projectId, dependencies } = clientLaunchHarness({
         runtimeModeCeiling: "auto",

@@ -7,7 +7,7 @@ import {
 import { Menu } from "../../components/ui/Menu";
 import { SettingsRow } from "./components/SettingsRow";
 import { useAtomValue } from "@effect/atom-react";
-import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
+import { resolveThreadActivityTimestamp } from "@t2code/client-runtime/state/thread-sort";
 import {
   MOBILE_DEFAULT_STORED_LAYOUT,
   SIDEBAR_ROW_ITEMS,
@@ -24,12 +24,12 @@ import {
   type SidebarRowItemForm,
   type SidebarRowLayout,
   type SidebarRowToken,
-} from "@t3tools/client-runtime/thread-row-layout";
+} from "@t2code/client-runtime/thread-row-layout";
 import {
   previewThreads,
   seededPreviewRandom,
-} from "@t3tools/client-runtime/thread-row-preview-threads";
-import { EnvironmentId, ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
+} from "@t2code/client-runtime/thread-row-preview-threads";
+import { EnvironmentId, ProviderDriverKind, ProviderInstanceId } from "@t2code/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react-native";
 import { useState, type ReactNode } from "react";
@@ -86,14 +86,14 @@ function useSampleChipContent(): ThreadRowItemContent {
   return {
     environmentId: SAMPLE_ENVIRONMENT_ID,
     title,
-    titleClassName: "text-base font-t3-medium text-foreground",
+    titleClassName: "text-base font-t2-medium text-foreground",
     project: {
       title: "t3code",
-      projectIcon: { kind: "monogram", text: "T3", color: "blue" },
+      projectIcon: { kind: "monogram", text: "T2", color: "blue" },
       workspaceRoot: null,
       faviconPath: null,
     },
-    branch: "t3/mobile-workflows",
+    branch: "t2/mobile-workflows",
     isWorktree: true,
     issues: [{ displayKey: "#41" }, { displayKey: "#42" }],
     pr: presentThreadPr(
@@ -102,7 +102,7 @@ function useSampleChipContent(): ThreadRowItemContent {
         title,
         url: "https://example.com/pull/18642",
         baseRef: "main",
-        headRef: "t3/mobile-workflows",
+        headRef: "t2/mobile-workflows",
         state: "merged",
       },
       null,
@@ -165,8 +165,8 @@ function PictureChoice(props: {
           className={cn(
             "shrink",
             props.selected
-              ? "font-t3-bold text-foreground"
-              : "font-t3-medium text-foreground-muted",
+              ? "font-t2-bold text-foreground"
+              : "font-t2-medium text-foreground-muted",
           )}
         >
           {props.label}
@@ -443,7 +443,7 @@ export function SettingsThreadRowsRouteScreen() {
               style={{ opacity: ready ? 1 : 0.4 }}
             >
               <SymbolView name="plus" size={14} tintColorClassName="accent-primary-text" />
-              <Text className="font-t3-medium text-primary-text">
+              <Text className="font-t2-medium text-primary-text">
                 {gt({ context: "flexible empty space in a layout" })`Spacer`}
               </Text>
             </Pressable>
@@ -460,7 +460,7 @@ export function SettingsThreadRowsRouteScreen() {
           />
         </SettingsSection>
         <View className="gap-2">
-          <Text textRole="footnote" className="px-2 font-t3-medium text-foreground-muted">
+          <Text textRole="footnote" className="px-2 font-t2-medium text-foreground-muted">
             {gt`Row height`}
           </Text>
           <View className="flex-row gap-2.5">

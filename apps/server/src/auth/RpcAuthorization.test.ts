@@ -9,7 +9,6 @@ import {
   DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
   ProviderDriverKind,
-  EnvironmentId,
   ProviderInstanceId,
   ProjectId,
   IssueTrackerKind,

@@ -23,7 +23,7 @@ Optional tool for agents to report T2 Code bugs or missing capabilities. Configu
 
 - **Off** (default): Feedback tools and `t2code feedback` are disabled.
 - **When I ask**: Agents submit a report only when you ask, shown as an interactive approval card before anything leaves your machine.
-- **Automatic**: Also sends minimal automated reports (problem kind + tool/command name only—no text or conversation) when an agent hits a T3 tool failure; enables `t2code feedback` CLI reporting (up to 10/hour).
+- **Automatic**: Also sends minimal automated reports (problem kind + tool/command name only—no text or conversation) when an agent hits a T2 tool failure; enables `t2code feedback` CLI reporting (up to 10/hour).
 
 Approval cards show exact payloads (expected/actual/workaround, turn outline with no text, and optional **Include the conversation** up to 16 KB). File paths, usernames, hostnames, git remotes, and secret-like strings are scrubbed before saving, and reports use one-off random IDs. Inspect local reports with `t2code feedback list [--json]`.
 

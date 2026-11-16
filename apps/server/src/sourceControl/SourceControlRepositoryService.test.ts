@@ -368,7 +368,7 @@ it.effect("reports a Git LFS download as progress only while its partial files c
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const parent = yield* fs.makeTempDirectoryScoped({ prefix: "t3-source-control-clone-lfs-" });
+    const parent = yield* fs.makeTempDirectoryScoped({ prefix: "t2-source-control-clone-lfs-" });
     const destinationPath = path.join(parent, "t3code");
     const incomplete = path.join(destinationPath, ".git", "lfs", "incomplete");
     const progress = yield* Queue.unbounded<GitCloneProgressLine>();
@@ -447,7 +447,7 @@ it.effect("says a clone that ran out of time timed out, not git's last remote li
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const parent = yield* fs.makeTempDirectoryScoped({
-      prefix: "t3-source-control-clone-timeout-",
+      prefix: "t2-source-control-clone-timeout-",
     });
     const started = yield* Deferred.make<void>();
     const clone = yield* Effect.gen(function* () {

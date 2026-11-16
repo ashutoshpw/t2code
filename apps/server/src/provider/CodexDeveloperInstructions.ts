@@ -5,7 +5,7 @@ import { buildRuntimeInstructions } from "@t2code/provider-core/server/runtimeIn
 import {
   T2_CODE_BROWSER_TOOL_INSTRUCTIONS,
   T2_CODE_DEVICE_TOOL_INSTRUCTIONS,
-  t3CodeOrchestrationSections,
+  t2CodeOrchestrationSections,
 } from "@t2code/provider-core/server/orchestrationInstructions";
 
 /** Codex silently truncates additionalContext values over 1,000 tokens, counted as UTF-8 bytes / 4. */
@@ -48,12 +48,10 @@ export function buildCodexAdditionalContext(
   // Split values to fit per-entry caps; number keys because Codex emits them in key order.
   return {
     ...Object.fromEntries(
-      t3CodeOrchestrationSections(availability.nativeSubagents, { themeRouting: true }).map(
-        (section, index) => [
-          `t3_code_orchestration_${String(index + 1).padStart(2, "0")}`,
-          { kind: "application" as const, value: section },
-        ],
-      ),
+      t2CodeOrchestrationSections(availability.nativeSubagents).map((section, index) => [
+        `t2_code_orchestration_${String(index + 1).padStart(2, "0")}`,
+        { kind: "application" as const, value: section },
+      ]),
     ),
     t2_code_runtime: {
       kind: "application",

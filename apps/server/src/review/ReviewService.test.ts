@@ -201,10 +201,10 @@ describe("ReviewService", () => {
   it.effect("allows a project's tracked folders outside the project folder", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const workspaceRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-workspace-" });
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-base-" });
-      const projectRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-project-" });
-      const outside = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-tracked-" });
+      const workspaceRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t2-review-workspace-" });
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-review-base-" });
+      const projectRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t2-review-project-" });
+      const outside = yield* fs.makeTempDirectoryScoped({ prefix: "t2-review-tracked-" });
       const repository = `${outside}/api`;
       const nested = `${repository}/src`;
       const untracked = `${outside}/web`;
@@ -247,13 +247,13 @@ describe("ReviewService", () => {
   it.effect("allows the worktree a thread is bound to, and nothing else outside the project", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const workspaceRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-workspace-" });
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-base-" });
-      const project = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-project-" });
-      const bound = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-bound-" });
-      const deleted = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-deleted-" });
-      const unbound = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-unbound-" });
-      const claimed = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-claimed-" });
+      const workspaceRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t2-review-workspace-" });
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-review-base-" });
+      const project = yield* fs.makeTempDirectoryScoped({ prefix: "t2-review-project-" });
+      const bound = yield* fs.makeTempDirectoryScoped({ prefix: "t2-review-bound-" });
+      const deleted = yield* fs.makeTempDirectoryScoped({ prefix: "t2-review-deleted-" });
+      const unbound = yield* fs.makeTempDirectoryScoped({ prefix: "t2-review-unbound-" });
+      const claimed = yield* fs.makeTempDirectoryScoped({ prefix: "t2-review-claimed-" });
       yield* fs.makeDirectory(`${bound}/sub`);
 
       const review = (cwd: string) =>

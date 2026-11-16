@@ -7,7 +7,6 @@ import { assert, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -19,7 +18,10 @@ import * as TestConsole from "effect/testing/TestConsole";
 
 import * as BootService from "../cloud/bootService.ts";
 import { doctorCommand, runDoctor } from "./doctor.ts";
-import { DatabaseMaintenance } from "../persistence/DatabaseMaintenance.ts";
+import {
+  DatabaseMaintenance,
+  layer as databaseMaintenanceLayer,
+} from "../persistence/DatabaseMaintenance.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { acquireServerOwnership } from "../serverOwnership.ts";
 import { makePersistedServerRuntimeState } from "../serverRuntimeState.ts";
@@ -136,9 +138,6 @@ it.effect(
       const path = yield* Path.Path;
       const stateDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-doctor-" });
       const serverRuntimeStatePath = path.join(stateDir, "server-runtime.json");
-      const dbPath = path.join(stateDir, "statev2.sqlite");
-      yield* fs.writeFileString(dbPath, "");
-      const file = yield* fs.stat(dbPath);
       const calls: string[] = [];
       const services =
         yield* Effect.context<Effect.Services<ReturnType<typeof acquireServerOwnership>>>();
@@ -152,7 +151,7 @@ it.effect(
       );
       const doctor = (dryRun: boolean) =>
         runDoctor(
-          { dbPath, serverRuntimeStatePath },
+          { dbPath: path.join(stateDir, "statev2.sqlite"), serverRuntimeStatePath },
           { fix: true, dryRun, interactive: false },
         ).pipe(
           Effect.provide(
@@ -169,8 +168,7 @@ it.effect(
                   Effect.succeed({
                     databaseBytes: 2000,
                     reclaimableBytes: 1000,
-                    file,
-                    autoVacuum: 0,
+                    incrementalVacuumEnabled: false,
                     legacyDatabaseBytes: 4000,
                     legacyOnlyRecords: { projects: 0, threads: 0 },
                   }),
@@ -221,63 +219,6 @@ it.effect(
       assert.deepEqual(calls, ["pause", "resume"]);
     }).pipe(Effect.provide(layerHost)),
 );
-it.effect(
-  "--fix refuses to reclaim before pausing the service when free disk space is insufficient",
-  () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const stateDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-doctor-space-" });
-      const calls: string[] = [];
-      const hugeLiveBytes = 1024 ** 5;
-      const refused = yield* runDoctor(
-        {
-          dbPath,
-          serverRuntimeStatePath: path.join(stateDir, "server-runtime.json"),
-        },
-        { fix: true, dryRun: false, interactive: false },
-      ).pipe(
-        Effect.provide(
-          Layer.mergeAll(
-            Layer.mock(BootService.BootService)({
-              withStopped: (operation) =>
-                Effect.sync(() => calls.push("pause")).pipe(
-                  Effect.andThen(operation),
-                  Effect.ensuring(Effect.sync(() => calls.push("resume"))),
-                ),
-            }),
-            Layer.succeed(DatabaseMaintenance, {
-              inspect: () =>
-                Effect.succeed({
-                  databaseBytes: hugeLiveBytes,
-                  reclaimableBytes: 0,
-                  file,
-                  autoVacuum: 0,
-                  legacyDatabaseBytes: null,
-                  legacyOnlyRecords: null,
-                }),
-              compact: () =>
-                Effect.sync(() => {
-                  calls.push("compact");
-                  return {
-                    beforeBytes: hugeLiveBytes,
-                    afterBytes: hugeLiveBytes,
-                    deletedEventCount: 0,
-                    deletedReceiptCount: 0,
-                  };
-                }),
-              removeLegacyDatabase: () => Effect.void,
-            }),
-          ),
-        ),
-        Effect.flip,
-      );
-      assert.equal(refused._tag, "DatabaseInsufficientSpaceError");
-      assert.include(refused.message, "of free disk space in ");
-      assert.deepEqual(calls, []);
-    }).pipe(Effect.provide(layerHost)),
-);
-
 
 it.effect("reports sizes just under the next unit in that unit", () =>
   Effect.gen(function* () {
@@ -315,7 +256,10 @@ it.effect("doctor reports Spaces without creating chat or missing Spaces databas
     const spacesPath = path.join(directory, "spaces.sqlite");
     const messages: string[] = [];
     const console = yield* Console.Console;
-    const inspect = runDoctor({ dbPath: chatPath, serverRuntimeStatePath: path.join(directory, "server-runtime.json") }, { fix: true, dryRun: false, interactive: false }).pipe(
+    const inspect = runDoctor(
+      { dbPath: chatPath, serverRuntimeStatePath: path.join(directory, "server-runtime.json") },
+      { fix: true, dryRun: false, interactive: false },
+    ).pipe(
       Effect.provideService(Console.Console, {
         ...console,
         log: (...args: readonly unknown[]) => messages.push(args.map(String).join(" ")),

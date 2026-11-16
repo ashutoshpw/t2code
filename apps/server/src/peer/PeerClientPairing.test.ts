@@ -12,7 +12,7 @@ import {
   type ExecutionEnvironmentDescriptor,
   ProviderInstanceId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -58,7 +58,7 @@ const serveBox = (descriptor: ExecutionEnvironmentDescriptor = box) =>
 /** The laptop: its links, its own clients, and what answers a client asking to pair with a link. */
 const makeLaptop = Effect.gen(function* () {
   const linking = yield* Layer.build(layerLinkingEnvironment(laptop));
-  const authContext = yield* Layer.build(layerEnvironmentAuth("t3-peer-link-here-auth-"));
+  const authContext = yield* Layer.build(layerEnvironmentAuth("t2-peer-link-here-auth-"));
   const auth = Context.get(authContext, EnvironmentAuth.EnvironmentAuth);
   const pairing = yield* PeerClientPairing.layer.pipe(
     Layer.provide(Layer.succeedContext(linking)),
@@ -158,7 +158,7 @@ it.effect(
     ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
 
-it.effect.each(["auto"] as const)(
+it.effect.each(["read-only", "approval-required", "auto"] as const)(
   "a %s link cannot pair a client, even when the linking environment is bypassed",
   (access: AuthMcpClientAccess) =>
     Effect.scoped(
@@ -206,6 +206,7 @@ it.effect("only a full-access link's own session reaches the box's pairing route
           Layer.succeed(ServerEnvironment.ServerEnvironment, {
             getEnvironmentId: Effect.succeed(box.environmentId),
             getDescriptor: Effect.succeed(box),
+            setEnvironmentLabel: () => Effect.void,
           }),
         ),
         Layer.provide(NodeCrypto.layer),
@@ -247,6 +248,26 @@ it.effect("a linked environment from before link pairing is never asked for one"
           phone,
         ),
       ).toMatchObject({ type: "unsupported", reason: "version" });
+      expect(yield* Ref.get(b.bearers)).toEqual([]);
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect("a linked environment from before client pairing is never asked", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const b = yield* serveBox(descriptorOf("environment-box", "Box"));
+      const a = yield* makeLaptop;
+      yield* linkTo(a.links, b, "full-access");
+      const phone = yield* a.client(AuthStandardClientScopes);
+
+      expect(yield* a.pairing.request({ environmentId: box.environmentId }, phone)).toEqual({
+        type: "unsupported",
+        reason: "version",
+        environmentId: box.environmentId,
+        label: "Box",
+        urls: [b.url],
+      });
       expect(yield* Ref.get(b.bearers)).toEqual([]);
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),

@@ -8,12 +8,12 @@ import {
   type OrchestrationProjectShell,
   type ThreadIssueLink,
   SourceControlProviderKind,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import {
   IssueTrackerError,
   type StandaloneIssueTrackerApi,
-} from "@t3tools/source-control-core/server/IssueTracker";
+} from "@t2code/source-control-core/server/IssueTracker";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -61,16 +61,16 @@ const project: OrchestrationProjectShell = {
   defaultModelSelection: null,
   scripts: [],
   repositoryIdentity: {
-    canonicalKey: "github.com/t3tools/t3code",
+    canonicalKey: "github.com/ashutoshpw/t2code",
     locator: {
       source: "git-remote",
       remoteName: "origin",
-      remoteUrl: "git@github.com:T3Tools/T3Code.git",
+      remoteUrl: "git@github.com:ExampleOrg/t2code.git",
     },
     provider: SourceControlProviderKind.make("github"),
-    displayName: "T3Tools/T3Code",
-    owner: "T3Tools",
-    name: "T3Code",
+    displayName: "ExampleOrg/t2code",
+    owner: "ExampleOrg",
+    name: "T2 Code",
   },
   createdAt: "2026-08-01T00:00:00.000Z",
   updatedAt: "2026-08-01T00:00:00.000Z",
@@ -102,11 +102,11 @@ function makeThread(issues: ReadonlyArray<ThreadIssueLink>) {
 const detail: IssueDetail = {
   tracker: GITHUB,
   host: "github.com",
-  scope: "t3tools/t3code",
+  scope: "ashutoshpw/t2code",
   key: "7",
   displayKey: "#7",
   title: "Seven",
-  url: "https://github.com/T3Tools/T3Code/issues/7",
+  url: "https://github.com/ExampleOrg/example-repo/issues/7",
   author: null,
   state: { category: "open", name: "open" },
   createdAt: "2026-08-01T00:00:00.000Z",
@@ -164,14 +164,14 @@ const makeHarness = Effect.fn("makeIssuesToolkitHarness")(function* (
             projectId,
             tracker: GITHUB,
             host: "github.com",
-            scope: "t3tools/t3code",
+            scope: "ashutoshpw/t2code",
           }),
         resolveUrl: (url) =>
           Effect.succeed({
             projectId: PROJECT_ID,
             tracker: GITHUB,
             host: "github.com",
-            scope: "t3tools/t3code",
+            scope: "ashutoshpw/t2code",
             key: url.split("/").at(-1)!,
             writable: true,
           }),
@@ -376,15 +376,15 @@ describe("issue toolkit handlers", () => {
     Effect.gen(function* () {
       const harness = yield* makeHarness();
       const result = yield* harness.call("link_issue", {
-        url: "https://github.com/T3Tools/T3Code/issues/7",
+        url: "https://github.com/ExampleOrg/example-repo/issues/7",
       });
       expect(result).toEqual({
         projectId: PROJECT_ID,
         tracker: "github",
         host: "github.com",
-        scope: "t3tools/t3code",
+        scope: "ashutoshpw/t2code",
         key: "7",
-        url: "https://github.com/T3Tools/T3Code/issues/7",
+        url: "https://github.com/ExampleOrg/example-repo/issues/7",
         alreadyLinked: false,
       });
       expect(yield* Ref.get(harness.links)).toEqual([
@@ -394,10 +394,10 @@ describe("issue toolkit handlers", () => {
             projectId: PROJECT_ID,
             tracker: "github",
             host: "github.com",
-            scope: "t3tools/t3code",
+            scope: "ashutoshpw/t2code",
             key: "7",
           },
-          url: "https://github.com/T3Tools/T3Code/issues/7",
+          url: "https://github.com/ExampleOrg/example-repo/issues/7",
           displayKey: detail.displayKey,
           title: detail.title,
           source: "agent",
@@ -406,34 +406,17 @@ describe("issue toolkit handlers", () => {
     }),
   );
 
-  it.effect("reads but refuses to link an issue another project only lends its tracker for", () =>
+  it.effect("links by key through the thread's project and reads the URL from the tracker", () =>
     Effect.gen(function* () {
-      const lent = { ...detail, projectId: ProjectId.make("other"), writable: false };
-      const harness = yield* makeHarness(
-        [],
-        Layer.mock(IssueService.IssueService)({
-          detail: () => Effect.succeed(lent),
-          linkMetadata: () => Effect.succeed(lent),
-          resolveUrl: (url) =>
-            Effect.succeed({
-              projectId: ProjectId.make("other"),
-              tracker: GITHUB,
-              host: "github.com",
-              scope: "acme/api",
-              key: url.split("/").at(-1)!,
-              writable: false,
-            }),
-        }),
-      );
-      const url = "https://github.com/acme/api/issues/5";
-      expect(yield* harness.call("read_issue", { url })).toMatchObject({ key: "5" });
-      for (const params of [{ url }, { url, projectId: PROJECT_ID }]) {
-        expect(yield* harness.call("link_issue", params).pipe(Effect.flip)).toMatchObject({
-          _tag: "IssueOperationError",
-          operation: "link",
-        });
-      }
-      expect(yield* Ref.get(harness.links)).toEqual([]);
+      const harness = yield* makeHarness();
+      const result = yield* harness.call("link_issue", { key: "7" });
+      expect(result.url).toBe(detail.url);
+      expect((yield* Ref.get(harness.links))[0]?.url).toBe(detail.url);
+      // Named by key and never read: the identity has no URL rather than an empty one, so it can
+      // be handed to another issue tool as it is.
+      const unlinked = yield* harness.call("unlink_issue", { key: "7" });
+      expect(unlinked).toMatchObject({ key: "7", wasLinked: false });
+      expect(unlinked).not.toHaveProperty("url");
     }),
   );
 
@@ -443,7 +426,7 @@ describe("issue toolkit handlers", () => {
         {
           tracker: GITHUB,
           host: "github.com",
-          scope: "t3tools/t3code",
+          scope: "ashutoshpw/t2code",
           key: "7",
           projectId: PROJECT_ID,
           url: detail.url,

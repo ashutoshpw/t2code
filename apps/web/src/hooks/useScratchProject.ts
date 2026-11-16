@@ -1,4 +1,4 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@t2code/client-runtime/errors";
 import { RegistryContext } from "@effect/atom-react";
 import { scopeProjectRef } from "@t2code/client-runtime/environment";
 import { availableScratchWorkspaceRoot } from "@t2code/client-runtime/operations/projects";

@@ -1,11 +1,11 @@
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { sourceControlClients } from "@t2code/client-runtime/source-control-clients";
 import {
   linkedPullRequestMenuIcon as resolveLinkedPullRequestMenuIcon,
   MAX_LINKED_PR_SUBTITLE_LENGTH,
   truncateEnd,
-} from "@t3tools/client-runtime/thread-pull-requests";
-import type { ThreadPullRequestLink, VcsStatusResult } from "@t3tools/contracts";
-import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
+} from "@t2code/client-runtime/thread-pull-requests";
+import type { ThreadPullRequestLink, VcsStatusResult } from "@t2code/contracts";
+import { splitsSurrogatePair } from "@t2code/shared/assistantCitations";
 import { msg, part, plural } from "gt-react-native";
 
 import type { AppSymbolName, SFSymbol } from "../../components/ui/AppSymbol";

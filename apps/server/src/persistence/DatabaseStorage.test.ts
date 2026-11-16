@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeSqliteClient from "@t2code/shared/nodeSqliteClient";
 import * as Context from "effect/Context";
@@ -88,7 +89,7 @@ it.effect("publishes bounded Spaces accounting through the existing storage stat
         Layer.provide(Layer.merge(EventStore.layer, ProjectionStore.layer)),
         Layer.provideMerge(Sqlite.layerMemory),
         Layer.provideMerge(testConfig),
-        Layer.provideMerge(NodeServices.layer),
+        Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
       ),
     ),
   ),
@@ -191,7 +192,11 @@ it.effect("remembers completion only after the paced pass finishes", () =>
             .pipe(Effect.ensuring(Deferred.succeed(timestampWritten, undefined))),
       }),
     );
-  }).pipe(Effect.provide(testConfig.pipe(Layer.provideMerge(NodeServices.layer)))),
+  }).pipe(
+    Effect.provide(
+      testConfig.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+    ),
+  ),
 );
 
 // NONE is a database from before automatic shrinking, which the repair converts.
@@ -260,7 +265,11 @@ it.effect(
       assert.isFalse(yield* Deferred.isDone(restarted), "the reply must go out before the restart");
       yield* TestClock.adjust(500);
       yield* Deferred.await(restarted);
-    }).pipe(Effect.provide(testConfig.pipe(Layer.provideMerge(NodeServices.layer)))),
+    }).pipe(
+      Effect.provide(
+        testConfig.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+      ),
+    ),
 );
 
 it.effect.each(["valid", "foreign", "busy"] as const)(
@@ -370,7 +379,11 @@ it.effect.each(["valid", "foreign", "busy"] as const)(
         if (mode === "foreign")
           assert.equal(yield* fs.readFileString(config.spacesDbPath), "foreign Spaces bytes");
       }).pipe(Effect.provide(system));
-    }).pipe(Effect.provide(testConfig.pipe(Layer.provideMerge(NodeServices.layer)))),
+    }).pipe(
+      Effect.provide(
+        testConfig.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+      ),
+    ),
 );
 
 it.effect(
@@ -429,5 +442,9 @@ it.effect(
           ),
         ),
       );
-    }).pipe(Effect.provide(testConfig.pipe(Layer.provideMerge(NodeServices.layer)))),
+    }).pipe(
+      Effect.provide(
+        testConfig.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+      ),
+    ),
 );

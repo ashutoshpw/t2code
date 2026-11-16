@@ -45,18 +45,15 @@ Tools that act as a running T2 thread (`delegate_task`, `create_threads`, `reque
 On the server machine itself, drive threads directly without OAuth:
 
 ```sh
-id=$(t3 thread start . "Find why the tests are slow")
-t3 thread send "$id" "Now fix it" --wait
-t3 thread show "$id"
-t3 thread configure "$id" --provider codex --model gpt-5.5
-t3 thread list
+id=$(T2 thread start . "Find why the tests are slow")
+T2 thread send "$id" "Now fix it" --wait
+T2 thread show "$id"
+T2 thread list
 ```
 
 - Pass `--worktree <base-branch>`, `--title` / `--generate-title`, `--provider <id> --model <slug>`, `--option id=value` (e.g. `reasoningEffort=high` for Codex, `effort=high` for Claude), or `-` to read the prompt from stdin.
 - `--wait` prints the reply and exits `1` on failure/stop or `2` when waiting for user input. Add `--json` for structured output including the thread ID.
-- `T2 thread configure` prints a thread's provider and model. With `--provider` and `--model` (and `--option`), it saves them right away, as the `T2_thread_configure` tool does. A running turn keeps its model, and the next turn uses the new one. A running turn blocks a provider change.
-- `t3 thread list` shows a thread that asked a question as `needs input`. `t3 thread send` answers that question instead of queuing a new turn.
-- `T2 thread list` shows a thread that asked a question as `needs input`. `T2 thread send` answers that question instead of queuing a new turn.
+
 ## Spaces
 
 Enable **Spaces** in **Settings → Labs** on the destination environment. A connected
@@ -84,9 +81,3 @@ already issued link. Disabling Spaces or removing media can make a link unavaila
 before expiry. These links and context snapshots do not retain deleted media.
 
 For chat selection scope and child-page opt-in, see [Spaces context](./spaces.md#use-a-page-or-block-in-chat).
-
-## Remove an agent
-
-Approved agents appear under **Settings → Sharing & access** like other clients.
-Revoke one there to cut off its access immediately. A sign-in lasts 30 days;
-after that the agent asks you to approve it again.

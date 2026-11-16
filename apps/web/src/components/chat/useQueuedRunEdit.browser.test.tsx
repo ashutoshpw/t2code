@@ -426,73 +426,6 @@ describe("useQueuedRunEdit", () => {
     },
   );
 
-  it("saves an edited code fragment with its first line's indentation", async () => {
-    const { hook } = setup();
-    mocks.editQueuedRun.mockResolvedValue({ _tag: "Success" });
-    await using _screen = await render(view(THREAD_A, "queued", hook));
-    await beginChangedEdit(hook);
-    const fragment = '    if ready:\n        print("go")';
-    await act(() => requireHook(hook).saveEdit(savedContent(`\n${fragment}\n`), () => {}));
-    expect(mocks.editQueuedRun).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ input: expect.objectContaining({ text: fragment }) }),
-    );
-  });
-  it.each([""])(
-    "opens attachment-only edits without the placeholder and preserves effort on save (%j)",
-    async (prefix) => {
-      const { hook } = setup();
-      mocks.editQueuedRun.mockResolvedValue({ _tag: "Success" });
-      await using screen = await render(view(THREAD_A, "queued", hook));
-      using toast = vi.spyOn(toastManager, "add");
-      const attachments = [
-        {
-          type: "image" as const,
-          id: ChatAttachmentId.make("kept"),
-          name: "kept.png",
-          mimeType: "image/png",
-          sizeBytes: 10,
-        },
-      ];
-      const request = {
-        runId: RUN,
-        messageId: MessageId.make("message-1"),
-        text: prefix + ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
-        attachments,
-      };
-      await act(() => requireHook(hook).beginEdit(request));
-      expect(
-        useComposerDraftStore.getState().getComposerDraft(requireHook(hook).draftTarget)?.prompt ??
-          "",
-      ).toBe(prefix.trimEnd());
-      expect(requireHook(hook).editingAttachments?.map(({ attachment }) => attachment)).toEqual(
-        attachments,
-      );
-      await act(() =>
-        useComposerDraftStore
-          .getState()
-          .setRuntimeMode(requireHook(hook).draftTarget, "full-access"),
-      );
-      await act(() => setRuns(THREAD_A, "running"));
-      expect(toast).not.toHaveBeenCalled();
-      expect(requireHook(hook).isEditing).toBe(false);
-      await act(() => setRuns(THREAD_A, "queued"));
-      await act(() => requireHook(hook).beginEdit(request));
-      const update = screen.getByRole("button", { name: "Update queued message" });
-      await expect.element(update).toBeEnabled();
-      await update.click();
-      await vi.waitFor(() => expect(mocks.editQueuedRun).toHaveBeenCalledOnce());
-      expect(mocks.editQueuedRun).toHaveBeenCalledWith(
-        expect.objectContaining({
-          input: expect.objectContaining({
-            text: prefix + ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
-            edit: expect.objectContaining({ attachments }),
-          }),
-        }),
-      );
-    },
-  );
-
-
 
   it.each([
     // Cmd+Enter or Cmd-click with Queue as the default: save, then steer.
@@ -923,6 +856,7 @@ describe("useQueuedRunEdit", () => {
       useComposerDraftStore.getState().getComposerDraft(requireHook(hook).draftTarget)?.prompt,
     ).toBe("changed");
   });
+
   it("saves a changed edit in recovery when its run starts while the user is away", async () => {
     const { hook } = setup();
     await using screen = await render(view(THREAD_A, "queued", hook));

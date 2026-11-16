@@ -3,7 +3,6 @@ import { managedCapabilityDenial } from "@t2code/client-runtime/contract-labels"
 import { useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle } from "@t2code/client-runtime/connection";
 import { scheduledTaskDestinationRows } from "@t2code/client-runtime/scheduled-task-destination";
-import { threadTitleMatchesQuery } from "@t2code/client-runtime/state/thread-search";
 import { AsyncResult } from "effect/reactivity";
 import {
   AlarmClockIcon,
@@ -2107,7 +2106,7 @@ function ScheduledTaskEditorForm({
                   model={activeModel}
                   modelOptions={activeSelection.options ?? []}
                   allowPromptInjectedEffort={false}
-                  includePlanAgent={selectsPlanAgent(activeSelection.options)}
+                  planModeEnabled={selectsPlanAgent(activeSelection.options)}
                   disabled={saving || !connected}
                   triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
                   onModelOptionsChange={(options) =>
@@ -2478,7 +2477,7 @@ function ScheduledTaskEditorForm({
               <Field label={gt`Gate script`} hint={gt`optional`} htmlFor="scheduled-task-gate">
                 <Input
                   id="scheduled-task-gate"
-                  // oxlint-disable-next-line t3code/no-untranslated-copy -- example shell command
+                  // oxlint-disable-next-line t2code/no-untranslated-copy -- example shell command
                   placeholder='test -n "$(git status --porcelain)"'
                   value={draft.gateScript}
                   onChange={(event) =>
