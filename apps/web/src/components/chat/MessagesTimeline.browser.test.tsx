@@ -325,13 +325,13 @@ describe("MessagesTimeline work rows", () => {
       });
       const projectedItem = v2Item("dynamic_tool", {
         runId: null,
-        toolName: "mcp__t3-code__t3_thread_read",
+        toolName: "mcp__t2-code__t2_thread_read",
         input: { threadId: "older-thread" },
         output: {
           thread: {
             threadId: "older-thread",
             title: "Recorded title",
-            link: `[Recorded title](t3-thread://v2/${targetEnvironment}/older-thread)`,
+            link: `[Recorded title](t2-thread://v2/${targetEnvironment}/older-thread)`,
           },
         },
         outputOmitted: true,
@@ -911,7 +911,7 @@ describe("MessagesTimeline work rows", () => {
     expect(output!.closest('[role="button"]')).toBeNull();
     expect(document.getElementById(toggle.getAttribute("aria-controls") ?? "")).toContain(output);
   });
-  it("opens a web search result in the thread's Browser when links open in T3 Code", async () => {
+  it("opens a web search result in the thread's Browser when links open in T2 Code", async () => {
     setup();
     previewAccess.granted = true;
     __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, browserLinkTarget: "app" });
@@ -2763,7 +2763,7 @@ describe("MessagesTimeline thread find", () => {
 
     await screen.rerender(element(0, 2));
     await vi.waitFor(() => {
-      const [match] = CSS.highlights.get("t3-thread-find-active") ?? [];
+      const [match] = CSS.highlights.get("t2-thread-find-active") ?? [];
       if (!(match instanceof Range)) throw new Error("Missing active match range");
       expect(match.startContainer.parentElement?.closest("td")).toBe(viewport.querySelector("td"));
       expect(match.getBoundingClientRect().left).toBeGreaterThanOrEqual(clip.left - 1);
@@ -2807,7 +2807,7 @@ describe("MessagesTimeline thread find", () => {
       />,
     );
     await vi.waitFor(() => {
-      const [match] = CSS.highlights.get("t3-thread-find-active") ?? [];
+      const [match] = CSS.highlights.get("t2-thread-find-active") ?? [];
       if (!(match instanceof Range)) throw new Error("Missing active match range");
       const bounds = match.getBoundingClientRect();
       const clip = outerViewport.getBoundingClientRect();
@@ -3211,7 +3211,7 @@ it("shows a character a screen would not draw at the very end of an approval", a
   }
 });
 
-it("shows T3 Code's push hooks approval as its own question and another server's as before", async () => {
+it("shows T2 Code's push hooks approval as its own question and another server's as before", async () => {
   setup();
   const fixture = makeStreamingTimelineFixture();
   const sentence =
@@ -3265,7 +3265,7 @@ it("shows T3 Code's push hooks approval as its own question and another server's
     .element(own.getByText("Run this repository's push hooks?", { exact: true }))
     .toBeVisible();
   // The sentence another client would show, the digest and a server name are not on the card.
-  expect(own.element().textContent).not.toMatch(/contents|7b6cd23a|t3-code|Push feature/);
+  expect(own.element().textContent).not.toMatch(/contents|7b6cd23a|t2-code|Push feature/);
   const details = own.element().querySelector('[data-approval-detail="push-hooks"]')!;
   expect(
     [...details.querySelectorAll("dt")].map((term, index) => [

@@ -2047,7 +2047,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         yield* configureVisibleRemoteUrlWithLocalRewrite(
           repoDir,
           "origin",
-          "https://github.com/pingdotgg/t2code.git",
+          "https://github.com/pingdotgg/t3code.git",
           remoteDir,
         );
         yield* runGit(repoDir, ["checkout", "-b", "feature/no-upstream"]);
@@ -2064,7 +2064,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
                 {
                   number: 409,
                   title: "Fork PR",
-                  url: "https://github.com/pingdotgg/t2code/pull/409",
+                  url: "https://github.com/pingdotgg/t3code/pull/409",
                   baseRefName: "main",
                   headRefName: "feature/no-upstream",
                   state: "open",
@@ -2076,7 +2076,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
                 {
                   number: 410,
                   title: "Warm fork PR",
-                  url: "https://github.com/pingdotgg/t2code/pull/410",
+                  url: "https://github.com/pingdotgg/t3code/pull/410",
                   baseRefName: "main",
                   headRefName: "feature/fork-no-upstream",
                   state: "open",
@@ -2464,7 +2464,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
   const squashMergedPr = (branch: string, headSha: string): FakeChangeRequest => ({
     number: 217,
     title: "Feature work",
-    url: "https://github.com/pingdotgg/t2code/pull/217",
+    url: "https://github.com/pingdotgg/t3code/pull/217",
     baseRefName: "main",
     headRefName: branch,
     headSha,
@@ -4339,6 +4339,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       yield* initRepo(repoDir);
       // Patch generation would invoke this unavailable converter. A supplied
       // message must commit without generating a patch it will not use.
+      NodeFS.mkdirSync(NodePath.join(repoDir, ".git/info"), { recursive: true });
       NodeFS.writeFileSync(
         NodePath.join(repoDir, ".git/info/attributes"),
         "README.md diff=probe\n",

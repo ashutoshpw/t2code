@@ -320,7 +320,7 @@ describe("DesktopConnectionCatalogStore", () => {
       const path = yield* Path.Path;
       const fileSystem = yield* FileSystem.FileSystem;
       const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-connection-catalog-test-",
+        prefix: "t2-desktop-connection-catalog-test-",
       });
       const key = yield* Ref.make("original-key");
       const writer = yield* DesktopConnectionCatalogStore.DesktopConnectionCatalogStore.pipe(
@@ -374,7 +374,7 @@ describe("DesktopConnectionCatalogStore", () => {
       const path = yield* Path.Path;
       const fileSystem = yield* FileSystem.FileSystem;
       const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-connection-catalog-test-",
+        prefix: "t2-desktop-connection-catalog-test-",
       });
       const key = yield* Ref.make("original-key");
       const writable = yield* DesktopConnectionCatalogStore.DesktopConnectionCatalogStore.pipe(

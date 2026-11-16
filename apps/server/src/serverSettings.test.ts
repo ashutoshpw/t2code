@@ -3936,7 +3936,7 @@ it.live("reloads a symlinked settings file after its target directory is replace
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const service = yield* ServerSettingsModule.ServerSettingsService;
-    const dotfiles = yield* fs.makeTempDirectoryScoped({ prefix: "t3-settings-dotfiles-" });
+    const dotfiles = yield* fs.makeTempDirectoryScoped({ prefix: "t2-settings-dotfiles-" });
     const active = path.join(dotfiles, "active");
     const restored = path.join(dotfiles, "restored");
     yield* fs.makeDirectory(active);
@@ -4009,7 +4009,7 @@ it.effect("starts with symlinked settings when the settings directory watch fail
       const config = yield* ServerConfig.ServerConfig;
       const service = yield* ServerSettingsModule.ServerSettingsService;
       settingsDirectory = path.dirname(config.settingsPath);
-      const dotfiles = yield* fs.makeTempDirectoryScoped({ prefix: "t3-settings-dotfiles-" });
+      const dotfiles = yield* fs.makeTempDirectoryScoped({ prefix: "t2-settings-dotfiles-" });
       const target = path.join(dotfiles, "settings.json");
       yield* fs.writeFileString(target, `{ "responseStreamingMode": "paragraph" }`);
       yield* fs.remove(config.settingsPath, { force: true });
@@ -4027,7 +4027,7 @@ it.effect("publishes edits made before the restored settings watch is registered
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const dotfiles = yield* fs.makeTempDirectoryScoped({ prefix: "t3-settings-dotfiles-" });
+    const dotfiles = yield* fs.makeTempDirectoryScoped({ prefix: "t2-settings-dotfiles-" });
     const active = path.join(dotfiles, "active");
     const restored = path.join(dotfiles, "restored");
     const target = path.join(active, "settings.json");

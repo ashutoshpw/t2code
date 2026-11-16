@@ -735,9 +735,9 @@ const make = Effect.gen(function* () {
           branch = formatGeneratedBranchName(branch.slice(-8), {
             mode: "static",
             prefix:
-                  settings.branchNamePrefix === WORKTREE_BRANCH_PREFIX
-                    ? settings.worktreeBranchPrefix
-                    : settings.branchNamePrefix,
+              settings.branchNamePrefix === WORKTREE_BRANCH_PREFIX
+                ? settings.worktreeBranchPrefix
+                : settings.branchNamePrefix,
             instructions: "",
           });
         }

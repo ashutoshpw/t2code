@@ -182,7 +182,7 @@ const makeLaptopWith = (
       Layer.provide(Layer.mock(ThreadLaunch.ThreadLaunchService)({})),
       Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
       Layer.provide(
-        ServerConfig.layerTest(process.cwd(), { prefix: "t3-peer-link-requests-" }).pipe(
+        ServerConfig.layerTest(process.cwd(), { prefix: "t2-peer-link-requests-" }).pipe(
           Layer.provide(NodeServices.layer),
         ),
       ),
@@ -917,7 +917,7 @@ it.live("a later run that completes, started by another agent, stops the card as
       const card = yield* pendingCard(a);
       yield* endRun(a);
 
-      // Another thread's agent writes in (t3_thread_send) and the thread runs a turn to completion.
+      // Another thread's agent writes in (t2_thread_send) and the thread runs a turn to completion.
       const at = DateTime.add(card.startedAt!, { seconds: 1 });
       const laterRunId = RunId.make("run:laptop:2");
       const laterNode = NodeId.make("node:laptop:root:later");

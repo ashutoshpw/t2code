@@ -128,7 +128,7 @@ describe("makeRunOutcomeRecorder", () => {
       ]);
 
       const counter = (yield* runSnapshots("antigravity")).find(
-        (snapshot) => snapshot.id === "t3_runs_total",
+        (snapshot) => snapshot.id === "t2_runs_total",
       );
       assert.strictEqual(counter?.attributes?.["modelFamily"], "gemini");
     }),

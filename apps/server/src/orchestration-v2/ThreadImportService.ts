@@ -12,8 +12,8 @@ import {
   type RunId,
   type RuntimeMode,
   ThreadId,
-} from "@t3tools/contracts";
-import * as KeyedLock from "@t3tools/shared/KeyedLock";
+} from "@t2code/contracts";
+import * as KeyedLock from "@t2code/shared/KeyedLock";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
@@ -89,7 +89,7 @@ export class ThreadImportService extends Context.Service<
       },
     ) => Effect.Effect<OrchestratorMcpThreadImportResult, ThreadImportError | E>;
   }
->()("t3/orchestration-v2/ThreadImportService") {}
+>()("@t2code/cli/orchestration-v2/ThreadImportService") {}
 
 const make = Effect.gen(function* () {
   const sink = yield* EventSink.EventSinkV2;

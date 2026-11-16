@@ -1,3 +1,6 @@
+import { msg } from "gt-react";
+
+import { m } from "~/i18n/messages";
 import {
   CommandId,
   type AgentSessionImportResult,
@@ -197,17 +200,32 @@ export function describeAgentHistoryImportOutcome(summary: {
   readonly skippedThreadCount: number;
 }): string | null {
   if (summary.completedCount >= summary.selectionCount) return null;
-  const thread = (count: number) => `${count} ${count === 1 ? "thread" : "threads"}`;
-  if (summary.importedThreadCount > 0 && summary.skippedThreadCount > 0) {
-    return `Imported ${thread(summary.importedThreadCount)}. ${thread(summary.skippedThreadCount)} could not be imported.`;
+  const imported = summary.importedThreadCount;
+  const skipped = summary.skippedThreadCount;
+  if (imported > 0 && skipped > 0) {
+    return m(
+      msg(
+        "Imported {imported, plural, one {# thread} other {# threads}}. {skipped, plural, one {# thread} other {# threads}} could not be imported.",
+        { imported, skipped },
+      ),
+    );
   }
-  if (summary.skippedThreadCount > 0) {
-    return `${summary.skippedThreadCount} ${summary.skippedThreadCount === 1 ? "thread could" : "threads could"} not be imported.`;
+  if (skipped > 0) {
+    return m(
+      msg("{skipped, plural, one {# thread could} other {# threads could}} not be imported.", {
+        skipped,
+      }),
+    );
   }
-  if (summary.importedThreadCount > 0) {
-    return `Imported ${thread(summary.importedThreadCount)}. Some thread history could not be imported.`;
+  if (imported > 0) {
+    return m(
+      msg(
+        "Imported {imported, plural, one {# thread} other {# threads}}. Some thread history could not be imported.",
+        { imported },
+      ),
+    );
   }
-  return "Could not import thread history.";
+  return m(msg("Could not import thread history."));
 }
 
 const RECENT_PROJECT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;

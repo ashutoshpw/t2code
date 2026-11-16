@@ -36,7 +36,7 @@ import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import stylesheet from "~/index.css?inline";
 import { environmentContextRecord } from "~/lib/composerContextRecords";
 import { startWorkspaceFocus } from "~/lib/workspaceFocus";
-import { usePromptStashStore } from "~/promptStashStore";
+import { PROMPT_STASH_STORAGE_KEY, usePromptStashStore } from "~/promptStashStore";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { getRouter } from "~/router";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -175,9 +175,9 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
       pullRequests: [
         {
           host: "github.com",
-          repository: "pingdotgg/t2code",
+          repository: "pingdotgg/t3code",
           number: 124,
-          url: "https://github.com/pingdotgg/t2code/pull/124",
+          url: "https://github.com/pingdotgg/t3code/pull/124",
           source: "manual",
           linkedAt: "2026-01-01T00:00:00.000Z",
           snapshot: null,
@@ -243,9 +243,9 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
         ? []
         : [
             {
-              repository: "pingdotgg/t2code",
+              repository: "pingdotgg/t3code",
               number: 124,
-              url: "https://github.com/pingdotgg/t2code/pull/124",
+              url: "https://github.com/pingdotgg/t3code/pull/124",
               title: "Fix keyboard shortcuts",
               state: "open",
               isDraft: false,
@@ -526,7 +526,7 @@ it("a failed image-only first send of a new thread keeps the new draft", async (
   await expect.element(editor).toHaveTextContent("next draft");
   launch.release();
 
-  await expect.element(page.getByText("Message not sent")).toBeVisible();
+  await expect.element(page.getByText("Message was not sent")).toBeVisible();
   await expect.element(editor).toHaveTextContent("next draft");
   // With no text there is nothing to copy.
   expect(page.getByText("Copy message", { exact: true }).query()).toBeNull();
@@ -749,6 +749,17 @@ it("retains each thread's diff selection when returning from another thread or S
 });
 
 it("a stashed prompt ending in a file chip restores with the chip", async () => {
+  const previousEntries = usePromptStashStore.getState().entries;
+  const previousStorage = localStorage.getItem(PROMPT_STASH_STORAGE_KEY);
+  localStorage.removeItem(PROMPT_STASH_STORAGE_KEY);
+  usePromptStashStore.setState({ entries: [] });
+  using _stash = {
+    [Symbol.dispose]: () => {
+      if (previousStorage === null) localStorage.removeItem(PROMPT_STASH_STORAGE_KEY);
+      else localStorage.setItem(PROMPT_STASH_STORAGE_KEY, previousStorage);
+      usePromptStashStore.setState({ entries: previousEntries });
+    },
+  };
   using _environment = installFakeEnvironment([]);
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,

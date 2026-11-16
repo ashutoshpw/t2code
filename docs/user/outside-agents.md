@@ -53,6 +53,7 @@ t2 thread list
 
 - Pass `--worktree <base-branch>`, `--title` / `--generate-title`, `--provider <id> --model <slug>`, `--option id=value` (e.g. `reasoningEffort=high` for Codex, `effort=high` for Claude), or `-` to read the prompt from stdin.
 - `--wait` prints the reply and exits `1` on failure/stop or `2` when waiting for user input. Add `--json` for structured output including the thread ID.
+
 ## Spaces
 
 Enable **Spaces** in **Settings → Labs** on the destination environment. A connected
@@ -80,9 +81,3 @@ already issued link. Disabling Spaces or removing media can make a link unavaila
 before expiry. These links and context snapshots do not retain deleted media.
 
 For chat selection scope and child-page opt-in, see [Spaces context](./spaces.md#use-a-page-or-block-in-chat).
-
-## Remove an agent
-
-Approved agents appear under **Settings → Sharing & access** like other clients.
-Revoke one there to cut off its access immediately. A sign-in lasts 30 days;
-after that the agent asks you to approve it again.

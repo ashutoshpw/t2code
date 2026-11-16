@@ -21,7 +21,11 @@ import type { SetStateAction } from "react";
 import { applyClaudePromptEffortPrefix, resolvePromptInjectedEffort } from "@t2code/shared/model";
 import { getProviderModelCapabilities } from "../providerModels";
 import { sanitizeThreadErrorMessage, thrownErrorMessage } from "@t2code/client-runtime/errors";
-import type { EnvironmentThread, EnvironmentThreadShell, ThreadStructure } from "@t2code/client-runtime/state/shell";
+import type {
+  EnvironmentThread,
+  EnvironmentThreadShell,
+  ThreadStructure,
+} from "@t2code/client-runtime/state/shell";
 import {
   ANTIGRAVITY_DEFAULT_MODEL,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
@@ -1470,6 +1474,22 @@ export function snapshotComposerSend(contents: ComposerSendContents) {
       ? removeInlineContextReference(messageText, contents.replyTo.contextId).prompt.trimStart()
       : messageText,
   };
+}
+
+export function cloneComposerImageForRetry(
+  image: ComposerImageAttachment,
+): ComposerImageAttachment {
+  if (typeof URL === "undefined" || !image.previewUrl.startsWith("blob:")) {
+    return image;
+  }
+  try {
+    return {
+      ...image,
+      previewUrl: URL.createObjectURL(image.file),
+    };
+  } catch {
+    return image;
+  }
 }
 
 export type ComposerSendSnapshot = ReturnType<typeof snapshotComposerSend>;

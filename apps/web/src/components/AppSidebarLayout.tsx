@@ -437,7 +437,6 @@ export function AppSidebarLayout({
 }) {
   const gt = useGT();
   const spacesPage = useLocation({ select: (location) => isSpacesPage(location.pathname) });
-  const legacySidebarEnabled = useLegacySidebarEnabled();
   const sidebarArea = workspaceAreaProps("sidebar", 0, spacesPage ? gt("Spaces") : gt("Threads"));
   const [sidebarRouteReveal] = useState<SidebarRouteReveal>(() => ({
     observedKey: null,
@@ -455,7 +454,8 @@ export function AppSidebarLayout({
   // and a clamped drag ends with an unchanged width, which skips the re-render
   // that would otherwise refresh a render-time snapshot.
   const viewportWidth = useSyncExternalStore(subscribeToViewportWidth, readViewportWidth);
-  const railReservedWidth = showSidebar && appRailEnabled && viewportWidth >= 768 ? APP_RAIL_WIDTH_PX : 0;
+  const railReservedWidth =
+    showSidebar && appRailEnabled && viewportWidth >= 768 ? APP_RAIL_WIDTH_PX : 0;
   const [brandWidth, setBrandWidth] = useState(0);
   const sidebarMinimumWidth = resolveThreadSidebarMinimumWidth(brandWidth);
   const sidebarMaximumWidth = resolveThreadSidebarMaximumWidth(
@@ -504,6 +504,7 @@ export function AppSidebarLayout({
         {showSidebar ? (
           <>
             <SidebarBrandWidthProbe isElectron={isElectron} onWidthChange={setBrandWidth} />
+            <ProjectProjectionRetention />
             {appRailEnabled ? <AppRail /> : null}
             <Sidebar
               side="left"

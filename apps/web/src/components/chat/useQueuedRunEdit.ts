@@ -3,9 +3,7 @@ import { msg } from "gt-react";
 import { thrownErrorMessage } from "@t2code/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
-import {
-  makeQueuedRunsAtom,
-} from "@t2code/client-runtime/queued-run-edit";
+import { makeQueuedRunsAtom } from "@t2code/client-runtime/queued-run-edit";
 import type { ComposerDispatchMode } from "@t2code/client-runtime/state/composer-dispatch";
 import {
   composerDraftSendGuard,
@@ -21,12 +19,11 @@ import type { ThreadStructure } from "@t2code/client-runtime/state/shell";
 import { deriveThreadQueueWorkflowState } from "@t2code/client-runtime/state/thread-workflows";
 import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
+  type ChatAttachment,
   type ComposerContextRecord,
   type EnvironmentContextRecord,
   type EnvironmentId,
-  type MessageId,
   type ModelSelection,
-  type OrchestrationMessageContext,
   type PreviewAnnotationPayload,
   type ResponseContextRecord,
   type RunId,
@@ -132,10 +129,23 @@ async function recoverExitedQueuedRun(input: {
       toastManager.add(
         stackedThreadToast({
           type: "info",
-          title: "Queued edit recovery saved",
+          title: m(msg("Queued edit recovery saved")),
           timeout: 0,
-          description: `The run left the queue. Your exact edit is in the prompt stash in its original thread. Restore it into an empty composer as a new send.${edit.saveOutcome === "uncertain" ? " The earlier edit request may have committed; check the thread before sending again." : edit.saveOutcome === "accepted" ? " The earlier edit request was accepted; this copy contains later unsaved changes." : " No new queued edit was sent."}`,
-          actionProps: { children: "Open original thread", onClick: input.open },
+          description: m(
+            msg(
+              "The run left the queue. Your exact edit is in the prompt stash in its original thread. Restore it into an empty composer as a new send.{value1}",
+              {
+                value1: String(
+                  edit.saveOutcome === "uncertain"
+                    ? " The earlier edit request may have committed; check the thread before sending again."
+                    : edit.saveOutcome === "accepted"
+                      ? " The earlier edit request was accepted; this copy contains later unsaved changes."
+                      : " No new queued edit was sent.",
+                ),
+              },
+            ),
+          ),
+          actionProps: { children: m(msg("Open original thread")), onClick: input.open },
         }),
       );
   } catch (error) {
@@ -147,12 +157,15 @@ async function recoverExitedQueuedRun(input: {
       stackedThreadToast({
         type: "warning",
         title: retained
-          ? "Queued edit kept open for recovery"
-          : "Queued edit recovery did not finish",
+          ? m(msg("Queued edit kept open for recovery"))
+          : m(msg("Queued edit recovery did not finish")),
         timeout: 0,
         description: `${error instanceof Error ? error.message : "Recovery could not be saved."} ${retained ? "Keep this tab open and review the current edit's attachments before retrying recovery." : "The original edit changed or was removed. Review the current composer and any saved recovery copy before closing this tab."}`,
-        actionProps: { children: "Retry recovery", onClick: () => recoverExitedQueuedRun(input) },
-        data: { secondaryActionProps: { children: "Open edit", onClick: input.open } },
+        actionProps: {
+          children: m(msg("Retry recovery")),
+          onClick: () => recoverExitedQueuedRun(input),
+        },
+        data: { secondaryActionProps: { children: m(msg("Open edit")), onClick: input.open } },
       }),
     );
   }
@@ -288,7 +301,11 @@ async function submitQueuedRunEdit(input: {
     });
     if (result._tag === "Success") input.markSaveOutcome("accepted");
     return result._tag === "Failure"
-      ? m(msg("Could not save the edited queued message. Check the thread; its outcome may be uncertain."))
+      ? m(
+          msg(
+            "Could not save the edited queued message. Check the thread; its outcome may be uncertain.",
+          ),
+        )
       : null;
   } catch (error) {
     return thrownErrorMessage(error, m) ?? m(msg("Could not save the edited queued message."));
@@ -416,9 +433,13 @@ export function useQueuedRunEdit(input: {
     ) {
       toastManager.add({
         type: "warning",
-        title: "Keep the retained queued edit",
-        description:
-          "Finish recovery of the existing edit before opening another. At most 20 queued edits can stay open.",
+        title: m(msg("Keep the retained queued edit")),
+        description: m(
+          msg(
+            "Finish recovery of the existing edit before opening another. At most {limit} queued edits can stay open.",
+          ),
+          { limit: MAX_STASH_ENTRIES },
+        ),
       });
       return;
     }
@@ -451,9 +472,7 @@ export function useQueuedRunEdit(input: {
     );
     store.setEnvironmentContexts(
       target,
-      records.filter(
-        (record): record is EnvironmentContextRecord => record.kind === "environment",
-      ),
+      records.filter((record): record is EnvironmentContextRecord => record.kind === "environment"),
     );
     store.setContextDraft(target, {
       selectors: [],
@@ -477,8 +496,6 @@ export function useQueuedRunEdit(input: {
         existingAttachments: request.attachments,
         context,
         originalReplyContextId: reply?.contextId,
-        context: serverProjection?.messages.find((message) => message.id === request.messageId)
-          ?.context,
       },
       {
         retainOnExit: true,
@@ -504,7 +521,11 @@ export function useQueuedRunEdit(input: {
     if (
       appAtomRegistry.get(queuedRunEdits.exitedAtom)[editKey] &&
       !(await readLocalApi()?.dialogs.confirm(
-        "Discard this unsaved queued edit and its local attachment bytes? Recovery has not finished.",
+        m(
+          msg(
+            "Discard this unsaved queued edit and its local attachment bytes? Recovery has not finished.",
+          ),
+        ),
       ))
     )
       return;
@@ -638,7 +659,6 @@ export function useQueuedRunEdit(input: {
         useComposerDraftStore.getState().getComposerDraft(draftTarget),
       );
     const draftStillCurrent = composerDraftSendGuard(draftTarget);
-    const draftStillCurrent = composerDraftSendGuard(draftTarget);
     const error = await submitQueuedRunEdit({
       environmentId,
       draftTarget,
@@ -660,7 +680,6 @@ export function useQueuedRunEdit(input: {
           current.id === editing.id ? { ...current, saveOutcome: outcome } : current,
         ),
     });
-    setThreadError(editing.threadId, error);
     const unchanged =
       draftStillCurrent() &&
       JSON.stringify(queuedRunEdits.get(editKey)?.existingAttachments) ===
@@ -672,6 +691,7 @@ export function useQueuedRunEdit(input: {
     }
     // The edit was cancelled or begun again while this save ran; its drafts are the newer edit's.
     if (!current || !unchanged) return;
+    setThreadError(editing.threadId, null);
     releaseDraftAttachments(newAttachments);
     clearEditDraft(editing.runId);
     if (currentRouteThreadKeyRef.current === editKey) {

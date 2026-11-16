@@ -20,6 +20,7 @@ import {
   type ThreadId,
 } from "@t2code/contracts";
 import {
+  composerDraftHasUserContent,
   useComposerDraftStore,
   type ComposerFileAttachment,
   type ComposerImageAttachment,

@@ -224,7 +224,9 @@ export function ConnectionEnvironmentRow(props: {
           <View className="flex-row items-center gap-2">
             {canRename && props.onRename ? (
               <Pressable
-                accessibilityLabel={`Rename ${props.environment.environmentLabel}`}
+                accessibilityLabel={gt("Rename {environmentLabel}", {
+                  environmentLabel: String(props.environment.environmentLabel),
+                })}
                 accessibilityRole="button"
                 className="h-8 w-8 items-center justify-center rounded-full active:bg-subtle"
                 onPress={(event) => {

@@ -1,5 +1,5 @@
 import { FilePasswordPrompt } from "./FilePasswordPrompt";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@t2code/client-runtime/errors";
 import {
   useEffect,
   useEffectEvent,
@@ -311,39 +311,45 @@ export default function PdfViewer(props: {
         controller.signal.throwIfAborted();
         task = openPdf(bytes);
       }
-        task.onPassword = (updatePassword: (password: string) => void, reason: number) => {
-          if (controller.signal.aborted) return;
-          clearTimeout(timeout);
-          submitPassword.current = (password) => {
-            submitPassword.current = null;
-            timeout = startTimeout();
-            updatePassword(password);
-          };
-          setIncorrectPassword(reason === PasswordResponses.INCORRECT_PASSWORD);
-        };
-        const document = await task.promise;
-        if (document.numPages > MAX_PAGES)
-          throw new Error(
-            m(msg("Preview limited to 2,000 pages. Save this PDF to read it in full.")),
-          );
-        const first = (await document.getPage(1)).getViewport({ scale: 1 });
-      const sizes = props.rangeBytes === undefined ? await Promise.all(
-          Array.from({ length: Math.min(initialPage + 1, document.numPages) }, async (_, index) => {
-            const size = (await document.getPage(index + 1)).getViewport({ scale: 1 });
-            return size.height / size.width;
-          }),
-        ) : [];
+      task.onPassword = (updatePassword: (password: string) => void, reason: number) => {
         if (controller.signal.aborted) return;
-        setPageWidth(first.width);
-        setRatios(
-          savedPosition?.ratios.length === document.numPages
-            ? savedPosition.ratios
-            : Array.from(
-                { length: document.numPages },
-                (_, index) => sizes[index] ?? first.height / first.width,
-              ),
+        clearTimeout(timeout);
+        submitPassword.current = (password) => {
+          submitPassword.current = null;
+          timeout = startTimeout();
+          updatePassword(password);
+        };
+        setIncorrectPassword(reason === PasswordResponses.INCORRECT_PASSWORD);
+      };
+      const document = await task.promise;
+      if (document.numPages > MAX_PAGES)
+        throw new Error(
+          m(msg("Preview limited to 2,000 pages. Save this PDF to read it in full.")),
         );
-        setPdf(document);
+      const first = (await document.getPage(1)).getViewport({ scale: 1 });
+      const sizes =
+        props.rangeBytes === undefined
+          ? await Promise.all(
+              Array.from(
+                { length: Math.min(initialPage + 1, document.numPages) },
+                async (_, index) => {
+                  const size = (await document.getPage(index + 1)).getViewport({ scale: 1 });
+                  return size.height / size.width;
+                },
+              ),
+            )
+          : [];
+      if (controller.signal.aborted) return;
+      setPageWidth(first.width);
+      setRatios(
+        savedPosition?.ratios.length === document.numPages
+          ? savedPosition.ratios
+          : Array.from(
+              { length: document.numPages },
+              (_, index) => sizes[index] ?? first.height / first.width,
+            ),
+      );
+      setPdf(document);
     };
     void load()
       .catch((cause: unknown) => {
@@ -612,7 +618,9 @@ export default function PdfViewer(props: {
         className="relative min-h-0 min-w-0 w-full flex-1 overflow-auto scrollbar-gutter-stable bg-muted/40"
         onScroll={(event) => {
           setScrolled({ top: event.currentTarget.scrollTop, width, pdf });
-          props.onPageChange?.(currentPdfPage(offsets, ratios.length, event.currentTarget.scrollTop));
+          props.onPageChange?.(
+            currentPdfPage(offsets, ratios.length, event.currentTarget.scrollTop),
+          );
           saveView(event.currentTarget);
         }}
         onKeyDown={(event) => {

@@ -224,7 +224,7 @@ function ProviderLastChecked({ environmentId }: { environmentId: EnvironmentId }
   );
 }
 
-const T3_CONNECT_NAME = "T2 Connect";
+const T2_CONNECT_NAME = "T2 Connect";
 
 function providerEnvironmentDetail(
   environment: EnvironmentPresentation,
@@ -232,7 +232,7 @@ function providerEnvironmentDetail(
 ): string {
   if (environment.entry.target._tag === "PrimaryConnectionTarget")
     return resolve(msg("Primary device"));
-  if (environment.relayManaged) return T3_CONNECT_NAME;
+  if (environment.relayManaged) return T2_CONNECT_NAME;
   if (environment.entry.target._tag === "SshConnectionTarget") return "SSH";
   if (isDesktopLocalConnectionTarget(environment.entry.target)) return resolve(msg("Local device"));
   return environment.displayUrl ?? resolve(msg("Remote device"));
@@ -1167,18 +1167,21 @@ export function EnvironmentProviderSettings({
           readOnly={readOnly}
         />
       ) : null}
-      <SettingsSection title="History import">
+      <SettingsSection title={gt("History import")}>
         <SettingsRow
           id={searchableSetting("agent-history-import").id}
           title={searchableSetting("agent-history-import").title}
-          description={`Find Claude Code and Codex conversations on ${environmentLabel} and import them as threads. Imported conversations continue with the original agent.`}
+          description={gt(
+            "Find Claude Code and Codex conversations on {environmentLabel} and import them as threads. Imported conversations continue with the original agent.",
+            { environmentLabel: String(environmentLabel) },
+          )}
           control={
             <span
               inert={readOnly}
               className={cn("flex shrink-0 items-center", readOnly && "select-none opacity-50")}
             >
               <Button size="sm" onClick={() => setIsHistoryImportDialogOpen(true)}>
-                Import chats
+                <T>Import chats</T>
               </Button>
             </span>
           }

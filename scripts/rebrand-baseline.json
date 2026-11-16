@@ -5,14 +5,14 @@
     "reason": "Shared task cache endpoint is upstream's; setup-ci-deps leaves the cache off unless T2_TASK_CACHE_REPOSITORY is set. Replace once the fork has its own cache worker."
   },
   {
-    "file": "apps/mobile/deps/react-native-enriched-markdown-1.2.0-t3.18-16db4c75.tgz",
+    "file": "apps/mobile/deps/react-native-enriched-markdown-1.2.0-t3.19-9a8bc858.tgz",
     "line": "",
-    "reason": "Third-party patched dependency tarball whose upstream-assigned filename carries a -t3 version suffix; renaming needs a rebuild and republish."
+    "reason": "Vendored dependency archive. The filename retains its upstream build version."
   },
   {
-    "file": "apps/mobile/deps/react-native-screens-5.0.0-t3.50.tgz",
+    "file": "apps/mobile/deps/react-native-screens-5.0.0-t3.63.tgz",
     "line": "",
-    "reason": "Third-party patched dependency tarball whose upstream-assigned filename carries a -t3 version suffix; renaming needs a rebuild and republish."
+    "reason": "Vendored dependency archive. The filename retains its upstream build version."
   },
   {
     "file": "apps/mobile/modules/t3-web-socket/expo-module.config.json",
@@ -35,18 +35,8 @@
     "reason": "Recorded provider transcript; 3773 is part of a UUID, not the upstream port."
   },
   {
-    "file": "apps/web/src/cloud/t3ConnectState.ts",
+    "file": "apps/web/deps/pierre-words-0.2.2-t3.4-7c04b7f1.tgz",
     "line": "",
-    "reason": "Upstream module filename imported by cloud link state consumers; the path churns upstream on every rebase, so renaming means touching every upstream caller."
-  },
-  {
-    "file": "apps/web/src/cloud/useT3ConnectTurnOn.ts",
-    "line": "",
-    "reason": "Upstream hook filename imported by cloud link consumers; same rebase-cost trade-off as t3ConnectState.ts."
-  },
-  {
-    "file": "apps/web/src/components/InstallT3Commands.tsx",
-    "line": "",
-    "reason": "Upstream component imported by HostedEmptyState.tsx; renaming would conflict with upstream churn at every rebase for no user-visible gain."
+    "reason": "Vendored dependency archive. The filename retains its upstream build version."
   }
 ]

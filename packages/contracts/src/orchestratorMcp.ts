@@ -566,7 +566,7 @@ export const OrchestratorMcpThreadSendInput = Schema.Struct({
   outputSchema: Schema.optional(
     Schema.Record(Schema.String, Schema.Json).annotate({
       description:
-        "JSON Schema for a result the turn must return as data, read back as `output` from `t3_thread_wait`. Never steers.",
+        "JSON Schema for a result the turn must return as data, read back as `output` from `t2_thread_wait`. Never steers.",
     }),
   ),
   clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),
@@ -707,7 +707,7 @@ export const OrchestratorMcpThreadImportInput = Schema.Struct({
   worktreePath: Schema.optional(TrimmedNonEmptyString),
   branch: Schema.optional(TrimmedNonEmptyString),
   /**
-   * The thread's git work, uploaded with t3_attachment_prepare_upload: a
+   * The thread's git work, uploaded with t2_attachment_prepare_upload: a
    * bundle of its branch and working tree. It lands in a new worktree here,
    * which the thread then works in; worktreePath must then be omitted.
    */
@@ -864,7 +864,7 @@ export const OrchestratorMcpScheduledTask = Schema.Struct({
   lastRunStatus: ScheduledTaskRunStatus,
   webhookUrl: Schema.optional(Schema.String).annotate({
     description:
-      "Public URL for the sender. Absent: no T2 Connect tunnel. The user must enable T2 Connect remote access.",
+      "Webhook bearer URL, returned only on task creation to callers allowed to run it. Lists and updates omit it; the user can copy it from Settings. Creation may omit it without T2 Connect remote access or run permission.",
   }),
   webhookSignature: Schema.optional(Schema.Literals(["none", "set"])),
   blockedByPolicy: Schema.optional(Schema.String).annotate({

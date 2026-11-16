@@ -184,7 +184,7 @@ describe("resolveBoundEndpoints", () => {
       "Renamed network": virtualInterface("192.168.151.1", "00:50:56:c0:00:08"),
       guest1: virtualInterface("192.168.1.30", "08:00:27:5e:1a:22"),
       guest2: virtualInterface("192.168.1.31", "00:50:56:2b:8c:01"),
-      guest2: virtualInterface("192.168.1.32", "00:0c:29:4f:8e:35"),
+      guest3: virtualInterface("192.168.1.32", "00:0c:29:4f:8e:35"),
       guest4: virtualInterface("192.168.1.33", "00:50:56:80:8c:01"),
     };
     const input = { host: "0.0.0.0", port: 3772, interfaces };

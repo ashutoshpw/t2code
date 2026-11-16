@@ -325,7 +325,7 @@ describe("AgentDevice startup", () => {
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const sdk = yield* fs.makeTempDirectoryScoped({ prefix: "t3-device-camera-sdk-" });
+        const sdk = yield* fs.makeTempDirectoryScoped({ prefix: "t2-device-camera-sdk-" });
         for (const tool of ["platform-tools/adb", "emulator/emulator"]) {
           yield* fs.makeDirectory(`${sdk}/${tool.split("/")[0]}`, { recursive: true });
           yield* fs.writeFileString(`${sdk}/${tool}`, "");

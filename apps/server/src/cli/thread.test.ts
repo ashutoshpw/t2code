@@ -61,12 +61,12 @@ it.effect("list includes delegated threads across pages and still leaves out sub
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-thread-list-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-thread-list-" });
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
         config: { host: "127.0.0.1", devUrl: undefined },
-        port: 3_773,
+        port: 3_772,
       }),
     });
     const projectId = ProjectId.make("project-1");
@@ -102,14 +102,14 @@ it.effect("list includes delegated threads across pages and still leaves out sub
     using _session = vi.spyOn(McpBridge, "mcpToolSession").mockReturnValue(
       Effect.succeed({
         call: (tool, args) => {
-          if (tool === "t3_project_list")
+          if (tool === "t2_project_list")
             return Effect.succeed({
               structuredContent: {
                 projects: [{ id: projectId, title: "Project", workspaceRoot: baseDir }],
                 nextCursor: null,
               },
             });
-          if (tool === "t3_thread_list") {
+          if (tool === "t2_thread_list") {
             const all = args.includeSubagents ? [root, subagent, delegated] : [root];
             const cursor = Number(args.cursor);
             return Effect.succeed({
@@ -148,7 +148,7 @@ it.effect("list includes delegated threads across pages and still leaves out sub
         NodeServices.layer,
         NodeCrypto.layer,
         NetService.layer,
-        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { T3CODE_PORT: "3773" } })),
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { T2CODE_PORT: "3772" } })),
       ),
     ),
   ),
@@ -161,7 +161,7 @@ it.effect(
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs
-        .makeTempDirectoryScoped({ prefix: "t3-thread-project-path-" })
+        .makeTempDirectoryScoped({ prefix: "t2-thread-project-path-" })
         .pipe(Effect.flatMap((directory) => fs.realPath(directory)));
       const home = path.join(root, "home");
       const cwd = path.join(root, "current");
@@ -297,7 +297,7 @@ it.effect("does not sign in to whatever took over a dead server's port", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-thread-dead-server-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-thread-dead-server-" });
     const state = yield* makePersistedServerRuntimeState({
       config: { host: "127.0.0.1", devUrl: undefined },
       port: 3_772,
@@ -583,7 +583,7 @@ it.effect("--output-schema reads a ~/ path from the home directory", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-thread-schema-" });
+    const home = yield* fs.makeTempDirectoryScoped({ prefix: "t2-thread-schema-" });
     yield* fs.writeFileString(path.join(home, "schema.json"), '{"type":"object"}');
 
     const output = yield* readOutputSchema(Option.some("~/schema.json")).pipe(
@@ -594,7 +594,7 @@ it.effect("--output-schema reads a ~/ path from the home directory", () =>
   }).pipe(Effect.provide(NodeServices.layer)),
 );
 
-/** Serves t3_thread_read pages the way the server does: positions count every item, and a cursorless read is the newest page. */
+/** Serves t2_thread_read pages the way the server does: positions count every item, and a cursorless read is the newest page. */
 const timelineTools = (types: ReadonlyArray<string>) => {
   const items = types.map((type, position) => ({ position, itemId: `item-${position}`, type }));
   const served: Array<number> = [];
@@ -730,7 +730,7 @@ it.effect("show returns a --messages count larger than one call can spread", () 
 it.effect("show rejects a negative --messages before reaching the server", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-thread-show-messages-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-thread-show-messages-" });
     const show = (messages: string) =>
       Command.runWith(threadCommand, { version: "0.0.0" })([
         "show",
@@ -760,7 +760,7 @@ it.effect("show rejects a negative --messages before reaching the server", () =>
         NodeServices.layer,
         NodeCrypto.layer,
         NetService.layer,
-        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { T3CODE_PORT: "3773" } })),
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { T2CODE_PORT: "3772" } })),
       ),
     ),
   ),
@@ -778,7 +778,7 @@ it.effect("show gives the latest run's last error only when that run did not com
       nextPosition: null,
       hasMore: false,
     };
-    const { tools, calls } = scriptedTools({ t3_thread_read: [page] });
+    const { tools, calls } = scriptedTools({ t2_thread_read: [page] });
 
     assert.strictEqual(
       yield* latestRunError(tools, { threadId, status: "failed", latestRunId: runId }),
@@ -849,7 +849,7 @@ it.live("resolves a path inside a git worktree of the project's repository to th
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-thread-worktree-" });
+    const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-thread-worktree-" });
     const repo = path.join(root, "sample");
     const worktree = path.join(root, "worktrees", "sample", "t3-8ff64c24");
     const feature = path.join(root, "wt", "feature");

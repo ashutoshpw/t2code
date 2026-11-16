@@ -157,7 +157,7 @@ describe("CodexAdapterV2 assistant message streaming", () => {
 });
 
 describe("CodexAdapterV2 runtime policy", () => {
-  it.effect("routes subscription-sharing subagents through T3 delegation", () =>
+  it.effect("routes subscription-sharing subagents through T2 delegation", () =>
     Effect.gen(function* () {
       const build = (subscriptionSharing: boolean) =>
         CodexAdapterV2.buildCodexTurnStartParams({
@@ -165,17 +165,17 @@ describe("CodexAdapterV2 runtime policy", () => {
           codexInput: [{ type: "text", text: "Ask a subagent to review this change." }],
           runtimePolicy: { runtimeMode: "full-access", interactionMode: "default", cwd: null },
           modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" },
-          hasT3Mcp: true,
+          hasT2Mcp: true,
           subscriptionSharing,
         });
 
       const sharing = yield* build(true);
-      const sharingInstructions = sharing.additionalContext?.["t3_code_orchestration_01"]?.value;
+      const sharingInstructions = sharing.additionalContext?.["t2_code_orchestration_01"]?.value;
       assert.include(sharingInstructions, "Use `delegate_task` for subagents");
       assert.notInclude(sharingInstructions, "spawn_agent");
 
       const local = yield* build(false);
-      assert.include(local.additionalContext?.["t3_code_orchestration_01"]?.value, "spawn_agent");
+      assert.include(local.additionalContext?.["t2_code_orchestration_01"]?.value, "spawn_agent");
     }),
   );
 
@@ -215,7 +215,7 @@ describe("CodexAdapterV2 runtime policy", () => {
       }),
   );
 
-  it.effect("derives concrete Codex turn policies from every T3 runtime mode", () =>
+  it.effect("derives concrete Codex turn policies from every T2 runtime mode", () =>
     Effect.gen(function* () {
       const build = (
         runtimeMode: "approval-required" | "auto-accept-edits" | "auto" | "full-access",
@@ -274,7 +274,7 @@ describe("CodexAdapterV2 runtime policy", () => {
           codexInput: [{ type: "text", text: "test" }],
           runtimePolicy: { runtimeMode, interactionMode: "default", cwd: "/work/app", workspace },
           modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" },
-          hasT3Mcp: false,
+          hasT2Mcp: false,
         });
 
       const autoAcceptEdits = yield* build("auto-accept-edits");
@@ -285,9 +285,9 @@ describe("CodexAdapterV2 runtime policy", () => {
       assert.deepEqual((yield* build("approval-required")).sandboxPolicy, { type: "readOnly" });
       assert.deepEqual((yield* build("full-access")).sandboxPolicy, { type: "dangerFullAccess" });
       // The folder list reaches the model without T2 Code's MCP tools.
-      assert.deepEqual(Object.keys(autoAcceptEdits.additionalContext ?? {}), ["t3_code_workspace"]);
+      assert.deepEqual(Object.keys(autoAcceptEdits.additionalContext ?? {}), ["t2_code_workspace"]);
       assert.include(
-        autoAcceptEdits.additionalContext?.["t3_code_workspace"]?.value,
+        autoAcceptEdits.additionalContext?.["t2_code_workspace"]?.value,
         "- api (Git repository): /work/api",
       );
     }),
@@ -1568,7 +1568,7 @@ describe("CodexAdapterV2 session initialize", () => {
   const requestWritten: CodexReplay.CodexAppServerReplayEntry = {
     type: "emit_inbound",
     label: "request-written",
-    frame: { method: "t3/test/requestWritten", params: {} },
+    frame: { method: "t2/test/requestWritten", params: {} },
   };
   const awaitRequestWritten =
     (written: Deferred.Deferred<void>) =>
@@ -2017,7 +2017,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         });
         yield* harness.firstTerminal;
         // What the person answered in the app stays with the request T2 Code made, and with
-        // no other: a request under T3's server name that T2 Code did not make gets none.
+        // no other: a request under T2's server name that T2 Code did not make gets none.
         if (ownAsked !== undefined) {
           const kept = yield* sessions.takeApprovalRequest(harness.threadId, ownAsked);
           if (expected.own) assert.deepInclude(kept, { approved: true });
@@ -4396,7 +4396,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
     ),
   );
 
-  it.effect("names the native thread after the T3 title and retries a failed rename", () =>
+  it.effect("names the native thread after the T2 title and retries a failed rename", () =>
     Effect.gen(function* () {
       const nativeThreadId = "thread-name-thread";
       const nameSet = (
@@ -5280,7 +5280,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
       assert.deepEqual(
         wireOrder,
         ["item/completed", "turn/completed", "thread/inject_items"],
-        "restored T3 context while the compacting native turn was still running",
+        "restored T2 context while the compacting native turn was still running",
       );
     }).pipe(
       Effect.provide(
@@ -5295,7 +5295,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
   );
 
   // Codex 0.171 keeps additionalContext in the compacted history, so a restore sends it twice.
-  it.effect("does not restore T3 context that Codex kept through compaction", () =>
+  it.effect("does not restore T2 context that Codex kept through compaction", () =>
     Effect.gen(function* () {
       const nativeThreadId = "kept-context-thread";
       const nativeTurnId = "kept-context-turn";
@@ -5304,7 +5304,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         codexInput: [{ type: "text", text: "work" }],
         runtimePolicy: CODEX_TEST_RUNTIME_POLICY,
         modelSelection: CODEX_TEST_MODEL_SELECTION,
-        hasT3Mcp: true,
+        hasT2Mcp: true,
       });
       const entries = codexReplayPreamble({ nativeThreadId, nativeTurnId, prompt: "work" }).map(
         (entry) =>
@@ -5385,7 +5385,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
       assert.notInclude(
         requested,
         "thread/inject_items",
-        "injected T3 context that Codex kept in its compacted history",
+        "injected T2 context that Codex kept in its compacted history",
       );
     }).pipe(
       Effect.provide(
@@ -7892,7 +7892,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
                     id: `image-${index}`,
                     status: "completed",
                     result,
-                    revisedPrompt: "A tree shaped like T3",
+                    revisedPrompt: "A tree shaped like T2",
                     transparentBackground: true,
                     ...image,
                   },
@@ -7939,7 +7939,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         assert.strictEqual(item.title, "Generate image");
         if (item.type !== "dynamic_tool") continue;
         assert.deepEqual(item.input, {
-          prompt: "A tree shaped like T3",
+          prompt: "A tree shaped like T2",
           transparent_background: true,
         });
         const image = images[index]!;
@@ -13306,7 +13306,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
           .pipe(Effect.exit);
         assert.equal(Exit.isSuccess(yield* rollback), expected !== null);
         assert.deepEqual(nativeTurns, expected ?? initialNativeTurns);
-        // A failed file restore retries with the original T3 turn records.
+        // A failed file restore retries with the original T2 turn records.
         assert.equal(Exit.isSuccess(yield* rollback), expected !== null);
         assert.deepEqual(nativeTurns, expected ?? initialNativeTurns);
       }).pipe(

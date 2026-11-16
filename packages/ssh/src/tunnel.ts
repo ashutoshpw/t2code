@@ -610,10 +610,10 @@ const REMOTE_MANAGED_SERVER_RUNNING_SCRIPT = `managed_server_running() {
   ! ps -ww -o args= -p "$$" >/dev/null 2>&1
 }`;
 
-// NFS-shared homes can link ~/.t3 to a directory that does not exist yet, and
+// NFS-shared homes can link ~/.t2 to a directory that does not exist yet, and
 // mkdir -p fails with EEXIST on a dangling symlink, so create its target first.
-const REMOTE_ENSURE_T2_HOME_SCRIPT = `if [ -L "$HOME/.t3" ] && [ ! -e "$HOME/.t3" ]; then
-  (cd "$HOME" && mkdir -p "$(readlink .t3)")
+const REMOTE_ENSURE_T2_HOME_SCRIPT = `if [ -L "$HOME/.t2" ] && [ ! -e "$HOME/.t2" ]; then
+  (cd "$HOME" && mkdir -p "$(readlink .t2)")
 fi`;
 
 const REMOTE_LAUNCH_SCRIPT = `set -eu
@@ -943,14 +943,14 @@ elif [ -n "$REMOTE_PORT" ] && managed_server_running "$REMOTE_PID"; then
   elif managed_server_stopping; then
     wait_for_pid_exit "$REMOTE_PID"
     if managed_server_running "$REMOTE_PID"; then
-      printf 'The previous remote T3 server (PID %s) is still shutting down. Retry once it has exited.\\n' "$REMOTE_PID" >&2
+      printf 'The previous remote T2 server (PID %s) is still shutting down. Retry once it has exited.\\n' "$REMOTE_PID" >&2
       exit 1
     fi
     REMOTE_PID=""
     REMOTE_PORT=""
     REMOTE_MANAGED=""
   elif ! wait_ready "@@T2_READY_TIMEOUT_MS@@"; then
-    printf 'Remote T3 server is still running but did not become ready. Retry the connection; the server was left running.\\n' >&2
+    printf 'Remote T2 server is still running but did not become ready. Retry the connection; the server was left running.\\n' >&2
     exit 1
   elif [ "$FOREIGN_LAUNCHER" -eq 1 ]; then
     REMOTE_MANAGED="external"
@@ -1196,7 +1196,7 @@ export function buildRemoteNodeEnvScript(input?: RemoteT2RunnerOptions): string 
   );
 }
 
-export function buildRemoteLaunchScript(input?: RemoteT3RunnerOptions): string {
+export function buildRemoteLaunchScript(input?: RemoteT2RunnerOptions): string {
   return applyScriptPlaceholders(REMOTE_LAUNCH_SCRIPT, {
     T2_UPDATE_MARKER_FILE: DESKTOP_UPDATE_IN_PROGRESS_MARKER_FILE,
     T2_UPDATE_TTL_MS: String(DESKTOP_UPDATE_IN_PROGRESS_TTL_MS),
@@ -1224,7 +1224,7 @@ function buildRemotePairingScript(stateKey: string, input?: RemoteT2RunnerOption
   return applyScriptPlaceholders(REMOTE_PAIRING_SCRIPT, {
     T2_STATE_KEY: stateKey,
     T2_ENSURE_T2_HOME_SCRIPT: REMOTE_ENSURE_T2_HOME_SCRIPT,
-    T2_RUNNER_SCRIPT: stripTrailingNewlines(buildRemoteT3RunnerScript(input)),
+    T2_RUNNER_SCRIPT: stripTrailingNewlines(buildRemoteT2RunnerScript(input)),
   });
 }
 

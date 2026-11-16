@@ -256,7 +256,7 @@ const serveBox = (seen: Ref.Ref<Seen>, linkSession: Ref.Ref<string>) =>
       Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
       Layer.provide(boxProjects(seen)),
       Layer.provide(
-        ServerConfig.layerTest(process.cwd(), { prefix: "t3-peer-forwarding-box-" }).pipe(
+        ServerConfig.layerTest(process.cwd(), { prefix: "t2-peer-forwarding-box-" }).pipe(
           Layer.provide(NodeServices.layer),
         ),
       ),
@@ -318,7 +318,7 @@ const makeLaptop = Effect.gen(function* () {
     Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
     Layer.provide(Layer.mock(SourceControlRepositoryService.SourceControlRepositoryService)({})),
     Layer.provide(
-      ServerConfig.layerTest(process.cwd(), { prefix: "t3-peer-forwarding-laptop-" }).pipe(
+      ServerConfig.layerTest(process.cwd(), { prefix: "t2-peer-forwarding-laptop-" }).pipe(
         Layer.provide(NodeServices.layer),
       ),
     ),
@@ -672,12 +672,12 @@ it.effect("runs any tool that takes a linked environment there", () =>
       expect(archived.isError).toBe(false);
       expect((yield* Ref.get(seen)).stops).toEqual([`thread.archive ${boxThread}`]);
       // A cursorless read from here gets the newest page there, as it does locally.
-      const read = yield* a.call("thread:laptop-full", "t3_thread_read", {
+      const read = yield* a.call("thread:laptop-full", "t2_thread_read", {
         environmentId: box.environmentId,
         threadId: boxThread,
       });
       expect(read.isError).toBe(false);
-      const clientRead = yield* a.callAsClient("t3_thread_read", {
+      const clientRead = yield* a.callAsClient("t2_thread_read", {
         environmentId: box.environmentId,
         threadId: boxThread,
       });
@@ -807,7 +807,7 @@ it.effect("refuses a launch there above the link's access, naming the link", () 
 const refusedRead = (message: string) =>
   new OrchestratorMcpFailure({ code: "invalid_request", message });
 const beforePositionRefusal = refusedRead(
-  `Invalid parameters for tool 't3_thread_read': Unknown argument "beforePosition". Accepted arguments: limit, view.`,
+  `Invalid parameters for tool 't2_thread_read': Unknown argument "beforePosition". Accepted arguments: limit, view.`,
 );
 
 it("recognizes only a validation refusal of beforePosition", () => {
@@ -815,11 +815,11 @@ it("recognizes only a validation refusal of beforePosition", () => {
     [beforePositionRefusal, true],
     [
       refusedRead(
-        `Invalid parameters for tool 't3_thread_read': Unknown arguments "runLimit", "beforePosition". Accepted arguments: limit.`,
+        `Invalid parameters for tool 't2_thread_read': Unknown arguments "runLimit", "beforePosition". Accepted arguments: limit.`,
       ),
       true,
     ],
-    [refusedRead(`Invalid parameters for tool 't3_thread_read': Unknown argument "limit".`), false],
+    [refusedRead(`Invalid parameters for tool 't2_thread_read': Unknown argument "limit".`), false],
     // A thread id can carry the same words; only the refusal's code and prefix count.
     [
       new OrchestratorMcpFailure({

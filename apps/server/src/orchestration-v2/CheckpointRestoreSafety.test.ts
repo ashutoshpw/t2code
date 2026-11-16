@@ -214,7 +214,7 @@ it.effect("counts a task folder's repository worktrees as part of what a restore
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const parent = yield* fileSystem.realPath(
-      yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-v2-restore-task-folder-" }),
+      yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-v2-restore-task-folder-" }),
     );
     // The worktrees directory is reached through a symlink; the other thread holds the real path.
     const real = path.join(parent, "real", "task");
@@ -270,7 +270,7 @@ it.effect.each([
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const worktreePath = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-v2-restore-side-chat-",
+        prefix: "t2-v2-restore-side-chat-",
       });
       const parentId = ThreadId.make("restore-side-chat-parent");
       const sideChat = {
@@ -331,7 +331,7 @@ it.effect.each([
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const worktreePath = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-restore-child-" });
+    const worktreePath = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-restore-child-" });
     const parentId = ThreadId.make("restore-parent");
     const childId = ThreadId.make("restore-child");
     const ancestorId = ThreadId.make("restore-ancestor");

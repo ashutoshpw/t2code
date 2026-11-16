@@ -300,7 +300,7 @@ describe("DesktopBackendManager", () => {
       assert.isFalse((yield* instance.snapshot).ready);
       assert.deepStrictEqual(
         [...new Set(yield* Ref.get(probedUrls))],
-        ["http://127.0.0.1:3773/launch-proof?challenge=abc"],
+        ["http://127.0.0.1:3772/launch-proof?challenge=abc"],
       );
 
       yield* Ref.set(answersAsLaunch, true);
@@ -316,7 +316,7 @@ describe("DesktopBackendManager", () => {
       const ready = yield* Deferred.make<void>();
       const exit = yield* Deferred.make<ChildProcessSpawner.ExitCode>();
       const instance = yield* makeTestInstance({
-        config: { ...pollingConfig, httpBaseUrl: new URL("http://172.20.84.98:3773") },
+        config: { ...pollingConfig, httpBaseUrl: new URL("http://172.20.84.98:3772") },
         onReady: Deferred.succeed(ready, undefined).pipe(Effect.asVoid),
         spawnerLayer: Layer.succeed(
           ChildProcessSpawner.ChildProcessSpawner,
@@ -690,7 +690,7 @@ describe("DesktopBackendManager", () => {
         const instance = yield* makeTestInstance({
           spawnerLayer: layerSpawner,
           config: {
-            ...baseConfig,
+            ...pollingConfig,
             runningDistro: "Ubuntu",
             wslRuntimeId: "1.2.3-x64",
           },
@@ -773,7 +773,7 @@ describe("DesktopBackendManager", () => {
           );
 
           const runFiber = yield* DesktopBackendManager.runBackendProcess({
-            ...baseConfig,
+            ...pollingConfig,
             desktopTelemetryStream: Stream.empty,
             readinessTimeout: Duration.millis(50),
             onReady: () =>

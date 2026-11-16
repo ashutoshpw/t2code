@@ -708,7 +708,7 @@ it.layer(NodeServices.layer)("EventNdjsonLogger", (it) => {
 
   it.effect("counts abandoned rotation payloads toward the log budget", () =>
     Effect.gen(function* () {
-      const tempDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-provider-log-"));
+      const tempDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-provider-log-"));
       const basePath = NodePath.join(tempDir, "events.log");
       const abandoned = ownedLogPath(basePath, "abandoned");
       const unrelated = ownedLogPath(basePath, "unrelated");

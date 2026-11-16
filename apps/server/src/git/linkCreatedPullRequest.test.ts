@@ -179,7 +179,7 @@ describe("linkCreatedPullRequest", () => {
 
       expect(
         (yield* Ref.get(commands)).map((command) => "repository" in command && command.repository),
-      ).toEqual(["t3tools/t3code", "platform/tracked"]);
+      ).toEqual(["ashutoshpw/t2code", "platform/tracked"]);
       expect((yield* Ref.get(commands)).slice(0, 1)).toEqual([
         {
           type: "thread.pull-request.link",
@@ -200,11 +200,13 @@ describe("linkCreatedPullRequest", () => {
       const { commands, dispatch } = yield* recordingDispatch();
       const layerDependencies = layerDependenciesFor(dispatch);
       yield* linkCreatedPullRequest({
+        cwd: project.workspaceRoot,
         threadId: THREAD_ID,
         result: prResult({ status: "skipped_not_requested" }),
         commandId,
       }).pipe(Effect.provide(layerDependencies));
       yield* linkCreatedPullRequest({
+        cwd: project.workspaceRoot,
         threadId: THREAD_ID,
         result: prResult({
           status: "created",
@@ -232,13 +234,24 @@ describe("linkCreatedPullRequest", () => {
         number: 7,
         url: "https://github.com/ashutoshpw/t2code/pull/7",
       });
-      yield* linkCreatedPullRequest({ threadId: THREAD_ID, result, commandId }).pipe(
-        Effect.provide(layerDependenciesFor(rejecting)),
-      );
-      yield* linkCreatedPullRequest({ threadId: THREAD_ID, result, commandId }).pipe(
-        Effect.provide(layerDependenciesFor(() => Effect.die(new Error("engine down")))),
-      );
-      yield* linkCreatedPullRequest({ threadId: THREAD_ID, result, commandId }).pipe(
+      yield* linkCreatedPullRequest({
+        cwd: project.workspaceRoot,
+        threadId: THREAD_ID,
+        result,
+        commandId,
+      }).pipe(Effect.provide(layerDependenciesFor(rejecting)));
+      yield* linkCreatedPullRequest({
+        cwd: project.workspaceRoot,
+        threadId: THREAD_ID,
+        result,
+        commandId,
+      }).pipe(Effect.provide(layerDependenciesFor(() => Effect.die(new Error("engine down")))));
+      yield* linkCreatedPullRequest({
+        cwd: project.workspaceRoot,
+        threadId: THREAD_ID,
+        result,
+        commandId,
+      }).pipe(
         Effect.provide(layerDependenciesFor(() => Effect.die(new Error("unreachable")), null)),
       );
     }),

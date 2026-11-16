@@ -310,7 +310,7 @@ export function CommandPalette(props: {
       {
         key: "spaces",
         kind: "action",
-        title: "Open Spaces",
+        title: gt("Open Spaces"),
         searchTerms: ["pages", "library", "documents"],
         run: () => navigation.push("SpacesLibrary"),
       },

@@ -12315,7 +12315,7 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
       });
       const link = {
         host: "github.com",
-        repository: "pingdotgg/t2code",
+        repository: "pingdotgg/t3code",
         number: 7,
         url: "https://github.com/ashutoshpw/t2code/pull/7",
         source: "agent" as const,
@@ -12361,7 +12361,7 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
       ]);
       assert.deepEqual((yield* store.getThreadShell(threadId))?.pendingBackgroundTasks, [
         {
-          taskId: "pull-request-watch:github.com/pingdotgg/t2code#7",
+          taskId: "pull-request-watch:github.com/pingdotgg/t3code#7",
           description: "Watching pull request #7",
           kind: "monitor",
           awaited: true,

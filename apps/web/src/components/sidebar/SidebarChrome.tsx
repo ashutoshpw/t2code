@@ -323,7 +323,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           {spacesSupported ? (
             <SidebarUtilityItem
               icon={<BookOpenIcon />}
-              label="Spaces"
+              label={gt("Spaces")}
               onClick={() => {
                 closeMobileSidebar();
                 void navigate({ to: "/spaces" });

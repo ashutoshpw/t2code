@@ -1294,7 +1294,10 @@ it.effect.each([
       );
       assert.isFalse(snapshot.config.settings.defaultAutoPull);
       assert.deepEqual(snapshot.config.keybindings, omitKeybindings ? [] : initialKeybindings);
-      const duringDiscovery = yield* settings.updateSettings({ defaultAutoPull: true, spacesEnabled: true });
+      const duringDiscovery = yield* settings.updateSettings({
+        defaultAutoPull: true,
+        spacesEnabled: true,
+      });
       const duringAck = yield* keybindings.upsertKeybindingRule({
         key: "mod+alt+y",
         command: "terminal.toggle",

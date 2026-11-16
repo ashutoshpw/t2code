@@ -1,7 +1,6 @@
 import { thrownErrorMessage } from "@t2code/client-runtime/errors";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { m } from "~/i18n/messages";
-import { RefreshIcon } from "~/components/ui/refresh-icon";
 import type {
   ContextMenuItem as TreeContextMenuItem,
   ContextMenuOpenContext as TreeContextMenuOpenContext,
@@ -14,11 +13,10 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon, Upload } from "lucide-react";
-import { type Ref, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { makeWorkspaceFileDropHandlers } from "~/components/chat/workspaceFileDrop";
 import { Button } from "~/components/ui/button";
-import { InputGroup, InputGroupInput } from "~/components/ui/input-group";
 import { toastManager } from "~/components/ui/toast";
 import { useComposerHandleContext } from "~/composerHandleContext";
 import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
@@ -35,6 +33,7 @@ import {
   titleClippedPierreTreeRow,
 } from "~/pierre-tree-theme";
 
+import { FileSearchField, RefreshFilesButton } from "./FileBrowserToolbar";
 import { joinHostPath } from "./filePath";
 import { isMarkdownPreviewFile } from "./filePreviewMode";
 import { createFileTreeDragMentionController } from "./fileTreeDragMention";
@@ -73,70 +72,6 @@ interface FileBrowserPanelProps {
 
 function treePath(entry: ProjectEntry): string {
   return entry.kind === "directory" ? `${entry.path}/` : entry.path;
-}
-
-function RefreshFilesButton(props: { isPending: boolean; onRefresh: () => void }) {
-  const gt = useGT();
-  return (
-    <SharedTooltipTrigger
-      render={
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label={gt("Refresh workspace files")}
-          onClick={props.onRefresh}
-        />
-      }
-      label={props.isPending ? gt("Refreshing…") : gt("Refresh files")}
-    >
-      <RefreshIcon refreshing={props.isPending} />
-    </SharedTooltipTrigger>
-  );
-}
-
-function FileSearchField({
-  ref,
-  ...props
-}: {
-  ariaLabel: string;
-  name: string;
-  onClose: () => void;
-  onValueChange: (value: string) => void;
-  ref: Ref<HTMLInputElement>;
-  value: string;
-}) {
-  const gt = useGT();
-  return (
-    <InputGroup variant="ghost" className="h-7 min-w-0 flex-1">
-      {/* Native search inputs clear on Escape even during IME composition. */}
-      <InputGroupInput
-        ref={ref}
-        type="text"
-        role="searchbox"
-        name={props.name}
-        size="sm"
-        value={props.value}
-        aria-label={props.ariaLabel}
-        placeholder={gt("Search files")}
-        data-workspace-focus-default
-        spellCheck={false}
-        onChange={(event) => props.onValueChange(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== "Escape" || event.nativeEvent.isComposing || event.keyCode === 229)
-            return;
-          if (props.value || event.repeat) {
-            event.preventDefault();
-            event.stopPropagation();
-            if (props.value) props.onClose();
-            return;
-          }
-          props.onClose();
-          event.currentTarget.blur();
-        }}
-      />
-    </InputGroup>
-  );
 }
 
 function buildTreeEntries(
@@ -242,14 +177,17 @@ export default function FileBrowserPanel({
         if (query.trim()) pathSearch.refresh();
         toastManager.add({
           type: "success",
-          title: uploaded === 1 ? "File uploaded" : `${uploaded} files uploaded`,
+          title:
+            uploaded === 1
+              ? gt("File uploaded")
+              : gt("{uploaded} files uploaded", { uploaded: String(uploaded) }),
           description: uploaded === 1 ? files[0]?.name : undefined,
         });
       }
       if (failures.length > 0) {
         toastManager.add({
           type: "error",
-          title: uploaded > 0 ? "Some files failed to upload" : "Upload failed",
+          title: uploaded > 0 ? gt("Some files failed to upload") : gt("Upload failed"),
           description: failures
             .slice(0, 3)
             .map((failure) => `${failure.name}: ${failure.reason}`)

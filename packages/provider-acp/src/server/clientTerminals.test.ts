@@ -123,14 +123,14 @@ describe("AcpClientTerminals", () => {
           command: process.execPath,
           args: [
             "-e",
-            "const env = process.env; process.stdout.write([env.T2_ACP_MCP_AUTHORIZATION ?? '', env.t3_Acp_Mcp_Endpoint ?? '', env.T2CODE_THREAD_ID ?? '', env.T2_TEST_INHERITED, ...Object.keys(env).filter((name) => name.toUpperCase() === 'T2_TEST_OVERRIDE').map((name) => name + '=' + env[name])].join('|'))",
+            "const env = process.env; process.stdout.write([env.T2_ACP_MCP_AUTHORIZATION ?? '', env.t2_Acp_Mcp_Endpoint ?? '', env.T2CODE_THREAD_ID ?? '', env.T2_TEST_INHERITED, ...Object.keys(env).filter((name) => name.toUpperCase() === 'T2_TEST_OVERRIDE').map((name) => name + '=' + env[name])].join('|'))",
           ],
           ...(sessionId === "unknown"
             ? {}
             : {
                 env: [
                   { name: "T2_TEST_OVERRIDE", value: "first" },
-                  { name: "t3_Test_Override", value: "second" },
+                  { name: "t2_Test_Override", value: "second" },
                   { name: "T2_TEST_OVERRIDE", value: "request" },
                 ],
               }),
@@ -143,7 +143,7 @@ describe("AcpClientTerminals", () => {
       Effect.provideService(HostProcess.Environment, {
         ...process.env,
         T2_ACP_MCP_AUTHORIZATION: "launching-thread-token",
-        t3_Acp_Mcp_Endpoint: "launching-thread-endpoint",
+        t2_Acp_Mcp_Endpoint: "launching-thread-endpoint",
         T2CODE_THREAD_ID: "launching-thread",
         T2_TEST_INHERITED: "kept",
         T2_TEST_OVERRIDE: "inherited",

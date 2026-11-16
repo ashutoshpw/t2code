@@ -2,6 +2,7 @@ import { msg } from "gt-react";
 import { m } from "~/i18n/messages";
 import {
   AuthOrchestrationOperateScope,
+  DEFAULT_PROVIDER_INTERACTION_MODE,
   type EnvironmentId,
   type ModelSelection,
   type RuntimeMode,
@@ -11,7 +12,6 @@ import {
   wasBootstrapThreadDeleted,
   wasBootstrapThreadNotCreated,
 } from "@t2code/client-runtime/errors";
-import { deriveThreadTitleSeed } from "@t2code/client-runtime/operations";
 import { squashAtomCommandFailure } from "@t2code/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t2code/client-runtime/state/shell";
 import { scopeProjectRef } from "@t2code/client-runtime/environment";
@@ -130,7 +130,7 @@ function createMultipleModelSend(
     readonly assertContextCurrent: () => void;
     readonly isCurrentDraft: () => boolean;
     readonly isCurrentSend: () => boolean;
-      }) => {
+  }) => {
     const entryId = `fanout:${randomUUID()}`;
     const session = readPreparedConnection(environmentId);
     const workspaceStillCurrent = composerDraftSendGuard(composerDraftTarget);
@@ -256,10 +256,7 @@ function createMultipleModelSend(
       const context = send.buildOutgoingMessageContext(
         boundAttachmentIds(attachments, send.sendSnapshot.attachments),
       );
-      const title = deriveThreadTitleSeed({
-        text: send.sendSnapshot.messageText,
-        attachments: send.sendSnapshot.attachments,
-      });
+      const title = deriveComposerSendTitle(send.sendSnapshot);
       beginLocalDispatch({ preparingWorktree: true });
       promptRef.current = "";
       useComposerDraftStore.getState().clearComposerContent(composerDraftTarget);
@@ -294,7 +291,7 @@ function createMultipleModelSend(
               modelSelection: attempt.selection,
               titleSeed: title,
               runtimeMode,
-              interactionMode: DEFAULT_INTERACTION_MODE,
+              interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
               bootstrap: {
                 createThread: {
                   projectId: send.project.id,
@@ -331,8 +328,16 @@ function createMultipleModelSend(
                     stackedThreadToast({
                       type: "error",
                       title: definite
-                        ? `Model send failed: ${attempt.selection.model}`
-                        : `Outcome uncertain: ${attempt.selection.model}`,
+                        ? m(
+                            msg("Model send failed: {model}", {
+                              model: String(attempt.selection.model),
+                            }),
+                          )
+                        : m(
+                            msg("Outcome uncertain: {model}", {
+                              model: String(attempt.selection.model),
+                            }),
+                          ),
                       description: errorMessage(error),
                     }),
                   );
@@ -342,7 +347,9 @@ function createMultipleModelSend(
                 toastManager.add(
                   stackedThreadToast({
                     type: "error",
-                    title: `Outcome uncertain: ${attempt.selection.model}`,
+                    title: m(
+                      msg("Outcome uncertain: {model}", { model: String(attempt.selection.model) }),
+                    ),
                     description: errorMessage(error),
                   }),
                 );
@@ -383,13 +390,33 @@ function createMultipleModelSend(
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: "Fanout recovery saved in the prompt stash",
+            title: m(msg("Fanout recovery saved in the prompt stash")),
             timeout: 0,
-            description: `${accepted} accepted; ${attempts.filter((attempt) => attempt.outcome === "failed" || attempt.outcome === "not-sent").length} failed or not sent; ${attempts.filter((attempt) => attempt.outcome === "uncertain").length} uncertain. Restore failed models from the stash. Check uncertain threads before explicitly retrying.${outcomeWriteFailed ? " Some outcomes could not be saved; after reload treat them as uncertain and check their threads." : ""}`,
+            description: m(
+              msg(
+                "{accepted} accepted; {length} failed or not sent; {value3} uncertain. Restore failed models from the stash. Check uncertain threads before explicitly retrying.{value4}",
+                {
+                  accepted: String(accepted),
+                  length: String(
+                    attempts.filter(
+                      (attempt) => attempt.outcome === "failed" || attempt.outcome === "not-sent",
+                    ).length,
+                  ),
+                  value3: String(
+                    attempts.filter((attempt) => attempt.outcome === "uncertain").length,
+                  ),
+                  value4: String(
+                    outcomeWriteFailed
+                      ? " Some outcomes could not be saved; after reload treat them as uncertain and check their threads."
+                      : "",
+                  ),
+                },
+              ),
+            ),
             ...(draftId
               ? {
                   actionProps: {
-                    children: "Open recovery draft",
+                    children: m(msg("Open recovery draft")),
                     onClick: () => {
                       void navigate({ to: "/draft/$draftId", params: { draftId } });
                     },
@@ -415,7 +442,7 @@ function createMultipleModelSend(
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: invoked ? "Fanout could not finish" : "Fanout was not sent",
+          title: invoked ? m(msg("Fanout could not finish")) : m(msg("Fanout was not sent")),
           description: `${errorMessage(error)} ${cleared ? "The recovery copy remains in the prompt stash." : "Your draft is unchanged."}`,
         }),
       );

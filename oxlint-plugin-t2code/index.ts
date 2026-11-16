@@ -27,12 +27,10 @@ import noLayoutCommandApprovalWrites from "./rules/no-layout-command-approval-wr
 import noRawMcpRegistration from "./rules/no-raw-mcp-registration.ts";
 import noRawResizeObserver from "./rules/no-raw-resize-observer.ts";
 import noRealTimeWaitInTests from "./rules/no-real-time-wait-in-tests.ts";
-import noSparklesIcon from "./rules/no-sparkles-icon.ts";
 import noTestInLoop from "./rules/no-test-in-loop.ts";
 import noTestTimeoutOrUnreasonedSkip from "./rules/no-test-timeout-or-unreasoned-skip.ts";
 import noRpcPermissionBypass from "./rules/no-rpc-permission-bypass.ts";
 import noThrowInEffectGenerator from "./rules/no-throw-in-effect-generator.ts";
-import noUnreasonedStateSync from "./rules/no-unreasoned-state-sync.ts";
 import noUnscopedHas from "./rules/no-unscoped-has.ts";
 import noWallClockInTests from "./rules/no-wall-clock-in-tests.ts";
 import noWorkspaceImportsInScriptsTests from "./rules/no-workspace-imports-in-scripts-tests.ts";
@@ -74,12 +72,10 @@ export default definePlugin({
     "no-raw-mcp-registration": noRawMcpRegistration,
     "no-raw-resize-observer": noRawResizeObserver,
     "no-real-time-wait-in-tests": noRealTimeWaitInTests,
-    "no-sparkles-icon": noSparklesIcon,
     "no-test-in-loop": noTestInLoop,
     "no-test-timeout-or-unreasoned-skip": noTestTimeoutOrUnreasonedSkip,
     "no-rpc-permission-bypass": noRpcPermissionBypass,
     "no-throw-in-effect-generator": noThrowInEffectGenerator,
-    "no-unreasoned-state-sync": noUnreasonedStateSync,
     "no-unscoped-has": noUnscopedHas,
     "no-wall-clock-in-tests": noWallClockInTests,
     "no-workspace-imports-in-scripts-tests": noWorkspaceImportsInScriptsTests,

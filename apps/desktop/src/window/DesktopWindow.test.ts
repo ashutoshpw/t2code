@@ -907,7 +907,7 @@ describe("DesktopWindow", () => {
 
       yield* Effect.gen(function* () {
         const desktopWindow = yield* DesktopWindow.DesktopWindow;
-        yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3773"));
+        yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3772"));
 
         const attach = main.webContentsListeners.get("did-attach-webview");
         if (!attach) return yield* Effect.die("did-attach-webview listener was not registered");
@@ -1326,7 +1326,7 @@ describe("DesktopWindow", () => {
 
         yield* Effect.gen(function* () {
           const desktopWindow = yield* DesktopWindow.DesktopWindow;
-          yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3773"));
+          yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3772"));
 
           const renderProcessGone = fakeWindow.webContentsListeners.get("render-process-gone");
           if (!renderProcessGone) {
@@ -1639,7 +1639,7 @@ describe("DesktopWindow", () => {
 
       yield* Effect.gen(function* () {
         const desktopWindow = yield* DesktopWindow.DesktopWindow;
-        yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3773"));
+        yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3772"));
 
         const openHandler = vi.mocked(fakeWindow.window.webContents.setWindowOpenHandler).mock
           .lastCall?.[0];
@@ -1674,7 +1674,7 @@ describe("DesktopWindow", () => {
           const callback = vi.fn();
           answerPermission(fakeWindow.window.webContents, permission, callback, {
             isMainFrame: false,
-            requestingUrl: "http://127.0.0.1:3773/api/assets/token/page.html",
+            requestingUrl: "http://127.0.0.1:3772/api/assets/token/page.html",
           });
           return callback.mock.lastCall?.[0];
         });
@@ -1698,7 +1698,7 @@ describe("DesktopWindow", () => {
 
       yield* Effect.gen(function* () {
         const desktopWindow = yield* DesktopWindow.DesktopWindow;
-        yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3773"));
+        yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3772"));
 
         const contextMenu = fakeWindow.webContentsListeners.get("context-menu");
         if (!contextMenu) {

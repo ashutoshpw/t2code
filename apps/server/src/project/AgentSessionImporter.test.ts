@@ -567,7 +567,7 @@ it.effect("certifies new native history only with its messages after a partial i
     continued.source.size = 200;
     continued.source.mtimeMs = 3;
     continued.thread.messages.push(
-      { role: "user", text: "Continue outside T3", createdAt: timestamp },
+      { role: "user", text: "Continue outside T2", createdAt: timestamp },
       { role: "assistant", text: "Native continuation", createdAt: timestamp },
     );
     expect(yield* (yield* makeImporter([continued])).run).toEqual({
@@ -578,7 +578,7 @@ it.effect("certifies new native history only with its messages after a partial i
       (yield* projections.getThreadRecords(threadId, ["messages"])).messages.map(
         (message) => message.text,
       ),
-    ).toEqual(["Fix it", "Fixed", "Continue outside T3", "Native continuation"]);
+    ).toEqual(["Fix it", "Fixed", "Continue outside T2", "Native continuation"]);
     expect(Option.getOrThrow(yield* runtimes.getByThreadId({ threadId }))).toMatchObject({
       runtimePayload: { importedTranscripts: [continued.source] },
     });
@@ -870,7 +870,7 @@ it.effect("re-import leaves an import thread that has runs at its stored message
     continued.source.size = 200;
     continued.source.mtimeMs = 3;
     continued.thread.messages.push(
-      { role: "user", text: "Continue outside T3", createdAt: timestamp },
+      { role: "user", text: "Continue outside T2", createdAt: timestamp },
       { role: "assistant", text: "Native continuation", createdAt: timestamp },
     );
 

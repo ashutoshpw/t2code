@@ -6,7 +6,7 @@ import {
   type PointerEventHandler,
   type ReactNode,
 } from "react";
-import { msg, useGT, useMessages } from "gt-react";
+import { T, msg, useGT, useMessages } from "gt-react";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -391,7 +391,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
           {...pointerFocusProps}
           disabled={isSendBusy || isSendDisabled || isEnvironmentUnavailable}
         >
-          {isSendBusy ? "Sending..." : "Refine"}
+          {isSendBusy ? gt("Sending...") : gt("Refine")}
         </button>
       );
     }
@@ -405,7 +405,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
           {...pointerFocusProps}
           disabled={isSendBusy || isSendDisabled || isEnvironmentUnavailable}
         >
-          {isSendBusy ? "Sending..." : "Implement"}
+          {isSendBusy ? gt("Sending...") : gt("Implement")}
         </button>
         <Menu>
           <MenuTrigger
@@ -416,7 +416,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
                   messageActionPillClassName,
                   "h-9 rounded-l-none border-l border-message-action-foreground/20 px-2 sm:h-8",
                 )}
-                aria-label="Implementation actions"
+                aria-label={gt("Implementation actions")}
                 onMouseDown={
                   preserveComposerFocusOnPointerDown ? (event) => event.preventDefault() : undefined
                 }
@@ -433,7 +433,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
                 if (canOperateThread) onImplementPlanInNewThread();
               }}
             >
-              Implement in a new thread
+              <T>Implement in a new thread</T>
             </MenuItem>
           </MenuPopup>
         </Menu>
@@ -580,7 +580,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label="More send options"
+              aria-label={gt("More send options")}
               {...pointerFocusProps}
               disabled={isSendBusy || isEnvironmentUnavailable}
             />
@@ -594,7 +594,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
             onClick={onSendLater}
           >
             <span className="flex flex-col">
-              Send later
+              <T>Send later</T>
               {sendLaterDisabledReason !== null && hasSendableContent ? (
                 <span className="text-muted-foreground text-xs">{sendLaterDisabledReason}</span>
               ) : null}

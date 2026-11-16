@@ -21,7 +21,7 @@ import {
   toolGroupAction,
   workEntryViewedImagePath,
 } from "@t2code/client-runtime/work-log/presentation";
-import { t3ToolResultIndicatesFailure } from "@t2code/client-runtime/t3ToolSummary";
+import { t2ToolResultIndicatesFailure } from "@t2code/client-runtime/t2ToolSummary";
 import {
   threadReadTarget,
   turnItemNeedsDetailFetch,
@@ -144,7 +144,7 @@ function threadReadStatus(
 ): ThreadReadStatus | null {
   const payload = entry.structuredPayload;
   if (payload?.type !== "dynamic_tool") return null;
-  if (t3ToolResultIndicatesFailure(payload.output)) return "failed";
+  if (t2ToolResultIndicatesFailure(payload.output)) return "failed";
   for (const resolver of [resolve, undefined]) {
     for (const status of THREAD_READ_STATUSES) {
       const presentation = resolveWorkEntryToolPresentation(
@@ -396,7 +396,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
   const labelRef = useRef<HTMLSpanElement>(null);
   const [labelCutOff, setLabelCutOff] = useState(false);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only layout knows whether the collapsed label fits
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- only layout knows whether the collapsed label fits
   useLayoutEffect(() => {
     const label = labelRef.current;
     if (!label || !labelOnly || expanded || !previewText) return;

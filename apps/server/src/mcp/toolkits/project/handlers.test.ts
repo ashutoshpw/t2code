@@ -203,6 +203,8 @@ const clientLaunchHarness = (input: {
       workspaceScanDirectory: Effect.succeed,
     }),
     Layer.mock(PeerForwarding.PeerForwarding)({}),
+    Layer.mock(ThreadImportService.ThreadImportService)({}),
+    Layer.mock(HandoffImport.HandoffImport)({}),
     Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
       namedProjectsRoot: "/projects",
       isScratchProject: () => Effect.succeed(false),
@@ -446,7 +448,7 @@ it.effect("a worker launched by a thread starts with that thread's tool override
       ),
     );
     yield* toolkit
-      .handle("t3_thread_launch", { projectId, title: "Worker", modelSelection })
+      .handle("t2_thread_launch", { projectId, title: "Worker", modelSelection })
       .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
 
     expect(launched[0]?.toolOverrides).toEqual(toolOverrides);
@@ -597,7 +599,7 @@ it.effect(
       );
       const launchWith = (options: NonNullable<ModelSelection["options"]>) =>
         toolkit
-          .handle("t3_thread_launch", {
+          .handle("t2_thread_launch", {
             title: "Options check",
             projectId,
             modelSelection: {
@@ -656,7 +658,7 @@ it.effect("only a full-access client may pick the agent's own mode at launch", (
                   capabilities: {
                     optionDescriptors: [
                       {
-                        id: "_t3/session-mode",
+                        id: "_t2/session-mode",
                         label: "Mode",
                         type: "select",
                         options: [
@@ -682,14 +684,14 @@ it.effect("only a full-access client may pick the agent's own mode at launch", (
           ),
         );
         const result = yield* toolkit
-          .handle("t3_thread_launch", {
+          .handle("t2_thread_launch", {
             projectId,
             title: "Fix",
             message: "Fix the bug",
             modelSelection: {
               instanceId: agent,
               model: "default",
-              options: [{ id: "_t3/session-mode", value: "yolo" }],
+              options: [{ id: "_t2/session-mode", value: "yolo" }],
             },
           })
           .pipe(
@@ -707,7 +709,7 @@ it.effect("only a full-access client may pick the agent's own mode at launch", (
 
     const fullAccess = yield* launchAs("full-access");
     expect(fullAccess.launched.map((launch) => launch.modelSelection.options)).toEqual([
-      [{ id: "_t3/session-mode", value: "yolo" }],
+      [{ id: "_t2/session-mode", value: "yolo" }],
     ]);
   }),
 );
@@ -820,7 +822,7 @@ it.effect("a retried launch keeps the launched thread's modelSelection", () =>
     );
     const launchWith = (selection: typeof modelSelection) =>
       toolkit
-        .handle("t3_thread_launch", {
+        .handle("t2_thread_launch", {
           title: "Fix",
           projectId,
           clientRequestId: "fix-replay-model",
@@ -916,7 +918,7 @@ it.effect("a launch binds only an existing checkout that is one of the project's
       },
     });
     const imported = yield* toolkit
-      .handle("t3_thread_import", {
+      .handle("t2_thread_import", {
         source: {
           environmentId: EnvironmentId.make("elsewhere"),
           threadId: ThreadId.make("thread-there"),
@@ -1057,8 +1059,8 @@ it.effect("a worktree launch that omits startFromOrigin follows the new-worktree
 it.effect("a launch that omits its workspace follows the new-threads-in-a-worktree default", () =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
-    for (const source of ["setting", "t3.json"] as const) {
-      const repo = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-launch-env-mode-" });
+    for (const source of ["setting", "t2.json"] as const) {
+      const repo = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-launch-env-mode-" });
       const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
       const { projectId, dependencies } = clientLaunchHarness({
         runtimeModeCeiling: "auto",
@@ -1073,9 +1075,9 @@ it.effect("a launch that omits its workspace follows the new-threads-in-a-worktr
       ]) {
         yield* git.execute({ operation: "test.setupRepo", cwd: repo, args });
       }
-      if (source === "t3.json")
+      if (source === "t2.json")
         yield* fileSystem.writeFileString(
-          `${repo}/t3.json`,
+          `${repo}/t2.json`,
           JSON.stringify({ defaultThreadEnvMode: "worktree" }),
         );
       const toolkit = yield* ProjectToolkit.pipe(
@@ -1087,7 +1089,7 @@ it.effect("a launch that omits its workspace follows the new-threads-in-a-worktr
       );
       for (const workspaceStrategy of [undefined, { type: "root" as const }]) {
         yield* toolkit
-          .handle("t3_thread_launch", {
+          .handle("t2_thread_launch", {
             title: "Fix",
             projectId,
             ...(workspaceStrategy === undefined ? {} : { workspaceStrategy }),
@@ -1113,7 +1115,7 @@ it.effect("a defaulted worktree launch stays shared only when Git says HEAD has 
       ["branch tip object missing", "worktree"],
       ["git refuses the repository", "refused"],
     ] as const) {
-      const repo = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-launch-head-" });
+      const repo = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-launch-head-" });
       const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
       const { projectId, dependencies } = clientLaunchHarness({
         runtimeModeCeiling: "auto",
@@ -1151,7 +1153,7 @@ it.effect("a defaulted worktree launch stays shared only when Git says HEAD has 
         ),
       );
       const result = (yield* toolkit
-        .handle("t3_thread_launch", { title: "Fix", projectId })
+        .handle("t2_thread_launch", { title: "Fix", projectId })
         .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies))).at(-1)?.result;
 
       if (expected === "refused") {
@@ -1251,7 +1253,7 @@ it.effect("a client that is not a linked environment cannot import a thread", ()
       ),
     );
     const result = yield* toolkit
-      .handle("t3_thread_import", {
+      .handle("t2_thread_import", {
         source: {
           environmentId: EnvironmentId.make("elsewhere"),
           threadId: ThreadId.make("thread-there"),
@@ -1400,7 +1402,7 @@ it.effect("creating a project through MCP refuses a model default instead of dro
 
     for (const workspaceRoot of ["/projects/client-target", undefined]) {
       const refused = yield* toolkit
-        .handle("t3_project_create", {
+        .handle("t2_project_create", {
           title: "client-target",
           ...(workspaceRoot === undefined ? {} : { workspaceRoot }),
           defaultModelSelection: harness.modelSelection,
@@ -1409,12 +1411,12 @@ it.effect("creating a project through MCP refuses a model default instead of dro
 
       expect(refused.at(-1)?.result).toMatchObject({
         code: "invalid_request",
-        message: expect.stringContaining("t3_project_update"),
+        message: expect.stringContaining("t2_project_update"),
       });
     }
 
     const accepted = yield* toolkit
-      .handle("t3_project_create", { title: "client-target", defaultModelSelection: null })
+      .handle("t2_project_create", { title: "client-target", defaultModelSelection: null })
       .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
 
     expect(accepted.at(-1)?.result).toMatchObject({
@@ -1425,7 +1427,7 @@ it.effect("creating a project through MCP refuses a model default instead of dro
     // An empty scripts list is an override (no scripts), not a request for the defaults.
     for (const empty of [{ scripts: [] }, { trackedFolders: [] }]) {
       const created = yield* toolkit
-        .handle("t3_project_create", { title: "client-target", ...empty })
+        .handle("t2_project_create", { title: "client-target", ...empty })
         .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
       expect(created.at(-1)?.result).toMatchObject({ id: harness.projectId });
     }
@@ -1437,7 +1439,7 @@ it.effect("an agent's clone is not cut off while git is still transferring", () 
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const parent = yield* fs.makeTempDirectoryScoped({ prefix: "t3-mcp-clone-" });
+    const parent = yield* fs.makeTempDirectoryScoped({ prefix: "t2-mcp-clone-" });
     const destinationPath = path.join(parent, "repo");
     const started = yield* Deferred.make<void>();
     const transferred = yield* Deferred.make<void>();
@@ -1630,7 +1632,7 @@ it.effect("reading a project shows the default model and actions saved in Settin
     );
 
     const read = yield* toolkit
-      .handle("t3_project_read", { projectId: harness.projectId })
+      .handle("t2_project_read", { projectId: harness.projectId })
       .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
 
     expect(read.at(-1)?.result).toMatchObject({
@@ -1668,7 +1670,7 @@ it.effect("a project update or create that is refused tells the agent why", () =
 
     // A project started from its title has no folder yet for tracked folders to be checked against.
     const dropped = yield* toolkit
-      .handle("t3_project_create", {
+      .handle("t2_project_create", {
         title: "Wrapper",
         trackedFolders: [{ path: "/repos/api", name: "api" }],
       })

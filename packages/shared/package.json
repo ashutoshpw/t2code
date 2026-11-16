@@ -499,9 +499,9 @@
       "types": "./src/t2McpToolPresentation.ts",
       "import": "./src/t2McpToolPresentation.ts"
     },
-    "./t3McpToolPresentationCopy": {
-      "types": "./src/t3McpToolPresentationCopy.ts",
-      "import": "./src/t3McpToolPresentationCopy.ts"
+    "./t2McpToolPresentationCopy": {
+      "types": "./src/t2McpToolPresentationCopy.ts",
+      "import": "./src/t2McpToolPresentationCopy.ts"
     },
     "./Array": {
       "types": "./src/Array.ts",

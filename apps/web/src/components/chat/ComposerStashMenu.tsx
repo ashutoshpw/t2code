@@ -35,8 +35,10 @@ export function stashEntrySnippet(entry: PromptStashEntry, resolve: MessageResol
   }
   const imageCount =
     entry.attachments.length + missingImageCount(entry) + (entry.pendingImageCount ?? 0);
-  const fileCount = (entry.files?.length ?? 0) +
-    (entry.recovery?.queuedEdit?.attachments.filter((attachment) => attachment.type === "file").length ?? 0);
+  const fileCount =
+    (entry.files?.length ?? 0) +
+    (entry.recovery?.queuedEdit?.attachments.filter((attachment) => attachment.type === "file")
+      .length ?? 0);
   const attachmentCount = imageCount + fileCount;
   if (attachmentCount === 0) {
     return resolve(msg("(empty)"));
@@ -258,33 +260,44 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
                 <ComposerBanner.Actions>
                   {entry.recovery?.queuedEdit ? (
                     <span className="text-xs text-muted-foreground">
-                      Queued edit recovery
+                      <T>Queued edit recovery</T>
                       {entry.recovery.queuedEdit.saveOutcome === "uncertain"
-                        ? " · earlier save uncertain"
+                        ? gt(" · earlier save uncertain")
                         : ""}
                     </span>
                   ) : null}
                   {entry.recovery?.fanout ? (
                     <span className="shrink-0 text-muted-foreground">
-                      {
-                        entry.recovery.fanout.attempts.filter(
-                          (attempt) => attempt.outcome === "accepted",
-                        ).length
-                      }{" "}
-                      accepted ·{" "}
-                      {
-                        entry.recovery.fanout.attempts.filter(
-                          (attempt) => attempt.outcome === "uncertain",
-                        ).length
-                      }{" "}
-                      uncertain ·{" "}
-                      {
-                        entry.recovery.fanout.attempts.filter(
-                          (attempt) =>
-                            attempt.outcome === "failed" || attempt.outcome === "not-sent",
-                        ).length
-                      }{" "}
-                      retryable
+                      <T>
+                        <Var>
+                          {
+                            entry.recovery.fanout.attempts.filter(
+                              (attempt) => attempt.outcome === "accepted",
+                            ).length
+                          }
+                        </Var>
+                        <Var> </Var>
+                        accepted ·<Var> </Var>
+                        <Var>
+                          {
+                            entry.recovery.fanout.attempts.filter(
+                              (attempt) => attempt.outcome === "uncertain",
+                            ).length
+                          }
+                        </Var>
+                        <Var> </Var>
+                        uncertain ·<Var> </Var>
+                        <Var>
+                          {
+                            entry.recovery.fanout.attempts.filter(
+                              (attempt) =>
+                                attempt.outcome === "failed" || attempt.outcome === "not-sent",
+                            ).length
+                          }
+                        </Var>
+                        <Var> </Var>
+                        retryable
+                      </T>
                     </span>
                   ) : null}
                   {entry.pendingImageCount ? (

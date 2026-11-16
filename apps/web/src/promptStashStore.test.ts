@@ -453,7 +453,7 @@ it("rehydrates exact recovery context and never evicts it or removes a different
         .getState()
         .reserveSendRecovery({ ...entry, prompt: "Duplicate identity" }).written,
     ).toBe(false);
-    for (let index = 0; index < 18; index += 1) {
+    for (let index = 0; index < MAX_STASH_ENTRIES - 2; index += 1) {
       first.usePromptStashStore.getState().stashEntry(makeEntry({ id: `manual-${index}` }));
     }
     expect(
@@ -475,9 +475,11 @@ it("rehydrates exact recovery context and never evicts it or removes a different
     expect(reloaded.usePromptStashStore.getState().entries).toContainEqual(entry);
     rejectWrites = false;
     reloaded.usePromptStashStore.getState().settleSendRecovery(entry.id, true);
-    expect(reloaded.usePromptStashStore.getState().entries).toHaveLength(19);
+    expect(reloaded.usePromptStashStore.getState().entries).toHaveLength(MAX_STASH_ENTRIES - 1);
     expect(reloaded.usePromptStashStore.getState().entries).toContainEqual(other);
-    expect(JSON.parse(storage.getItem(PROMPT_STASH_STORAGE_KEY)!).state.entries).toHaveLength(19);
+    expect(JSON.parse(storage.getItem(PROMPT_STASH_STORAGE_KEY)!).state.entries).toHaveLength(
+      MAX_STASH_ENTRIES - 1,
+    );
   } finally {
     vi.unstubAllGlobals();
     vi.resetModules();

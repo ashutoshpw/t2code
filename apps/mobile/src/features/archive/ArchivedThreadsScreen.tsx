@@ -64,6 +64,9 @@ function ArchivedThreadsHeader(props: {
         compactPlaceholder: gt("Search", { $context: "search field placeholder" }),
         mode: "inline",
         compactToolbar: width < 700,
+        onRefresh: props.onRefresh,
+        refreshInToolbar: true,
+        refreshAccessibilityLabel: gt("Refresh archived threads"),
       }}
       menus={[
         {
@@ -107,11 +110,6 @@ function ArchivedThreadsHeader(props: {
                   onPress: () => props.onSortOrderChange("oldest"),
                 },
               ],
-            },
-            {
-              id: "refresh",
-              title: gt("Refresh archived threads"),
-              onPress: props.onRefresh,
             },
           ],
         },

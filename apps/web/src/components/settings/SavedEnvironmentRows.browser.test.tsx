@@ -1,4 +1,4 @@
-import { EnvironmentId, type EnvironmentCloudLinkStateResult } from "@t3tools/contracts";
+import { EnvironmentId, type EnvironmentCloudLinkStateResult } from "@t2code/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import "~/index.css";
@@ -66,9 +66,9 @@ vi.mock(import("@clerk/react"), async (original) => ({
   useAuth: (() => ({ getToken: async () => null, isSignedIn: true })) as never,
   useClerk: (() => ({})) as never,
 }));
-vi.mock(import("../clerk/useT3ConnectAuthPrompt"), async (original) => ({
+vi.mock(import("../clerk/useT2ConnectAuthPrompt"), async (original) => ({
   ...(await original()),
-  useT3ConnectAuthPrompt: (() => ({ openAuthPrompt: () => {} })) as never,
+  useT2ConnectAuthPrompt: (() => ({ openAuthPrompt: () => {} })) as never,
 }));
 
 /** Stands in for the onboarding dialog, which reads the same link state from app start. */
@@ -103,7 +103,7 @@ describe("CloudLinkRow", () => {
     server.managedTunnelActive = true;
     await using screen = await render(<AccessRow environmentId={environmentId} />);
 
-    await expect.element(screen.getByRole("switch", { name: "Enable T3 Connect" })).toBeChecked();
+    await expect.element(screen.getByRole("switch", { name: "Enable T2 Connect" })).toBeChecked();
     expect(server.started).toBe(2);
   });
 
@@ -117,7 +117,7 @@ describe("CloudLinkRow", () => {
     await using screen = await render(
       <AccessRow environmentId={EnvironmentId.make("still-reading")} />,
     );
-    const toggle = screen.getByRole("switch", { name: "Enable T3 Connect" });
+    const toggle = screen.getByRole("switch", { name: "Enable T2 Connect" });
     await expect.element(toggle).toBeDisabled();
 
     answer();

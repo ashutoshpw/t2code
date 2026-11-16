@@ -1,6 +1,6 @@
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
-import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
-import type { ThreadRunSummary } from "@t3tools/client-runtime/state/models";
+import type { SideThreadOpenIntent } from "@t2code/client-runtime/side-thread";
+import type { ThreadRunSummary } from "@t2code/client-runtime/state/models";
 import type {
   ProviderApprovalDecision,
   ResponseContextRecord,

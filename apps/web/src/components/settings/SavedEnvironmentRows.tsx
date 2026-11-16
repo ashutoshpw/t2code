@@ -29,7 +29,7 @@ import {
   type ConnectionCatalogEntry,
 } from "@t2code/client-runtime/connection";
 import * as Option from "effect/Option";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { Var, msg, T, useGT, useMessages } from "gt-react";
 import { m, type MessageResolver } from "../../i18n/messages";
 
 import {
@@ -639,11 +639,7 @@ function T2ConnectTunnelUsage({ tunnelLimit }: { readonly tunnelLimit: number | 
         limit={usage.limit}
         action={
           // At the cap the alert below carries the same actions.
-          !openAccountPage || showLimitAlert ? null : usage.upgrade ? (
-            <InlineButton onClick={() => openAccountPage("t2-chat")}>
-              <T>Get more tunnels</T>
-            </InlineButton>
-          ) : usage.used >= usage.limit ? (
+          openAccountPage && !showLimitAlert && usage.used >= usage.limit ? (
             <InlineButton onClick={() => openAccountPage("t2-connect")}>
               <T>Manage tunnels</T>
             </InlineButton>
@@ -660,8 +656,6 @@ function T2ConnectTunnelUsage({ tunnelLimit }: { readonly tunnelLimit: number | 
           {meter}
           {showLimitAlert ? (
             <TunnelLimitAlert
-              upgrade={usage.upgrade}
-              onLinkT2Chat={openAccountPage ? () => openAccountPage("t2-chat") : null}
               onManageTunnels={openAccountPage ? () => openAccountPage("t2-connect") : null}
             />
           ) : null}
@@ -1083,6 +1077,8 @@ export function EnvironmentLabelControl({
   readonly valueClassName?: string;
   readonly valueElement?: "span" | "h3";
 }) {
+  const gt = useGT();
+
   const renameEnvironment = useAtomCommand(serverEnvironment.updateEnvironmentLabel, {
     reportFailure: false,
   });
@@ -1113,9 +1109,9 @@ export function EnvironmentLabelControl({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: "Could not rename environment",
+          title: gt("Could not rename environment"),
           description:
-            error instanceof Error ? error.message : "The environment name was not saved.",
+            error instanceof Error ? error.message : gt("The environment name was not saved."),
         }),
       );
     }
@@ -1129,7 +1125,7 @@ export function EnvironmentLabelControl({
           <Button
             size="icon-micro"
             variant="ghost-muted"
-            aria-label={`Rename ${label}`}
+            aria-label={gt("Rename {label}", { label: String(label) })}
             onClick={() => {
               setValue(label);
               setEditing(true);
@@ -1166,7 +1162,7 @@ export function EnvironmentLabelControl({
           autoFocus
           size="compact"
           className="w-48"
-          aria-label="Environment name"
+          aria-label={gt("Environment name")}
           maxLength={40}
           value={value}
           disabled={saving}
@@ -1178,7 +1174,12 @@ export function EnvironmentLabelControl({
             cancel();
           }}
         />
-        <Button size="icon-xs" type="submit" disabled={saving} aria-label="Save environment name">
+        <Button
+          size="icon-xs"
+          type="submit"
+          disabled={saving}
+          aria-label={gt("Save environment name")}
+        >
           {saving ? <Spinner className="size-3" /> : <CheckIcon className="size-3" />}
         </Button>
         <Button
@@ -1186,7 +1187,7 @@ export function EnvironmentLabelControl({
           type="button"
           variant="ghost"
           disabled={saving}
-          aria-label="Cancel environment rename"
+          aria-label={gt("Cancel environment rename")}
           onClick={cancel}
         >
           <XIcon className="size-3" />
@@ -1200,15 +1201,19 @@ export function EnvironmentLabelControl({
       >
         <AlertDialogPopup>
           <AlertDialogHeader>
-            <AlertDialogTitle>Use this name twice?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T>Use this name twice?</T>
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Another environment is already named “{activeDuplicateLabel}”. Both environments will
-              use the same name.
+              <T>
+                Another environment is already named “<Var>{activeDuplicateLabel}</Var>”. Both
+                environments will use the same name.
+              </T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button type="button" variant="outline" />}>
-              Cancel
+              <T>Cancel</T>
             </AlertDialogClose>
             <Button
               type="button"
@@ -1218,7 +1223,7 @@ export function EnvironmentLabelControl({
                 if (nextLabel !== null) void save(nextLabel);
               }}
             >
-              Use name
+              <T>Use name</T>
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>

@@ -1160,7 +1160,7 @@ describe("DesktopBrowserHost", () => {
               id,
               method: "Input.dispatchMouseEvent",
               params: { id, type: "mouseMoved", x: 5, y: 5 },
-              sessionId: "t3-preview-page",
+              sessionId: "t2-preview-page",
             }),
           }),
         );
@@ -1284,7 +1284,7 @@ describe("DesktopBrowserHost", () => {
               id,
               method: "Input.dispatchMouseEvent",
               params: { id, type, x: 5, y: 5 },
-              sessionId: "t3-preview-page",
+              sessionId: "t2-preview-page",
             }),
           }),
         );
@@ -1714,7 +1714,7 @@ describe("DesktopBrowserHost", () => {
         id: 10,
         method: "Input.dispatchKeyEvent",
         params: { id: 10, type: "rawKeyDown" },
-        sessionId: "t3-preview-page-1",
+        sessionId: "t2-preview-page-1",
       });
       yield* command(host, 11, "Input.insertText");
       yield* command(host, 12, "Input.dispatchKeyEvent");

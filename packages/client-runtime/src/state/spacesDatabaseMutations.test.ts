@@ -6,7 +6,6 @@ import {
   SpaceReceiptEpoch,
   type SpaceMutationAdmission,
 } from "@t2code/contracts/spaces";
-import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import { Atom, AtomRegistry } from "effect/reactivity";
 
@@ -52,15 +51,17 @@ function setup(options: {
       );
     },
     updateRows: {
-      run: async (
+      label: "update test rows",
+      run: (
         _registry: AtomRegistry.AtomRegistry,
         command: { input: { receiptEpoch: string; mutationId: string } },
-      ) => {
-        sent.push({ epoch: command.input.receiptEpoch, mutationId: command.input.mutationId });
-        if (refused++ < options.refuse)
-          return { _tag: "Failure" as const, cause: Cause.fail(staleEpoch) };
-        return { _tag: "Success" as const, value: { dataRevision: 7 } };
-      },
+      ) =>
+        Effect.suspend(() => {
+          sent.push({ epoch: command.input.receiptEpoch, mutationId: command.input.mutationId });
+          return refused++ < options.refuse
+            ? Effect.fail(staleEpoch)
+            : Effect.succeed({ dataRevision: 7 });
+        }),
     },
   };
   let ids = 0;

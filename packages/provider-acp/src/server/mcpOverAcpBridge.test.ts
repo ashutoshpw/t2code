@@ -100,7 +100,7 @@ describe("AcpMcpOverAcpBridge", () => {
       expect(requests[0]?.headers.get("authorization")).toBe("Bearer bridge-test");
       expect(requests[1]?.headers.get("mcp-session-id")).toBe("session-42");
       expect(requests[1]?.headers.get("mcp-protocol-version")).toBe("2025-06-18");
-      expect(requests[1]?.headers.get("t3-tool-exposure")).toBe("deferred-proxy");
+      expect(requests[1]?.headers.get("t2-tool-exposure")).toBe("deferred-proxy");
       expect(requests.at(-1)?.method).toBe("DELETE");
       expect(requests.at(-1)?.headers.get("mcp-session-id")).toBe("session-42");
     }),
@@ -206,7 +206,7 @@ describe("AcpMcpOverAcpBridge", () => {
         },
       });
       for (let index = 0; index < 16; index++) {
-        const { connectionId } = yield* bridge.connect({ serverId: "t3-code" });
+        const { connectionId } = yield* bridge.connect({ serverId: "t2-code" });
         yield* bridge.message({ connectionId, method: "initialize" });
       }
       const scope = yield* Scope.make();
