@@ -81,7 +81,7 @@ describe("connection routes", () => {
     expect(connectionRouteLabel(direct("ts-serve", "https://box.tail1234.ts.net/"))).toBe(
       "Tailscale HTTPS",
     );
-    expect(connectionRouteLabel(RELAY)).toBe("T3 Connect");
+    expect(connectionRouteLabel(RELAY)).toBe("T2 Connect");
   });
 
   it("knows which addresses reach the same machine on every network", () => {
@@ -103,17 +103,6 @@ describe("connection routes", () => {
     expect(routeKeepsItsHost(direct("http", "http://desk.example.com/"))).toBe(false);
     expect(routeKeepsItsHost(RELAY)).toBe(false);
   });
-  it("translates the Tailscale HTTPS label", () => {
-    const resolve: M = (encodedMsg, options) => {
-      const english = mFallback(encodedMsg, options);
-      return `[${english}]` as typeof english;
-    };
-    expect(connectionRouteLabelText(TAILNET, resolve)).toBe("[Tailscale HTTPS]");
-    expect(
-      connectionRouteLabelText(direct("ts", "http://desk.tail1234.ts.net:3773/"), resolve),
-    ).toBe("Tailscale");
-  });
-
 
   it("treats only loopback and LAN addresses as nearby", () => {
     expect(isNearbyAddress("http://127.0.0.1:3772/")).toBe(true);

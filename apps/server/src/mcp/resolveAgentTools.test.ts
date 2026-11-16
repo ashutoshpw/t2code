@@ -4,7 +4,7 @@ import {
   ProviderInstanceId,
   type ServerProvider,
   type ServerSettings,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { listAgentTools, resolveAgentTools } from "./resolveAgentTools.ts";
@@ -89,5 +89,22 @@ describe("listAgentTools", () => {
     expect(
       resolveAgentTools(settings, projectId, overrides).servers.map((server) => server.name),
     ).toEqual(["github", "tracker"]);
+  });
+
+  it("lists a provider's skills for the thread's folder when it scanned one, as the composer does", () => {
+    const claudeInFolder = {
+      ...provider(claude, [skill("machine-only")]),
+      workspaceSnapshots: [{ cwd: "/work", skills: [skill("lint")] }],
+    } as unknown as ServerProvider;
+    const listed = (cwd: string | undefined) =>
+      listAgentTools({
+        settings,
+        projectId: null,
+        overrides: undefined,
+        providers: [claudeInFolder],
+        cwd,
+      }).skills.map((row) => row.name);
+    expect(listed("/work")).toEqual(["lint"]);
+    expect(listed("/elsewhere")).toEqual(["machine-only"]);
   });
 });

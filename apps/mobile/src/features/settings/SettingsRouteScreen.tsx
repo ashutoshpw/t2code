@@ -266,7 +266,6 @@ function useSettingsIndexSections(): SettingsListSection[] {
       ],
     },
     {
-    {
       title: gt`Pages`,
       rows: [
         {

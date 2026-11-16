@@ -158,8 +158,6 @@ function layerProjectionStore(
       getThreadProjection: () => Effect.die("control effects must not load transcript"),
       getTurnStartContext: () => Effect.die("unused"),
       getTurnStartHistory: () => Effect.die("unused"),
-      getProviderSwitchHistory: () => Effect.die("unused"),
-      getInheritedBackgroundTurnItems: () => Effect.die("unused"),
       getRuntimeRecoveryProjection: () => Effect.die("unused getRuntimeRecoveryProjection"),
       getPlan: () => Effect.die("unused"),
       hasUnpairedRunInterruptRequest: () => Effect.die("unused interrupt read"),
@@ -177,7 +175,6 @@ function layerProjectionStore(
       getSubagentCount: () => Effect.die("unused subagent count"),
       getRunCount: () => Effect.die("unused run count"),
       listAppOwnedChildThreadIds: () => Effect.die("unused listAppOwnedChildThreadIds"),
-      findAppOwnedTaskThreadId: () => Effect.die("unused findAppOwnedTaskThreadId"),
       listLiveNestedThreads: () => Effect.die("unused listLiveNestedThreads"),
       getNextTurnItemOrdinal: () => Effect.die("unused ordinal read"),
       getTurnItem: () => Effect.die("unused turn item read"),
@@ -190,7 +187,6 @@ function layerProjectionStore(
       getPendingNativeUserInputs: () => Effect.die("unused getPendingNativeUserInputs"),
       getProviderControlContext,
       getCheckpointContext: () => Effect.die("not used"),
-      getCheckpointRefresh: () => Effect.die("not used"),
       getCheckpointRollbackContext: () => Effect.die("unused rollback context"),
       getCheckpointCaptureContext: () => Effect.die("not used"),
       getRunMessage: () => Effect.die("not used"),
@@ -467,7 +463,7 @@ it.effect("steers a running turn with its sender and the thread's MCP app model 
     assert.equal(steered.length, 1);
     assert.equal(
       steered[0]!.message.text,
-      '[T3 Code: the agent in T3 thread "thread:steer-sender" sent this message, not the user.]\n\nWhat did the app report?',
+      '[T2 Code: the agent in T2 thread "thread:steer-sender" sent this message, not the user.]\n\nWhat did the app report?',
     );
     assert.deepEqual("appContext" in steered[0]! ? steered[0].appContext : undefined, [
       {

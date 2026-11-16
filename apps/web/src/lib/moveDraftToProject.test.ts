@@ -1,9 +1,9 @@
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { scopeProjectRef } from "@t2code/client-runtime/environment";
+import type { EnvironmentProject } from "@t2code/client-runtime/state/shell";
+import { EnvironmentId, ProjectId } from "@t2code/contracts";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { DraftId, useComposerDraftStore } from "../composerDraftStore";
+import { composerTargetKey, DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { readPendingWorkspaceDefault } from "./draftWorkspaceDefaults";
 import { moveDraftToProject } from "./moveDraftToProject";
 
@@ -61,6 +61,23 @@ describe("moveDraftToProject", () => {
     expect(store.getDraftSessionByProjectRef(addedRef)?.draftId).toBe(draftId);
     expect(store.getDraftSessionByProjectRef(currentRef)).toBeNull();
     expect(store.getComposerDraft(draftId)?.prompt).toBe("Plan the next project");
+  });
+
+  it("moves an empty draft with active voice input", () => {
+    voiceInput.ownerKey = composerTargetKey(draftId);
+
+    expect(moveDraftToProject(draftId, added)).toBe(true);
+    const store = useComposerDraftStore.getState();
+    expect(store.getDraftSessionByProjectRef(addedRef)?.draftId).toBe(draftId);
+    expect(store.getDraftSessionByProjectRef(currentRef)).toBeNull();
+  });
+
+  it("leaves an empty draft in its project", () => {
+    expect(moveDraftToProject(draftId, added)).toBe(false);
+
+    const store = useComposerDraftStore.getState();
+    expect(store.getDraftSessionByProjectRef(currentRef)?.draftId).toBe(draftId);
+    expect(store.getDraftSessionByProjectRef(addedRef)).toBeNull();
   });
 
   it("applies the destination's workspace default, which a send waits for", async () => {

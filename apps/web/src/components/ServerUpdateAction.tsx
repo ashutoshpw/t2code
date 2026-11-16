@@ -174,12 +174,8 @@ export function useServerUpdate() {
         title: m(msg`${{ serverLabel }} updated`),
         description:
           selfUpdate === "desktop-managed"
-            ? m(
-                msg("Desktop app relaunched on {version}.", {
-                  version: result.value.targetVersion,
-                }),
-              )
-            : m(msg("Reconnected on @t2code/cli@{version}.", { version: result.value.targetVersion })),
+            ? m(msg`Desktop app relaunched on ${{ version: result.value.targetVersion }}.`)
+            : m(msg`Reconnected on @t2code/cli@${{ version: result.value.targetVersion }}.`),
       });
     }
     return { status: "updated" };
@@ -320,14 +316,8 @@ export function ServerUpdateAction({
         type: "success",
         title: updatesInstall ? gt`Update command copied` : gt`Relaunch command copied`,
         description: updatesInstall
-          ? gt("Run `{command}` on {serverLabel}, then restart t2code with your usual options.", {
-              command,
-              serverLabel,
-            })
-          : gt(
-              "Stop t2code on {serverLabel}, then relaunch with `{command}` using the same subcommand and options. This does not update an installed t2code command.",
-              { command, serverLabel },
-            ),
+          ? gt`Run \`${{ command: command }}\` on ${{ serverLabel: serverLabel }}, then restart t2code with your usual options.`
+          : gt`Stop t2code on ${{ serverLabel: serverLabel }}, then relaunch with \`${{ command: command }}\` using the same subcommand and options. This does not update an installed t2code command.`,
       });
     },
     onError: (error) => {
@@ -455,30 +445,26 @@ export function OutdatedServerUpdateAction({
   const handleUpdate = async () => {
     if (pendingUpdateEnvironmentIds.has(environmentId)) return;
     pendingUpdateEnvironmentIds.add(environmentId);
-    try {
-      const result = await update({
-        environmentId,
-        input: { targetVersion },
-        ...(fromVersion === undefined ? {} : { fromVersion }),
-      });
-      if (result._tag === "Failure") {
-        if (isAtomCommandInterrupted(result)) return;
-        throw squashAtomCommandFailure(result);
+    const result = await update({
+      environmentId,
+      input: { targetVersion },
+      ...(fromVersion === undefined ? {} : { fromVersion }),
+    }).finally(() => pendingUpdateEnvironmentIds.delete(environmentId));
+    if (result._tag === "Failure") {
+      if (!isAtomCommandInterrupted(result)) {
+        toastManager.add({
+          type: "error",
+          title: m(msg`${{ serverLabel: serverLabel }} update failed`),
+          description: updateFailureMessage(squashAtomCommandFailure(result)),
+        });
       }
-      toastManager.add({
-        type: "success",
-        title: m(msg("{serverLabel} updated", { serverLabel })),
-        description: m(msg("Reconnected on t2code@{version}.", { version: result.value.targetVersion })),
-      });
-    } catch (error) {
-      toastManager.add({
-        type: "error",
-        title: m(msg("{serverLabel} update failed", { serverLabel })),
-        description: updateFailureMessage(error),
-      });
-    } finally {
-      pendingUpdateEnvironmentIds.delete(environmentId);
+      return;
     }
+    toastManager.add({
+      type: "success",
+      title: m(msg`${{ serverLabel: serverLabel }} updated`),
+      description: m(msg`Reconnected on t2code@${{ version: result.value.targetVersion }}.`),
+    });
   };
   if (fromVersion !== undefined && crossesReleaseTrack(fromVersion, targetVersion)) {
     return <CrossTrackNote />;

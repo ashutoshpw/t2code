@@ -33,7 +33,7 @@ const testCrypto = SecureRandom.make((size) => new Uint8Array(size).fill(7));
 
 function makeProject(
   repositoryIdentity: OrchestrationProjectShell["repositoryIdentity"] = {
-    canonicalKey: "github.com/t3tools/t3code",
+    canonicalKey: "github.com/ashutoshpw/t2code",
     locator: {
       source: "git-remote",
       remoteName: "origin",
@@ -89,7 +89,7 @@ function makeLink(
     host: "github.com",
     repository: "ashutoshpw/t2code",
     number,
-    url: `https://github.com/t3tools/t3code/pull/${number}`,
+    url: `https://github.com/ashutoshpw/t2code/pull/${number}`,
     source: "manual",
     linkedAt: "2026-08-10T00:00:00.000Z",
     snapshot:
@@ -211,7 +211,7 @@ describe("PullRequestWatchService", () => {
       for (const [options, checksPending] of cases) {
         const harness = yield* makeHarness(options);
         const result = yield* harness.setWatching(true, {
-          url: "https://github.com/t3tools/t3code/pull/9",
+          url: "https://github.com/ashutoshpw/t2code/pull/9",
         });
         expect(result).toMatchObject({ number: 9, wasWatching: false });
         const commands = yield* Ref.get(harness.commands);
@@ -220,7 +220,7 @@ describe("PullRequestWatchService", () => {
             type: "thread.pull-request.watch",
             number: 9,
             watching: true,
-            link: { url: "https://github.com/t3tools/t3code/pull/9", source: "agent" },
+            link: { url: "https://github.com/ashutoshpw/t2code/pull/9", source: "agent" },
           },
         ]);
         const [command] = commands;
@@ -235,7 +235,7 @@ describe("PullRequestWatchService", () => {
     Effect.gen(function* () {
       const harness = yield* makeHarness({ readChecksState: "passing" });
       const result = yield* harness.setWatching(true, {
-        url: "https://github.com/t3tools/t3code/pull/9",
+        url: "https://github.com/ashutoshpw/t2code/pull/9",
       });
       expect(result).toMatchObject({ wasWatching: false, checksState: "passing" });
     }),
@@ -265,7 +265,7 @@ describe("PullRequestWatchService", () => {
     Effect.gen(function* () {
       const freshMerged = yield* makeHarness({ readState: "merged" });
       expect(
-        yield* freshMerged.setWatching(true, { repository: "t3tools/t3code", number: 1 }),
+        yield* freshMerged.setWatching(true, { repository: "ashutoshpw/t2code", number: 1 }),
       ).toMatchObject({ number: 1, watching: false, wasWatching: false, state: "merged" });
       expect(yield* Ref.get(freshMerged.commands)).toEqual([]);
 
@@ -290,7 +290,7 @@ describe("PullRequestWatchService", () => {
         ]),
       });
       expect(
-        yield* harness.setWatching(true, { repository: "t3tools/t3code", number: 1 }),
+        yield* harness.setWatching(true, { repository: "ashutoshpw/t2code", number: 1 }),
       ).toMatchObject({ number: 1, watching: false, state: "merged" });
       expect(
         yield* harness.setWatching(true, { repository: "ashutoshpw/t2code", number: 3 }),
@@ -313,12 +313,12 @@ describe("PullRequestWatchService", () => {
       ]);
       const stillClosed = yield* makeHarness({ readState: "closed", thread: closedThread });
       expect(
-        yield* stillClosed.setWatching(true, { repository: "t3tools/t3code", number: 1 }),
+        yield* stillClosed.setWatching(true, { repository: "ashutoshpw/t2code", number: 1 }),
       ).toMatchObject({ watching: false, state: "closed" });
       expect(yield* Ref.get(stillClosed.commands)).toEqual([]);
 
       const harness = yield* makeHarness({ readState: "open", thread: closedThread });
-      yield* harness.setWatching(true, { repository: "t3tools/t3code", number: 1 });
+      yield* harness.setWatching(true, { repository: "ashutoshpw/t2code", number: 1 });
       expect(yield* Ref.get(harness.commands)).toMatchObject([
         { type: "thread.pull-request.watch", number: 1, watching: true },
       ]);

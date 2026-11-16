@@ -625,9 +625,10 @@ export default defineConfig({
           "packages/client-runtime/src/**",
         ],
         excludeFiles: [
-          "**/*.{test,spec,bench}.{ts,tsx}",
+          "**/*.{test,spec,bench}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
           "**/{test,testkit,testing,fixtures}/**",
-          "**/*.test-fixtures.ts",
+          "**/*.{test-fixtures,testkit}.ts",
+          "**/*TestSupport.mjs",
           "**/{test-fixtures,*TestFixtures}.ts",
           "apps/mobile/src/features/development/**",
           "packages/client-runtime/src/rpc/**",

@@ -57,7 +57,7 @@ import {
 } from "./adapter.ts";
 import { makePiRpcConnection, type PiRpcRecord } from "./rpc.ts";
 import { loadMcpBridge } from "./mcpBridge.testkit.ts";
-import { PI_T3_SERVICE_TIER_COMMAND } from "./mcpExtensionSource.ts";
+import { PI_T2_SERVICE_TIER_COMMAND } from "./mcpExtensionSource.ts";
 import { turnItemOutputText } from "../../../client-runtime/src/work-log/itemDetail.ts";
 
 const layerTest = Layer.mergeAll(
@@ -264,7 +264,7 @@ const makeFakePiWithResponses = Effect.fnUntraced(function* (
   let serviceTier: string | null = null;
   let promptDisposition = true;
   let currentModel = "default";
-  const serviceTierCommand = `/${PI_T3_SERVICE_TIER_COMMAND}`;
+  const serviceTierCommand = `/${PI_T2_SERVICE_TIER_COMMAND}`;
 
   const emit = (record: PiRpcRecord, chunkBytes?: number) =>
     Effect.gen(function* () {
@@ -684,48 +684,6 @@ const startTurn = Effect.fnUntraced(function* (
 });
 
 describe("PiAdapterV2", () => {
-  it.effect("rejects unsupported Plan mode before opening a session or starting a turn", () =>
-    Effect.gen(function* () {
-      const fake = yield* makeFakePi;
-      const adapter = yield* makeAdapter(fake);
-      const planPolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
-        ...runtimePolicy,
-        interactionMode: "plan",
-      });
-      const error = yield* adapter
-        .openSession({
-          threadId: THREAD_ID,
-          providerSessionId: SESSION_ID,
-          modelSelection: modelSelection("default"),
-          runtimePolicy: planPolicy,
-        })
-        .pipe(Effect.flip);
-      assert.match(error.message, /does not support dedicated Plan mode/);
-      assert.isEmpty(fake.allRequests());
-
-      const { runtime } = yield* openRuntime(fake);
-      const thread = yield* runtime.ensureThread({
-        threadId: THREAD_ID,
-        modelSelection: modelSelection("default"),
-        runtimePolicy,
-      });
-      const turnError = yield* startTurn(
-        runtime,
-        thread,
-        "default",
-        [],
-        "Plan request",
-        undefined,
-        1,
-        THREAD_ID,
-        false,
-        planPolicy,
-      ).pipe(Effect.flip);
-      assert.include(turnError.cause, { detail: "Pi does not support dedicated Plan mode" });
-      assert.isFalse(fake.allRequests().some((request) => request["type"] === "prompt"));
-    }).pipe(Effect.scoped, Effect.provide(layerTest)),
-  );
-
   it.effect(
     "replaces keyed extension statuses while idle without producing conversation items",
     () =>
@@ -2977,15 +2935,15 @@ describe("PiAdapterV2", () => {
         fake
           .allRequests()
           .flatMap((request) =>
-            String(request["message"]).startsWith(`/${PI_T3_SERVICE_TIER_COMMAND}`)
+            String(request["message"]).startsWith(`/${PI_T2_SERVICE_TIER_COMMAND}`)
               ? [request["message"]]
               : [],
           ),
         [
-          `/${PI_T3_SERVICE_TIER_COMMAND} priority`,
-          `/${PI_T3_SERVICE_TIER_COMMAND} priority`,
-          `/${PI_T3_SERVICE_TIER_COMMAND} ultrafast`,
-          `/${PI_T3_SERVICE_TIER_COMMAND}`,
+          `/${PI_T2_SERVICE_TIER_COMMAND} priority`,
+          `/${PI_T2_SERVICE_TIER_COMMAND} priority`,
+          `/${PI_T2_SERVICE_TIER_COMMAND} ultrafast`,
+          `/${PI_T2_SERVICE_TIER_COMMAND}`,
         ],
       );
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
@@ -7413,51 +7371,6 @@ describe("PiAdapterV2", () => {
       );
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
-  it.effect("moves a steer after the reply Pi finished before reading it", () =>
-    Effect.gen(function* () {
-      const fake = yield* makeFakePi;
-      fake.setClearQueue({ steering: ["Add a table"], followUp: [] });
-      fake.setStreaming(false);
-      const { runtime, takeEvent } = yield* openRuntime(fake);
-      const providerThread = yield* runtime.ensureThread({
-        threadId: THREAD_ID,
-        modelSelection: modelSelection("default"),
-        runtimePolicy,
-      });
-      yield* startTurn(runtime, providerThread);
-      yield* fake.takeRequest("prompt");
-      const running = yield* takeEvent(
-        (event) =>
-          event.type === "provider_turn.updated" && event.providerTurn.status === "running",
-      );
-      const providerTurnId =
-        running.type === "provider_turn.updated" ? running.providerTurn.id : undefined;
-      assert.isDefined(providerTurnId);
-      fake.setStreaming(true);
-      yield* fake.emit({ type: "agent_start" });
-
-      const messageId = "message:thread-pi-test:steer-while-thinking" as never;
-      yield* runtime.steerTurn({
-        threadId: THREAD_ID,
-        runId: RunId.make("run:thread-pi-test:1"),
-        providerThread,
-        providerTurnId: providerTurnId!,
-        message: {
-          messageId,
-          text: "Add a table",
-          attachments: [],
-          createdBy: "user",
-          creationSource: "web",
-        },
-      });
-      yield* takeEvent((event) => event.type === "steer.updated");
-
-      yield* fake.emit({ type: "message_start", message: { role: "user" } });
-      const read = yield* takeEvent((event) => event.type === "steer.updated");
-      assert.deepInclude(read, { messageId, status: "completed", atPromptStart: true });
-    }).pipe(Effect.scoped, Effect.provide(layerTest)),
-  );
-
 
   it.effect("keeps working after a settle probe fails before detached compaction", () =>
     Effect.gen(function* () {

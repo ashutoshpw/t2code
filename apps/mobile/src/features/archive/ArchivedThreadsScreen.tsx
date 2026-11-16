@@ -65,6 +65,9 @@ function ArchivedThreadsHeader(props: {
         compactPlaceholder: gt({ context: "search field placeholder" })`Search`,
         mode: "inline",
         compactToolbar: width < 700,
+        onRefresh: props.onRefresh,
+        refreshInToolbar: true,
+        refreshAccessibilityLabel: gt`Refresh archived threads`,
       }}
       menus={[
         {

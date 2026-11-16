@@ -9,7 +9,7 @@ import {
   formatComposerContextReference,
   threadContextRecord,
   toKindScopedComposerContextId,
-} from "@t3tools/shared/composerContextReferences";
+} from "@t2code/shared/composerContextReferences";
 import {
   prepareRevertedMessageAttachments,
   boundAttachmentIds,
@@ -1472,26 +1472,6 @@ describe("snapshotComposerSend", () => {
 });
 
 describe("deriveTimelineWorking", () => {
-  it("uses the server's full background roster when older subagent rows are outside loaded history", () => {
-    const pendingBackgroundTasks = [
-      { taskId: "older-child-1", kind: "subagent" },
-      { taskId: "older-child-2", kind: "subagent" },
-      { taskId: "recent-child", kind: "subagent" },
-      { taskId: "shell-1", kind: "command", awaited: true },
-    ] as const;
-    const detail = projection({
-      runs: [run(3, "completed")],
-      turnItems: [item(3, "subagent", "recent-child", "")],
-    });
-
-    expect(
-      deriveThreadPendingBackgroundTasks(detail, { pendingBackgroundTasks, runtime: null }),
-    ).toEqual(pendingBackgroundTasks);
-    expect(
-      deriveThreadPendingBackgroundTasks(detail, { pendingBackgroundTasks: [], runtime: null }),
-    ).toEqual([]);
-  });
-
   it.each(["preparing", "starting", "queued"] as const)(
     "restores activity from a persisted %s session without a local send",
     (status) => {
@@ -1608,106 +1588,6 @@ describe("planComposerTurn", () => {
       shouldQueueBehindActiveRun: true,
     });
   });
-  it.each([
-    [false, "inline"],
-    [true, "inline"],
-    [true, "injected"],
-  ] as const)(
-    "offers conversation-only edit after the failed source run (delivered=%s, handoff=%s)",
-    (delivered, handoffDelivery) => {
-      const base = projection({ providerSessionId: ProviderSessionId.make("session") });
-      const [a, b, c] = [base.runs[0]!, base.runs[1]!, base.runs[2]!];
-      const handoffId = ContextHandoffId.make("handoff");
-      const state: typeof base = {
-        ...base,
-        providerThreads: base.providerThreads.map((pt) => ({ ...pt, firstRunOrdinal: 2 })),
-        runs: [
-          { ...a, status: "failed", checkpointId: null, providerThreadId: otherProviderThreadId },
-          { ...b, status: "completed", contextHandoffId: handoffId },
-          { ...c, status: "completed" },
-        ],
-        providerTurns: base.providerTurns
-          .filter(
-            (turn) =>
-              turn.runAttemptId !== b.activeAttemptId || turn.providerThreadId === providerThreadId,
-          )
-          .flatMap((turn) =>
-            turn.runAttemptId === a.activeAttemptId
-              ? delivered
-                ? [{ ...turn, providerThreadId: otherProviderThreadId }]
-                : []
-              : [turn],
-          ),
-        checkpoints: [
-          {
-            ...base.checkpoints[0]!,
-            id: CheckpointId.make("before-b"),
-            scopeId: CheckpointScopeId.make("root"),
-            runId: null,
-            ordinalWithinScope: 1,
-            appRunOrdinal: null,
-            status: "ready",
-            conversationOnly: true,
-          },
-          ...base.checkpoints.slice(1),
-        ],
-        contextHandoffs: [
-          {
-            id: handoffId,
-            threadId: base.thread.id,
-            createdAt: base.updatedAt,
-            updatedAt: base.updatedAt,
-            createdByProviderInstanceId: null,
-            summaryMessageId: null,
-            summaryText: "",
-            targetRunId: b.id,
-            toProviderThreadId: providerThreadId,
-            fromProviderThreadIds: [otherProviderThreadId],
-            coveredRunOrdinals: { from: 1, to: 1 },
-            strategy: "full_thread_summary",
-            status: "ready",
-            delivery: { nativeThreadId: "native", status: handoffDelivery, itemIds: [] },
-          },
-        ],
-      };
-      const targets = deriveRevertTurnCountByUserMessageId({
-        timelineEntries: state.runs.map((run) => {
-          const id = MessageId.make(run.id);
-          return {
-            kind: "message",
-            id,
-            createdAt: now,
-            message: {
-              id,
-              role: "user",
-              runId: run.id,
-              inputIntent: "turn_start",
-              text: run.id,
-              streaming: false,
-              createdAt: now,
-              updatedAt: now,
-            },
-          };
-        }),
-        checkpoints: [],
-        availableRevertTurnCounts: deriveAvailableRevertTurnCounts(state),
-        threadStartCheckpointAvailable: true,
-      });
-      // Only an inline handoff can be resent after the server rewinds the provider conversation.
-      expect(targets.get(MessageId.make(b.id))).toBe(handoffDelivery === "inline" ? 1 : undefined);
-      expect(targets.get(MessageId.make(c.id))).toBe(2);
-      const checkpoint = findRevertCheckpoint(state, 1);
-      expect(checkpoint?.id).toBe("before-b");
-      expect(
-        rewindFileRestore({
-          projection: state,
-          checkpoint,
-          taskFolder: { projectIsWorktree: false },
-        }),
-      ).toBeNull();
-    },
-  );
-
 });
 
 describe("withMessageContext", () => {

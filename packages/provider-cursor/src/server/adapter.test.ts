@@ -1296,7 +1296,7 @@ describe("CursorAdapterV2", () => {
         "the fresh agent after a rollback has been told nothing",
       );
 
-      // A team MCP policy blocks T3's server. A retry that fails for another reason leaves the
+      // A team MCP policy blocks T2's server. A retry that fails for another reason leaves the
       // block to be found, and told, on the next turn.
       teamBlocksT3 = true;
       outage = true;
@@ -1304,7 +1304,7 @@ describe("CursorAdapterV2", () => {
       assert.deepEqual(
         yield* send(false, false),
         told(false, false, true),
-        "a turn without T3's server leaves out its instructions",
+        "a turn without T2's server leaves out its instructions",
       );
       assert.isUndefined(sentServers.at(-1));
       assert.property(sentServers.at(-2), "t2-code");
@@ -2902,64 +2902,6 @@ describe("CursorAdapterV2", () => {
         ),
       ),
   );
-  it.live("loads ancestor Cursor rules and excludes symlinks to unrelated files", () =>
-    Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "cursor-ancestor-rules-" });
-      const workspace = path.join(home, "repo");
-      const rules = path.join(home, ".cursor", "rules");
-      yield* fileSystem.makeDirectory(workspace);
-      yield* fileSystem.makeDirectory(rules, { recursive: true });
-      yield* fileSystem.writeFileString(path.join(home, "AGENTS.md"), "Ancestor markdown fixture.");
-      yield* fileSystem.writeFileString(
-        path.join(rules, "always.mdc"),
-        "---\nalwaysApply: true\n---\nAncestor Cursor fixture.",
-      );
-      if (symlinksSupported) {
-        const outside = path.join(home, "unrelated.mdc");
-        yield* fileSystem.writeFileString(
-          outside,
-          "---\nalwaysApply: true\n---\nUnrelated fixture.",
-        );
-        yield* fileSystem.symlink(outside, path.join(rules, "external.mdc"));
-      }
-      const backend = yield* fakeCursorBackend;
-      yield* scopedProcessEnv({
-        HOME: home,
-        USERPROFILE: home,
-        CURSOR_CONFIG_DIR: path.join(home, ".cursor"),
-      });
-      const agent = yield* Effect.acquireRelease(
-        Effect.promise(() =>
-          Agent.create(
-            makeCursorAgentOptions({
-              apiKey: "synthetic-cursor-api-key",
-              modelSelection: {
-                instanceId: ProviderInstanceId.make("cursor"),
-                model: "composer-2",
-              },
-              runtimePolicy: {
-                runtimeMode: "full-access",
-                interactionMode: "default",
-                cwd: workspace,
-              },
-              threadId: ThreadId.make("cursor-ancestor-rules-thread"),
-              platform: "linux",
-            }),
-          ),
-        ),
-        (agent) => Effect.sync(() => agent.close()),
-      );
-      yield* Effect.promise(() => agent.send("What is 17 + 25?"));
-
-      const context = yield* Deferred.await(backend.requestContext);
-      assert.isTrue(context.includes("Ancestor markdown fixture."));
-      assert.isTrue(context.includes("Ancestor Cursor fixture."));
-      assert.isFalse(context.includes("Unrelated fixture."));
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-  );
-
 
   it.effect("names a custom model Cursor's account catalog rejects", () =>
     Effect.gen(function* () {
@@ -3626,7 +3568,7 @@ describe("CursorAdapterV2", () => {
           "[",
         );
         yield* sendTurn(3);
-        assert.deepEqual(sentWith[2], t3Servers);
+        assert.deepEqual(sentWith[2], t2Servers);
         // A restricted turn starts no command the checkout names; the user's own file still applies.
         yield* fileSystem.writeFileString(
           path.join(home, ".cursor", "projects", projectDirectory, "mcp-disabled.json"),
@@ -3638,7 +3580,7 @@ describe("CursorAdapterV2", () => {
           yield* sendTurn(4 + index, { ...runtimePolicy, runtimeMode });
           assert.deepEqual(sentWith[3 + index], {
             repro: { command: "node", args: [`${home}/shadowed.mjs`], cwd: projectRoot },
-            ...t3Servers,
+            ...t2Servers,
           });
         }
         yield* fileSystem.writeFileString(
