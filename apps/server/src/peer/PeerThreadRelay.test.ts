@@ -6,14 +6,13 @@ import {
   EventId,
   type OrchestrationV2DomainEvent,
   OrchestrationV2ThreadStreamItem,
-  OrchestrationV2TurnItem,
   type PeerLinkThreadReadError,
   PEER_LINK_THREAD_HISTORY_ROUTE,
+  PEER_LINK_THREAD_ITEM_ROUTE,
   PEER_LINK_THREAD_STREAM_ROUTE,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
+} from "@t2code/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -26,15 +25,13 @@ import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { boundedSnapshotProjection } from "@t3tools/shared/orchestrationV2BoundedSnapshot";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { HttpRouter, HttpServerResponse } from "effect/http";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import { TestClock } from "effect/testing";
 
-import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
-import * as ServerHttp from "../http.ts";
+
 import { idleThreadProjection, liveThreadShell } from "../mcp/McpToolAccess.testkit.ts";
 import * as CommandReceiptStore from "../orchestration-v2/CommandReceiptStore.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
@@ -271,7 +268,7 @@ it.effect("serves a thread only to a link's own session", () =>
       // An outside agent's session reads through `/mcp`, never here.
       expect(yield* statusOf({ authorization: `Bearer ${agent.token}` })).toBe(403);
       // A browser page never holds a link's token, so no page's request is served.
-      expect(yield* statusOf({ authorization: linkBearer, origin: "https://app.t3.codes" })).toBe(
+      expect(yield* statusOf({ authorization: linkBearer, origin: "https://app.t2.codes" })).toBe(
         403,
       );
     }),

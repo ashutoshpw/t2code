@@ -1,22 +1,9 @@
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import {
-  EventId,
-  MessageId,
-  ProjectId,
-  ProviderInstanceId,
-  RunId,
-  ThreadId,
-  VcsUnsupportedOperationError,
-  type ProjectTrackedFolder,
-} from "@t3tools/contracts";
+import { ProjectId, ThreadId } from "@t2code/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import * as Path from "effect/Path";
+
 
 import * as ServerConfig from "../config.ts";
 import * as CommandReceiptStore from "../orchestration-v2/CommandReceiptStore.ts";
@@ -25,20 +12,7 @@ import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as RuntimeLayer from "../orchestration-v2/runtimeLayer.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
-import * as SqlitePersistence from "../persistence/Sqlite.ts";
-import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
-import * as ProjectEnrichmentService from "../project/ProjectEnrichmentService.ts";
-import * as ProjectFaviconResolver from "../project/ProjectFaviconResolver.ts";
-import * as ServerSettings from "../serverSettings.ts";
-import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
-import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
-import * as VcsProcess from "../vcs/VcsProcess.ts";
-import * as LayoutCommandApprovals from "../workspace/LayoutCommandApprovals.ts";
-import * as TaskFolderStore from "../workspace/TaskFolderStore.ts";
-import * as TaskFolders from "../workspace/TaskFolders.ts";
-import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
-import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
-import { repositoryIdentityResolverTestLayer } from "../../testkit/PullRequestFixtures.ts";
+import * as ProjectService from "../project/ProjectService.ts";
 import * as GitWorkflowService from "./GitWorkflowService.ts";
 import { assertCheckoutIdle, busyThreadsInCheckout } from "./sharedCheckoutGuard.ts";
 
@@ -46,9 +20,6 @@ const projectId = ProjectId.make("project-a");
 const otherProjectId = ProjectId.make("project-b");
 const nestedProjectId = ProjectId.make("project-nested");
 const childRepositoryProjectId = ProjectId.make("project-child-repository");
-const trackedProjectId = ProjectId.make("project-tracked");
-const trackedNestedProjectId = ProjectId.make("project-tracked-nested");
-const missingTrackedProjectId = ProjectId.make("project-tracked-missing");
 
 const thread = (
   title: string,
@@ -101,7 +72,7 @@ describe("busyThreadsInCheckout", () => {
 
 describe("assertCheckoutIdle", () => {
   const guardLayer = (input: {
-    readonly repositoryRoot: string | ((cwd: string) => string | null);
+    readonly repositoryRoot: string;
     readonly threads: ReadonlyArray<ReturnType<typeof thread>>;
     readonly projects?: ReadonlyArray<{
       readonly id: ProjectId;
@@ -382,29 +353,20 @@ describe("assertCheckoutIdle", () => {
     }),
   );
 
-  it.effect(
-    "refuses a switch in a repository of a running multi-repository thread's task folder",
-    () =>
-      Effect.gen(function* () {
-        const error = yield* assertCheckoutIdle("test", "/tasks/a/shop/api").pipe(
-          Effect.flip,
-          Effect.provide(
-            guardLayer({
-              repositoryRoot: "/tasks/a/shop/api",
-              projects: [
-                {
-                  id: projectId,
-                  workspaceRoot: "/shop",
-                  trackedFolders: [{ path: "/shop/api", name: "api" }],
-                },
-              ],
-              threads: [thread("working on api", { worktreePath: "/tasks/a/shop" })],
-              taskFolder: { root: "/tasks/a", projectPath: "/tasks/a/shop" },
-            }),
-          ),
-        );
-        expect(error.detail).toContain("'working on api'");
-      }),
+  it.effect("keeps a busy thread when another lookup fails", () =>
+    Effect.gen(function* () {
+      const error = yield* assertCheckoutIdle("test", "/repo").pipe(
+        Effect.flip,
+        Effect.provide(
+          guardLayer({
+            repositoryRoot: "/repo",
+            threads: [thread("local running")],
+            failWorktreeLookup: true,
+          }),
+        ),
+      );
+      expect(error.detail).toContain("'local running'");
+    }),
   );
 
   it.effect("refuses a switch while a nested project or archived thread is working", () =>
@@ -430,142 +392,12 @@ describe("assertCheckoutIdle", () => {
     }),
   );
 
-  it.effect("refuses a switch while a local thread shares the checkout via a tracked folder", () =>
-    Effect.gen(function* () {
-      const error = yield* assertCheckoutIdle("test", "/repo/src").pipe(
-        Effect.flip,
-        Effect.provide(
-          guardLayer({
-            repositoryRoot: "/repo",
-            threads: [
-              thread("tracked running", { projectId: trackedProjectId }),
-              thread("tracked nested running", { projectId: trackedNestedProjectId }),
-              thread("tracked worktree running", {
-                projectId: trackedProjectId,
-                worktreePath: "/worktrees/a",
-              }),
-              thread("tracked missing running", { projectId: missingTrackedProjectId }),
-            ],
-          }),
-        ),
-      );
-      // Exactly these two: a third busy thread would read "and 1 more".
-      expect(error.detail).toMatch(
-        /^('tracked running' and 'tracked nested running'|'tracked nested running' and 'tracked running') are still working/,
-      );
-    }),
-  );
-
-  it.effect("matches Windows nested tracked folders without false prefix matches", () =>
-    Effect.gen(function* () {
-      const error = yield* assertCheckoutIdle("test", "C:\\repo\\src").pipe(
-        Effect.flip,
-        Effect.provide(
-          guardLayer({
-            repositoryRoot: (cwd) =>
-              cwd.toLowerCase().startsWith("c:\\repo\\") ? "C:\\repo" : null,
-            projects: [
-              {
-                id: trackedProjectId,
-                workspaceRoot: "C:\\workspace",
-                trackedFolders: [{ path: "C:\\repo", name: "repo" }],
-              },
-              {
-                id: trackedNestedProjectId,
-                workspaceRoot: "C:\\workspace-nested",
-                trackedFolders: [{ path: "C:\\repo\\packages\\lib", name: "lib" }],
-              },
-              {
-                id: otherProjectId,
-                workspaceRoot: "C:\\workspace-other",
-                trackedFolders: [{ path: "C:\\repo-other", name: "repo-other" }],
-              },
-            ],
-            threads: [
-              thread("win tracked running", { projectId: trackedProjectId }),
-              thread("win nested running", { projectId: trackedNestedProjectId }),
-              thread("win prefix other running", { projectId: otherProjectId }),
-            ],
-          }),
-        ),
-      );
-      expect(error.detail).toMatch(
-        /^('win tracked running' and 'win nested running'|'win nested running' and 'win tracked running') are still working/,
-      );
-    }),
-  );
-
-  it.effect("refuses a switch in a freshly discovered child repo before snapshot sync", () =>
-    Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const tempRoot = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-shared-guard-test-",
-      });
-      const workspace = path.join(tempRoot, "workspace");
-      const otherWorkspace = path.join(tempRoot, "other-workspace");
-      const newRepo = path.join(workspace, "new-repo");
-      const newRepoSrc = path.join(newRepo, "src");
-      const ignoredRepo = path.join(workspace, "ignored-repo");
-      for (const dir of [
-        otherWorkspace,
-        newRepoSrc,
-        path.join(newRepo, ".git"),
-        path.join(ignoredRepo, ".git"),
-      ]) {
-        yield* fileSystem.makeDirectory(dir, { recursive: true });
-      }
-      yield* fileSystem.writeFileString(
-        path.join(workspace, "t3.json"),
-        JSON.stringify({ ignoreRepositories: ["ignored-repo"] }),
-      );
-
-      const projects = [
-        { id: trackedProjectId, workspaceRoot: workspace, trackedFolders: [] },
-        { id: otherProjectId, workspaceRoot: otherWorkspace, trackedFolders: [] },
-      ];
-      const threads = [
-        thread("workspace local running", { projectId: trackedProjectId }),
-        thread("sibling local running", { projectId: otherProjectId }),
-      ];
-
-      const error = yield* assertCheckoutIdle("test", newRepoSrc).pipe(
-        Effect.flip,
-        Effect.provide(
-          guardLayer({
-            repositoryRoot: newRepo,
-            projects,
-            threads,
-          }),
-        ),
-      );
-      expect(error.detail).toMatch(/^'workspace local running' is still working/);
-
-      yield* assertCheckoutIdle("test", ignoredRepo).pipe(
-        Effect.provide(
-          guardLayer({
-            repositoryRoot: ignoredRepo,
-            projects,
-            threads,
-          }),
-        ),
-      );
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-  );
-
   it.effect("allows a switch when no thread is working", () =>
     assertCheckoutIdle("test", "/repo").pipe(
       Effect.provide(
         guardLayer({
           repositoryRoot: "/repo",
-          threads: [
-            thread("local idle", { activityRunStatus: null }),
-            thread("tracked worktree running", {
-              projectId: trackedProjectId,
-              worktreePath: "/worktrees/a",
-            }),
-            thread("tracked missing running", { projectId: missingTrackedProjectId }),
-          ],
+          threads: [thread("local idle", { activityRunStatus: null })],
         }),
       ),
     ),

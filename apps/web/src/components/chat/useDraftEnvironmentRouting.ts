@@ -1,6 +1,6 @@
-import { useMessages, msg, useGT } from "gt-react";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-
+import { msg, useGT } from "gt-react";
+import { thrownErrorMessage } from "@t2code/client-runtime/errors";
+import { m } from "~/i18n/messages";
 import { useLoadBalancedEnvironment } from "../../hooks/useLoadBalancedEnvironment";
 import { useLogicalProjectEnvironments } from "../../hooks/useLogicalProjectEnvironments";
 import { useScratchProject } from "../../hooks/useScratchProject";
@@ -191,7 +191,7 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
     loadBalancingSettings.loadBalancingWeights,
   );
   const mountedRoutingScope = useRef<object | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- invalidates send preparation when the draft or project scope closes
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- invalidates send preparation when the draft or project scope closes
   useLayoutEffect(() => {
     mountedRoutingScope.current = { draftId, activeProjectKey };
     return () => {

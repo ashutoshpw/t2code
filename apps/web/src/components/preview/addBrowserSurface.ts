@@ -1,7 +1,4 @@
-import {
-  mapAtomCommandResult,
-  type AtomCommandResult,
-} from "@t2code/client-runtime/state/runtime";
+import { mapAtomCommandResult, type AtomCommandResult } from "@t2code/client-runtime/state/runtime";
 import type { PreviewSessionSnapshot, ScopedThreadRef } from "@t2code/contracts";
 
 import type { BrowserSettingsReadError, OpenPreviewMutation } from "~/browser/openFileInPreview";

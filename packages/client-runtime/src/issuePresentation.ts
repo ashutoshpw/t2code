@@ -1,5 +1,5 @@
-import type { IssueDetail, IssueEvent } from "@t3tools/contracts";
-import { mSource, msg } from "gt-i18n";
+import type { IssueDetail, IssueEvent } from "@t2code/contracts";
+import { mFallback, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 /** "completed" → "Completed"; a reason the tracker spells with a dash reads as words. */

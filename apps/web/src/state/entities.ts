@@ -1,7 +1,7 @@
 import type * as DateTime from "effect/DateTime";
 import * as Equal from "effect/Equal";
 import { msg } from "gt-react";
-import { delegatedChildIsWorking } from "@t3tools/client-runtime/state/models";
+import { delegatedChildIsWorking } from "@t2code/client-runtime/state/models";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   EnvironmentProject,
@@ -43,8 +43,8 @@ import {
 } from "./shell";
 import { environmentThreadDetails, environmentThreadShells, threadFamilies } from "./threads";
 import { waitForAtomValue } from "./waitForAtomValue";
-import { translatableError } from "@t3tools/client-runtime/errors";
-import { quietThreadShellList } from "@t3tools/client-runtime/state/threads";
+import { translatableError } from "@t2code/client-runtime/errors";
+import { quietThreadShellList } from "@t2code/client-runtime/state/threads";
 
 const EMPTY_THREAD_REFS: ReadonlyArray<ScopedThreadRef> = Object.freeze([]);
 const EMPTY_VISIBLE_TURN_ITEMS: ReadonlyArray<OrchestrationV2ProjectedTurnItem> = Object.freeze([]);
@@ -686,7 +686,7 @@ export function readResponseSubagents(
           }),
         )
         ?.title.trim() ||
-      // oxlint-disable-next-line t3code/no-untranslated-copy -- subagent title stored in the reply record sent to the agent
+      // oxlint-disable-next-line t2code/no-untranslated-copy -- subagent title stored in the reply record sent to the agent
       "Agent",
   }));
 }

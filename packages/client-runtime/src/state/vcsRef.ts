@@ -1,8 +1,4 @@
-import type {
-  EnvironmentId,
-  VcsListRefsResult,
-  VcsRef as ContractVcsRef,
-} from "@t2code/contracts";
+import type { EnvironmentId, VcsListRefsResult, VcsRef as ContractVcsRef } from "@t2code/contracts";
 
 export interface VcsRefTarget {
   readonly environmentId: EnvironmentId | null;

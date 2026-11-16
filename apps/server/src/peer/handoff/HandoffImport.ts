@@ -2,9 +2,9 @@ import {
   OrchestratorMcpFailure,
   type OrchestratorMcpThreadImportInput,
   type ProjectId,
-} from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+} from "@t2code/contracts";
+import * as HostProcess from "@t2code/shared/HostProcess";
+import { resolveProjectSettings } from "@t2code/shared/projectSettings";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -41,7 +41,7 @@ export class HandoffImport extends Context.Service<
       readonly subagentBranches?: OrchestratorMcpThreadImportInput["subagentBranches"];
     }) => Effect.Effect<ThreadImportService.ImportedWorkspace, OrchestratorMcpFailure>;
   }
->()("t3/peer/handoff/HandoffImport") {}
+>()("@t2code/cli/peer/handoff/HandoffImport") {}
 
 const make = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;
@@ -57,7 +57,7 @@ const make = Effect.gen(function* () {
     if (parseThreadSegmentFromAttachmentId(input.bundle.attachmentId) !== "pending") {
       return yield* new OrchestratorMcpFailure({
         code: "invalid_request",
-        message: "The bundle must be a pending upload from t3_attachment_prepare_upload.",
+        message: "The bundle must be a pending upload from t2_attachment_prepare_upload.",
       });
     }
     if (!uploadOwners.owns(input.bundle.attachmentId, input.uploadOwner)) {

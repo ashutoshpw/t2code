@@ -4,10 +4,10 @@ import {
   editIssueCommentDraft,
   finishIssueCommentPost,
   issueCommentDraftAtom,
-} from "@t3tools/client-runtime/state/issues";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, IssueCommentAudience, IssueRef } from "@t3tools/contracts";
-import { useMessages, msg, useGT } from "gt-react";
+} from "@t2code/client-runtime/state/issues";
+import { squashAtomCommandFailure } from "@t2code/client-runtime/state/runtime";
+import type { EnvironmentId, IssueCommentAudience, IssueRef } from "@t2code/contracts";
+import { msg, useGT } from "gt-react";
 import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
 import { useContext, useRef } from "react";
 import { flushSync } from "react-dom";

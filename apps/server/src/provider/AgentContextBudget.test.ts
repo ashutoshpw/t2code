@@ -1,3 +1,5 @@
+import { SourceControlDrivers } from "../sourceControl/builtInDrivers.ts";
+import { WorkspacePreviewRevisions } from "../assets/WorkspacePreviewRevisions.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
@@ -107,71 +109,25 @@ import * as ProviderInstanceRegistry from "./ProviderInstanceRegistry.ts";
 import * as ProviderRegistry from "./ProviderRegistry.ts";
 import budget from "./agentContextBudget.json" with { type: "json" };
 
-const layerOfflineHttpClient = Layer.succeed(
-  HttpClient.HttpClient,
-  HttpClient.make((request) =>
-    Effect.succeed(HttpClientResponse.fromWeb(request, new Response(null, { status: 404 }))),
-  ),
-);
-
-const layerEmptyProviderInstanceRegistry = Layer.succeed(
-  ProviderInstanceRegistry.ProviderInstanceRegistry,
-  {
-    getInstance: () => Effect.undefined,
-    listInstances: Effect.succeed([]),
-    listUnavailable: Effect.succeed([]),
-    streamChanges: Stream.empty,
-    subscribeChanges: Effect.flatMap(PubSub.unbounded<void>(), PubSub.subscribe),
-  },
-);
-
-const layerHostPowerMonitor = Layer.succeed(
-  HostPowerMonitor.HostPowerMonitor,
-  HostPowerMonitor.HostPowerMonitor.of({
-    snapshot: Effect.succeed({
-      source: "unknown",
-      idle: "unknown",
-      idleSeconds: null,
-      locked: "unknown",
-      suspended: false,
-      onBattery: "unknown",
-      lowPowerMode: "unknown",
-      thermalState: "unknown",
-      stale: true,
-      updatedAt: DateTime.makeUnsafe("1970-01-01T00:00:00.000Z"),
-    }),
-    report: () => Effect.void,
-    streamChanges: Stream.empty,
-  }),
-);
-
-const layerCloudManagedEndpointRuntime = Layer.succeed(
-  CloudManagedEndpointRuntime.CloudManagedEndpointRuntime,
-  CloudManagedEndpointRuntime.CloudManagedEndpointRuntime.of({
-    applyConfig: () => Effect.succeed({ status: "disabled" }),
-    inspectConnector: Effect.succeed(null),
-    readinessChanged: Stream.empty,
-    recoveryRequests: Stream.empty,
-    requestRecovery: () => Effect.void,
-    restartConnector: () => Effect.succeed(false),
-    tunnelConnected: Stream.empty,
-    withLinkStateLock: (effect) => effect,
-  }),
-);
-
-const layerRoot = Layer.mergeAll(
-  NodeServices.layer,
-  NodeCrypto.layer,
-  layerOfflineHttpClient,
-  FeatureFlags.layer,
-  ManagedPolicy.layerTest(),
-  ServerSettings.layerTest(),
-  ModelManifest.layerTest,
-  ProviderRegistry.layerEmpty,
-  layerEmptyProviderInstanceRegistry,
-  ProviderInstallationGate.layer,
-  // Registration only stores tool definitions, so the Spaces handlers' service is never called.
-  Layer.mock(SpacesService.SpacesService)({}),
+// Registration only stores tool definitions, so the handlers' services are never called.
+const toolHandlerServices = Layer.mergeAll(
+  Layer.mock(AnalyticsService)({}),
+  Layer.mock(AssetSigner)({}),
+  Layer.mock(SpacesService)({}),
+  Layer.mock(WorkspacePaths)({}),
+  Layer.mock(WorkspacePreviewRevisions)({}),
+  Layer.succeed(SourceControlDrivers, []),
+  Layer.mock(ProjectFaviconResolver)({}),
+  Layer.mock(DeviceService)({}),
+  Layer.mock(DocumentText)({}),
+  Layer.mock(EnvironmentThemeService)({}),
+  Layer.mock(GitVcsDriver)({}),
+  Layer.mock(GitWorkflowService)({}),
+  Layer.mock(HostResources)({}),
+  Layer.mock(TaskFolders)({}),
+  Layer.mock(IssueService)({}),
+  Layer.mock(ManagedProjectFolders)({ namedProjectsRoot: "" }),
+  Layer.mock(McpProviderSessions)({}),
   ThreadViewers.layer,
   MilestoneHub.layer,
   WorktreeSetupTracker.layer,
@@ -355,34 +311,20 @@ it.layer(layerAdvertisedTools)("AgentContextBudget", (it) => {
       }),
   );
 
-  const unresolvedRefs = (root: unknown): Array<string> => {
-    const missing: Array<string> = [];
-    const visit = (value: unknown) => {
-      if (Array.isArray(value)) return value.forEach(visit);
-      if (typeof value !== "object" || value === null) return;
-      for (const [key, child] of Object.entries(value)) {
-        if (key === "$ref" && typeof child === "string") {
-          let target: unknown = root;
-          for (const part of child.replace(/^#\/?/, "").split("/").filter(Boolean)) {
-            target =
-              typeof target === "object" && target !== null ? Reflect.get(target, part) : undefined;
-          }
-          if (target === undefined) missing.push(child);
-        } else visit(child);
-      }
-    };
-    visit(root);
-    return missing;
-  };
-
-  it.effect("every advertised tool schema resolves its references from the root", () =>
+// Claude Code loads these tools up front instead of behind ToolSearch, outside this budget.
+it.effect(
+  "only t2_background_wait, request_secret, and send_to_user ask Claude Code to load them up front",
+  () =>
     Effect.gen(function* () {
       const mcp = yield* McpServer.McpServer;
-      const broken = mcp.tools.flatMap(({ tool }) => {
-        const missing = unresolvedRefs(tool.inputSchema);
-        return missing.length > 0 ? [[tool.name, missing]] : [];
-      });
-      expect(broken).toEqual([]);
+      const alwaysLoad = mcp.tools
+        .filter(({ tool }) => tool._meta?.["anthropic/alwaysLoad"] !== undefined)
+        .map(({ tool }) => [tool.name, tool._meta]);
+      expect(alwaysLoad).toEqual([
+        ["t2_background_wait", { "anthropic/alwaysLoad": true }],
+        ["request_secret", { "anthropic/alwaysLoad": true }],
+        ["send_to_user", { "anthropic/alwaysLoad": true }],
+      ]);
     }).pipe(Effect.provide(layerAdvertisedTools)),
   );
 

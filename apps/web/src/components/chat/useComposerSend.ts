@@ -168,10 +168,10 @@ import {
 import {
   draftFanoutSelectionsAtom,
   draftSendState,
-  draftFanoutSelectionsAtom,
   type MultipleModelTarget,
   resolveMultipleModelTargets,
   prepareTurnAttachments,
+  restoreComposerDraft,
 } from "./chatViewSend";
 import type {
   EnvironmentProject,
@@ -510,9 +510,12 @@ export function useComposerSend(input: ComposerSendInput) {
       toastManager.add(
         stackedThreadToast({
           type: "warning",
-          title: "Recovery copy remains in the prompt stash",
-          description:
-            "Browser storage rejected removal of this send’s recovery copy. Delete it from the stash when storage is available.",
+          title: m(msg("Recovery copy remains in the prompt stash")),
+          description: m(
+            msg(
+              "Browser storage rejected removal of this send’s recovery copy. Delete it from the stash when storage is available.",
+            ),
+          ),
         }),
       );
     }
@@ -541,7 +544,7 @@ export function useComposerSend(input: ComposerSendInput) {
           : "Could not save send recovery. Your draft is unchanged.";
       setThreadError(activeThread!.id, description);
       toastManager.add(
-        stackedThreadToast({ type: "error", title: "Message was not sent", description }),
+        stackedThreadToast({ type: "error", title: m(msg("Message was not sent")), description }),
       );
       return null;
     };
@@ -596,7 +599,7 @@ export function useComposerSend(input: ComposerSendInput) {
       if (restored.expiredFiles.length)
         toastManager.add({
           type: "warning",
-          title: "Attach expired files again",
+          title: m(msg("Attach expired files again")),
           description: restored.expiredFiles.join(", "),
         });
     };
@@ -610,12 +613,15 @@ export function useComposerSend(input: ComposerSendInput) {
     const recoveryToastId = toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: "Message was not sent",
+        title: m(msg("Message was not sent")),
         timeout: 0,
-        description:
-          "Your prompt is saved in the prompt stash, including after a reload. Restore into the empty original composer; delete the recovery copy when you no longer need it.",
+        description: m(
+          msg(
+            "Your prompt is saved in the prompt stash, including after a reload. Restore into the empty original composer; delete the recovery copy when you no longer need it.",
+          ),
+        ),
         actionProps: {
-          children: "Restore prompt",
+          children: m(msg("Restore prompt")),
           onClick: async () => {
             try {
               await restore();
@@ -635,7 +641,7 @@ export function useComposerSend(input: ComposerSendInput) {
                 description:
                   error instanceof Error
                     ? error.message
-                    : "The recovery prompt remains in the stash.",
+                    : m(msg("The recovery prompt remains in the stash.")),
               });
             }
           },
@@ -812,6 +818,8 @@ export function useComposerSend(input: ComposerSendInput) {
         };
       }
     }
+    const inputStillCurrent = () =>
+      isCurrentRouteThread() ? promptRef.current === promptAtSend : heldForImages !== null;
     const startDraftAttachmentUploads = (
       attachments: ReadonlyArray<ComposerImageAttachment | ComposerFileAttachment>,
     ) => {
@@ -998,7 +1006,7 @@ export function useComposerSend(input: ComposerSendInput) {
     } catch (error) {
       setThreadError(
         activeThread.id,
-        error instanceof Error ? error.message : "Review fanout recovery before sending.",
+        error instanceof Error ? error.message : m(msg("Review fanout recovery before sending.")),
       );
       return;
     }
@@ -1016,7 +1024,7 @@ export function useComposerSend(input: ComposerSendInput) {
     } catch (error) {
       setThreadError(
         activeThread.id,
-        error instanceof Error ? error.message : "Could not restore fanout model choices.",
+        error instanceof Error ? error.message : m(msg("Could not restore fanout model choices.")),
       );
       return;
     }
@@ -1270,7 +1278,7 @@ export function useComposerSend(input: ComposerSendInput) {
         sendInFlightRef.current = false;
         setThreadError(
           activeThread.id,
-          error instanceof Error ? error.message : "Could not capture Spaces context.",
+          error instanceof Error ? error.message : m(msg("Could not capture Spaces context.")),
         );
         return;
       }
@@ -1599,8 +1607,7 @@ export function useComposerSend(input: ComposerSendInput) {
         text: messageTextForSend,
         context: outgoingMessageContext,
         contextDraft: sendSnapshot.contextDraft,
-        isCurrentDraft: () =>
-          draftStillCurrent() && currentRouteThreadKeyRef.current === routeThreadKey,
+        isCurrentDraft: () => draftStillCurrent() && inputStillCurrent(),
       });
       const regularIds = new Set(outgoingMessageContext?.records.map((record) => record.contextId));
       capturedExtras =
@@ -1613,7 +1620,7 @@ export function useComposerSend(input: ComposerSendInput) {
       sendInFlightRef.current = false;
       setThreadError(
         threadIdForSend,
-        error instanceof Error ? error.message : "Could not prepare message context.",
+        error instanceof Error ? error.message : m(msg("Could not prepare message context.")),
       );
       return;
     }
@@ -1717,12 +1724,12 @@ export function useComposerSend(input: ComposerSendInput) {
     try {
       preparedContext.assertCurrent();
       if (sendSnapshot.contextDraft)
-        assertSendDraftCurrent(draftStillCurrent() && promptRef.current === promptAtSend);
+        assertSendDraftCurrent(draftStillCurrent() && inputStillCurrent());
     } catch (error) {
       sendInFlightRef.current = false;
       setThreadError(
         threadIdForSend,
-        error instanceof Error ? error.message : "Could not prepare message context.",
+        error instanceof Error ? error.message : m(msg("Could not prepare message context.")),
       );
       return;
     }
@@ -1731,6 +1738,7 @@ export function useComposerSend(input: ComposerSendInput) {
         environmentId,
         attachments: composerAttachmentsSnapshot,
         usesAttachmentUploads: turnUsesAttachmentUploads,
+        draftTarget: composerDraftTarget,
       });
       await sendToMultipleModels({
         threadId: threadIdForSend,
@@ -1777,11 +1785,7 @@ export function useComposerSend(input: ComposerSendInput) {
             },
             () => {
               preparedContext.assertCurrent();
-              if (
-                !draftStillCurrent() ||
-                currentRouteThreadKeyRef.current !== routeThreadKey ||
-                promptRef.current !== promptAtSend
-              )
+              if (!draftStillCurrent() || !inputStillCurrent())
                 throw new Error(
                   "The draft changed before sending. Send again to include your latest draft.",
                 );

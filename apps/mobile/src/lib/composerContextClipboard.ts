@@ -1,6 +1,6 @@
 import { requireNativeModule } from "expo";
 import { getMessages, msg } from "gt-react-native";
-import { translatableError } from "@t3tools/client-runtime/errors";
+import { translatableError } from "@t2code/client-runtime/errors";
 import {
   type ComposerContextClipboardFragment,
   type ComposerContextRecord,
@@ -130,7 +130,18 @@ export async function importComposerContextClipboard(
   const source =
     copied?.source ??
     (threads.records[0] ? { environmentId: threads.records[0].environmentId } : null);
-  const fragment = source ? { source, records: [...(copied?.records ?? []).filter((record) => threads.records.every((thread) => thread.contextId !== record.contextId)), ...threads.records], selectors: copied?.selectors } : null;
+  const fragment = source
+    ? {
+        source,
+        records: [
+          ...(copied?.records ?? []).filter((record) =>
+            threads.records.every((thread) => thread.contextId !== record.contextId),
+          ),
+          ...threads.records,
+        ],
+        selectors: copied?.selectors,
+      }
+    : null;
   const references = collectComposerContextReferences(threads.text);
   const spaceReferences = references.filter((ref) => ref.kind === "page" || ref.kind === "block");
   if (!fragment) {
@@ -187,7 +198,10 @@ export async function importComposerContextClipboard(
     )
       throw new Error("A Spaces reference is missing its context or selector.");
   }
-  const selected = referencedComposerContext(threads.text, { version: 1, records: fragment.records });
+  const selected = referencedComposerContext(threads.text, {
+    version: 1,
+    records: fragment.records,
+  });
   const imported = reidentifyComposerContext(threads.text, selected?.records ?? [], uuidv4);
   const selectedSelectors = selectors.filter((selector) =>
     references.some((ref) => ref.contextId === selector.contextId && ref.kind === selector.kind),

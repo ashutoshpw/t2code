@@ -46,7 +46,6 @@ import {
 import { USAGE_LIMITS_COMMAND } from "@t2code/shared/usageLimits";
 import {
   detectComposerTrigger,
-  isTriggerAtPromptStart,
   replaceTextRange,
   serializeComposerFileLink,
   type ComposerTrigger,
@@ -59,7 +58,6 @@ import {
 import {
   providerSkillInstructions,
   dedupeProviderSkillsByName,
-  dedupeSlashMenuItems,
   getProviderSkillsForSlashMenu,
   getProviderSlashCommandsForSlashMenu,
   isProviderSkillUserInvocable,
@@ -67,10 +65,7 @@ import {
   resolveProviderSkillsForCwd,
   resolveProviderSlashCommandsForCwd,
 } from "@t2code/client-runtime/providerSkills";
-import {
-  formatComposerModelMention,
-  rankComposerModelMentions,
-} from "@t2code/client-runtime/composer-model-mentions";
+import { formatComposerModelMention } from "@t2code/client-runtime/composer-model-mentions";
 import { useAtomRefresh } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import { mSource, msg, useGT, useMessages } from "gt-react-native";
@@ -84,8 +79,12 @@ import {
   useThreadSearch,
 } from "../../state/queries";
 import type { ModelOption } from "../../lib/modelOptions";
-import type { MessageResolver } from "../../i18n/messages";
+
 import type { ComposerCommandItem } from "./ComposerCommandPopover";
+import {
+  buildComposerModelItems,
+  buildComposerSlashCommandItems,
+} from "./composerCommandMenuItems";
 import { scoreSlashSkillQuery } from "./composerSlashSkillSearch";
 import { awaitAtomResult, settleAsyncResult } from "@t3tools/client-runtime/state/runtime";
 import * as Effect from "effect/Effect";
@@ -134,128 +133,6 @@ const PULL_REQUEST_STATE_LABELS = {
   merged: msg({ context: "pull request state" })`merged`,
 } as const;
 
-export function buildComposerSlashCommandItems(
-  input: {
-    readonly query: string;
-    readonly atMessageStart: boolean;
-    readonly hasThread: boolean;
-    readonly hasCompactableConversation?: boolean;
-    readonly offersUsageLimits?: boolean;
-    /** T2's `/clear` replaces the provider's, which would clear a session T2 still treats as live. */
-    readonly offersFreshSession?: boolean;
-    readonly offersSideChat?: boolean;
-    readonly selectedProviderStatus: Pick<ServerProvider, "driver" | "slashCommands"> | null;
-  },
-  resolve: MessageResolver = mSource,
-): ComposerCommandItem[] {
-  const query = input.query.toLowerCase();
-  const items: ComposerCommandItem[] = "model".includes(query)
-    ? [
-        {
-          id: "cmd:model",
-          type: "slash-command",
-          command: "model",
-          label: "/model",
-          description: resolve(msg("Switch model")),
-        },
-      ]
-    : [];
-
-  // Providers expand commands only at the start of a message. T2 commands
-  // change local state and do not have this restriction, except `/clear`.
-  if (!input.atMessageStart) return items;
-  if (input.offersSideChat) {
-    for (const [command, description] of [
-      ["side", resolve(msg("Ask a side question in a new side chat"))],
-      ["btw", resolve(msg("Same as /side"))],
-    ] as const) {
-      if (!command.includes(query)) continue;
-      items.push({
-        id: `cmd:${command}`,
-        type: "slash-command",
-        command,
-        label: `/${command}`,
-        description,
-      });
-    }
-  }
-  if (input.offersFreshSession && "clear".includes(query)) {
-    items.push({
-      id: "cmd:clear",
-      type: "slash-command",
-      command: "clear",
-      label: "/clear",
-      description: resolve(msg("Start a fresh session")),
-    });
-  }
-  for (const command of input.selectedProviderStatus?.slashCommands ?? []) {
-    if (!command.name.toLowerCase().includes(query)) continue;
-    if (command.name === "clear" && input.offersFreshSession) continue;
-    if (command.name === "compact" && !input.hasCompactableConversation) continue;
-    if (command.name === USAGE_LIMITS_COMMAND.name && input.offersUsageLimits && !input.hasThread) {
-      continue;
-    }
-    if (
-      !input.hasThread &&
-      input.selectedProviderStatus?.driver === "codex" &&
-      command.name === "feedback"
-    ) {
-      continue;
-    }
-    items.push({
-      id: `pcmd:${command.name}`,
-      type: "provider-slash-command",
-      command,
-      label: `/${command.name}`,
-      description: command.description ?? "",
-    });
-  }
-  return items;
-}
-
-export function buildComposerModelItems(
-  modelOptions: ReadonlyArray<ModelOption>,
-  query: string,
-  providers: ReadonlyArray<ServerProvider>,
-): ComposerCommandItem[] {
-  // The picker retains saved selections even when their provider is no longer usable.
-  const readyProviderIds = new Set(
-    providers
-      .filter(
-        (provider) =>
-          provider.installed &&
-          provider.status === "ready" &&
-          provider.auth.status !== "unauthenticated" &&
-          provider.availability !== "unavailable",
-      )
-      .map((provider) => provider.instanceId),
-  );
-  return rankComposerModelMentions(
-    modelOptions.filter(
-      (option) =>
-        readyProviderIds.has(option.selection.instanceId) &&
-        !option.isUnavailable &&
-        !option.isHidden &&
-        !option.isLegacy,
-    ),
-    query,
-    (option) => ({
-      name: option.label,
-      slug: option.slug,
-      ...(option.subtitle ? { subProvider: option.subtitle } : {}),
-      driverKind: option.providerDriver,
-      providerDisplayName: option.providerLabel,
-    }),
-  ).map((option) => ({
-    id: `model:${option.key}`,
-    type: "model",
-    option,
-    label: option.label,
-    description: option.subtitle
-      ? `${option.providerLabel} · ${option.subtitle}`
-      : option.providerLabel,
-  }));
-}
 
 export function resolveComposerCommandSelection(input: {
   readonly draftMessage: string;
@@ -460,19 +337,19 @@ export function useComposerCommandMenu({
       const commandItems = buildComposerSlashCommandItems(
         {
           query: q,
-          atMessageStart: isTriggerAtPromptStart(draftMessage, trigger),
+          atMessageStart: trigger.rangeStart === 0,
           hasThread,
           hasCompactableConversation,
           offersUsageLimits,
           offersFreshSession: onFreshSession !== undefined,
           offersSideChat,
+          allowInteractionMode: onUpdateInteractionMode !== undefined,
           selectedProviderStatus: selectedProviderStatus
             ? {
                 ...selectedProviderStatus,
                 slashCommands: getProviderSlashCommandsForSlashMenu(
                   resolveProviderSlashCommandsForCwd(selectedProviderStatus, projectCwd),
                   visibleSkills,
-                  selectedProviderStatus.driver,
                 ),
               }
             : null,
@@ -494,7 +371,7 @@ export function useComposerCommandMenu({
           description: skill.shortDescription ?? skill.description ?? "",
         }));
 
-      return dedupeSlashMenuItems([...commandItems, ...skillItems]);
+      return [...commandItems, ...skillItems];
     }
 
     if (trigger.kind === "skill") {
@@ -613,15 +490,15 @@ export function useComposerCommandMenu({
           id: "spaces:page",
           type: "spaces",
           kind: "page",
-          label: "Page…",
-          description: "Search Spaces pages",
+          label: gt`Page…`,
+          description: gt`Search Spaces pages`,
         },
         {
           id: "spaces:block",
           type: "spaces",
           kind: "block",
-          label: "Block…",
-          description: "Search Spaces blocks",
+          label: gt`Block…`,
+          description: gt`Search Spaces blocks`,
         },
         ...threadItems,
         ...environmentItems,

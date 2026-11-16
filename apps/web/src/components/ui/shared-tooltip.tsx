@@ -363,7 +363,7 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
   });
 
   const activeAnchor = state?.open ? state.anchor : null;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- links the active trigger DOM element to the shared tooltip popup via aria-describedby
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- links the active trigger DOM element to the shared tooltip popup via aria-describedby
   useEffect(() => {
     if (!activeAnchor) return;
     setAriaDescribedBy(activeAnchor, popupId, true);
@@ -433,28 +433,14 @@ export function useSharedTooltip(
       ? { ...ownContent, holdPositionOnExit: true }
       : ownContent;
   const anchorRef = useRef<HTMLElement | null>(null);
-  // A trigger enabled by the layout its own hover causes (a truncation check) gets no new pointerenter.
-  const hoveredWhileDisabled = useRef(false);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refreshes an open shared tooltip when its trigger's label changes, closes it when the trigger is disabled, and opens it when a hovered trigger is enabled
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- refreshes an open shared tooltip when its trigger's label changes, and closes it when the trigger is disabled
   useEffect(() => {
-    const anchor = anchorRef.current;
-    if (!api || !anchor) return;
-    if (!enabled) {
-      // Only this trigger's own pending open or popup; another trigger's must survive.
-      api.release(anchor);
-      return;
-    }
-    if (hoveredWhileDisabled.current && anchor.matches(":hover")) {
-      hoveredWhileDisabled.current = false;
-      api.hover(anchor, content, () =>
-        scrollTracker?.hover(anchor, api, () => api.dismiss(anchor)),
-      );
-      return;
-    }
-    hoveredWhileDisabled.current = false;
-    api.refresh(anchor, content);
-  }, [api, content, enabled, scrollTracker]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a removed trigger fires no pointerleave, so it must close the popup anchored to it
+    if (!api || !anchorRef.current) return;
+    if (enabled) api.refresh(anchorRef.current, content);
+    // Only this trigger's own pending open or popup; another trigger's must survive.
+    else api.release(anchorRef.current);
+  }, [api, content, enabled]);
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- a removed trigger fires no pointerleave, so it must close the popup anchored to it
   useEffect(
     () => () => {
       if (api && anchorRef.current) api.release(anchorRef.current);

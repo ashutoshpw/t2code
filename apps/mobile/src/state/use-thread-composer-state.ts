@@ -106,6 +106,7 @@ import {
   insertComposerDraftContext,
   clearComposerDraft,
   clearComposerDraftContent,
+  mergeComposerDraftContent,
   composerContextImportsAtom,
   getComposerDraftSnapshot,
   isFreshSessionPending,
@@ -143,7 +144,8 @@ import {
   startQueuedRunEditSave,
   useQueuedRunEdit,
 } from "./queued-run-edit";
-import { type M, getMessages, msg, useLocale, useMessages, plural, part } from "gt-react-native";
+import { msg, useGT, useLocale, useMessages, plural, part } from "gt-react-native";
+import { m } from "../i18n/messages";
 import { setPendingConnectionError } from "./use-remote-environment-registry";
 import { clearThreadComposerError, setThreadComposerError } from "./thread-composer-error";
 import {
@@ -241,7 +243,7 @@ async function enqueueComposerOutboxSend(
   } catch (error) {
     setThreadComposerError(
       threadKey,
-      error instanceof Error ? error.message : "Failed to save the queued message.",
+      error instanceof Error ? error.message : m(msg("Failed to save the queued message.")),
     );
     return null;
   } finally {
@@ -295,6 +297,8 @@ export function useThreadComposerState(input: {
     settings: { readonly runtimeMode: RuntimeMode; readonly modelSelection: ModelSelection },
   ) => Promise<boolean>;
 }) {
+  const gt = useGT();
+
   const {
     selectedThread: selectedThreadShell,
     selectedThreadCreation,
@@ -704,8 +708,8 @@ export function useThreadComposerState(input: {
       finishSave(false);
       const error = squashAtomCommandFailure(captured);
       Dialog.alert(
-        "Could not save the queued message",
-        error instanceof Error ? error.message : "Your edit is still in the composer.",
+        gt`Could not save the queued message`,
+        error instanceof Error ? error.message : gt`Your edit is still in the composer.`,
       );
       return;
     }
@@ -949,7 +953,7 @@ export function useThreadComposerState(input: {
         : null;
     if (feedbackCommand) {
       if (draft.context !== undefined || draft.contextDraft !== undefined) {
-        Dialog.alert("Feedback", "Send feedback without attachments or added context.");
+        Dialog.alert(gt`Feedback`, gt`Send feedback without attachments or added context.`);
         return null;
       }
       if (!readEnvironmentScope(selectedThreadShell.environmentId, AuthOrchestrationOperateScope))

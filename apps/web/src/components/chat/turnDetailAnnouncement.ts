@@ -1,7 +1,7 @@
 import type { RunId, ScreenReaderAnnouncements } from "@t2code/contracts";
 import * as DateTime from "effect/DateTime";
-import { searchToolLabelParts } from "@t3tools/shared/toolActivity";
-import { type M, mSource, msg } from "gt-react";
+import { searchToolLabelParts } from "@t2code/shared/toolActivity";
+import { msg } from "gt-react";
 
 import type { TimelineEntry, WorkLogEntry } from "../../session-logic";
 import {

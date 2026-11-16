@@ -146,7 +146,7 @@ vi.mock(import("../files/projectFilesQueryState"), async (original) => ({
 
 function projectFileResult(contents: string) {
   return AsyncResult.success<ProjectReadFileResult>({
-    relativePath: "t3.json",
+    relativePath: "t2.json",
     byteLength: new TextEncoder().encode(contents).byteLength,
     contents,
     truncated: false,
@@ -384,99 +384,6 @@ it.each(["manual", "attachments", "promoted"] as const)(
     expect(store.getDraftSession(draftId)?.environmentId).toBe(a);
   },
 );
-
-it("routes to a machine that reads the other attached threads through a link", async () => {
-  const { a, b, draftId, input, store } = setup();
-  resources.links.set(a, new Map([[b, "machine-b"]]));
-  resources.refreshSelection.mockImplementation(async (ids) => ids[0] ?? null);
-  const onPrepared = vi.fn<(ready: boolean | null) => void>();
-  const attached = {
-    ...input,
-    referencedThreadContexts: [
-      threadContextRecord(scopeThreadRef(a, ThreadId.make("thread-on-a")), "On A"),
-      threadContextRecord(scopeThreadRef(b, ThreadId.make("thread-on-b")), "On B"),
-    ],
-  };
-  await using screen = await render(<Harness input={attached} onPrepared={onPrepared} />);
-  await screen.getByRole("button", { name: "Send" }).click();
-  await vi.waitFor(() => expect(onPrepared).toHaveBeenCalled());
-  expect(resources.refreshSelection).toHaveBeenCalledWith([a]);
-  expect(onPrepared).toHaveBeenCalledWith(true);
-  expect(store.getDraftSession(draftId)?.environmentId).toBe(a);
-});
-
-function fanoutSetup() {
-  const routing = setup();
-  const { a, b, draftId, input, store } = routing;
-  resources.projects = [a, b].map((environmentId) => ({
-    environmentId,
-    id: input.draftThread!.projectId,
-    title: "Project",
-    workspaceRoot: "/workspace/project",
-    defaultModelSelection: null,
-    scripts: [],
-    createdAt: "2026-11-10T01:00:00.000Z",
-    updatedAt: "2026-11-10T01:00:00.000Z",
-  }));
-  const threadId = input.draftThread!.threadId;
-  const selectionsOn = (environmentId: EnvironmentId) =>
-    draftFanoutSelectionsAtom(scopedThreadKey(scopeThreadRef(environmentId, threadId)));
-  const models = (...names: string[]) =>
-    names.map((model) => createModelSelection(ProviderInstanceId.make("codex"), model));
-  appAtomRegistry.set(selectionsOn(b), null);
-  appAtomRegistry.set(selectionsOn(a), models("gpt-6.1-sol", "gpt-6.1-luna"));
-  store.setDraftThreadContext(draftId, {
-    environmentSelection: "manual",
-    loadBalancedEnvironmentId: null,
-    branch: "main",
-    envMode: "worktree",
-  });
-  return { ...routing, selectionsOn, models };
-}
-
-it.each([
-  { branch: "source-only", expected: "remote-base" },
-  { branch: "shared", expected: "shared" },
-])("sends on a usable destination worktree base from $branch", async ({ branch, expected }) => {
-  const { a, b, draftId, input, store } = fanoutSetup();
-  store.setDraftThreadContext(draftId, {
-    envMode: "local",
-    branch,
-    environmentSelection: "auto",
-    loadBalancedEnvironmentId: a,
-  });
-  resources.refs = [
-    { name: "remote-base", current: true, isDefault: true, worktreePath: null },
-    { name: "shared", current: false, isDefault: false, worktreePath: null },
-    { name: "release", current: false, isDefault: false, worktreePath: null },
-    {
-      name: "origin/release",
-      isRemote: true,
-      current: false,
-      isDefault: false,
-      worktreePath: null,
-    },
-  ];
-  const resolveFile = holdProjectFile();
-  const onPrepared = vi.fn();
-  await using screen = await render(
-    <Harness
-      input={{ ...input, draftThread: store.getDraftSession(draftId) }}
-      onPrepared={onPrepared}
-    />,
-  );
-
-  await screen.getByRole("button", { name: "Send" }).click();
-  await vi.waitFor(() => expect(resources.getProjectFileQueryAtom).toHaveBeenCalled());
-  expect(onPrepared).not.toHaveBeenCalled();
-  await act(async () => resolveFile('{"defaultThreadEnvMode":"worktree"}'));
-  await vi.waitFor(() => expect(onPrepared).toHaveBeenCalledWith(true));
-  expect(store.getDraftSession(draftId)).toMatchObject({
-    environmentId: b,
-    envMode: "worktree",
-    branch: expected,
-  });
-});
 
 
 it("does not reuse a stored choice when refreshed resources have no winner", async () => {

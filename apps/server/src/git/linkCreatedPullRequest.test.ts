@@ -97,6 +97,46 @@ function makeTestLayer() {
   return Layer.mergeAll(layerOrchestrator, layerProjects);
 }
 
+describe("createdPullRequestKey", () => {
+  it("reads host and repository from the URL when it is recognisable", () => {
+    expect(
+      createdPullRequestKey(
+        prResult({
+          status: "created",
+          number: 12,
+          url: "https://github.com/Other/Fork/pull/12",
+        }),
+        project.repositoryIdentity,
+      ),
+    ).toEqual({
+      host: "github.com",
+      repository: "other/fork",
+      number: 12,
+      url: "https://github.com/Other/Fork/pull/12",
+    });
+  });
+
+  it("falls back to the project's host and repository for an unreadable URL", () => {
+    expect(
+      createdPullRequestKey(
+        prResult({ status: "opened_existing", number: 3, url: "https://ghe.internal/x/3" }),
+        project.repositoryIdentity,
+      ),
+    ).toEqual({
+      host: "github.acme.test",
+      repository: "platform/api",
+      number: 3,
+      url: "https://ghe.internal/x/3",
+    });
+    expect(
+      createdPullRequestKey(
+        prResult({ status: "created", number: 3, url: "https://ghe.internal/x/3" }),
+        undefined,
+      ),
+    ).toBeNull();
+  });
+});
+
 describe("linkCreatedPullRequest", () => {
   it.effect("links a created pull request to the thread with source created", () =>
     Effect.gen(function* () {
@@ -144,23 +184,22 @@ describe("linkCreatedPullRequest", () => {
         commandId: Effect.succeed(CommandId.make("server:pr-created-link:2")),
       });
 
-      const linked = (yield* orchestrator.getThreadShell(THREAD_ID))?.pullRequests ?? [];
-      expect(linked.map((pr) => pr.repository)).toEqual(["t3tools/t2code", "platform/tracked"]);
-      expect(linked[0]).toMatchObject({
-        host: "github.com",
-        repository: "t3tools/t2code",
-        number: 42,
-        url: "https://github.com/t3tools/t2code/pull/42",
-        source: "created",
-      });
-      expect(linked[1]).toMatchObject({
-        host: "github.acme.test",
-        repository: "platform/tracked",
-        number: 7,
-        url: "https://ghe.internal/x/7",
-        source: "created",
-      });
-    }).pipe(Effect.provide(makeTestLayer())),
+      expect(
+        (yield* Ref.get(commands)).map((command) => "repository" in command && command.repository),
+      ).toEqual(["ashutoshpw/t2code", "platform/tracked"]);
+      expect((yield* Ref.get(commands)).slice(0, 1)).toEqual([
+        {
+          type: "thread.pull-request.link",
+          commandId: "server:pr-created-link:test",
+          threadId: THREAD_ID,
+          host: "github.com",
+          repository: "ashutoshpw/t2code",
+          number: 42,
+          url: "https://github.com/ashutoshpw/t2code/pull/42",
+          source: "created",
+        },
+      ]);
+    }),
   );
 
   it.effect("dispatches nothing when the action produced no pull request", () =>
@@ -168,11 +207,13 @@ describe("linkCreatedPullRequest", () => {
       const { commands, dispatch } = yield* recordingDispatch();
       const layerDependencies = layerDependenciesFor(dispatch);
       yield* linkCreatedPullRequest({
+        cwd: project.workspaceRoot,
         threadId: THREAD_ID,
         result: prResult({ status: "skipped_not_requested" }),
         commandId,
       }).pipe(Effect.provide(layerDependencies));
       yield* linkCreatedPullRequest({
+        cwd: project.workspaceRoot,
         threadId: THREAD_ID,
         result: prResult({
           status: "created",
@@ -200,15 +241,72 @@ describe("linkCreatedPullRequest", () => {
         number: 7,
         url: "https://github.com/ashutoshpw/t2code/pull/7",
       });
-      yield* linkCreatedPullRequest({ threadId: THREAD_ID, result, commandId }).pipe(
-        Effect.provide(layerDependenciesFor(rejecting)),
-      );
-      yield* linkCreatedPullRequest({ threadId: THREAD_ID, result, commandId }).pipe(
-        Effect.provide(layerDependenciesFor(() => Effect.die(new Error("engine down")))),
-      );
-      yield* linkCreatedPullRequest({ threadId: THREAD_ID, result, commandId }).pipe(
+      yield* linkCreatedPullRequest({
+        cwd: project.workspaceRoot,
+        threadId: THREAD_ID,
+        result,
+        commandId,
+      }).pipe(Effect.provide(layerDependenciesFor(rejecting)));
+      yield* linkCreatedPullRequest({
+        cwd: project.workspaceRoot,
+        threadId: THREAD_ID,
+        result,
+        commandId,
+      }).pipe(Effect.provide(layerDependenciesFor(() => Effect.die(new Error("engine down")))));
+      yield* linkCreatedPullRequest({
+        cwd: project.workspaceRoot,
+        threadId: THREAD_ID,
+        result,
+        commandId,
+      }).pipe(
         Effect.provide(layerDependenciesFor(() => Effect.die(new Error("unreachable")), null)),
       );
     }),
   );
 });
+
+it.effect(
+  "refreshes PR readers after a push from a thread or project, but not a local commit",
+  () =>
+    Effect.gen(function* () {
+      const refreshed: Array<[string, boolean | undefined]> = [];
+      const layerDependencies = Layer.mergeAll(
+        Layer.mock(Orchestrator.OrchestratorV2)({
+          getThreadShell: () => Effect.succeed(v2PullRequestThread(thread)),
+        }),
+        Layer.mock(ProjectStore.ProjectStoreV2)({
+          listShells: () => Effect.succeed([project]),
+        }),
+        Layer.mock(PullRequestService.PullRequestService)({
+          refreshAfterTurn: (id, options) =>
+            Effect.sync(() => {
+              refreshed.push([id, options?.pushed]);
+            }),
+        }),
+      );
+      yield* refreshPushedPullRequests(
+        { cwd: "/worktree", threadId: THREAD_ID },
+        { push: { status: "pushed" } },
+      ).pipe(Effect.provide(layerDependencies));
+      yield* refreshPushedPullRequests(
+        { cwd: project.workspaceRoot },
+        { push: { status: "pushed" } },
+      ).pipe(Effect.provide(layerDependencies));
+      yield* refreshPushedPullRequests({ cwd: "/unrelated" }, { push: { status: "pushed" } }).pipe(
+        Effect.provide(layerDependencies),
+      );
+      yield* refreshPushedPullRequests(
+        { cwd: project.workspaceRoot, threadId: THREAD_ID },
+        { push: { status: "skipped_not_requested" } },
+      ).pipe(Effect.provide(layerDependencies));
+      yield* refreshPushedPullRequests(
+        { cwd: "/draft-worktree", projectId: PROJECT_ID },
+        { push: { status: "pushed" } },
+      ).pipe(Effect.provide(layerDependencies));
+      expect(refreshed).toEqual([
+        [PROJECT_ID, true],
+        [PROJECT_ID, true],
+        [PROJECT_ID, true],
+      ]);
+    }),
+);

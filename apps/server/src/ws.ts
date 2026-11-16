@@ -1290,103 +1290,8 @@ const ServerWsRpcGroup = WsRpcGroup.omit(
   .merge(SpacesRpc.group)
   .middleware(RpcInstrumentation.RpcInstrumentation);
 
-type ServerWsRpc = RpcGroup.Rpcs<typeof ServerWsRpcGroup>;
-const serverWsRpcs = Array.from(ServerWsRpcGroup.requests.values());
-
-const pickServerWsRpcGroup = <const Tags extends ReadonlyArray<ServerWsRpc["_tag"]>>(
-  tags: Tags,
-) => {
-  const tagSet = new Set<string>(tags);
-  return RpcGroup.make(
-    ...serverWsRpcs.filter((rpc): rpc is Extract<ServerWsRpc, { readonly _tag: Tags[number] }> =>
-      tagSet.has(rpc._tag),
-    ),
-  );
-};
-
-const SERVER_CONFIG_WS_RPC_TAGS = [
-  WS_METHODS.serverGetConfig,
-  WS_METHODS.subscribeServerConfig,
-  WS_METHODS.serverGetSettings,
-  WS_METHODS.serverUpdateSettings,
-  WS_METHODS.serverUpsertKeybinding,
-  WS_METHODS.serverRemoveKeybinding,
-  WS_METHODS.serverRefreshProviders,
-] as const;
-export const ServerConfigWsRpcGroup = pickServerWsRpcGroup(SERVER_CONFIG_WS_RPC_TAGS);
-
-const SERVER_LIFECYCLE_TELEMETRY_WS_RPC_TAGS = [
-  WS_METHODS.serverProbe,
-  WS_METHODS.serverReportClientActivity,
-  WS_METHODS.subscribeServerLifecycle,
-  WS_METHODS.serverGetResourceTelemetryHistory,
-  WS_METHODS.serverRetryResourceTelemetry,
-  WS_METHODS.subscribeResourceTelemetry,
-] as const;
-export const ServerLifecycleAndTelemetryWsRpcGroup = pickServerWsRpcGroup(
-  SERVER_LIFECYCLE_TELEMETRY_WS_RPC_TAGS,
-);
-
-const AUTH_ACCESS_WS_RPC_TAGS = [WS_METHODS.subscribeAuthAccess] as const;
-export const AuthAccessWsRpcGroup = pickServerWsRpcGroup(AUTH_ACCESS_WS_RPC_TAGS);
-
-const ORCHESTRATION_READ_WS_RPC_TAGS = [
-  ORCHESTRATION_V2_WS_METHODS.getThreadFamily,
-  ORCHESTRATION_V2_WS_METHODS.getThreadProjection,
-  ORCHESTRATION_V2_WS_METHODS.subscribeShell,
-  ORCHESTRATION_V2_WS_METHODS.subscribeThread,
-  ORCHESTRATION_V2_WS_METHODS.subscribeCommandOutput,
-] as const;
-export const OrchestrationReadWsRpcGroup = pickServerWsRpcGroup(ORCHESTRATION_READ_WS_RPC_TAGS);
-
-const ORCHESTRATION_DISPATCH_WS_RPC_TAGS = [ORCHESTRATION_V2_WS_METHODS.dispatchCommand] as const;
-export const OrchestrationDispatchWsRpcGroup = pickServerWsRpcGroup(
-  ORCHESTRATION_DISPATCH_WS_RPC_TAGS,
-);
-
-const VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS = [
-  WS_METHODS.subscribeVcsStatus,
-  WS_METHODS.reviewGetDiffPreview,
-  WS_METHODS.projectsListEntries,
-] as const;
-export const VcsStatusAndWorkspaceWsRpcGroup = pickServerWsRpcGroup(
-  VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS,
-);
-
-const TERMINAL_WS_RPC_TAGS = [
-  WS_METHODS.terminalOpen,
-  WS_METHODS.terminalAttach,
-  WS_METHODS.terminalWrite,
-  WS_METHODS.terminalResize,
-  WS_METHODS.terminalClear,
-  WS_METHODS.terminalClose,
-  WS_METHODS.terminalObserve,
-  WS_METHODS.subscribeTerminalMetadata,
-] as const;
-export const TerminalWsRpcGroup = pickServerWsRpcGroup(TERMINAL_WS_RPC_TAGS);
-
-const EXTRACTED_WS_RPC_TAGS = new Set<string>([
-  ...SERVER_CONFIG_WS_RPC_TAGS,
-  ...SERVER_LIFECYCLE_TELEMETRY_WS_RPC_TAGS,
-  ...AUTH_ACCESS_WS_RPC_TAGS,
-  ...ORCHESTRATION_READ_WS_RPC_TAGS,
-  ...ORCHESTRATION_DISPATCH_WS_RPC_TAGS,
-  ...VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS,
-  ...TERMINAL_WS_RPC_TAGS,
-]);
-type ExtractedWsRpcTag =
-  | (typeof SERVER_CONFIG_WS_RPC_TAGS)[number]
-  | (typeof SERVER_LIFECYCLE_TELEMETRY_WS_RPC_TAGS)[number]
-  | (typeof AUTH_ACCESS_WS_RPC_TAGS)[number]
-  | (typeof ORCHESTRATION_READ_WS_RPC_TAGS)[number]
-  | (typeof ORCHESTRATION_DISPATCH_WS_RPC_TAGS)[number]
-  | (typeof VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS)[number]
-  | (typeof TERMINAL_WS_RPC_TAGS)[number];
-type RemainingWsRpc = Exclude<ServerWsRpc, { readonly _tag: ExtractedWsRpcTag }>;
-
-// RpcGroup.toLayer derives each handler's requirements by scanning every RPC in
-// the group, so its type cost grows with handlers × RPCs. Register remaining
-// handlers in two disjoint groups to stay below TypeScript's instantiation limit.
+type SpacesWsRpc = Extract<ServerWsRpc, { readonly _tag: `spaces.${string}` }>;
+const isSpacesWsRpc = (rpc: ServerWsRpc): rpc is SpacesWsRpc => rpc._tag.startsWith("spaces.");
 const SPLIT_WS_RPC_PREFIXES = [
   "server",
   "pullRequests",
@@ -1403,9 +1308,11 @@ const isRemainingWsRpc = (rpc: ServerWsRpc): rpc is RemainingWsRpc =>
   !EXTRACTED_WS_RPC_TAGS.has(rpc._tag);
 const isSplitWsRpc = (rpc: RemainingWsRpc): rpc is SplitWsRpc =>
   SPLIT_WS_RPC_PREFIXES.some((prefix) => rpc._tag.startsWith(`${prefix}.`));
-const isOtherWsRpc = (rpc: RemainingWsRpc): rpc is Exclude<RemainingWsRpc, SplitWsRpc> =>
-  !isSplitWsRpc(rpc);
+const isOtherWsRpc = (
+  rpc: RemainingWsRpc,
+): rpc is Exclude<RemainingWsRpc, SplitWsRpc | SpacesWsRpc> => !isSplitWsRpc(rpc) && !isSpacesWsRpc(rpc);
 const remainingWsRpcs = serverWsRpcs.filter(isRemainingWsRpc);
+const SpacesWsRpcGroup = RpcGroup.make(...remainingWsRpcs.filter(isSpacesWsRpc));
 const SplitWsRpcGroup = RpcGroup.make(...remainingWsRpcs.filter(isSplitWsRpc));
 const OtherWsRpcGroup = RpcGroup.make(...remainingWsRpcs.filter(isOtherWsRpc));
 const RemainingWsRpcGroup = RpcGroup.make(...remainingWsRpcs);
@@ -5096,13 +5003,16 @@ export const layerWsRpc = (
               }),
             ),
         });
+        const registeredSpacesHandlers: Pick<typeof handlers, SpacesWsRpc["_tag"]> = handlers;
         const splitHandlers: Pick<typeof handlers, SplitWsRpc["_tag"]> = handlers;
-        const otherHandlers: Pick<typeof handlers, Exclude<RemainingWsRpc, SplitWsRpc>["_tag"]> =
-          handlers;
-        return Context.merge(
-          yield* SplitWsRpcGroup.toHandlers(splitHandlers),
-          yield* OtherWsRpcGroup.toHandlers(otherHandlers),
-        );
+        const otherHandlers: Pick<
+          typeof handlers,
+          Exclude<RemainingWsRpc, SplitWsRpc | SpacesWsRpc>["_tag"]
+        > = handlers;
+        const spaces = yield* SpacesWsRpcGroup.toHandlers(registeredSpacesHandlers);
+        const split = yield* SplitWsRpcGroup.toHandlers(splitHandlers);
+        const other = yield* OtherWsRpcGroup.toHandlers(otherHandlers);
+        return Context.merge(Context.merge(spaces, split), other);
       }),
     ),
   );

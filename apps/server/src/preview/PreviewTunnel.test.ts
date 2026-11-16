@@ -8,7 +8,8 @@ import {
   AuthTerminalOperateScope,
   type AuthEnvironmentScope,
   type ManagedPolicySummary,
-} from "@t3tools/contracts";
+  type ServerSettings,
+} from "@t2code/contracts";
 import * as NodeNet from "node:net";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -78,8 +79,27 @@ const serveTunnel = (options?: {
     const services = yield* Layer.build(
       HttpRouter.serve(PreviewTunnel.routeLayer, { disableListenLog: true }).pipe(
         Layer.provideMerge(NodeHttpServer.layerTest),
-        Layer.provideMerge(PreviewTunnel.layer.pipe(Layer.provideMerge(settingsLayer))),
-        Layer.provideMerge(layerAuth),
+        Layer.provide(PreviewTunnel.layer.pipe(Layer.provide(settingsLayer))),
+        Layer.provide(
+          Layer.mock(SessionStore.SessionStore, {
+            cookieName: "t2_session",
+            legacyCookieName: undefined,
+            awaitInvalidation: () => sessionInvalidated,
+          }),
+        ),
+        Layer.provide(
+          Layer.mock(EnvironmentAuth.EnvironmentAuth, {
+            authenticateWebSocketUpgrade: (request) =>
+              Effect.succeed({
+                sessionId: AuthSessionId.make("tunnel-test"),
+                subject: "tunnel-test",
+                method: "bearer-access-token",
+                scopes: request.url.includes("wsTicket=reader")
+                  ? [AuthOrchestrationReadScope]
+                  : [AuthOrchestrationReadScope, AuthTerminalOperateScope],
+              }),
+          }),
+        ),
       ),
     );
     const auth = Context.get(services, EnvironmentAuth.EnvironmentAuth);
@@ -191,6 +211,25 @@ it.effect.each([
   }),
 );
 
+it.effect("answers a port nothing listens on with 404, marked as about the port", () =>
+  Effect.gen(function* () {
+    const closed = yield* Effect.promise(
+      () =>
+        new Promise<number>((resolve) => {
+          const server = NodeNet.createServer();
+          server.listen(0, "127.0.0.1", () => {
+            const { port } = server.address() as NodeNet.AddressInfo;
+            server.close(() => resolve(port));
+          });
+        }),
+    );
+    const tunnel = yield* serveTunnel();
+    const client = yield* openTunnel(`${tunnel.origin}/api/preview/tunnel?port=${closed}`);
+    const response = yield* refusal(client);
+    expect(response).toEqual({ status: 404, portRefused: true });
+  }),
+);
+
 it.effect("closes an open tunnel when its session is revoked", () =>
   Effect.gen(function* () {
     const upstreamClosed = Promise.withResolvers<void>();
@@ -264,6 +303,18 @@ it.effect("closes an open tunnel when the setting turns it off", () =>
     yield* Effect.promise(() => new Promise((resolve) => client.once("open", resolve)));
     const clientClosed = new Promise((resolve) => client.once("close", resolve));
     yield* tunnel.settings.updateSettings({ enablePreviewTunnel: false });
+    yield* Effect.promise(() => Promise.all([clientClosed, upstreamClosed.promise]));
+  }),
+);
+
+it.effect("closes a tunnel the setting turns off while it is still dialling", () =>
+  Effect.gen(function* () {
+    const settings = yield* makeSettings(true, undefined, { enablePreviewTunnel: false });
+    const upstreamClosed = Promise.withResolvers<void>();
+    const upstream = yield* listen((socket) => socket.on("close", () => upstreamClosed.resolve()));
+    const tunnel = yield* serveTunnel(Effect.never, settings.layer);
+    const client = yield* openTunnel(`${tunnel.origin}/api/preview/tunnel?port=${upstream.port}`);
+    const clientClosed = new Promise((resolve) => client.once("close", resolve));
     yield* Effect.promise(() => Promise.all([clientClosed, upstreamClosed.promise]));
   }),
 );

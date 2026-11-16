@@ -36,7 +36,6 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   Clock3Icon,
-  GripVerticalIcon,
   MessagesSquareIcon,
   PencilIcon,
   XIcon,
@@ -842,14 +841,14 @@ export function QueuedEditRecoveryBanner(props: {
     <ComposerBanner.Root role="status">
       <ComposerBanner.Row>
         <ComposerBanner.Content>
-          This run left the queue. Your unsaved edit stays open until recovery is saved.
+          <T>This run left the queue. Your unsaved edit stays open until recovery is saved.</T>
         </ComposerBanner.Content>
         <ComposerBanner.Actions>
           <Button size="xs" variant="ghost" disabled={props.busy} onClick={props.onRecover}>
-            Save recovery
+            <T>Save recovery</T>
           </Button>
           <Button size="xs" variant="ghost" disabled={props.busy} onClick={props.onDiscard}>
-            Discard edit
+            <T>Discard edit</T>
           </Button>
         </ComposerBanner.Actions>
       </ComposerBanner.Row>

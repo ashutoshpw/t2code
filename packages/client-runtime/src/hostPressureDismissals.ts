@@ -2,25 +2,15 @@ import {
   type EnvironmentId,
   type HostPressure,
   HostPressureKind,
-  hostPressureWarningKinds,
-} from "@t3tools/contracts";
+  severeHostPressureKinds,
+} from "@t2code/contracts";
 import * as Schema from "effect/Schema";
-import { msg } from "gt-i18n";
-
-export function macOSMemoryMessage(
-  memory: NonNullable<HostPressure["macOSMemory"]>,
-  formatBytes: (bytes: number) => string,
-) {
-  return memory.agentBytes === null
-    ? msg("macOS can include local agents and their tools in T3 Code’s memory total.")
-    : msg`Local agents and their tools use about ${{ usage: formatBytes(memory.agentBytes) }}. macOS can include this in T3 Code’s memory total.`;
-}
 
 /** One machine's warning of one kind, hidden on this device. */
 export const HostPressureDismissal = Schema.Struct({
   environmentId: Schema.String,
   kind: HostPressureKind,
-  /** The episode's start time; null from a server that does not send it. */
+  /** The episode's `severeSince`; null from a server that does not send it. */
   since: Schema.NullOr(Schema.Number),
   /** When it may show again, in epoch ms; null hides it until the episode ends. */
   until: Schema.NullOr(Schema.Number),
@@ -40,12 +30,10 @@ export interface HostPressureTarget {
 const HOUR_MS = 60 * 60 * 1000;
 
 const episodeOf = (pressure: HostPressure, kind: HostPressureKind) =>
-  kind === "memory" && pressure.macOSMemory
-    ? pressure.macOSMemory.since
-    : (pressure.severeSince?.[kind] ?? null);
+  pressure.severeSince?.[kind] ?? null;
 
 /**
- * Warning kinds not hidden. A timed hide lasts until its time; "until it clears" covers one
+ * Severe kinds not hidden. A timed hide lasts until its time; "until it clears" covers one
  * episode, so the problem returning, or a gap nobody watched, shows it again.
  */
 export function shownHostPressureKinds(
@@ -53,7 +41,7 @@ export function shownHostPressureKinds(
   target: HostPressureTarget,
   now: number,
 ): ReadonlyArray<HostPressureKind> {
-  return hostPressureWarningKinds(target.pressure).filter(
+  return severeHostPressureKinds(target.pressure).filter(
     (kind) =>
       !dismissals.some(
         (dismissal) =>

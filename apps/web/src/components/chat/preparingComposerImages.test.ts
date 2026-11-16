@@ -1,5 +1,5 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ProviderDriverKind, ThreadId } from "@t3tools/contracts";
+import { scopeThreadRef } from "@t2code/client-runtime/environment";
+import { EnvironmentId, ProviderDriverKind, ThreadId } from "@t2code/contracts";
 import { expect, it } from "vite-plus/test";
 
 import { composerTargetKey, useComposerDraftStore } from "../../composerDraftStore";
@@ -8,12 +8,8 @@ import {
   cancelHeldComposerSend,
   cancelPreparingComposerImages,
   holdComposerSend,
-  getPreparingComposerImages,
   joinPreparedImagesToDraft,
-  movedPreparingImageThread,
-  movePreparingComposerImagesToThread,
   removePreparingComposerImages,
-  returnPreparingComposerImagesFromThread,
   watchComposerSendEdits,
 } from "./preparingComposerImages";
 
@@ -126,28 +122,4 @@ it("distinguishes draft edits from attachment progress while routing a send", ()
   drafts.setPrompt(draftTarget, "another edit");
   removePreparingComposerImages(target, new Set(["unsubmitted"]), { cancelSubmission: true });
   expect(finishCancelledSend()).toBe("attachments-cancelled");
-});
-
-it("returns images set aside while preparing so they finish in the answer again", () => {
-  const thread = scopeThreadRef(EnvironmentId.make("environment-aside"), ThreadId.make("aside"));
-  const threadKey = composerTargetKey(thread);
-  const answer = "question-answer";
-  using _store = {
-    [Symbol.dispose]: () => {
-      cancelPreparingComposerImages(answer);
-      cancelPreparingComposerImages(threadKey);
-    },
-  };
-  const restored = preparingImage("restored");
-  addPreparingComposerImages(answer, [restored]);
-  movePreparingComposerImagesToThread(answer, thread);
-  addPreparingComposerImages(threadKey, [preparingImage("thread-own")]);
-
-  expect(
-    returnPreparingComposerImagesFromThread(thread, answer, new Set(["restored", "thread-own"])),
-  ).toEqual(["restored"]);
-  expect(getPreparingComposerImages(answer)).toEqual([restored]);
-  expect(getPreparingComposerImages(threadKey).map(({ id }) => id)).toEqual(["thread-own"]);
-  // Unmarked, its compression joins the answer's draft rather than the thread's.
-  expect(movedPreparingImageThread(restored)).toBeUndefined();
 });

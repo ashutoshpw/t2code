@@ -3,8 +3,8 @@ import type {
   ServerProviderResetCredits,
   ServerProviderUsageLimits,
   ServerProviderUsageWindow,
-} from "@t3tools/contracts";
-import { mSource, msg, plural, part, type Msg } from "gt-i18n";
+} from "@t2code/contracts";
+import { mFallback, msg, plural, part, type Msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 import {

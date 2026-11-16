@@ -1,4 +1,4 @@
-import { translatableError, thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@t2code/client-runtime/errors";
 import {
   type DeviceHostSummary,
   type DevicePlatformAvailability,

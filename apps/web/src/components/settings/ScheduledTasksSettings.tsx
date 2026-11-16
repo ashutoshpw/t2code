@@ -3,7 +3,7 @@ import { managedCapabilityDenial } from "@t2code/client-runtime/contract-labels"
 import { useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle } from "@t2code/client-runtime/connection";
 import { scheduledTaskDestinationRows } from "@t2code/client-runtime/scheduled-task-destination";
-import type { EnvironmentThreadShell } from "@t2code/client-runtime/state/shell";
+
 import { AsyncResult } from "effect/reactivity";
 import {
   AlarmClockIcon,
@@ -52,7 +52,7 @@ import { scheduledTaskWorktreeBaseRef } from "@t2code/client-runtime/scheduled-t
 import {
   SCHEDULED_TASK_SEND_MODE_COPY,
   SCHEDULED_TASK_SEND_MODES,
-} from "@t3tools/client-runtime/scheduled-task-send-mode";
+} from "@t2code/client-runtime/scheduled-task-send-mode";
 import {
   MAX_WEBHOOK_DELIVERY_AGE_MINUTES,
   MAX_WEBHOOK_FILTERS,
@@ -2188,7 +2188,7 @@ function ScheduledTaskEditorForm({
                   model={activeModel}
                   modelOptions={activeSelection.options ?? []}
                   allowPromptInjectedEffort={false}
-                  includePlanAgent={selectsPlanAgent(activeSelection.options)}
+                  planModeEnabled={selectsPlanAgent(activeSelection.options)}
                   disabled={saving || !connected}
                   triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
                   onModelOptionsChange={(options) =>

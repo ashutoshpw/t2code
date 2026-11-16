@@ -7,11 +7,11 @@ import {
   issueWriteAfterPicks,
   matchingIssueLabels,
   noIssuePicks,
-} from "@t3tools/client-runtime/issue-selection";
-import { isSelected, toggleSelection } from "@t3tools/client-runtime/pull-request-selection";
-import type { IssueLabelCandidate } from "@t3tools/contracts";
-import { useMessages, msg, useGT } from "gt-react-native";
-import { useEffectEvent, useEffect, useState } from "react";
+} from "@t2code/client-runtime/issue-selection";
+import { isSelected, toggleSelection } from "@t2code/client-runtime/pull-request-selection";
+import type { IssueLabelCandidate } from "@t2code/contracts";
+import { msg, useGT } from "gt-react-native";
+import { useEffect, useState } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { issueEnvironment, refreshIssueLists } from "../../state/issues";
@@ -50,7 +50,7 @@ export function IssueLabelsScreen({ route }: StaticScreenProps<IssueParams>) {
   const applied = new Set(detail?.labels.map((label) => label.name));
   // Host order, not applied-first: re-sorting on toggle would move the row out from under a tap.
   const candidates = matchingIssueLabels(result.data?.labels ?? [], query);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- picks are sent when the sheet leaves the navigation stack, however it is dismissed
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- picks are sent when the sheet leaves the navigation stack, however it is dismissed
   useEffect(
     () =>
       navigation.addListener("beforeRemove", () => {

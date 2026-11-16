@@ -5,7 +5,7 @@ import { buildRuntimeInstructions } from "@t2code/provider-core/server/runtimeIn
 import {
   T2_CODE_BROWSER_TOOL_INSTRUCTIONS,
   T2_CODE_DEVICE_TOOL_INSTRUCTIONS,
-  t3CodeOrchestrationSections,
+  t2CodeOrchestrationSections,
 } from "@t2code/provider-core/server/orchestrationInstructions";
 
 /** Codex silently truncates additionalContext values over 1,000 tokens, counted as UTF-8 bytes / 4. */

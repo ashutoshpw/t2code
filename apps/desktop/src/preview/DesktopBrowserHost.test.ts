@@ -4,10 +4,8 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Queue from "effect/Queue";
-import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import * as NodeEvents from "node:events";
 
 import * as DesktopBrowserHost from "./DesktopBrowserHost.ts";
 
@@ -447,7 +445,6 @@ describe("DesktopBrowserHost", () => {
       ]);
     }),
   );
-
   it.effect("sends a page one screenshot at a time", () =>
     Effect.gen(function* () {
       const host = yield* makeDrawnHost;
@@ -916,6 +913,729 @@ describe("DesktopBrowserHost", () => {
       debuggee.release();
       // Streamers go without stopping, such as viewers that closed.
       yield* raw({
+        id: 3,
+        method: "Target.detachFromTarget",
+        params: { sessionId: "t2-preview-page-1" },
+      });
+      expect(yield* Queue.take(replies)).toBe(3);
+      expect(painting).toEqual([true]);
+
+      // The agent's screenshot waits its turn; painting lets the abandoned one finish first.
+      yield* command(host, 4, "Page.captureScreenshot");
+      yield* settle;
+      expect(painting).toEqual([true]);
+      debuggee.release();
+      expect(yield* Queue.take(replies)).toBe(2);
+      yield* settle;
+      expect(debuggee.sent).toEqual([undefined, 4]);
+      expect(painting).toEqual([true]);
+      debuggee.release();
+      expect(yield* Queue.take(replies)).toBe(4);
+      yield* settle;
+      expect(painting).toEqual([true, false]);
+    }),
+  );
+
+  it.effect("stops painting for a queued screenshot once its session detaches", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+      const replies = yield* watchReplies(host);
+      const painting = yield* watchPainting(host);
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+      const turn = (active: boolean) =>
+        host.handleCommandLine(encodeJson({ type: "turn", threadId: key.threadId, active }));
+
+      // The agent's screenshot is abandoned at turn end; a viewer's waits behind it, then leaves.
+      yield* turn(true);
+      yield* command(host, 1, "Page.captureScreenshot");
+      yield* settle;
+      yield* turn(false);
+      yield* raw({ id: 2, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect(yield* Queue.take(replies)).toBe(2);
+      yield* raw({ id: 3, method: "Page.captureScreenshot", sessionId: "t2-preview-page-1" });
+      yield* settle;
+      expect(painting).toEqual([true]);
+      yield* raw({
+        id: 4,
+        method: "Target.detachFromTarget",
+        params: { sessionId: "t2-preview-page-1" },
+      });
+      expect(yield* Queue.take(replies)).toBe(4);
+
+      // The agent's answers late; the viewer's is dropped unsent, so nothing is left to paint.
+      debuggee.release();
+      yield* settle;
+      expect(debuggee.sent).toEqual([1]);
+      expect(painting).toEqual([true, false]);
+      yield* TestClock.adjust("1 minute");
+      expect(debuggee.focusEmulation).toEqual([true, false]);
+    }),
+  );
+
+  it.effect("never sends a screenshot whose session detached while focus was changing", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee({ deferFocus: true });
+      host.attach(key, debuggee.tab);
+      const replies = yield* watchReplies(host);
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+
+      yield* raw({ id: 1, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect(yield* Queue.take(replies)).toBe(1);
+      yield* raw({ id: 2, method: "Page.captureScreenshot", sessionId: "t2-preview-page-1" });
+      yield* raw({
+        id: 3,
+        method: "Target.detachFromTarget",
+        params: { sessionId: "t2-preview-page-1" },
+      });
+      expect(yield* Queue.take(replies)).toBe(3);
+      debuggee.settleFocus();
+      yield* settle;
+      expect(debuggee.sent).toEqual([]);
+    }),
+  );
+
+  it.effect("holds no focus for a screenshot still queued when the agent's turn ends", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+      const painting = yield* watchPainting(host);
+      const turn = (active: boolean) =>
+        host.handleCommandLine(encodeJson({ type: "turn", threadId: key.threadId, active }));
+
+      yield* turn(true);
+      yield* command(host, 1, "Page.captureScreenshot");
+      yield* command(host, 2, "Page.captureScreenshot");
+      yield* settle;
+      yield* turn(false);
+      yield* settle;
+      expect(painting).toEqual([true]);
+
+      // The first answers late; the second still goes in turn, painting but holding no focus.
+      debuggee.releaseFirst();
+      yield* settle;
+      expect(debuggee.sent).toEqual([1, 2]);
+      yield* TestClock.adjust("1 minute");
+      expect(debuggee.focusEmulation).toEqual([true, false]);
+      expect(painting).toEqual([true]);
+      debuggee.release();
+      yield* settle;
+      expect(painting).toEqual([true, false]);
+    }),
+  );
+
+  it.effect("lets a guest throttle when Chromium refuses a viewer's screencast", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee({ refuse: (method) => method === "Page.startScreencast" });
+      host.attach(key, debuggee.tab);
+      const replies = yield* watchReplies(host);
+      const painting = yield* watchPainting(host);
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+
+      yield* raw({ id: 1, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect(yield* Queue.take(replies)).toBe(1);
+      yield* raw({ id: 2, method: "Page.startScreencast", sessionId: "t2-preview-page-1" });
+      expect(yield* Queue.take(replies)).toBe(2);
+      yield* settle;
+      expect(painting).toEqual([true, false]);
+      yield* TestClock.adjust("1 minute");
+      expect(debuggee.focusEmulation).toEqual([true, false]);
+    }),
+  );
+
+  it.effect("lets a guest throttle after a person's input through a viewer that then closed", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+      const replies = yield* watchReplies(host);
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+
+      yield* host.handleCommandLine(
+        encodeJson({ type: "turn", threadId: key.threadId, active: true }),
+      );
+      yield* raw({ id: 1, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect(yield* Queue.take(replies)).toBe(1);
+      yield* raw({ id: 2, method: "Page.startScreencast", sessionId: "t2-preview-page-1" });
+      yield* raw({ id: 3, method: "Input.dispatchMouseEvent", sessionId: "t2-preview-page-1" });
+      yield* settle;
+      debuggee.release();
+      yield* raw({
+        id: 4,
+        method: "Target.detachFromTarget",
+        params: { sessionId: "t2-preview-page-1" },
+      });
+      yield* settle;
+      yield* TestClock.adjust("1 minute");
+      expect(debuggee.focusEmulation).toEqual([true, false]);
+    }),
+  );
+
+  it.effect("keeps a page's screencast when a child session's screencast is refused", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee({
+        refuse: (method, sessionId) => method === "Page.startScreencast" && sessionId !== undefined,
+      });
+      host.attach(key, debuggee.tab);
+      const replies = yield* watchReplies(host);
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+
+      yield* command(host, 1, "Page.startScreencast");
+      yield* settle;
+      debuggee.release();
+      expect(yield* Queue.take(replies)).toBe(1);
+      yield* raw({ id: 2, method: "Page.startScreencast", sessionId: "child-frame" });
+      expect(yield* Queue.take(replies)).toBe(2);
+      yield* TestClock.adjust("1 minute");
+      expect(debuggee.focusEmulation).toEqual([true]);
+    }),
+  );
+
+  it.effect("ignores a screencast that arrives on a session after it detached", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+      const replies = yield* watchReplies(host);
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+
+      yield* raw({ id: 1, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect(yield* Queue.take(replies)).toBe(1);
+      yield* raw({
+        id: 2,
+        method: "Target.detachFromTarget",
+        params: { sessionId: "t2-preview-page-1" },
+      });
+      expect(yield* Queue.take(replies)).toBe(2);
+      yield* raw({ id: 3, method: "Page.startScreencast", sessionId: "t2-preview-page-1" });
+      yield* settle;
+      debuggee.release();
+      yield* settle;
+      yield* TestClock.adjust("1 minute");
+      expect(debuggee.focusEmulation).toEqual([true, false]);
+    }),
+  );
+
+  it.effect("lets a guest throttle once the session waiting on its command detaches", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+      const replies = yield* watchReplies(host);
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+
+      // A viewer's own CDP session, closed while its still of a hidden guest is pending.
+      yield* raw({ id: 1, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect(yield* Queue.take(replies)).toBe(1);
+      yield* raw({ id: 2, method: "Page.captureScreenshot", sessionId: "t2-preview-page-1" });
+      yield* settle;
+      yield* TestClock.adjust("1 minute");
+      expect(debuggee.focusEmulation).toEqual([true]);
+
+      yield* raw({
+        id: 3,
+        method: "Target.detachFromTarget",
+        params: { sessionId: "t2-preview-page-1" },
+      });
+      yield* TestClock.adjust("1 minute");
+      expect(debuggee.focusEmulation).toEqual([true, false]);
+    }),
+  );
+
+  it.effect("never sends a screenshot queued by a session that has since detached", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+      const replies = yield* watchReplies(host);
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+
+      yield* raw({ id: 1, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect(yield* Queue.take(replies)).toBe(1);
+      yield* command(host, 2, "Page.captureScreenshot");
+      yield* raw({ id: 3, method: "Page.captureScreenshot", sessionId: "t2-preview-page-1" });
+      yield* raw({
+        id: 4,
+        method: "Target.detachFromTarget",
+        params: { sessionId: "t2-preview-page-1" },
+      });
+      yield* settle;
+      debuggee.release();
+      expect(yield* Queue.take(replies)).toBe(4);
+      // The dropped screenshot's error reply leaves as the first frees its turn.
+      expect([yield* Queue.take(replies), yield* Queue.take(replies)]).toEqual([3, 2]);
+      yield* settle;
+      expect(debuggee.sent).toEqual([2]);
+
+      yield* TestClock.adjust("1 minute");
+      expect(debuggee.focusEmulation).toEqual([true, false]);
+    }),
+  );
+
+  it.effect("keeps a streamed guest focused until its screencast ends", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+
+      yield* command(host, 1, "Page.startScreencast");
+      yield* TestClock.adjust("1 minute");
+      expect(debuggee.focusEmulation).toEqual([true]);
+
+      yield* command(host, 2, "Page.stopScreencast");
+      yield* settle;
+      debuggee.release();
+      yield* settle;
+      yield* TestClock.adjust("1 minute");
+      expect(debuggee.focusEmulation).toEqual([true, false]);
+
+      // A viewer whose connection went away without stopping its screencast.
+      yield* command(host, 3, "Page.startScreencast");
+      yield* settle;
+      debuggee.release();
+      yield* settle;
+      yield* TestClock.adjust("1 minute");
+      yield* host.handleCommandLine(encodeJson({ type: "release", ...key }));
+      yield* TestClock.adjust("1 minute");
+      expect(debuggee.focusEmulation).toEqual([true, false, true, false]);
+    }),
+  );
+
+  it.effect("keeps a guest focused while any of its screencasts runs", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+      const replies = yield* watchReplies(host);
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+
+      // Two viewers, or a viewer and a recording, each on its own session.
+      yield* raw({ id: 1, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      yield* raw({ id: 2, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect([yield* Queue.take(replies), yield* Queue.take(replies)]).toEqual([1, 2]);
+      yield* raw({ id: 3, method: "Page.startScreencast", sessionId: "t2-preview-page-1" });
+      yield* raw({ id: 4, method: "Page.startScreencast", sessionId: "t2-preview-page-2" });
+      yield* raw({ id: 5, method: "Page.stopScreencast", sessionId: "t2-preview-page-1" });
+      yield* settle;
+      debuggee.release();
+      yield* settle;
+      yield* TestClock.adjust("1 minute");
+      expect(debuggee.focusEmulation).toEqual([true]);
+
+      yield* raw({
+        id: 6,
+        method: "Target.detachFromTarget",
+        params: { sessionId: "t2-preview-page-2" },
+      });
+      yield* TestClock.adjust("1 minute");
+      expect(debuggee.focusEmulation).toEqual([true, false]);
+    }),
+  );
+
+  it.effect("finds the frame under the mouse only on a guest the window does not show", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+      const move = (id: number) =>
+        host.handleCommandLine(
+          encodeJson({
+            type: "cdp",
+            ...key,
+            message: encodeJson({
+              id,
+              method: "Input.dispatchMouseEvent",
+              params: { id, type: "mouseMoved", x: 5, y: 5 },
+              sessionId: "t2-preview-page",
+            }),
+          }),
+        );
+
+      // No cross-site frame is attached yet.
+      yield* move(1);
+      yield* settle;
+      expect(debuggee.methods).toEqual(["Input.dispatchMouseEvent"]);
+      debuggee.release();
+
+      debuggee.emit("Target.attachedToTarget", {
+        sessionId: "FRAME-SESSION",
+        targetInfo: { targetId: "FRAME", type: "iframe" },
+      });
+      yield* move(2);
+      yield* settle;
+      expect(debuggee.methods.at(-1)).toBe("Page.getLayoutMetrics");
+      // A lookup that fails leaves the event on the page.
+      debuggee.releaseFirst();
+      yield* settle;
+      expect(debuggee.methods.at(-1)).toBe("Input.dispatchMouseEvent");
+      debuggee.release();
+
+      host.setShown(key, true);
+      yield* move(3);
+      yield* settle;
+      debuggee.release();
+      host.setShown(key, false);
+      debuggee.emit("Target.detachedFromTarget", { sessionId: "FRAME-SESSION" });
+      yield* move(4);
+      yield* settle;
+      expect(debuggee.methods.slice(-2)).toEqual([
+        "Input.dispatchMouseEvent",
+        "Input.dispatchMouseEvent",
+      ]);
+      expect(debuggee.methods.filter((method) => method === "Page.getLayoutMetrics")).toHaveLength(
+        1,
+      );
+    }),
+  );
+
+  // regression: #44003 agent typing into a cross-site iframe field was refused while the preview was unfocused
+  it.effect("types into the cross-site frame holding an unfocused guest's focus", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      // The page's focus is an iframe whose document it cannot read; that frame focuses a field.
+      const debuggee = makeDebuggee({
+        answer: (method, sessionId) => {
+          if (method === "Runtime.evaluate") {
+            return sessionId === undefined
+              ? { result: { type: "object", value: false, objectId: "FOCUSED-IFRAME" } }
+              : { result: { type: "undefined" } };
+          }
+          if (method === "DOM.describeNode") return { node: { frameId: "FRAME" } };
+          if (method === "Runtime.releaseObject") return {};
+          return undefined;
+        },
+      });
+      host.attach(key, debuggee.tab);
+      const errors: Array<string> = [];
+      yield* host.events.pipe(
+        Stream.map((line) => decodeEvent(new TextDecoder().decode(line))),
+        Stream.runForEach((event) =>
+          Effect.sync(() => {
+            if (event.type !== "cdp") return;
+            const { error } = decodeCdpError(event.message);
+            if (error) errors.push(error.message);
+          }),
+        ),
+        Effect.forkScoped,
+      );
+      yield* Effect.yieldNow;
+      debuggee.emit("Target.attachedToTarget", {
+        sessionId: "FRAME-SESSION",
+        targetInfo: { targetId: "FRAME", type: "iframe" },
+      });
+
+      yield* command(host, 1, "Input.insertText");
+      yield* settle;
+      debuggee.release();
+      yield* settle;
+
+      expect(errors).toEqual([]);
+      expect(debuggee.methods).toContain("Input.insertText");
+      expect(debuggee.sessionIds[debuggee.methods.indexOf("Input.insertText")]).toBe(
+        "FRAME-SESSION",
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("fails mouse input whose frame detaches before taking it, then moves on", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const lookup: Record<string, unknown> = {
+        "Page.getLayoutMetrics": { cssLayoutViewport: { pageX: 0, pageY: 0 } },
+        "DOM.getNodeForLocation": { backendNodeId: 1 },
+        "DOM.describeNode": { node: { frameId: "FRAME" } },
+        "DOM.getBoxModel": { model: { content: [0, 0, 100, 0, 100, 100, 0, 100] } },
+      };
+      const debuggee = makeDebuggee({ answer: (method) => lookup[method] });
+      host.attach(key, debuggee.tab);
+      const errors: Array<string> = [];
+      yield* host.events.pipe(
+        Stream.map((line) => decodeEvent(new TextDecoder().decode(line))),
+        Stream.runForEach((event) =>
+          Effect.sync(() => {
+            if (event.type !== "cdp") return;
+            const { error } = decodeCdpError(event.message);
+            if (error) errors.push(error.message);
+          }),
+        ),
+        Effect.forkScoped,
+      );
+      yield* Effect.yieldNow;
+      const mouse = (id: number, type: string) =>
+        host.handleCommandLine(
+          encodeJson({
+            type: "cdp",
+            ...key,
+            message: encodeJson({
+              id,
+              method: "Input.dispatchMouseEvent",
+              params: { id, type, x: 5, y: 5 },
+              sessionId: "t2-preview-page",
+            }),
+          }),
+        );
+
+      debuggee.emit("Target.attachedToTarget", {
+        sessionId: "FRAME-SESSION",
+        targetInfo: { targetId: "FRAME", type: "iframe" },
+      });
+      yield* mouse(1, "mousePressed");
+      yield* settle;
+      expect(debuggee.sessionIds).toEqual(["FRAME-SESSION"]);
+
+      // Chromium never acknowledges input on a frame that detaches first.
+      debuggee.emit("Target.detachedFromTarget", { sessionId: "FRAME-SESSION" });
+      yield* settle;
+      expect(errors).toEqual([expect.stringContaining("went away before it took this input")]);
+      yield* mouse(2, "mouseReleased");
+      yield* settle;
+      expect(debuggee.sessionIds).toEqual(["FRAME-SESSION", undefined]);
+    }),
+  );
+
+  it.effect("paints a hidden guest only while the screenshot it is taking is pending", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+      const painting = yield* watchPainting(host);
+
+      yield* command(host, 1, "DOM.enable");
+      yield* settle;
+      expect(painting).toEqual([]);
+
+      yield* command(host, 2, "Page.captureScreenshot");
+      yield* command(host, 3, "Page.captureScreenshot");
+      yield* settle;
+      expect(painting).toEqual([true]);
+
+      // The first answers once the guest paints; the queued one then takes its turn.
+      debuggee.release();
+      yield* settle;
+      expect(debuggee.sent).toEqual([1, 2, 3]);
+      debuggee.release();
+      yield* settle;
+      expect(painting).toEqual([true, false]);
+    }),
+  );
+
+  it.effect("stops painting for a screenshot Chromium never answers once its document goes", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+      const painting = yield* watchPainting(host);
+      const turn = (active: boolean) =>
+        host.handleCommandLine(encodeJson({ type: "turn", threadId: key.threadId, active }));
+
+      // The server gave up on it, and the agent's turn ends; Chromium still holds the capture.
+      yield* turn(true);
+      yield* command(host, 1, "Page.captureScreenshot");
+      yield* settle;
+      yield* turn(false);
+      yield* settle;
+      expect(painting).toEqual([true]);
+
+      // The page loads a new document, which also frees the screenshot turn.
+      debuggee.navigate();
+      expect(painting).toEqual([true, false]);
+      yield* command(host, 2, "Page.captureScreenshot");
+      yield* settle;
+      debuggee.navigate();
+      yield* settle;
+      expect(painting).toEqual([true, false, true, false]);
+
+      // The server releases the relay; Chromium still holds the capture.
+      yield* command(host, 3, "Page.captureScreenshot");
+      yield* settle;
+      yield* host.handleCommandLine(encodeJson({ type: "release", ...key }));
+      yield* settle;
+      expect(painting).toEqual([true, false, true, false, true]);
+
+      // The guest detaches; a replacement starts with no screenshot pending.
+      const replacement = makeDebuggee();
+      host.attach(key, replacement.tab);
+      expect(painting).toEqual([true, false, true, false, true, false]);
+      yield* command(host, 4, "Page.captureScreenshot");
+      yield* settle;
+      host.detach(key);
+      yield* settle;
+      expect(painting).toEqual([true, false, true, false, true, false, true, false]);
+    }),
+  );
+
+  it.effect("paints a streamed guest until its last screencast ends", () =>
+    Effect.gen(function* () {
+      const host = yield* makeDrawnHost;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+      const replies = yield* watchReplies(host);
+      const painting = yield* watchPainting(host);
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+
+      yield* raw({ id: 1, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      yield* raw({ id: 2, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect([yield* Queue.take(replies), yield* Queue.take(replies)]).toEqual([1, 2]);
+      yield* raw({ id: 3, method: "Page.startScreencast", sessionId: "t2-preview-page-1" });
+      yield* raw({ id: 4, method: "Page.startScreencast", sessionId: "t2-preview-page-2" });
+      yield* raw({ id: 5, method: "Page.stopScreencast", sessionId: "t2-preview-page-1" });
+      yield* settle;
+      debuggee.release();
+      yield* settle;
+      expect(painting).toEqual([true]);
+
+      yield* raw({
+        id: 6,
+        method: "Target.detachFromTarget",
+        params: { sessionId: "t2-preview-page-2" },
+      });
+      yield* settle;
+      expect(painting).toEqual([true, false]);
+    }),
+  );
+
+  it.effect("keeps a guest's one screencast running until its last streaming session stops", () =>
+    Effect.gen(function* () {
+      const host = yield* DesktopBrowserHost.make;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+      const frames: Array<string | undefined> = [];
+      const replies = yield* watchReplies(host, frames);
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+      const nativeStops = () =>
+        debuggee.methods.filter((method) => method === "Page.stopScreencast").length;
+
+      // A viewer and a recording share Chromium's single screencast for the guest.
+      yield* raw({ id: 0, method: "Target.setAutoAttach", params: { autoAttach: true } });
+      expect(yield* Queue.take(replies)).toBe(0);
+      yield* raw({ id: 1, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      yield* raw({ id: 2, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect([yield* Queue.take(replies), yield* Queue.take(replies)]).toEqual([1, 2]);
+      yield* raw({ id: 3, method: "Page.startScreencast", sessionId: "t2-preview-page-1" });
+      yield* raw({ id: 4, method: "Page.startScreencast", sessionId: "t2-preview-page-2" });
+      yield* settle;
+      debuggee.release();
+      yield* raw({ id: 5, method: "Page.stopScreencast", sessionId: "t2-preview-page-1" });
+      yield* settle;
+      expect(nativeStops(), "stopped the screencast another session still streams").toBe(0);
+      debuggee.emit("Page.screencastFrame", { data: "frame", sessionId: 1 });
+      yield* settle;
+      expect(frames, "sent a stopped or idle session the screencast's frames").toEqual([
+        "t2-preview-page-2",
+      ]);
+
+      yield* raw({ id: 6, method: "Page.stopScreencast", sessionId: "t2-preview-page-2" });
+      yield* settle;
+      expect(nativeStops()).toBe(1);
+    }),
+  );
+
+  it.effect("keeps a session's screencast when another of its starts is refused", () =>
+    Effect.gen(function* () {
+      const host = yield* DesktopBrowserHost.make;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+      const frames: Array<string | undefined> = [];
+      const replies = yield* watchReplies(host, frames);
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+
+      yield* raw({ id: 0, method: "Target.setAutoAttach", params: { autoAttach: true } });
+      expect(yield* Queue.take(replies)).toBe(0);
+      yield* raw({ id: 1, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect(yield* Queue.take(replies)).toBe(1);
+      yield* raw({
+        id: 2,
+        method: "Page.startScreencast",
+        params: { id: 2 },
+        sessionId: "t2-preview-page-1",
+      });
+      yield* raw({
+        id: 3,
+        method: "Page.startScreencast",
+        params: { id: 3 },
+        sessionId: "t2-preview-page-1",
+      });
+      yield* settle;
+      debuggee.refuse(2);
+      debuggee.release();
+      expect([yield* Queue.take(replies), yield* Queue.take(replies)].toSorted()).toEqual([2, 3]);
+      yield* settle;
+      expect(debuggee.methods).not.toContain("Page.stopScreencast");
+      debuggee.emit("Page.screencastFrame", { data: "frame", sessionId: 1 });
+      yield* settle;
+      expect(frames).toContain("t2-preview-page-1");
+
+      // A refused replacement leaves the session's running stream, shared with another session.
+      yield* raw({ id: 4, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect(yield* Queue.take(replies)).toBe(4);
+      yield* raw({
+        id: 5,
+        method: "Page.startScreencast",
+        params: { id: 5 },
+        sessionId: "t2-preview-page-2",
+      });
+      yield* raw({
+        id: 6,
+        method: "Page.startScreencast",
+        params: { id: 6 },
+        sessionId: "t2-preview-page-1",
+      });
+      yield* settle;
+      debuggee.refuse(6);
+      debuggee.release();
+      expect([yield* Queue.take(replies), yield* Queue.take(replies)].toSorted()).toEqual([5, 6]);
+      yield* raw({
+        id: 7,
+        method: "Page.screencastFrameAck",
+        params: { sessionId: 1 },
+        sessionId: "t2-preview-page-1",
+      });
+      expect(yield* Queue.take(replies)).toBe(7);
+      yield* settle;
+      frames.length = 0;
+      debuggee.emit("Page.screencastFrame", { data: "frame", sessionId: 2 });
+      yield* settle;
+      expect(frames).toEqual(["t2-preview-page-1", "t2-preview-page-2"]);
+    }),
+  );
+
+  it.effect("stops a guest's screencast once its last streaming session detaches", () =>
+    Effect.gen(function* () {
+      const host = yield* DesktopBrowserHost.make;
+      const debuggee = makeDebuggee();
+      host.attach(key, debuggee.tab);
+      const replies = yield* watchReplies(host);
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+      const nativeStops = () =>
+        debuggee.methods.filter((method) => method === "Page.stopScreencast").length;
+
+      yield* raw({ id: 1, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      yield* raw({ id: 2, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect([yield* Queue.take(replies), yield* Queue.take(replies)]).toEqual([1, 2]);
+      yield* raw({ id: 3, method: "Page.startScreencast", sessionId: "t2-preview-page-1" });
+      yield* raw({ id: 4, method: "Page.startScreencast", sessionId: "t2-preview-page-2" });
+      yield* settle;
+      debuggee.release();
+      // Streamers go without stopping, such as viewers that closed.
+      yield* raw({
         id: 5,
         method: "Target.detachFromTarget",
         params: { sessionId: "t2-preview-page-1" },
@@ -935,192 +1655,69 @@ describe("DesktopBrowserHost", () => {
     }),
   );
 
-  it.effect("saves a server tab's download under its CDP guid where the server asked", () =>
+  it.effect("stops a screencast whose start lands after its session detached", () =>
     Effect.gen(function* () {
-      const host = yield* makeDrawnHost;
+      const host = yield* DesktopBrowserHost.make;
+      const debuggee = makeDebuggee({ deferFocus: true });
+      host.attach(key, debuggee.tab);
+      const replies = yield* watchReplies(host);
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+
+      yield* raw({ id: 1, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect(yield* Queue.take(replies)).toBe(1);
+      // The start waits on focus emulation while the viewer closes.
+      yield* raw({ id: 2, method: "Page.startScreencast", sessionId: "t2-preview-page-1" });
+      yield* raw({
+        id: 3,
+        method: "Target.detachFromTarget",
+        params: { sessionId: "t2-preview-page-1" },
+      });
+      expect(yield* Queue.take(replies)).toBe(3);
+      debuggee.settleFocus();
+      yield* settle;
+      debuggee.release();
+      expect(yield* Queue.take(replies)).toBe(2);
+      yield* settle;
+      expect(debuggee.methods.at(-1), "left the late screencast running").toBe(
+        "Page.stopScreencast",
+      );
+    }),
+  );
+
+  it.effect("stops crediting the agent once a person acts through a viewer", () =>
+    Effect.gen(function* () {
+      const host = yield* DesktopBrowserHost.make;
       const debuggee = makeDebuggee();
       host.attach(key, debuggee.tab);
       const replies = yield* watchReplies(host);
-      const paths: Array<string> = [];
-      const item = {
-        setSavePath: (path: string) => void paths.push(path),
-      } as unknown as Electron.DownloadItem;
+      const raw = (message: Record<string, unknown>) =>
+        host.handleCommandLine(encodeJson({ type: "cdp", ...key, message: encodeJson(message) }));
+      const viewer = (id: number, method: string, type: string) =>
+        raw({ id, method, params: { type }, sessionId: "t2-preview-page-1" });
+      const led = () => host.agentLedPage(debuggee.tab.webContents);
 
-      expect(host.placeDownload(debuggee.tab.webContents, item)).toBe(false);
-      const sent = debuggee.nextSend();
-      yield* host.handleCommandLine(
-        encodeJson({
-          type: "cdp",
-          ...key,
-          message: encodeJson({
-            id: 1,
-            method: "Browser.setDownloadBehavior",
-            params: { behavior: "allowAndName", downloadPath: "/srv/downloads" },
-          }),
-        }),
-      );
-      yield* Effect.promise(() => sent);
-      debuggee.release();
-      expect(yield* Queue.take(replies)).toBe(1);
-      debuggee.emit("Page.downloadWillBegin", { guid: "guid-1", suggestedFilename: "r.csv" });
-      expect(host.placeDownload(makeDebuggee().tab.webContents, item)).toBe(false);
-      expect(host.placeDownload(debuggee.tab.webContents, item)).toBe(true);
-      expect(paths).toEqual(["/srv/downloads/guid-1"]);
-      expect(host.placeDownload(debuggee.tab.webContents, item)).toBe(false);
-    }),
-  );
+      yield* command(host, 1, "DOM.getDocument");
+      expect(led()).toBe(false);
+      yield* raw({ id: 2, method: "Target.attachToTarget", params: { targetId: "GUEST" } });
+      expect(yield* Queue.take(replies)).toBe(2);
+      yield* raw({ id: 3, method: "Page.startScreencast", sessionId: "t2-preview-page-1" });
 
-  it.effect.each(["CDP", "Electron"])(
-    "forwards a human download only after its copy finishes when %s completes first",
-    (first) =>
-      Effect.gen(function* () {
-        const host = yield* makeDrawnHost;
-        const debuggee = makeDebuggee({ answer: () => ({}) });
-        host.attach(key, debuggee.tab);
-        const downloads: string[] = [];
-        const replies = yield* watchReplies(host, [], downloads);
-        yield* enableDownloadEvents(host, replies);
-
-        const copied = yield* Deferred.make<void>();
-        let savePath = "";
-        const item = Object.assign(new NodeEvents.EventEmitter(), {
-          setSavePath: (path: string) => {
-            savePath = path;
-          },
-          getSavePath: () => savePath,
-          getFilename: () => "r.csv",
-        });
-        debuggee.emit("Page.downloadWillBegin", { guid: "human" });
-        expect(
-          host.placeDownload(
-            debuggee.tab.webContents,
-            item as unknown as Electron.DownloadItem,
-            (source, name) => {
-              expect([source, name]).toEqual(["/srv/downloads/human", "r.csv"]);
-              return Deferred.await(copied);
-            },
-          ),
-        ).toBe(true);
-
-        const completed = { guid: "human", state: "completed" };
-        if (first === "Electron") item.emit("done", {}, "completed");
-        debuggee.emit("Page.downloadProgress", completed);
-        yield* settle;
-        expect(downloads, "Playwright can delete the staged download before the copy").toEqual([]);
-        if (first === "CDP") item.emit("done", {}, "completed");
-
-        // Other downloads can complete even while this copy is waiting.
-        const agent = { guid: "agent", state: "completed" };
-        debuggee.emit("Page.downloadWillBegin", { guid: "agent" });
-        expect(
-          host.placeDownload(debuggee.tab.webContents, item as unknown as Electron.DownloadItem),
-        ).toBe(true);
-        debuggee.emit("Page.downloadProgress", agent);
-        const progress = (params: typeof completed) =>
-          encodeJson({ method: "Browser.downloadProgress", params });
-        yield* settle;
-        expect(downloads).toEqual([progress(agent)]);
-        yield* Deferred.succeed(copied, undefined);
-        yield* settle;
-        expect(downloads).toEqual([progress(agent), progress(completed)]);
-        yield* TestClock.adjust("30 seconds");
-        expect(downloads).toEqual([progress(agent), progress(completed)]);
-      }),
-  );
-
-  it.effect("tells a download the person clicked from one the agent's input started", () =>
-    Effect.gen(function* () {
-      const host = yield* makeDrawnHost;
-      const debuggee = makeDebuggee();
-      host.attach(key, debuggee.tab);
-
-      yield* host.handleCommandLine(
-        encodeJson({
-          type: "cdp",
-          ...key,
-          message: encodeJson({ id: 1, method: "DOM.getDocument", params: {} }),
-        }),
-      );
-      expect(host.humanStartedDownload(debuggee.tab.webContents)).toBe(true);
-      yield* host.handleCommandLine(
-        encodeJson({
-          type: "cdp",
-          ...key,
-          message: encodeJson({
-            id: 2,
-            method: "Input.dispatchMouseEvent",
-            params: { type: "mousePressed", x: 1, y: 1 },
-          }),
-        }),
-      );
-      expect(host.humanStartedDownload(debuggee.tab.webContents)).toBe(false);
-    }),
-  );
-
-  const startNavigation =
-    (isSameDocument: boolean) => (debuggee: ReturnType<typeof makeDebuggee>) =>
-      debuggee.tab.webContents.emit("did-start-navigation", { isMainFrame: true, isSameDocument });
-  it.effect.each([
-    {
-      name: "a new document starts loading",
-      before: () => {},
-      during: startNavigation(false),
-      delivered: [],
-    },
-    {
-      name: "the loading document commits",
-      before: startNavigation(false),
-      during: (debuggee: ReturnType<typeof makeDebuggee>) => debuggee.navigate(),
-      delivered: [],
-    },
-    {
-      name: "the page changes its own history",
-      before: () => {},
-      during: startNavigation(true),
-      delivered: ["Input.dispatchMouseEvent"],
-    },
-  ])(
-    "drops a press waiting on host composition only if the guest leaves its document: $name",
-    ({ before, during, delivered }) =>
-      Effect.gen(function* () {
-        const host = yield* makeDrawnHost;
-        const dispatched: Array<string> = [];
-        const debuggee = makeDebuggee({
-          answer: (method) => {
-            if (!method.startsWith("Input.")) return undefined;
-            dispatched.push(method);
-            return {};
-          },
-        });
-        const started = Promise.withResolvers<void>();
-        const finished = Promise.withResolvers<void>();
-        Object.assign(debuggee.tab.webContents, {
-          hostWebContents: {
-            isDestroyed: () => false,
-            executeJavaScript: () => {
-              started.resolve();
-              return finished.promise;
-            },
-          },
-        });
-        host.attach(key, debuggee.tab);
-        const replies = yield* watchReplies(host);
-        before(debuggee);
-        const message = {
-          id: 1,
-          method: "Input.dispatchMouseEvent",
-          sessionId: "t2-preview-page",
-          params: { type: "mousePressed" },
-        };
-        yield* host.handleCommandLine(
-          encodeJson({ type: "cdp", ...key, message: encodeJson(message) }),
-        );
-        yield* Effect.promise(() => started.promise);
-        during(debuggee);
-        finished.resolve();
-        expect(yield* Queue.take(replies)).toBe(1);
-        expect(dispatched).toEqual(delivered);
-      }).pipe(Effect.scoped),
+      for (const [method, type] of [
+        ["Input.dispatchKeyEvent", "rawKeyDown"],
+        ["Input.dispatchMouseEvent", "mousePressed"],
+        ["Input.dispatchTouchEvent", "touchStart"],
+      ] as const) {
+        yield* command(host, 4, "Runtime.evaluate");
+        expect(led()).toBe(true);
+        // The viewer's pointer only passes over the page the agent drives.
+        yield* viewer(5, "Input.dispatchMouseEvent", "mouseMoved");
+        yield* viewer(6, "Input.dispatchMouseEvent", "mouseWheel");
+        expect(led()).toBe(true);
+        yield* viewer(7, method, type);
+        expect(led()).toBe(false);
+      }
+    }).pipe(Effect.scoped),
   );
 
   it.effect("relays no input to a guest while the person at its window annotates it", () =>

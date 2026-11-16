@@ -1,3 +1,6 @@
+import { msg, useMessages } from "gt-react-native";
+
+import { m, type MessageResolver } from "../i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
 import {
   connectionCatalogDisplayUrl,
@@ -21,6 +24,7 @@ export interface EnvironmentPresentation extends BaseEnvironmentPresentation {
 export function projectEnvironmentPresentation(
   environmentId: EnvironmentId,
   presentation: BaseEnvironmentPresentation,
+  resolve: MessageResolver = m,
 ): EnvironmentPresentation {
   const displayUrl = connectionCatalogDisplayUrl(presentation.entry);
   return {
@@ -30,7 +34,7 @@ export function projectEnvironmentPresentation(
       presentation.serverConfig?.environment.label ??
       (presentation.entry.target._tag === "RelayConnectionTarget"
         ? presentation.entry.target.label
-        : (displayUrl ?? "Environment")),
+        : (displayUrl ?? resolve(msg("Environment")))),
     displayUrl,
     relayManaged: hasRelayRoute(presentation.entry),
     pinned: presentation.entry.pinned === true,
@@ -38,12 +42,13 @@ export function projectEnvironmentPresentation(
 }
 
 export function useEnvironments() {
+  const resolve = useMessages();
   const catalog = useAtomValue(environmentCatalog.catalogValueAtom);
   const networkStatus = useAtomValue(environmentCatalog.networkStatusValueAtom);
   const presentationById = useAtomValue(environmentPresentations.presentationsAtom);
 
   const environments = [...presentationById.entries()].map(([environmentId, presentation]) =>
-    projectEnvironmentPresentation(environmentId, presentation),
+    projectEnvironmentPresentation(environmentId, presentation, resolve),
   );
 
   return {
