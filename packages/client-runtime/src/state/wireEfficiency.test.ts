@@ -144,7 +144,7 @@ const BASE_SERVER_CONFIG: ServerConfigType = {
     policy: "loopback-browser",
     bootstrapMethods: ["one-time-token"],
     sessionMethods: ["browser-session-cookie", "bearer-access-token"],
-    sessionCookieName: "t3_session",
+    sessionCookieName: "t2_session",
   },
   cwd: "/workspace/wire-efficiency",
   keybindingsConfigPath: "/workspace/wire-efficiency/keybindings.json",

@@ -587,7 +587,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "spaces",
-    title: "Spaces",
+    title: msg("Spaces"),
     to: "/settings/labs",
     scope: "environment",
     searchTerms: ["pages documents library enable disable"],
@@ -621,7 +621,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "page-links",
-    title: "Page links",
+    title: msg("Page links"),
     to: "/settings/labs",
     scope: "environment",
     searchTerms: ["beta share page spaces link read only public t2 connect tunnel"],
@@ -1016,7 +1016,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "worktree-branch-prefix",
-    title: "Worktree branch prefix",
+    title: msg("Worktree branch prefix"),
     to: "/settings/general",
     searchTerms: ["worktree branch namespace prefix branch name threads"],
   },
@@ -1146,7 +1146,7 @@ const SETTINGS_SEARCH_ITEMS = [
     scope: "environment-defaults",
     agentFeedbackOnly: true,
     searchTerms: [
-      msg("report bug problem t3 team send feedback agents tools automatic when i ask"),
+      msg("report bug problem t2 team send feedback agents tools automatic when i ask"),
     ],
   },
   {
@@ -1157,13 +1157,13 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "legacy-plan-mode",
-    title: "Plan mode (legacy)",
+    title: msg("Plan mode (legacy)"),
     to: "/settings/labs",
     searchTerms: ["build plan composer old"],
   },
   {
     id: "legacy-context-window-indicator",
-    title: "Context window indicator (legacy)",
+    title: msg("Context window indicator (legacy)"),
     to: "/settings/labs",
     searchTerms: ["composer meter usage tokens circle old"],
   },
@@ -1275,7 +1275,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "agent-history-import",
-    title: "Import chat history",
+    title: msg("Import chat history"),
     to: "/settings/providers",
     searchTerms: [
       "import chats conversations history claude codex sessions projects backfill onboarding date range",

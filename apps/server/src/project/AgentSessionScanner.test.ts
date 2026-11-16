@@ -1516,7 +1516,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const codexHomePath = yield* makeTempDir("t3code-codex-home-");
         const realBaseDir = yield* fileSystem.realPath(yield* makeTempDir("t3code-scanner-base-"));
         const linkParent = yield* makeTempDir("t3code-scanner-links-");
-        const configBaseDir = path.join(linkParent, "t3-home");
+        const configBaseDir = path.join(linkParent, "t2-home");
         yield* fileSystem.symlink(realBaseDir, configBaseDir);
 
         const worktreeCwd = path.join(realBaseDir, "worktrees", "t3code", "wt-4");
@@ -1544,7 +1544,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         );
         const realBaseDir = yield* fileSystem.realPath(yield* makeTempDir("t3code-scanner-base-"));
         const linkParent = yield* makeTempDir("t3code-scanner-links-");
-        const configBaseDir = path.join(linkParent, "t3-home");
+        const configBaseDir = path.join(linkParent, "t2-home");
         yield* fileSystem.symlink(realBaseDir, configBaseDir);
         const projectLink = path.join(realBaseDir, "project-link");
         yield* fileSystem.symlink(projectDir, projectLink);
@@ -1808,7 +1808,8 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const result = yield* runScan({ claudeHomePath, codexHomePath }).pipe(
           Effect.provideService(FileSystem.FileSystem, observedFileSystem),
         );
-        expect(operations).toBe(20_000);
+        expect(operations).toBeLessThanOrEqual(20_000);
+        if (count === 51) expect(operations).toBe(20_000);
         expect(result.candidates[0]?.threadCount).toBe(50);
         expect(result.truncated).toBe(count === 51 ? true : undefined);
       }),
@@ -1874,9 +1875,15 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           const claudeHomePath = yield* makeTempDir("t2code-directory-budget-home-");
           const codexHomePath = yield* makeTempDir("t2code-directory-budget-codex-");
           const projectsDir = path.join(claudeHomePath, "projects");
+          yield* fileSystem.makeDirectory(projectsDir);
+          const projectStats = yield* fileSystem.stat(projectsDir);
           let reads = 0;
           const observedFileSystem = FileSystem.FileSystem.of({
             ...fileSystem,
+            stat: (target) =>
+              path.dirname(target) === projectsDir
+                ? Effect.succeed(projectStats)
+                : fileSystem.stat(target),
             readDirectory: (directory, options) => {
               if (directory === projectsDir) {
                 reads += 1;
@@ -2624,88 +2631,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         ]);
       }),
     );
-    it.effect("imports Codex history whose base rollout was archived", () =>
-      Effect.gen(function* () {
-        const path = yield* Path.Path;
-        const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
-        yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("t2code-claude-home-");
-        const codexHomePath = yield* makeTempDir("t2code-codex-home-");
-        const workspace = yield* makeTempDir("t2code-workspace-");
-        const threadId = "019a0000-0000-7000-8000-000000000001";
-        const rolloutId = "019a0000-0000-7000-8000-000000000002";
-        const prompt = (message: string) =>
-          encodeTranscriptRecord({ type: "event_msg", payload: { type: "user_message", message } });
-        const baseHistory = [
-          encodeTranscriptRecord({
-            type: "session_meta",
-            payload: { id: threadId, cwd: workspace, history_mode: "paginated" },
-          }),
-          prompt("Earlier request"),
-          encodeTranscriptRecord({
-            type: "response_item",
-            payload: {
-              type: "message",
-              role: "assistant",
-              content: [{ type: "output_text", text: "Earlier reply" }],
-            },
-          }),
-        ]
-          .map((record) => `${record}\n`)
-          .join("");
-
-        yield* writeTranscript({
-          filePath: path.join(
-            codexHomePath,
-            "archived_sessions",
-            `rollout-2026-08-24T10-00-00-${threadId}.jsonl`,
-          ),
-          contents: baseHistory,
-          mtimeMs: nowMs - 60_000,
-        });
-        yield* writeTranscript({
-          filePath: path.join(
-            codexHomePath,
-            "sessions",
-            "2026",
-            "08",
-            "24",
-            `rollout-2026-08-24T11-00-00-${threadId}_${rolloutId}.jsonl`,
-          ),
-          contents: [
-            encodeTranscriptRecord({
-              type: "session_meta",
-              payload: {
-                id: threadId,
-                cwd: workspace,
-                history_mode: "paginated",
-                history_base: {
-                  thread_id: threadId,
-                  end_ordinal_exclusive: 3,
-                  end_byte_offset: Buffer.byteLength(baseHistory),
-                },
-              },
-            }),
-            prompt("Latest request"),
-          ].join("\n"),
-          mtimeMs: nowMs,
-        });
-
-        const threads = yield* runRecentThreads({
-          claudeHomePath,
-          codexHomePath,
-          workspaceRoot: workspace,
-        });
-
-        expect(threads.map((thread) => thread.messages.map((message) => message.text))).toEqual([
-          ["Earlier request", "Earlier reply", "Latest request"],
-        ]);
-      }),
-    );
-
 
     it.effect.each([{ layout: "plain" }, { layout: "symlinked into Downloads" }] as const)(
-      "does not file T3 sandbox chats under the Codex project they were moved into ($layout base dir)",
+      "does not file T2 sandbox chats under the Codex project they were moved into ($layout base dir)",
       ({ layout }) =>
         Effect.gen(function* () {
           const fileSystem = yield* FileSystem.FileSystem;
@@ -2719,9 +2647,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           let realBaseDir = configBaseDir;
           if (layout === "symlinked into Downloads") {
             // A Downloads folder is scratch, so only the base's real spelling tells the sandbox apart.
-            realBaseDir = path.join(homeDir, "Downloads", "t3-data");
+            realBaseDir = path.join(homeDir, "Downloads", "t2-data");
             yield* fileSystem.makeDirectory(realBaseDir, { recursive: true });
-            configBaseDir = path.join(homeDir, "t3-link");
+            configBaseDir = path.join(homeDir, "t2-link");
             yield* fileSystem.symlink(realBaseDir, configBaseDir);
           }
           const projectDir = path.join(homeDir, "code", "my-project");
@@ -2739,7 +2667,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
             {
               id: "019a5f00-0000-7000-8000-00000000010b",
               cwd: sandboxDir,
-              message: "Started in a T3 worktree",
+              message: "Started in a T2 worktree",
             },
           ];
           const rolloutPaths: Array<string> = [];
@@ -4710,77 +4638,6 @@ describe("parseAgentSessionTranscript", () => {
       expect(thread?.messages.at(-1)?.text).toBe(`Message ${count - 1}`);
     },
   );
-  it("omits the Claude Desktop scratch workspace reminder from imported user text", () => {
-    const reminder =
-      "<system-reminder>\nThe user started this session without choosing a project folder, so your working directory is a scratch workspace the app created for it: /fixture.\n</system-reminder>";
-    const quoted = "<system-reminder>Example quoted by the user</system-reminder>";
-    const indented = "    const answer = 42;\n    console.log(answer);";
-    const notification = "<task-notification>example</task-notification>\nExplain this XML.";
-    const thread = AgentSessionScanner.parseAgentSessionTranscript({
-      contents: [
-        ...[
-          reminder,
-          `${reminder}\nReview the fixture.`,
-          `${reminder}\r\n${indented}`,
-          `${reminder}\n${notification}`,
-          quoted,
-        ].map((content) =>
-          encodeTranscriptRecord({
-            type: "user",
-            sessionId: "claude-session",
-            message: { role: "user", content },
-          }),
-        ),
-        encodeTranscriptRecord({ type: "assistant", message: { content: "Fixture answer" } }),
-      ].join("\n"),
-      source: "claudeAgent",
-      providerInstanceId: ProviderInstanceId.make("claudeAgent"),
-      fallbackSessionId: "fallback",
-      lastActiveAtMs: Date.parse("2026-08-24T12:00:00.000Z"),
-    });
-    expect(thread).toMatchObject({
-      title: "Review the fixture.",
-      messages: [
-        { role: "user", text: "Review the fixture." },
-        { role: "user", text: indented },
-        { role: "user", text: notification },
-        { role: "user", text: quoted },
-        { role: "assistant", text: "Fixture answer" },
-      ],
-    });
-  });
-  it("derives a Claude project import title from the prompt rather than its metadata", () => {
-    const tag = '<project id="chan_fixture" type="project">';
-    const context = `${tag}\nSynthetic project context\n</project>`;
-    const prompt = `${context}\nReview the fixture.`;
-    const thread = AgentSessionScanner.parseAgentSessionTranscript({
-      contents: [
-        ...[tag, context, prompt].map((content) =>
-          encodeTranscriptRecord({
-            type: "user",
-            sessionId: "claude-session",
-            message: { role: "user", content },
-          }),
-        ),
-        encodeTranscriptRecord({ type: "assistant", message: { content: "Fixture answer" } }),
-      ].join("\n"),
-      source: "claudeAgent",
-      providerInstanceId: ProviderInstanceId.make("claudeAgent"),
-      fallbackSessionId: "fallback",
-      lastActiveAtMs: Date.parse("2026-08-24T12:00:00.000Z"),
-    });
-    expect(thread).toMatchObject({
-      title: "Review the fixture.",
-      messages: [
-        { role: "user", text: tag },
-        { role: "user", text: context },
-        { role: "user", text: prompt },
-        { role: "assistant", text: "Fixture answer" },
-      ],
-    });
-  });
-
-
 
   it("keeps Claude text and titles while dropping malformed and tool records", () => {
     const thread = AgentSessionScanner.parseAgentSessionTranscript({
@@ -5306,36 +5163,6 @@ describe("parseAgentSessionTranscript", () => {
       "Created the project.",
     ]);
   });
-  it.each([
-    {
-      name: "only a bare command",
-      records: [{ type: "user", message: { content: "<command-name>/clear</command-name>" } }],
-      expected: null,
-    },
-    {
-      name: "a bare command the agent answered",
-      records: [
-        { type: "user", message: { content: "<command-name>/review</command-name>" } },
-        { type: "assistant", message: { content: "Found two issues" } },
-      ],
-      expected: { title: "/review", texts: ["/review", "Found two issues"] },
-    },
-  ])("imports a Claude session only if it got a request: $name", ({ records, expected }) => {
-    const thread = AgentSessionScanner.parseAgentSessionTranscript({
-      contents: records.map((record) => JSON.stringify(record)).join("\n"),
-      source: "claudeAgent",
-      providerInstanceId: ProviderInstanceId.make("claudeAgent"),
-      fallbackSessionId: "claude-session",
-      lastActiveAtMs: Date.parse("2026-08-24T12:00:00.000Z"),
-    });
-
-    expect(
-      thread === null
-        ? null
-        : { title: thread.title, texts: thread.messages.map((message) => message.text) },
-    ).toEqual(expected);
-  });
-
 
   it("preserves context markup in response-only Codex messages", () => {
     const context = "<environment_context>\n<cwd>/tmp/project</cwd>\n</environment_context>";

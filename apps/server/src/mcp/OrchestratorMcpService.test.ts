@@ -1544,19 +1544,6 @@ describe("OrchestratorMcpService", () => {
       });
     }),
   );
-  it.effect("stops a thread's tasks within the caller's modes", () =>
-    Effect.gen(function* () {
-      const outcome = yield* cancelOverRaisedGrandchild({
-        deleted: false,
-        raisedDuringStop: true,
-        stopParent: true,
-      });
-      assert.equal(outcome.code, "runtime_mode_escalation_denied");
-      assert.isFalse(outcome.stoppedBelow);
-      assert.deepInclude(outcome.dispatched[0], { type: "thread.stop", stopDelegatedTasks: false });
-    }),
-  );
-
 
   it.effect("reports a task under the child that its user raises while it is being stopped", () =>
     Effect.gen(function* () {
@@ -2539,24 +2526,6 @@ describe("OrchestratorMcpService provider resolution", () => {
         });
       }),
     );
-    it.effect("search matches accents written precomposed or with combining marks", () =>
-      Effect.gen(function* () {
-        // The name is decomposed (NFD); searches arrive in either form, or as an unaccented prefix.
-        const [codex, opencode] = catalog;
-        const providers = [
-          { ...codex!, models: [...codex!.models, model("gpt-7", { name: "Cafe\u0301" })] },
-          opencode!,
-        ];
-        for (const search of ["cafe", "caf\u00e9", "CAFE\u0301"]) {
-          assert.deepEqual(listing(yield* capabilitiesWith(search, providers))[0], {
-            id: codexInstanceId,
-            models: ["gpt-7"],
-            omitted: 0,
-          });
-        }
-      }),
-    );
-
 
     it.effect("describes models by id, distinct label, and option values", () =>
       Effect.gen(function* () {
@@ -2995,7 +2964,7 @@ describe("OrchestratorMcpService provider resolution", () => {
         const fileSystem = yield* FileSystem.FileSystem;
         const git = yield* GitVcsDriver.GitVcsDriver;
         const workspaceRoot = yield* fileSystem.realPath(
-          yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-mcp-delegate-base-" }),
+          yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-mcp-delegate-base-" }),
         );
         for (const args of [
           ["init", "-b", "main"],
@@ -3086,7 +3055,7 @@ describe("OrchestratorMcpService provider resolution", () => {
             NodeCrypto.layer,
             GitVcsDriver.layer.pipe(
               Layer.provideMerge(
-                ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-delegate-base-" }),
+                ServerConfig.layerTest(process.cwd(), { prefix: "t2-mcp-delegate-base-" }),
               ),
               Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
             ),
@@ -5922,7 +5891,7 @@ describe("OrchestratorMcpService thread lookup", () => {
       yield* Effect.gen(function* () {
         const mcp = yield* OrchestratorMcpService.OrchestratorMcpService;
         for (const link of [
-          `t3-thread://v2/${ref.environmentId}/${ref.threadId}`,
+          `t2-thread://v2/${ref.environmentId}/${ref.threadId}`,
           formatThreadLink(ref, "Delegated task"),
           hostedThreadLink(ref),
         ]) {

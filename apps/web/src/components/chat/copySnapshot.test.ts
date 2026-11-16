@@ -1,14 +1,14 @@
-import { ComposerContextId, EnvironmentId } from "@t3tools/contracts";
+import { ComposerContextId, EnvironmentId } from "@t2code/contracts";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   decodeComposerContextClipboardHtml,
   encodeComposerContextFragment,
-} from "@t3tools/shared/composerContextClipboard";
+} from "@t2code/shared/composerContextClipboard";
 import { expect, it } from "vite-plus/test";
 
 import { copySnapshot } from "./copySnapshot";
 
-it.each([false])(
+it.each([false, true])(
   "preserves image bytes and snapshot metadata, custom format rejected: %s",
   async (rejectCustom) => {
     class Item {

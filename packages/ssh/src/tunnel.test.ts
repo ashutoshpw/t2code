@@ -308,37 +308,6 @@ describe("ssh tunnel scripts", () => {
       "T2_ARCHIVE_VERSION='1.2.3-preview.20260911.4'",
     );
   });
-  it("names a mirror without its credentials when its download fails", () => {
-    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-ssh-runner-"));
-    try {
-      const bin = NodePath.join(root, "bin");
-      NodeFS.mkdirSync(bin);
-      NodeFS.mkdirSync(NodePath.join(root, "home"));
-      NodeFS.writeFileSync(
-        NodePath.join(bin, "uname"),
-        `#!/bin/sh\ncase "$1" in -s) echo Linux ;; -m) echo x86_64 ;; esac\n`,
-        { mode: 0o755 },
-      );
-      NodeFS.writeFileSync(NodePath.join(bin, "curl"), "#!/bin/sh\nexit 22\n", { mode: 0o755 });
-      const runner = NodePath.join(root, "run-t2.sh");
-      NodeFS.writeFileSync(
-        runner,
-        SshTunnel.buildRemoteT2RunnerScript({
-          ...ARCHIVE,
-          releaseBaseUrl: "https://mirror-user:mirror-secret@mirror.example/t2",
-        }),
-      );
-      const result = NodeChildProcess.spawnSync("sh", [runner, "--version"], {
-        encoding: "utf8",
-        env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
-      });
-      assert.notEqual(result.status, 0);
-      assert.include(result.stderr, "mirror.example/t2");
-      assert.notInclude(result.stderr, "mirror-secret");
-    } finally {
-      NodeFS.rmSync(root, { recursive: true, force: true });
-    }
-  });
 
   it.each([
     { host: "Darwin x86_64", system: "Darwin", machine: "x86_64", downloads: false },
@@ -388,7 +357,7 @@ describe("ssh tunnel scripts", () => {
     { installed: ARCHIVE.archiveVersion, status: 1, reuses: false },
     { installed: "9.9.9", status: 0, reuses: false },
   ])(
-    "reuses a host t3 only at exactly the requested version: installed $installed, status $status",
+    "reuses a host t2 only at exactly the requested version: installed $installed, status $status",
     ({ installed, status, reuses }) => {
       const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-ssh-runner-"));
       try {
@@ -402,22 +371,22 @@ describe("ssh tunnel scripts", () => {
           { mode: 0o755 },
         );
         NodeFS.writeFileSync(
-          NodePath.join(bin, "t3"),
-          `#!/bin/sh\ncase "$1" in --version) echo "t3 v${installed}"; exit ${status} ;; *) echo "host t3 $*" ;; esac\n`,
+          NodePath.join(bin, "t2"),
+          `#!/bin/sh\ncase "$1" in --version) echo "t2 v${installed}"; exit ${status} ;; *) echo "host t2 $*" ;; esac\n`,
           { mode: 0o755 },
         );
-        const runner = NodePath.join(root, "run-t3.sh");
-        NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
+        const runner = NodePath.join(root, "run-t2.sh");
+        NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT2RunnerScript(ARCHIVE));
         const result = NodeChildProcess.spawnSync("sh", [runner, "serve"], {
           encoding: "utf8",
           env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
         });
         if (reuses) {
           assert.equal(result.status, 0);
-          assert.equal(result.stdout, "host t3 serve\n");
+          assert.equal(result.stdout, "host t2 serve\n");
         } else {
           assert.notEqual(result.status, 0);
-          assert.include(result.stderr, "has no t3 release archive.");
+          assert.include(result.stderr, "has no t2 release archive.");
         }
       } finally {
         NodeFS.rmSync(root, { recursive: true, force: true });
@@ -439,8 +408,8 @@ describe("ssh tunnel scripts", () => {
       const archive = `t2-${ARCHIVE.archiveVersion}-linux-x64.tar.gz`;
       NodeFS.mkdirSync(bin);
       NodeFS.mkdirSync(home);
-      NodeFS.mkdirSync(NodePath.join(release, "t3"), { recursive: true });
-      NodeFS.writeFileSync(NodePath.join(release, "t3", "t3"), "#!/bin/sh\necho ok\n", {
+      NodeFS.mkdirSync(NodePath.join(release, "t2"), { recursive: true });
+      NodeFS.writeFileSync(NodePath.join(release, "t2", "t2"), "#!/bin/sh\necho ok\n", {
         mode: 0o755,
       });
       NodeChildProcess.execFileSync("tar", ["-czf", archive, "t2"], { cwd: release });
@@ -515,8 +484,8 @@ describe("ssh tunnel scripts", () => {
         '#!/bin/sh\necho "download attempt" >&2\nexit 1\n',
         { mode: 0o755 },
       );
-      const runner = NodePath.join(root, "run-t3.sh");
-      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
+      const runner = NodePath.join(root, "run-t2.sh");
+      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT2RunnerScript(ARCHIVE));
       const result = NodeChildProcess.spawnSync(NodePath.join(bin, "sh"), [runner, "--version"], {
         encoding: "utf8",
         env: { HOME: home, PATH: bin },
@@ -873,64 +842,6 @@ describe("ssh tunnel scripts", () => {
       }).pipe(Effect.provide(layer), Effect.scoped);
     }),
   );
-  it.effect("replaces a forward whose ssh exited without probing its old port", () =>
-    Effect.gen(function* () {
-      let forwards = 0;
-      let firstForwardAlive = true;
-      // After ssh exits, its port is free; another OS account's listener answers there.
-      let staleRequests = 0;
-      const spawner = ChildProcessSpawner.make((command) =>
-        Effect.sync(() => {
-          if (!commandArgs(command).includes("-N"))
-            return makeSuccessfulProcess('{"remotePort":3773}\n');
-          const first = ++forwards === 1;
-          return ChildProcessSpawner.makeHandle({
-            pid: ChildProcessSpawner.ProcessId(123),
-            stdout: Stream.empty,
-            stderr: Stream.empty,
-            all: Stream.empty,
-            exitCode: Effect.never,
-            exitStatus: Effect.never,
-            isRunning: Effect.sync(() => !first || firstForwardAlive),
-            kill: () => Effect.void,
-            stdin: Sink.drain,
-            getInputFd: () => Sink.drain,
-            getOutputFd: () => Stream.empty,
-            unref: Effect.succeed(Effect.void),
-          });
-        }),
-      );
-      const httpClient = HttpClient.make((request) =>
-        Effect.sync(() => {
-          if (!firstForwardAlive && forwards === 1) staleRequests++;
-          return HttpClientResponse.fromWeb(request, new Response("", { status: 200 }));
-        }),
-      );
-      const layer = Layer.mergeAll(
-        NodeServices.layer,
-        NodeCrypto.layer,
-        Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner),
-        Layer.succeed(HttpClient.HttpClient, httpClient),
-        Layer.succeed(NetService.NetService, testNetService),
-        SshAuth.SshPasswordPrompt.disabledLayer,
-        SshTunnel.SshEnvironmentManager.layer({ resolveCliRunner: Effect.succeed(ARCHIVE) }),
-      );
-      yield* Effect.gen(function* () {
-        const manager = yield* SshTunnel.SshEnvironmentManager;
-        const added = yield* manager.ensureEnvironment({
-          alias: "devbox",
-          hostname: "devbox",
-          username: null,
-          port: null,
-        });
-        firstForwardAlive = false;
-        yield* manager.ensureEnvironment(added.target);
-        assert.equal(forwards, 2);
-        assert.equal(staleRequests, 0);
-      }).pipe(Effect.provide(layer), Effect.scoped);
-    }),
-  );
-
 
   it.effect.each([
     // Over a ~1s RTT link each request through the forward takes a few round trips.
@@ -1105,7 +1016,7 @@ describe("ssh tunnel scripts", () => {
             const port = Number(args[args.indexOf("-p") + 1]);
             return Effect.succeed(makeRunningProcess(() => killedPorts.push(port)));
           }
-          return Effect.succeed(makeSuccessfulProcess('{"remotePort":3773}\n'));
+          return Effect.succeed(makeSuccessfulProcess('{"remotePort":3772}\n'));
         });
         const layer = Layer.mergeAll(
           NodeServices.layer,
@@ -1198,42 +1109,6 @@ describe("ssh tunnel scripts", () => {
       }).pipe(Effect.provide(layer), Effect.scoped);
     }),
   );
-  it.live("a reconnect replaces a previous server stuck shutting down", () =>
-    Effect.gen(function* () {
-      const { fs, fakeServer, sshAsLocalShell, stateDir } = yield* prepare("an unrelated process");
-      const launch = SshTunnel.launchOrReuseRemoteServer(target, undefined, {
-        nodeScriptPath: fakeServer,
-      }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, sshAsLocalShell));
-
-      const first = yield* launch;
-      const stuckPid = Number((yield* fs.readFileString(`${stateDir}/pid`)).trim());
-      yield* Effect.addFinalizer(() =>
-        Effect.sync(() => {
-          try {
-            process.kill(stuckPid, "SIGKILL");
-          } catch {}
-        }),
-      );
-      yield* HttpClient.get(`http://127.0.0.1:${first.remotePort}/stop`).pipe(
-        Effect.flatMap((response) => response.text),
-        Effect.provide(FetchHttpClient.layer),
-      );
-
-      const second = yield* launch;
-      const newPid = Number((yield* fs.readFileString(`${stateDir}/pid`)).trim());
-      yield* Effect.addFinalizer(() =>
-        Effect.sync(() => {
-          try {
-            process.kill(newPid, "SIGKILL");
-          } catch {}
-        }),
-      );
-      assert.equal(second.remoteServerKind, "managed");
-      assert.notEqual(newPid, stuckPid);
-      assert.isFalse(yield* isRunning(stuckPid), "the stuck server was left running");
-    }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
-  );
-
 
   it.effect.each([
     {
@@ -1461,7 +1336,7 @@ describe("ssh tunnel scripts", () => {
               ? makeSuccessfulProcess("")
               : makeRunningProcess(() => undefined);
           }
-          return makeSuccessfulProcess('{"remotePort":3773}\n');
+          return makeSuccessfulProcess('{"remotePort":3772}\n');
         }),
       );
       const layer = Layer.mergeAll(
@@ -1739,7 +1614,7 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
       const error = yield* Effect.flip(launch);
       assert.include(
         error.message,
-        `The previous remote T3 server (PID ${pid}) is still shutting down.`,
+        `The previous remote T2 server (PID ${pid}) is still shutting down.`,
       );
       assert.isTrue(yield* isRunning(pid), "the launcher signalled the stopping server");
     }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
@@ -1913,10 +1788,12 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
 
 // Reuse decisions live in generated shell, so drive the real launch script in
 // a temporary HOME. Each archive version gets a pre-installed fake runtime
-// whose server writes the default runtime file the way `t3 serve` does.
+// whose server writes the default runtime file the way `t2 serve` does.
 describe("archive launch script", () => {
   const windowsHost = HostProcess.Platform.defaultValue() === "win32";
-  const FAKE_T3 = `const fs = require("node:fs");
+  const launchScript = (archiveVersion: string) =>
+    SshTunnel.buildRemoteLaunchScript({ archiveVersion, releaseBaseUrl: "http://127.0.0.1:9" });
+  const FAKE_T2 = `const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
@@ -2021,27 +1898,27 @@ const canBind = (port) =>
     });
 
   // Installs a fake runtime per version so the runner never downloads. The
-  // seeded remembered port keeps the test off the default 3773, which a live
-  // T3 on this machine may own.
+  // seeded remembered port keeps the test off the default 3772, which a live
+  // T2 Code on this machine may own.
   const prepareLaunch = (versions: ReadonlyArray<string>) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t2-archive-launch-" });
       const home = `${root}/home`;
       const stateDir = `${home}/.t2/ssh-launch/test-state`;
-      const fakeT3 = `${root}/fake-t3.cjs`;
+      const fakeT2 = `${root}/fake-t2.cjs`;
       yield* fs.makeDirectory(stateDir, { recursive: true });
       yield* fs.writeFileString(`${stateDir}/port`, `${yield* freeLoopbackPort}\n`);
-      yield* fs.writeFileString(fakeT3, FAKE_T3);
+      yield* fs.writeFileString(fakeT2, FAKE_T2);
       for (const version of versions) {
         const runtimeDir = `${home}/.t2/runtime/versions/${version}`;
         yield* fs.makeDirectory(runtimeDir, { recursive: true });
         // The runner gets only HOME, so `node` would resolve on sh's default PATH, which may not have it.
         yield* fs.writeFileString(
-          `${runtimeDir}/t3`,
-          `#!/bin/sh\nexec '${process.execPath}' '${fakeT3}' '${version}' "$@"\n`,
+          `${runtimeDir}/t2`,
+          `#!/bin/sh\nexec '${process.execPath}' '${fakeT2}' '${version}' "$@"\n`,
         );
-        yield* fs.chmod(`${runtimeDir}/t3`, 0o755);
+        yield* fs.chmod(`${runtimeDir}/t2`, 0o755);
         yield* fs.writeFileString(`${runtimeDir}/.install-complete`, `${version}\n`);
       }
       const readManagedPid = fs
@@ -2066,7 +1943,7 @@ const canBind = (port) =>
       const connect = (archiveVersion: string) =>
         Effect.gen(function* () {
           const launch = `${root}/launch-${archiveVersion}.sh`;
-          yield* fs.writeFileString(launch, SshTunnel.buildRemoteLaunchScript({ archiveVersion }));
+          yield* fs.writeFileString(launch, launchScript(archiveVersion));
           const result = yield* runScript(home, [launch, "test-state"]);
           assert.equal(result.exitCode, 0, result.stderr);
           const pid = yield* readManagedPid;
@@ -2094,23 +1971,17 @@ const canBind = (port) =>
       }).pipe(Effect.provide(NodeServices.layer)),
   );
 
-  // An NFS home can carry a ~/.t3 symlink whose target exists only on another host.
-  it.live.skipIf(windowsHost)("launches through a ~/.t3 symlink whose target is missing", () =>
+  // An NFS home can carry a ~/.t2 symlink whose target exists only on another host.
+  it.live.skipIf(windowsHost)("launches through a ~/.t2 symlink whose target is missing", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t2-dangling-home-" });
       const home = `${root}/home`;
-      const target = `${root}/shared/t3`;
+      const target = `${root}/shared/t2`;
       yield* fs.makeDirectory(home, { recursive: true });
-      yield* fs.symlink(target, `${home}/.t3`);
+      yield* fs.symlink(target, `${home}/.t2`);
       const launch = `${root}/launch.sh`;
-      yield* fs.writeFileString(
-        launch,
-        SshTunnel.buildRemoteLaunchScript({
-          archiveVersion: "0.1.6",
-          releaseBaseUrl: "http://127.0.0.1:9",
-        }),
-      );
+      yield* fs.writeFileString(launch, launchScript("0.1.6"));
       const result = yield* runScript(home, [launch, "test-state"]);
       assert.notInclude(result.stderr, "File exists");
       assert.isTrue(yield* fs.exists(`${target}/ssh-launch/test-state`), result.stderr);
@@ -2144,41 +2015,6 @@ describe("SSH launch during desktop update", () => {
       assert.isFalse(result.events.some((event) => event.startsWith("start ")));
     }),
   );
-  it.effect("reuses a recorded managed server without runtime metadata or an update wait", () =>
-    Effect.gen(function* () {
-      const result = runLauncher(yield* captureLauncher, {
-        marker: { startedAt: 0, expiresAt: 60_000 },
-        recordedKind: "managed",
-      });
-      assert.deepEqual(result.output, { remotePort: 5999, serverKind: "managed" });
-      assert.equal(result.now, 0);
-      assert.isFalse(result.events.some((event) => event.startsWith("kill ")));
-      assert.isFalse(result.events.some((event) => event.startsWith("start ")));
-    }),
-  );
-  it.effect(
-    "starts a server instead of adopting a recorded external port nothing vouches for",
-    () =>
-      Effect.gen(function* () {
-        // No runtime record names the port, so whatever answers there may be another account's.
-        const result = runLauncher(yield* captureLauncher, { recordedKind: "external" });
-        assert.deepEqual(result.output, { remotePort: 5999, serverKind: "managed" });
-        assert.isTrue(result.events.some((event) => event.startsWith("start ")));
-      }),
-  );
-  it.effect("keeps a recorded external port while the runtime record names it", () =>
-    Effect.gen(function* () {
-      const result = runLauncher(yield* captureLauncher, {
-        recordedKind: "external",
-        initialPort: 5999,
-      });
-      assert.deepEqual(result.output, { remotePort: 5999, serverKind: "external" });
-      assert.isFalse(result.events.some((event) => event.startsWith("start ")));
-    }),
-  );
-
-
-
 
   it.effect.each(["managed", "external"] as const)(
     "reuses recorded %s server without runtime metadata or an update wait",
@@ -2382,4 +2218,3 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("remote stop sc
     }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 });
-

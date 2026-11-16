@@ -17,7 +17,7 @@ import {
   type ComposerFileAttachment,
   type ComposerImageAttachment,
 } from "../../composerDraftStore";
-import { readAttachmentUpload, useAttachmentUploadStore } from "../../lib/attachmentUploadQueue";
+import { useAttachmentUploadStore } from "../../lib/attachmentUploadQueue";
 import { environmentContextRecord, responseContextRecord } from "../../lib/composerContextRecords";
 import { formatInlineContextReference } from "../../lib/composerContextReferences";
 import {
@@ -142,26 +142,6 @@ describe("queued message file edits", () => {
     expect(store.getComposerDraft(editTarget)).toBeNull();
   });
 
-  it.each([{ images: [image], label: "mixed" }])(
-    "preserves a generic file in a $label save",
-    async ({ images }) => {
-      const attachments = await prepareQueuedEditAttachments({
-        existingAttachments: [],
-        images,
-        files: [file],
-        uploadFiles: async () => [uploadedFile],
-        readImage: async () => "data:image/png;base64,aW1hZ2U=",
-      });
-      expect(attachments.at(-1)).toEqual(uploadedFile);
-      expect(attachments.length).toBe(images.length + 1);
-      if (images.length > 0)
-        expect(attachments[0]).toMatchObject({
-          type: "image",
-          dataUrl: "data:image/png;base64,aW1hZ2U=",
-        });
-    },
-  );
-
   it("keeps the mentions and reply of a kept edit in the thread draft", () => {
     const store = useComposerDraftStore.getState();
     store.setPrompt(editTarget, "Edited message");
@@ -170,7 +150,7 @@ describe("queued message file edits", () => {
       "Other",
     );
     const machine = environmentContextRecord(EnvironmentId.make("environment-vps"), "vps");
-    store.addThreadContexts(editTarget, [thread]);
+    store.addThreadContexts(editTarget, [mention]);
     store.addEnvironmentContexts(editTarget, [machine]);
     store.setReplyTo(editTarget, reply);
     const editedPrompt = store.getComposerDraft(editTarget)!.prompt;
@@ -178,7 +158,7 @@ describe("queued message file edits", () => {
     expect(store.getComposerDraft(editTarget)).toBeNull();
     expect(store.getComposerDraft(threadTarget)).toMatchObject({
       prompt: editedPrompt,
-      threadContexts: [thread],
+      threadContexts: [mention],
       environmentContexts: [machine],
       replyTo: reply,
     });

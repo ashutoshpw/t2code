@@ -49,7 +49,7 @@ export function buildCodexAdditionalContext(
   return {
     ...Object.fromEntries(
       t2CodeOrchestrationSections(availability.nativeSubagents).map((section, index) => [
-        `t3_code_orchestration_${String(index + 1).padStart(2, "0")}`,
+        `t2_code_orchestration_${String(index + 1).padStart(2, "0")}`,
         { kind: "application" as const, value: section },
       ]),
     ),

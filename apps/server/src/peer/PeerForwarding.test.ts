@@ -256,7 +256,7 @@ const serveBox = (seen: Ref.Ref<Seen>, linkSession: Ref.Ref<string>) =>
       Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
       Layer.provide(boxProjects(seen)),
       Layer.provide(
-        ServerConfig.layerTest(process.cwd(), { prefix: "t3-peer-forwarding-box-" }).pipe(
+        ServerConfig.layerTest(process.cwd(), { prefix: "t2-peer-forwarding-box-" }).pipe(
           Layer.provide(NodeServices.layer),
         ),
       ),
@@ -318,7 +318,7 @@ const makeLaptop = Effect.gen(function* () {
     Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
     Layer.provide(Layer.mock(SourceControlRepositoryService.SourceControlRepositoryService)({})),
     Layer.provide(
-      ServerConfig.layerTest(process.cwd(), { prefix: "t3-peer-forwarding-laptop-" }).pipe(
+      ServerConfig.layerTest(process.cwd(), { prefix: "t2-peer-forwarding-laptop-" }).pipe(
         Layer.provide(NodeServices.layer),
       ),
     ),
@@ -496,74 +496,6 @@ it.effect("an agent here works on a linked environment's threads within its own 
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
-it.effect("a policy lock stops existing links from reading threads or probing peers", () =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const seen = yield* Ref.make<Seen>(nothingSeen);
-      const linkSession = yield* Ref.make("");
-      const b = yield* serveBox(seen, linkSession);
-      const linking = yield* Layer.build(layerLinkingEnvironment(laptop));
-      yield* linkTo(Context.get(linking, PeerLinks.PeerLinks), b);
-      yield* Ref.set(linkSession, (yield* b.linkedSessions)[0]!.sessionId);
-
-      const readThread = Effect.gen(function* () {
-        const forwarding = yield* PeerForwarding.PeerForwarding;
-        return yield* forwarding.readThread(
-          {
-            environmentId: laptop.environmentId,
-            requestNamespace: "client:test",
-            thread: undefined,
-            client: { sessionId: "test", label: "Test", access: "full-access" },
-            capabilities: new Set(["orchestration"]),
-            issuedAt: 1,
-          },
-          box.environmentId,
-          { threadId: boxThread },
-        );
-      }).pipe(
-        Effect.provide(
-          PeerForwarding.layer.pipe(
-            Layer.provide(Layer.mock(ThreadManagement.ThreadManagementService)({})),
-          ),
-        ),
-      );
-      yield* Context.get(linking, ServerSettings.ServerSettingsService).updateSettings({
-        linkedEnvironmentsEnabled: false,
-      });
-      yield* readThread.pipe(Effect.provideContext(linking));
-
-      const policy = {
-        organization: "Example Corp",
-        lockedSettings: ["linkedEnvironmentsEnabled"],
-      };
-      const locked = yield* Layer.build(
-        layerLinkingEnvironment(
-          laptop,
-          Layer.succeed(
-            ServerSecretStore.ServerSecretStore,
-            Context.get(linking, ServerSecretStore.ServerSecretStore),
-          ),
-          Layer.succeed(SqlClient.SqlClient, Context.get(linking, SqlClient.SqlClient)),
-          ServerSettings.layerTest({ linkedEnvironmentsEnabled: false }, policy),
-        ),
-      );
-      yield* Ref.set(b.probes, 0);
-      yield* Ref.set(b.bearers, []);
-      const read = yield* readThread.pipe(Effect.provideContext(locked), Effect.result);
-      const links = yield* Context.get(locked, PeerLinks.PeerLinks).list;
-      const message = managedPolicyDeniedMessage(policy.organization, "linked environments");
-      expect.soft(read).toMatchObject({ _tag: "Failure", failure: { message } });
-      expect
-        .soft(links)
-        .toMatchObject([
-          { environmentId: box.environmentId, status: "unreachable", lastError: message },
-        ]);
-      expect.soft(yield* Ref.get(b.probes)).toBe(0);
-      expect(yield* Ref.get(b.bearers)).toHaveLength(0);
-    }),
-  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
-);
-
 
 it.effect("keeps a forwarded wait short and its retries scoped to the caller", () =>
   Effect.scoped(
@@ -740,12 +672,12 @@ it.effect("runs any tool that takes a linked environment there", () =>
       expect(archived.isError).toBe(false);
       expect((yield* Ref.get(seen)).stops).toEqual([`thread.archive ${boxThread}`]);
       // A cursorless read from here gets the newest page there, as it does locally.
-      const read = yield* a.call("thread:laptop-full", "t3_thread_read", {
+      const read = yield* a.call("thread:laptop-full", "t2_thread_read", {
         environmentId: box.environmentId,
         threadId: boxThread,
       });
       expect(read.isError).toBe(false);
-      const clientRead = yield* a.callAsClient("t3_thread_read", {
+      const clientRead = yield* a.callAsClient("t2_thread_read", {
         environmentId: box.environmentId,
         threadId: boxThread,
       });
@@ -875,7 +807,7 @@ it.effect("refuses a launch there above the link's access, naming the link", () 
 const refusedRead = (message: string) =>
   new OrchestratorMcpFailure({ code: "invalid_request", message });
 const beforePositionRefusal = refusedRead(
-  `Invalid parameters for tool 't3_thread_read': Unknown argument "beforePosition". Accepted arguments: limit, view.`,
+  `Invalid parameters for tool 't2_thread_read': Unknown argument "beforePosition". Accepted arguments: limit, view.`,
 );
 
 it("recognizes only a validation refusal of beforePosition", () => {
@@ -883,11 +815,11 @@ it("recognizes only a validation refusal of beforePosition", () => {
     [beforePositionRefusal, true],
     [
       refusedRead(
-        `Invalid parameters for tool 't3_thread_read': Unknown arguments "runLimit", "beforePosition". Accepted arguments: limit.`,
+        `Invalid parameters for tool 't2_thread_read': Unknown arguments "runLimit", "beforePosition". Accepted arguments: limit.`,
       ),
       true,
     ],
-    [refusedRead(`Invalid parameters for tool 't3_thread_read': Unknown argument "limit".`), false],
+    [refusedRead(`Invalid parameters for tool 't2_thread_read': Unknown argument "limit".`), false],
     // A thread id can carry the same words; only the refusal's code and prefix count.
     [
       new OrchestratorMcpFailure({

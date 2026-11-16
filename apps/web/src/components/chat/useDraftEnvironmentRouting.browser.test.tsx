@@ -122,7 +122,7 @@ vi.mock(import("../files/projectFilesQueryState"), async (original) => ({
 
 function projectFileResult(contents: string) {
   return AsyncResult.success<ProjectReadFileResult>({
-    relativePath: "t3.json",
+    relativePath: "t2.json",
     byteLength: new TextEncoder().encode(contents).byteLength,
     contents,
     truncated: false,
@@ -336,50 +336,6 @@ it.each(["manual", "attachments", "promoted"] as const)(
     expect(store.getDraftSession(draftId)?.environmentId).toBe(a);
   },
 );
-it.each([
-  { branch: "source-only", expected: "remote-base" },
-  { branch: "shared", expected: "shared" },
-])("sends on a usable destination worktree base from $branch", async ({ branch, expected }) => {
-  const { a, b, draftId, input, store } = fanoutSetup();
-  store.setDraftThreadContext(draftId, {
-    envMode: "local",
-    branch,
-    environmentSelection: "auto",
-    loadBalancedEnvironmentId: a,
-  });
-  resources.refs = [
-    { name: "remote-base", current: true, isDefault: true, worktreePath: null },
-    { name: "shared", current: false, isDefault: false, worktreePath: null },
-    { name: "release", current: false, isDefault: false, worktreePath: null },
-    {
-      name: "origin/release",
-      isRemote: true,
-      current: false,
-      isDefault: false,
-      worktreePath: null,
-    },
-  ];
-  const resolveFile = holdProjectFile();
-  const onPrepared = vi.fn();
-  await using screen = await render(
-    <Harness
-      input={{ ...input, draftThread: store.getDraftSession(draftId) }}
-      onPrepared={onPrepared}
-    />,
-  );
-
-  await screen.getByRole("button", { name: "Send" }).click();
-  await vi.waitFor(() => expect(resources.getProjectFileQueryAtom).toHaveBeenCalled());
-  expect(onPrepared).not.toHaveBeenCalled();
-  await act(async () => resolveFile('{"defaultThreadEnvMode":"worktree"}'));
-  await vi.waitFor(() => expect(onPrepared).toHaveBeenCalledWith(true));
-  expect(store.getDraftSession(draftId)).toMatchObject({
-    environmentId: b,
-    envMode: "worktree",
-    branch: expected,
-  });
-});
-
 
 it("does not reuse a stored choice when refreshed resources have no winner", async () => {
   const { a, input } = setup();

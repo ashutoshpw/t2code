@@ -3,7 +3,7 @@ import {
   type EnvironmentId,
   type ProviderThreadId,
   type ThreadId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { T, useGT } from "gt-react";
 import { type KeyboardEvent } from "react";

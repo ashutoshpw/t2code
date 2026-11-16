@@ -1469,7 +1469,7 @@ describe("orchestration v2 provider switching", () => {
           (yield* orchestrator.getThreadProjection(threadId)).runs.at(-1)?.status,
           "completed",
         );
-        // A second generation means T3 discarded the native session as full.
+        // A second generation means T2 discarded the native session as full.
         assert.equal(yield* Ref.get(generation), 1);
       }).pipe(
         Effect.provide(
@@ -2281,7 +2281,7 @@ describe("orchestration v2 provider switching", () => {
     }),
   );
 
-  // regression: #44152 agy lost the trajectory while T3 still held the thread as loaded.
+  // regression: #44152 agy lost the trajectory while T2 still held the thread as loaded.
   it.live(
     "recovers in a fresh native session when the turn start finds the native session gone",
     () =>

@@ -1,4 +1,4 @@
-import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@t3tools/contracts";
+import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@t2code/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 const server = vi.hoisted(() => ({
@@ -6,7 +6,7 @@ const server = vi.hoisted(() => ({
 }));
 vi.mock(import("../state/server"), async () => {
   const { Atom } = await import("effect/reactivity");
-  const { DEFAULT_SERVER_SETTINGS } = await import("@t3tools/contracts");
+  const { DEFAULT_SERVER_SETTINGS } = await import("@t2code/contracts");
   server.settings = Atom.make<ServerSettings>(DEFAULT_SERVER_SETTINGS);
   const nightfall = {
     id: "nightfall",
@@ -31,6 +31,7 @@ import {
   defaultThemeGeneration,
   defaultThemeToApply,
   startDefaultThemeAdoption,
+  themeSetsOwnMode,
 } from "./useDefaultTheme";
 import { getThemeSnapshot, refreshTheme } from "./useTheme";
 
@@ -121,7 +122,53 @@ describe("adopting both defaults together", () => {
       defaultAppearanceSetAt: "2026-11-13T09:00:00.000Z",
       expected: { theme: "nightfall", appearanceMode: "dark" },
     },
+    {
+      name: "the stock theme takes the mode set with it",
+      defaultTheme: "",
+      defaultAppearance: "dark" as const,
+      defaultAppearanceSetAt: "2026-11-13T10:00:00.000Z",
+      expected: { theme: "dark", appearanceMode: "dark" },
+    },
   ])("$name", ({ expected, name: _name, ...defaults }) => {
     expect(adopt({ ...defaults, defaultThemeSetAt: "2026-11-13T10:00:00.000Z" })).toEqual(expected);
+  });
+
+  it("defers theme adoption when persisting the mode generation fails", () => {
+    let failOnce = true;
+    stubWindowStorage((store, key, value) => {
+      if (failOnce && key.startsWith("t2code:default-appearance-applied:v1:")) {
+        failOnce = false;
+        throw new Error("storage write failed");
+      }
+      store.set(key, value);
+    });
+    const initialTheme = getThemeSnapshot().theme;
+    appAtomRegistry.set(server.settings, {
+      ...DEFAULT_SERVER_SETTINGS,
+      defaultTheme: "nightfall",
+      defaultThemeSetAt: "2026-11-13T10:00:00.000Z",
+      defaultAppearance: "light" as const,
+      defaultAppearanceSetAt: "2026-11-13T09:00:00.000Z",
+    });
+    try {
+      const stopFirst = startDefaultThemeAdoption();
+      try {
+        expect(getThemeSnapshot().theme).toBe(initialTheme);
+      } finally {
+        stopFirst();
+      }
+      const stopRetry = startDefaultThemeAdoption();
+      try {
+        const { theme, appearanceMode } = getThemeSnapshot();
+        expect({ theme, appearanceMode }).toEqual({
+          theme: "nightfall",
+          appearanceMode: "dark",
+        });
+      } finally {
+        stopRetry();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

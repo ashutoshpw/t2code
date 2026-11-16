@@ -17,7 +17,7 @@ it.effect("resolves the exact bundle path without Spotlight and caches the conve
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-bundle-icon-" });
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: "t2-bundle-icon-" });
     const bundle = path.join(root, "Build Output", "My App.app");
     const resources = path.join(bundle, "Contents", "Resources");
     yield* fs.makeDirectory(resources, { recursive: true });

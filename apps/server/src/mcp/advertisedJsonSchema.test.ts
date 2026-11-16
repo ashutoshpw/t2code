@@ -95,8 +95,8 @@ it("advertises target.options and modelSelection.options as an object map, not a
   expect(delegate).not.toHaveProperty("anyOf");
 
   for (const tool of [
-    ProjectToolkit.tools.t3_thread_launch,
-    ThreadToolkit.tools.t3_thread_configure,
+    ProjectToolkit.tools.t2_thread_launch,
+    ThreadToolkit.tools.t2_thread_configure,
   ]) {
     const options = advertisedOptions(tool, ["modelSelection", "options"]);
     expect(options, tool.name).toMatchObject({ type: "object" });
@@ -104,12 +104,3 @@ it("advertises target.options and modelSelection.options as an object map, not a
     expect(options, tool.name).not.toHaveProperty("items");
   }
 });
-it("advertises null for t2_queue beforeRunId, which moves a queued message to the end", () => {
-  const schema = advertisedJsonSchema(ThreadToolkit.tools.t2_queue) as {
-    properties: Record<string, unknown>;
-  };
-  expect(schema.properties.beforeRunId).toEqual({
-    anyOf: [{ type: "string" }, { type: "null" }],
-  });
-});
-

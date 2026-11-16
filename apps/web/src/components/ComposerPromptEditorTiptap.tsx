@@ -1,5 +1,5 @@
 import { useNativeFileDrag } from "../useNativeFileDrag";
-import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
+import { resolvePathLinkTarget } from "@t2code/shared/fileLinks";
 import { useAtomValue } from "@effect/atom-react";
 import { documentChipKindForFileName } from "~/pierre-icons";
 import { isProviderSkillUserInvocable } from "@t2code/client-runtime/providerSkills";
@@ -2055,7 +2055,7 @@ function ComposerPromptEditorTiptapInner(
 
   // Moving between a new-thread draft and a thread remounts the composer, so an open comment is
   // saved into the draft it leaves before this editor goes.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- saves an open citation comment into the outgoing draft when the editor unmounts
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- saves an open citation comment into the outgoing draft when the editor unmounts
   useLayoutEffect(
     () => () => {
       if (editor && !editor.isDestroyed) {

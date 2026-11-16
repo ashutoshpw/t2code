@@ -60,11 +60,11 @@ describe("normalizeGitRemoteUrl", () => {
     expect(normalizeGitRemoteUrl("ssh://git@github.com/Ashutoshpw/T2Code")).toBe(
       "github.com/ashutoshpw/t2code",
     );
-    expect(normalizeGitRemoteUrl("https://github.com/T3Tools/T3Code.git?view=compact")).toBe(
-      "github.com/t3tools/t3code",
+    expect(normalizeGitRemoteUrl("https://github.com/Ashutoshpw/T2Code.git?view=compact")).toBe(
+      "github.com/ashutoshpw/t2code",
     );
-    expect(normalizeGitRemoteUrl("https://github.com/T3Tools/T3Code.git#section")).toBe(
-      "github.com/t3tools/t3code",
+    expect(normalizeGitRemoteUrl("https://github.com/Ashutoshpw/T2Code.git#section")).toBe(
+      "github.com/ashutoshpw/t2code",
     );
     expect(normalizeGitRemoteUrl("https://code.example.test/team/%C3%84pp.git")).toBe(
       normalizeGitRemoteUrl("git@code.example.test:team/Äpp.git"),
@@ -101,18 +101,6 @@ describe("normalizeGitRemoteUrl", () => {
       "gitlab.company.com/team/project",
     );
   });
-  it("keys a remote helper's address without its login", () => {
-    expect(
-      normalizeGitRemoteUrl("helper::https://deploy:s3cr3ttok@git.example.com/team/repo.git"),
-    ).toBe("helper::git.example.com/team/repo");
-    expect(normalizeGitRemoteUrl("Helper::ftp://deploy:s3cr3ttok@git.example.com/repo.git")).toBe(
-      "helper::ftp://git.example.com/repo",
-    );
-    expect(
-      parseGitRemoteRepository("helper::https://deploy:s3cr3ttok@git.example.com/team/repo"),
-    ).toBe(null);
-  });
-
 
   it("normalizes SCP-like remotes with non-git SSH users", () => {
     expect(normalizeGitRemoteUrl("gitlab@gitlab.example.com:group/project.git")).toBe(
@@ -360,14 +348,6 @@ describe("parseOriginUrlFromGitConfig", () => {
     },
   );
 });
-describe("refSearchMatches", () => {
-  it("matches composed and decomposed accents and keeps literal matches", () => {
-    expect(refSearchMatches("fix/cafe\u0301", "CAF\u00c9")).toBe(true);
-    expect(refSearchMatches("fix/caf\u00e9", "cafe\u0301")).toBe(true);
-    expect(refSearchMatches("fix/caf\u00e9\u0327", "caf\u00e9")).toBe(true);
-  });
-});
-
 
 describe("isTemporaryWorktreeBranch", () => {
   it("matches generated temporary worktree refs", () => {

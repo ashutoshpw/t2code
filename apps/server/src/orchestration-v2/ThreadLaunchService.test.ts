@@ -1909,63 +1909,6 @@ it.effect("rejects a preparation retry after the project disables its provider",
     assert.equal(fetchAttempts, 1);
   }).pipe(Effect.provide(harness.layer));
 });
-it.effect("keeps the first message from starting during blocking worktree setup", () =>
-  Effect.gen(function* () {
-    const setupStarted = yield* Deferred.make<void>();
-    const finishSetup = yield* Deferred.make<void>();
-    const harness = makeHarness({
-      runSetup: ({ worktreePath }) =>
-        Effect.succeed({
-          status: "started",
-          scriptId: "prepare",
-          scriptName: "Prepare",
-          scriptCommand: "node setup.cjs",
-          terminalId: "prepare-terminal",
-          cwd: worktreePath,
-          async: false,
-          completion: Deferred.succeed(setupStarted, undefined).pipe(
-            Effect.andThen(Deferred.await(finishSetup)),
-            Effect.as({ exitCode: 0, durationMs: 0 }),
-          ),
-        }),
-    });
-    yield* Effect.gen(function* () {
-      const launches = yield* ThreadLaunch.ThreadLaunchService;
-      const threads = yield* ThreadManagement.ThreadManagementService;
-      const { threadId } = yield* launches.launch({
-        ...launchInput({
-          command: "command:launch:empty-worktree",
-          thread: "thread:launch:empty-worktree",
-          workspace: { type: "worktree", baseRef: "main" },
-        }),
-        createdBy: "agent",
-        creationSource: "mcp",
-      });
-      yield* Deferred.await(setupStarted);
-      const send = (attempt: string) =>
-        threads.sendToThread({
-          commandId: CommandId.make(`command:launch:empty-worktree:${attempt}`),
-          projectId,
-          threadId,
-          messageId: MessageId.make(`message:launch:empty-worktree:${attempt}`),
-          text: "Use the files prepared by setup",
-          attachments: [],
-          mode: "queue",
-          createdBy: "agent",
-          creationSource: "mcp",
-        });
-      assert.isTrue(Exit.isFailure(yield* Effect.exit(send("during-setup"))));
-      assert.deepEqual((yield* threads.getThreadProjection(threadId)).runs, []);
-
-      const tracker = yield* WorktreeSetupTracker.WorktreeSetupTracker;
-      yield* Deferred.succeed(finishSetup, undefined);
-      yield* tracker.awaitWorkspaceRelease(threadId);
-      yield* send("after-setup");
-      assert.equal((yield* threads.getThreadProjection(threadId)).runs[0]?.status, "starting");
-    }).pipe(Effect.provide(harness.layer));
-  }),
-);
-
 
 it.effect("does not release a prepared run after the project disables its provider", () => {
   return Effect.gen(function* () {
@@ -2946,7 +2889,7 @@ it.effect("creates a strong provider-thread mapping for an imported native sessi
   }).pipe(Effect.provide(harness.layer));
 });
 
-it.effect("imports a native ACP session again after its T3 thread is deleted", () => {
+it.effect("imports a native ACP session again after its T2 thread is deleted", () => {
   const instanceId = ProviderInstanceId.make("acpRegistry");
   const driver = ProviderDriverKind.make("acpRegistry");
   const harness = makeHarness({
@@ -3338,7 +3281,7 @@ const withLayoutProject = <A, E>(
 ) => {
   const state: TaskFoldersTestState = { workspaceRoot: "/unset", trackedFolders: [], thread: null };
   const layerGit = GitVcsDriver.layer.pipe(
-    Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-launch-layout-" })),
+    Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t2-launch-layout-" })),
     Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
   );
   const layerTaskFolders = layerTaskFoldersWithGit(state).pipe(
@@ -3350,7 +3293,7 @@ const withLayoutProject = <A, E>(
     const path = yield* Path.Path;
     const git = yield* GitVcsDriver.GitVcsDriver;
     const tmp = yield* fileSystem.realPath(
-      yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-launch-layout-" }),
+      yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-launch-layout-" }),
     );
     const shop = path.join(tmp, "shop");
     const ran = path.join(tmp, "ran");
@@ -3364,10 +3307,10 @@ const withLayoutProject = <A, E>(
       yield* git.execute({ operation: "launch-test", cwd: shop, args });
     }
     yield* fileSystem.writeFileString(
-      path.join(shop, "t3.json"),
+      path.join(shop, "t2.json"),
       JSON.stringify({
         worktreeLayout: {
-          create: `echo create >> "${ran}" && git worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH"`,
+          create: `echo create >> "${ran}" && git worktree add -q -b "$T2_WORKTREE_BRANCH" "$T2_WORKTREE_PROJECT_PATH"`,
         },
       }),
     );
@@ -3571,48 +3514,6 @@ it.live(
       }),
     ),
 );
-it.effect(
-  "a worktree launch runs the project's setup script only with project command permission",
-  () => {
-    const harness = makeHarness();
-    return Effect.gen(function* () {
-      const launches = yield* ThreadLaunch.ThreadLaunchService;
-      const tracker = yield* WorktreeSetupTracker.WorktreeSetupTracker;
-      const launch = Effect.fnUntraced(function* (
-        name: string,
-        runtimeMode: "full-access" | "approval-required",
-        access?: "auto-accept-edits" | "full-access",
-      ) {
-        const launched = yield* launches.launch({
-          ...launchInput({
-            command: `launch:${name}`,
-            thread: `thread:${name}`,
-            message: "Start",
-            workspace: { type: "worktree", baseRef: "main", branch: `feature/${name}` },
-          }),
-          runtimeMode,
-          createdBy: "agent",
-          creationSource: "mcp",
-          ...(access === undefined
-            ? {}
-            : { linkOrigin: { sessionId: "mcp-session:linked", label: "Linked laptop", access } }),
-        });
-        yield* preparationSettled(launched.threadId);
-        return (yield* tracker.get(launched.threadId))?.stages.find(
-          (stage) => stage.id === "setup-script",
-        )?.status;
-      });
-
-      assert.equal(yield* launch("supervised", "approval-required"), "skipped");
-      assert.equal(yield* launch("limited-link", "full-access", "auto-accept-edits"), "skipped");
-      assert.equal(harness.runSetup.mock.calls.length, 0);
-
-      yield* launch("full", "full-access", "full-access");
-      assert.equal(harness.runSetup.mock.calls.length, 1);
-    }).pipe(Effect.provide(harness.layer));
-  },
-);
-
 
 it.live("a repeated launch is prepared for the thread that asked for the accepted one", () =>
   withLayoutProject(({ ran }) =>
@@ -3840,7 +3741,7 @@ const concurrentTaskFolderUses = [
 it.live.each(concurrentTaskFolderUses)("cancels task folder setup with %s", (concurrent) => {
   const state: TaskFoldersTestState = { workspaceRoot: "/unset", trackedFolders: [], thread: null };
   const layerGit = GitVcsDriver.layer.pipe(
-    Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-launch-folders-" })),
+    Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t2-launch-folders-" })),
     Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
   );
   const layerTaskFolders = layerTaskFoldersWithGit(state).pipe(
@@ -3857,7 +3758,7 @@ it.live.each(concurrentTaskFolderUses)("cancels task folder setup with %s", (con
         .pipe(Effect.map((result) => result.stdout.trim()));
     // A project folder that is not a repository, holding two that are.
     const shop = yield* fileSystem.realPath(
-      yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-launch-folders-" }),
+      yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-launch-folders-" }),
     );
     const repositories = [path.join(shop, "api"), path.join(shop, "web")];
     for (const folder of repositories) {

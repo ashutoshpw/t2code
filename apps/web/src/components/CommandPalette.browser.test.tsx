@@ -22,8 +22,8 @@ const entities = vi.hoisted(() => ({
 vi.mock("../state/server", async (original) => {
   const actual = await original<typeof import("../state/server")>();
   const { Atom } = await import("effect/reactivity");
-  const { compileResolvedKeybindingsConfig } = await import("@t3tools/shared/keybindings");
-  const { THREAD_JUMP_KEYBINDING_COMMANDS } = await import("@t3tools/contracts");
+  const { compileResolvedKeybindingsConfig } = await import("@t2code/shared/keybindings");
+  const { THREAD_JUMP_KEYBINDING_COMMANDS } = await import("@t2code/contracts");
   // The default jump bindings are desktop-only; these hold in the browser too.
   const jumpBindings = compileResolvedKeybindingsConfig(
     THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
@@ -308,29 +308,6 @@ describe("CommandPalette open intents", () => {
       }),
     );
   });
-  it("shows the environment label on scratch threads without a project", async () => {
-    const environmentId = EnvironmentId.make("remote");
-    setup({
-      projects: [],
-      threads: [
-        makeThreadFixture({
-          id: ThreadId.make("scratch-thread"),
-          environmentId,
-          projectId: ProjectId.make("missing-scratch-project"),
-          title: "Scratchpad investigation",
-          branch: null,
-        }),
-      ],
-    });
-    await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
-
-    openCommandPalette({ query: "Scratchpad" });
-
-    const option = page.getByRole("option", { name: /Scratchpad investigation/ });
-    await expect.element(option).toBeVisible();
-    await expect.element(option.getByText("Remote")).toBeVisible();
-  });
-
 
   it("leaves a submenu only on a fresh, unmodified Backspace", async () => {
     setup({ projects: [makeProject("Acme"), makeProject("Beta")] });

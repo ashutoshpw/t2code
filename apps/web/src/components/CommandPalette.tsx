@@ -4,7 +4,6 @@ import { m, type MessageResolver } from "../i18n/messages";
 import { ThreadContextDragGhost } from "./chat/ThreadContextDragGhost";
 import { BookOpenIcon } from "lucide-react";
 import { useSpacesEnvironments } from "../state/spaces";
-import { ThreadContextDragGhost } from "./chat/ThreadContextDragGhost";
 import { threadPullRequestLinkMode } from "@t2code/client-runtime/thread-pull-request-compatibility";
 import { visibleThreadPullRequests } from "@t2code/shared/threadPullRequests";
 
@@ -1957,7 +1956,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:share-space-page",
-      title: gt("Share page"),
+      title: gt`Share page`,
       searchTerms: ["share", "page", "link", "spaces", "publish", "read only"],
       icon: <Share2Icon className={ITEM_ICON_CLASS} />,
       run: async () => {
@@ -1968,7 +1967,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:show-space-comments",
-      title: "Show comments",
+      title: gt`Show comments`,
       searchTerms: ["comments", "discussion", "notes", "spaces", "page"],
       icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
@@ -1979,7 +1978,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:spaces",
-      title: "Open Spaces",
+      title: gt`Open Spaces`,
       searchTerms: ["spaces", "pages", "documents", "library"],
       icon: <BookOpenIcon className={ITEM_ICON_CLASS} />,
       shortcutCommand: "spaces.open",
@@ -2060,7 +2059,7 @@ function OpenCommandPaletteDialog(props: {
     kind: "action",
     value: "action:scheduled-tasks",
     searchTerms: ["scheduled", "tasks", "automations", "recurring", "cron", "timer", "webhook"],
-    title: "Open scheduled tasks",
+    title: gt`Open scheduled tasks`,
     icon: <CalendarClockIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/scheduled-tasks" });
@@ -2072,7 +2071,7 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:send-later",
       searchTerms: ["send later", "schedule", "message", "delay", "timer", "remind"],
-      title: gt("Send message later"),
+      title: gt`Send message later`,
       icon: <CalendarClockIcon className={ITEM_ICON_CLASS} />,
       shortcutCommand: "composer.sendLater",
       run: async () => {

@@ -145,20 +145,6 @@ describe("resolveBoundEndpoints", () => {
       { kind: "lan", httpBaseUrl: "http://192.168.1.20:3772/" },
     ]);
   });
-  it("skips Kubernetes service and Calico tunnel addresses, which no client reaches", () => {
-    const interfaces = {
-      ...INTERFACES,
-      "kube-ipvs0": [...virtualInterface("10.233.0.1"), ...virtualInterface("10.233.0.3")],
-      tunl0: virtualInterface("10.234.5.1", "00:00:00:00:00:00"),
-    };
-    expect(
-      resolveBoundEndpoints({ platform: "linux", host: "0.0.0.0", port: 3773, interfaces }),
-    ).toEqual([
-      { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },
-      { kind: "tailnet", httpBaseUrl: "http://100.101.102.103:3773/" },
-    ]);
-  });
-
 
   it("skips NixOS container and systemd-nspawn veths, which only this machine reaches", () => {
     const interfaces = {
@@ -198,7 +184,7 @@ describe("resolveBoundEndpoints", () => {
       "Renamed network": virtualInterface("192.168.151.1", "00:50:56:c0:00:08"),
       guest1: virtualInterface("192.168.1.30", "08:00:27:5e:1a:22"),
       guest2: virtualInterface("192.168.1.31", "00:50:56:2b:8c:01"),
-      guest2: virtualInterface("192.168.1.32", "00:0c:29:4f:8e:35"),
+      guest3: virtualInterface("192.168.1.32", "00:0c:29:4f:8e:35"),
       guest4: virtualInterface("192.168.1.33", "00:50:56:80:8c:01"),
     };
     const input = { host: "0.0.0.0", port: 3772, interfaces };

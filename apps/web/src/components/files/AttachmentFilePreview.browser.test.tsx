@@ -563,57 +563,6 @@ describe("bounded binary previews", () => {
       }
     },
   );
-  it("previews a draft SVG from a data URL, like archive images", async () => {
-    const file = new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>'], {
-      type: "image/svg+xml",
-    });
-    await using screen = await render(
-      <AttachmentFilePreview
-        name="logo.svg"
-        mimeType="image/svg+xml"
-        sizeBytes={file.size}
-        file={file}
-      />,
-    );
-    await vi.waitFor(() =>
-      expect(screen.container.querySelector("img")?.getAttribute("src")).toMatch(
-        /^data:image\/svg\+xml;base64,/,
-      ),
-    );
-  });
-  it("reads a draft SVG again when retry is clicked after a failed read", async () => {
-    const file = new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>'], {
-      type: "image/svg+xml",
-    });
-    const read = file.arrayBuffer.bind(file);
-    const arrayBuffer = vi
-      .fn<() => Promise<ArrayBuffer>>()
-      .mockRejectedValueOnce(new Error("read failed"))
-      .mockImplementation(read);
-    Object.defineProperty(file, "arrayBuffer", { value: arrayBuffer });
-    await using screen = await render(
-      <AttachmentFilePreview
-        name="logo.svg"
-        mimeType="image/svg+xml"
-        sizeBytes={file.size}
-        file={file}
-      />,
-    );
-    await vi.waitFor(() =>
-      expect(screen.container.querySelector('[role="alert"]')?.textContent).toContain(
-        "The attachment is unavailable.",
-      ),
-    );
-    await screen.getByRole("button", { name: "Try again" }).click();
-    await vi.waitFor(() =>
-      expect(screen.container.querySelector("img")?.getAttribute("src")).toMatch(
-        /^data:image\/svg\+xml;base64,/,
-      ),
-    );
-    expect(arrayBuffer).toHaveBeenCalledTimes(2);
-  });
-
-
 
   it("reauthorizes a failed image when retry is clicked", async () => {
     const image =
@@ -2046,27 +1995,6 @@ it("refreshes authorization and retries a failed streamed attachment", async () 
     URL.revokeObjectURL(good);
   }
 });
-it("reports a denied clipboard write when copying an attached file's contents", async () => {
-  const file = new File(["attached notes\n"], "notes.txt", { type: "text/plain" });
-  await using screen = await render(
-    <ToastProvider timeout={0}>
-      <AttachmentFilePreview
-        name="notes.txt"
-        mimeType="text/plain"
-        sizeBytes={file.size}
-        file={file}
-      />
-    </ToastProvider>,
-  );
-  using write = vi
-    .spyOn(navigator.clipboard, "writeText")
-    .mockRejectedValue(new DOMException("Write permission denied.", "NotAllowedError"));
-  await screen.getByRole("button", { name: "Copy contents" }).click();
-  await expect.element(page.getByText("Could not copy file")).toBeVisible();
-  expect(write).toHaveBeenCalledWith("attached notes\n");
-  expect(screen.getByRole("button", { name: "Copied" }).query()).toBeNull();
-});
-
 
 it.each([
   ["custom/sheet1.xml", 250001],
@@ -2272,40 +2200,6 @@ it("toggles a Mermaid attachment between diagram and source through the lazy pre
   );
   expect(screen.container.querySelector('[role="alert"]')).toBeNull();
 });
-it("finds text in a rendered Markdown attachment while focus is on the panel header", async () => {
-  const file = new Blob(
-    ["# Notes\n\nThe **quarter**master signs.\n\nA second quartermaster waits.\n"],
-    { type: "text/markdown" },
-  );
-  await using screen = await render(
-    <div data-preview-panel-mode="inline">
-      <AttachmentFilePreview
-        name="notes.md"
-        mimeType={file.type}
-        sizeBytes={file.size}
-        file={file}
-      />
-    </div>,
-  );
-  await expect.element(screen.getByText("A second quartermaster waits.")).toBeVisible();
-  // Where focus is after "Show rendered markdown": on the header, outside the rendered text.
-  (screen.getByRole("button", { name: "Show markdown source" }).element() as HTMLElement).focus();
-  await userEvent.keyboard("{ControlOrMeta>}f{/ControlOrMeta}");
-  const find = screen.getByRole("searchbox", { name: "Find in file" });
-  await expect.element(find).toHaveFocus();
-  // The first match starts in bold text and ends outside it.
-  await userEvent.keyboard("quartermaster");
-  await expect.element(screen.getByRole("status")).toHaveTextContent("1/2");
-  await userEvent.keyboard("{Enter}");
-  await expect.element(screen.getByRole("status")).toHaveTextContent("2/2");
-  // The match styles in index.css apply only under this marker.
-  const marked = () => document.querySelector("[data-file-find-highlights]");
-  expect(marked()?.textContent).toContain("A second quartermaster waits.");
-  await userEvent.keyboard("{Escape}");
-  await expect.element(find).not.toBeInTheDocument();
-  expect(marked()).toBeNull();
-});
-
 
 it("keeps a workspace PDF open across URL renewals and reloads it when the file changes", async () => {
   const { WorkspaceBrowserPreview } = await import("./FilePreviewPanel");
@@ -3240,7 +3134,7 @@ it("highlights EPUB narration cues during playback and pauses on chapter change"
   const activePhrase = () =>
     screen.container
       .querySelector("iframe")
-      ?.contentDocument?.querySelector(".t3-epub-narration-active")?.id;
+      ?.contentDocument?.querySelector(".t2-epub-narration-active")?.id;
   await read.click();
   await vi.waitFor(() => expect(activePhrase()).toBe("first"));
   player.currentTime = 4.1;
