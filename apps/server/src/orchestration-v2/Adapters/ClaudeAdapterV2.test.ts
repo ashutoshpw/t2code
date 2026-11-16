@@ -1140,7 +1140,7 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
   });
 });
 
-describe("ClaudeAdapterV2 T3 tool instructions", () => {
+describe("ClaudeAdapterV2 T2 tool instructions", () => {
   const options = (input: {
     readonly mcp: boolean;
     readonly deviceToolsAvailable: boolean;
@@ -1175,9 +1175,9 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
     assert.notInclude(append({ mcp: false, deviceToolsAvailable: true }), "## T2 Code devices");
   });
 
-  it("gives the agent feedback line only to a session with T3 tools", () => {
+  it("gives the agent feedback line only to a session with T2 tools", () => {
     const feedback = (mcp: boolean, agentFeedback: "off" | "auto") =>
-      append({ mcp, deviceToolsAvailable: false, agentFeedback }).includes("t3_feedback");
+      append({ mcp, deviceToolsAvailable: false, agentFeedback }).includes("t2_feedback");
     assert.include(
       append({ mcp: true, deviceToolsAvailable: false, agentFeedback: "auto" }),
       AGENT_FEEDBACK_INSTRUCTIONS.auto,
@@ -1217,7 +1217,7 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
     ]);
     assert.deepEqual(await subagentContext({ mcp: true, deviceToolsAvailable: false }), []);
     assert.deepEqual(await subagentContext({ mcp: false, deviceToolsAvailable: true }), []);
-    // A custom subagent can lack T3 tools even when this session has them.
+    // A custom subagent can lack T2 tools even when this session has them.
     assert.notInclude(
       JSON.stringify(
         await subagentContext({
@@ -1226,7 +1226,7 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
           agentFeedback: "auto",
         }),
       ),
-      "t3_feedback",
+      "t2_feedback",
     );
   });
 });
@@ -12787,7 +12787,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     ),
   );
 
-  describe("warm process after the session changed outside T3", () => {
+  describe("warm process after the session changed outside T2", () => {
     const firstReply = "00000000-0000-4000-8000-000000000c01";
     const secondReply = "00000000-0000-4000-8000-000000000c02";
     const terminalPrompt = "00000000-0000-4000-8000-000000000c03";
@@ -12809,7 +12809,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       entry("user", terminalPrompt, secondReply, "Typed in the terminal") +
       entry("assistant", terminalReply, terminalPrompt, [{ type: "text", text: "Answered." }]);
 
-    // Streams one T3 turn of two reply blocks, writes the transcript, then starts the next turn.
+    // Streams one T2 turn of two reply blocks, writes the transcript, then starts the next turn.
     const nextTurnAfter = Effect.fnUntraced(function* (input: {
       readonly transcript: ((promptUuid: string) => string) | null;
       readonly backgroundShell?: boolean;
@@ -12907,11 +12907,11 @@ describe("ClaudeAdapterV2 background wake turns", () => {
 
     it.effect.each([
       {
-        name: "the session transcript gained messages outside T3",
+        name: "the session transcript gained messages outside T2",
         transcript: (promptUuid: string) => t3Turn(promptUuid) + terminalExchange,
       },
       {
-        // The terminal's rows alone are longer than the tail T3 reads first.
+        // The terminal's rows alone are longer than the tail T2 reads first.
         name: "a long terminal exchange followed its last message",
         transcript: (promptUuid: string) =>
           t3Turn(promptUuid) +
@@ -12937,7 +12937,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           entry("assistant", firstReply, promptUuid, [{ type: "text", text: "Working." }]),
       },
       {
-        name: "only bookkeeping follows T3's reply",
+        name: "only bookkeeping follows T2's reply",
         transcript: (promptUuid: string) =>
           t3Turn(promptUuid) +
           line({
@@ -12979,7 +12979,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         wakeFiresDuringRead: true,
       },
       {
-        // Longer than the tail T3 reads, and the process's own messages are not written yet.
+        // Longer than the tail T2 reads, and the process's own messages are not written yet.
         name: "a long transcript's tail holds none of its messages",
         transcript: () =>
           entry("user", "old-1", null, "x".repeat(1_200_000)) +

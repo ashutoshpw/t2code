@@ -6,8 +6,8 @@ import {
   IssueInvolvement,
   IssueListState,
   ProjectId,
-} from "@t3tools/contracts";
-import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
+} from "@t2code/contracts";
+import { splitsSurrogatePair } from "@t2code/shared/assistantCitations";
 
 /**
  * What the issues page remembers between visits; the selection in the URL is not part of it.

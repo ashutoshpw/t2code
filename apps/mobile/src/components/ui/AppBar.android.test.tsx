@@ -15,6 +15,10 @@ vi.mock("@react-navigation/native", () => ({
   useIsFocused: () => useIsFocusedMock(),
 }));
 vi.mock("./AndroidScreenHeader.android", () => ({
+  AndroidHeaderIconButton: (props: {
+    readonly accessibilityLabel: string;
+    readonly onPress: () => void;
+  }) => <button onClick={props.onPress}>{props.accessibilityLabel}</button>,
   AndroidScreenHeader: (props: {
     readonly title: string;
     readonly actions?: ReadonlyArray<{
@@ -61,7 +65,6 @@ import { AppBar } from "./AppBar.android";
 const roots: Root[] = [];
 
 afterEach(() => {
-  navigation.available = false;
   for (const root of roots.splice(0)) act(() => root.unmount());
   document.body.innerHTML = "";
 });
@@ -101,4 +104,36 @@ it("does not mount the hidden screen header while inline search is active", () =
   );
 
   expect(container.querySelector("h1")).toBeNull();
+});
+
+it("puts the search refresh in the toolbar when refreshInToolbar is set", () => {
+  const refresh = vi.fn();
+  useIsFocusedMock.mockReturnValueOnce(true);
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  roots.push(root);
+
+  act(() =>
+    root.render(
+      <AppBar
+        title="Archived"
+        search={{
+          mode: "inline",
+          value: "",
+          onChangeText: () => {},
+          placeholder: "Search",
+          onRefresh: refresh,
+          refreshInToolbar: true,
+          refreshAccessibilityLabel: "Refresh archived threads",
+        }}
+      />,
+    ),
+  );
+
+  const button = container.querySelector("button");
+  expect(button?.textContent).toBe("Refresh archived threads");
+  act(() => button?.click());
+  expect(refresh).toHaveBeenCalledOnce();
 });

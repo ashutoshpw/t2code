@@ -15,7 +15,7 @@ import {
   FilesystemBrowseResult,
   ProjectListEntriesInput,
   ProjectListEntriesResult,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { vi } from "vite-plus/test";
 
 import * as ServerConfig from "../config.ts";

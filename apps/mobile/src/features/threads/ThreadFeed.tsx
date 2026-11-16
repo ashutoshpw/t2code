@@ -2867,8 +2867,10 @@ function UserMessageContent(props: UserMessageContentProps) {
   const text = replaceComposerContextReferences(liveText, (ref) => {
     const entry = composerContextEntry(ref.kind, ref.contextId, props.context);
     const space = spaceContextEntry(entry);
-    const label = space?.label || (space && "title" in space ? space.title : displayLabel(ref.label, ref.contextId));
-    return `[${sanitizeComposerContextLabel(label, "Context")}${entry ? "" : gt(" (unavailable)")}](${formatComposerContextHref(ref.kind, ref.contextId)})`;
+    const label =
+      space?.label ||
+      (space && "title" in space ? space.title : displayLabel(ref.label, ref.contextId));
+    return `[${sanitizeComposerContextLabel(label, "Context")}${entry ? "" : gt` (unavailable)`}](${formatComposerContextHref(ref.kind, ref.contextId)})`;
   });
   const onLinkPress = (href: string) => {
     const reference = parseComposerContextHref(href);

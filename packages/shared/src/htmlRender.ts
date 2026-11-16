@@ -541,9 +541,9 @@ export function injectHtmlRenderBootstrap(html: string): string {
   return `<!doctype html><head>${markup}</head>${html}`;
 }
 
-const FILE_PREVIEW_SCROLL_METHOD = "t3/notifications/file-preview-scroll";
-const FILE_PREVIEW_RESTORE_SCROLL_METHOD = "t3/file-preview/restore-scroll";
-const FILE_PREVIEW_SCROLL_RESTORED_METHOD = "t3/notifications/file-preview-scroll-restored";
+const FILE_PREVIEW_SCROLL_METHOD = "t2/notifications/file-preview-scroll";
+const FILE_PREVIEW_RESTORE_SCROLL_METHOD = "t2/file-preview/restore-scroll";
+const FILE_PREVIEW_SCROLL_RESTORED_METHOD = "t2/notifications/file-preview-scroll-restored";
 
 export interface FilePreviewScroll {
   readonly x: number;

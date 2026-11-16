@@ -1,6 +1,6 @@
 import type * as DateTime from "effect/DateTime";
 import { msg } from "gt-react";
-import { delegatedChildIsWorking } from "@t3tools/client-runtime/state/models";
+import { delegatedChildIsWorking } from "@t2code/client-runtime/state/models";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   EnvironmentProject,
@@ -603,7 +603,7 @@ export function readResponseSubagents(
           }),
         )
         ?.title.trim() ||
-      // oxlint-disable-next-line t3code/no-untranslated-copy -- subagent title stored in the reply record sent to the agent
+      // oxlint-disable-next-line t2code/no-untranslated-copy -- subagent title stored in the reply record sent to the agent
       "Agent",
   }));
 }

@@ -1,4 +1,4 @@
-import type { ContextMenuItem, KeybindingCommand, ScopedThreadRef } from "@t3tools/contracts";
+import type { ContextMenuItem, KeybindingCommand, ScopedThreadRef } from "@t2code/contracts";
 import {
   ArchiveIcon,
   CircleCheckIcon,

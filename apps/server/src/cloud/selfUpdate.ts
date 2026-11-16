@@ -1,4 +1,3 @@
-import { NPM_PACKAGE_NAME } from "@t2code/shared/cliRelease";
 import {
   DESKTOP_UPDATE_IN_PROGRESS_MARKER_FILE,
   ServerSelfUpdateError,

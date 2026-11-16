@@ -68,13 +68,13 @@ function retryDelayMs(failures: number, random: number): number {
 }
 
 const TelemetryEnvConfig = Config.all({
-  ingestKey: envStringConfig("T2CODE_TELEMETRY_KEY").pipe(
+  ingestKey: Config.String("T2CODE_TELEMETRY_KEY").pipe(
     Config.withDefault("phc_XOWci4oZP4VvLiEyrFqkFjP4CZn55mjYYBMREK5Wd6m"),
   ),
-  ingestHost: envStringConfig("T2CODE_TELEMETRY_HOST").pipe(
+  ingestHost: Config.String("T2CODE_TELEMETRY_HOST").pipe(
     Config.withDefault("https://ingest.t2.codes"),
   ),
-  enabled: envBooleanConfig("T2CODE_TELEMETRY_ENABLED").pipe(Config.option),
+  enabled: Config.Boolean("T2CODE_TELEMETRY_ENABLED").pipe(Config.option),
   flushBatchSize: Config.Number("T2CODE_TELEMETRY_FLUSH_BATCH_SIZE").pipe(Config.withDefault(20)),
   maxBufferedEvents: Config.Number("T2CODE_TELEMETRY_MAX_BUFFERED_EVENTS").pipe(
     Config.withDefault(1_000),
@@ -135,7 +135,7 @@ export class AnalyticsService extends Context.Service<
     AnalyticsService,
     AnalyticsService.of({
       record: Effect.fn("AnalyticsService.record")(function () {
-        return Effect.void;
+        return Effect.succeed(false);
       }),
       flush: Effect.void,
       recordOwners: Effect.fn("AnalyticsService.recordOwners")(function () {

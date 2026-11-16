@@ -1,5 +1,5 @@
 import { FilePasswordPrompt } from "./FilePasswordPrompt";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@t2code/client-runtime/errors";
 /* oxlint-disable react/no-array-index-key -- Spreadsheet rows and columns retain their source positions. */
 import { formatAttachmentSize } from "@t2code/client-runtime/state/attachments";
 import type { OfficePreviewKind } from "@t2code/shared/filePreview";
@@ -164,6 +164,7 @@ function ExtendedOfficeViewer(props: {
         if (timerRef.current) clearTimeout(timerRef.current);
         setWorkbook(result);
         setCount(result.sheets.length);
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- A dedicated Worker has no target-origin argument.
         worker.postMessage({ type: "sheet-copy", sheet: selectedSheet.current });
       } else if (result.type === "sheet-copy") {
         setSheetCopy(result);

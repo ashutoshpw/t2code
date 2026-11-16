@@ -163,10 +163,10 @@ describe("acpPermissionDisposition", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const workspace = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-acp-permission-workspace-",
+        prefix: "t2-acp-permission-workspace-",
       });
       const outside = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-acp-permission-outside-",
+        prefix: "t2-acp-permission-outside-",
       });
       yield* fileSystem.symlink(outside, path.join(workspace, "linked-directory"));
       yield* fileSystem.makeDirectory(path.join(workspace, "src"));
@@ -188,10 +188,10 @@ describe("acpPermissionDisposition", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const workspace = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-acp-permission-workspace-",
+        prefix: "t2-acp-permission-workspace-",
       });
       const outside = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-acp-permission-outside-",
+        prefix: "t2-acp-permission-outside-",
       });
       // Two different files on POSIX: `target` stays in the folder, `target ` leads out of it.
       yield* fileSystem.writeFileString(path.join(workspace, "target"), "");

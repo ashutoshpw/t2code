@@ -222,7 +222,6 @@ function linkedPullRequestSnapshotStatus(
   };
 }
 
-
 export interface ThreadPullRequestBadgePresentation {
   readonly Icon: PullRequestGlyphIcon;
   readonly toneClassName: string;
@@ -434,7 +433,7 @@ function prStatusLabels(
   }
 }
 
-function resolveThreadPullRequestBadgePresentation(
+export function resolveThreadPullRequestBadgePresentation(
   {
     badge,
     number,

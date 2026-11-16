@@ -503,7 +503,7 @@ describe("device setup consent", () => {
   it.effect("names the missing npm in the host status when device support cannot install", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-device-no-npm-" });
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-device-no-npm-" });
       const installError = yield* ensureDeviceHub(baseDir).pipe(
         Effect.provideService(ProcessRunner.ProcessRunner, {
           run: (input) =>

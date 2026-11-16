@@ -114,7 +114,7 @@ it("uses a thread read's saved link and keeps unfinished calls in their requeste
   const read = {
     ...toolItem(undefined),
     type: "dynamic_tool",
-    toolName: "mcp__t3-code__t3_thread_read",
+    toolName: "mcp__t2-code__t2_thread_read",
     input: { args: { threadId, environmentId: remote } },
   } as Extract<OrchestrationV2TurnItem, { type: "dynamic_tool" }>;
   expect(threadReadTarget(read, source)).toEqual({
@@ -130,7 +130,7 @@ it("uses a thread read's saved link and keeps unfinished calls in their requeste
           thread: {
             threadId,
             title: "Saved title",
-            link: "[Saved title](<t3-thread://v2/remote/task(1)>)",
+            link: "[Saved title](<t2-thread://v2/remote/task(1)>)",
           },
         },
       },
@@ -225,7 +225,7 @@ describe("tool text output formatting", () => {
     const payload = { projects: [{ id: "project-1", title: "Example" }], nextCursor: 20 };
     const output = {
       content: JSON.stringify(payload),
-      _meta: { "io.modelcontextprotocol/serverInfo": { name: "T3 Code", version: "0.1.14" } },
+      _meta: { "io.modelcontextprotocol/serverInfo": { name: "T2 Code", version: "0.1.14" } },
       structuredContent: payload,
     };
     expect(turnItemOutputText(toolItem(output))).toBe(JSON.stringify(payload, null, 2));

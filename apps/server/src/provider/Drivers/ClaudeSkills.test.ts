@@ -89,7 +89,7 @@ it.layer(NodeServices.layer)("discoverClaudeSkills", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skills-" });
+      const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-claude-skills-" });
       const configDir = path.join(tempDir, "claude-home");
       const marketplace = path.join(tempDir, "marketplace");
       const marketplaceJson = JSON.stringify({
@@ -282,7 +282,7 @@ it.layer(NodeServices.layer)("discoverClaudeSkills", (it) => {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const tempDir = yield* fs.realPath(
-        yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skills-" }),
+        yield* fs.makeTempDirectoryScoped({ prefix: "t2-claude-skills-" }),
       );
       const configDir = path.join(tempDir, "claude-home");
       const workspace = path.join(tempDir, "workspace");
@@ -329,7 +329,7 @@ it.layer(NodeServices.layer)("discoverClaudeSkills", (it) => {
       const path = yield* Path.Path;
       // Real path: macOS temp dirs sit behind a /var -> /private/var symlink.
       const tempDir = yield* fs.realPath(
-        yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skills-" }),
+        yield* fs.makeTempDirectoryScoped({ prefix: "t2-claude-skills-" }),
       );
       const configDir = path.join(tempDir, "claude-home");
       const workspace = path.join(tempDir, "workspace");
@@ -472,7 +472,7 @@ it.layer(NodeServices.layer)("discoverClaudeSkills", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const configDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skills-" });
+      const configDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-claude-skills-" });
       const synced = path.join(configDir, "plugins", "synced");
       const organization = "11111111-2222-4333-8444-555555555555";
       const writeBucket = Effect.fn(function* (account: string, skillSuffix = "") {
@@ -582,7 +582,7 @@ it.layer(NodeServices.layer)("discoverClaudeSkills", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const configDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skills-" });
+      const configDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-claude-skills-" });
       const bucketName = "11111111-2222-4333-8444-555555555555_unbound";
       const synced = path.join(configDir, "plugins", "synced");
       const bucket = path.join(synced, bucketName);
@@ -658,7 +658,7 @@ it.layer(NodeServices.layer)("discoverClaudeSkills", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skills-" });
+      const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-claude-skills-" });
       const configDir = path.join(tempDir, "claude-home");
       const workspace = path.join(tempDir, "workspace");
       const bucketName =
@@ -786,7 +786,7 @@ it.layer(NodeServices.layer)("discoverClaudeSkills", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const workspace = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skills-" });
+      const workspace = yield* fs.makeTempDirectoryScoped({ prefix: "t2-claude-skills-" });
       const configDir = path.join(workspace, "config");
       const named = path.join(workspace, "named");
       yield* fs.makeDirectory(path.join(named, ".claude-plugin"), { recursive: true });

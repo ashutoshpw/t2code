@@ -22,8 +22,6 @@ import {
   HttpServerRequest,
   HttpServerResponse,
 } from "effect/http";
-import { ASSET_ROUTE_PREFIX } from "./assets/AssetAccess.ts";
-import { ATTACHMENT_UPLOAD_ROUTE_PREFIX } from "./assets/AttachmentUpload.ts";
 import { openMediaFile } from "./assets/MediaFile.ts";
 
 import {
@@ -116,7 +114,7 @@ describe("workspace page preview responses", () => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-file-preview-" });
+      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t2-file-preview-" });
       const page = path.join(directory, "report.html");
       const style = path.join(directory, "report.css");
       const html = "<!doctype html><html><body>☃</body></html>";
@@ -147,7 +145,7 @@ describe("workspace page preview responses", () => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-file-preview-" });
+      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t2-file-preview-" });
       const page = path.join(directory, "report.html");
       const style = path.join(directory, "report.css");
       yield* fs.writeFileString(page, "<!doctype html><html><body>☃</body></html>");
@@ -299,7 +297,7 @@ describe("desktop readiness proof", () => {
           (query: string) =>
             Effect.promise(() =>
               handler(
-                new Request(`http://172.20.84.98:3773${DESKTOP_READINESS_PROOF_PATH}${query}`),
+                new Request(`http://172.20.84.98:3772${DESKTOP_READINESS_PROOF_PATH}${query}`),
               ),
             ),
       ),

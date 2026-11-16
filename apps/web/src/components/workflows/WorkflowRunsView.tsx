@@ -3,7 +3,7 @@ import {
   type EnvironmentId,
   type WorkflowRunsSnapshot,
   type WorkflowRunSubject,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react";
 import { WorkflowIcon } from "lucide-react";
 import * as Schema from "effect/Schema";
@@ -53,7 +53,7 @@ import {
   type WorkflowListTab,
   type WorkflowRunNode,
   workflowRunInvolves,
-} from "@t3tools/client-runtime/workflows";
+} from "@t2code/client-runtime/workflows";
 
 const EMPTY_SET: ReadonlySet<string> = new Set();
 const EMPTY_RECORD = {} as const;
@@ -303,7 +303,7 @@ export function WorkflowRunsView({
   const targetTitle = shown?.run.title ?? gt`Workflow run`;
   const ready = Boolean(live.data && !live.error);
   const named = selectedRunId !== null;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the right panel store's tab on the run shown
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- keeps the right panel store's tab on the run shown
   useEffect(() => {
     if (!ready || rememberedRunId !== null) return;
     const panels = useRightPanelStore.getState();

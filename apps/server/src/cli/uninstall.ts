@@ -39,7 +39,7 @@ export class CliUninstallError extends Schema.TaggedError<CliUninstallError>()(
 export interface UninstallPlan {
   readonly service: boolean;
   readonly otherHomeService: string | undefined;
-  /** The unit of an installed service whose T3 home could not be read. */
+  /** The unit of an installed service whose T2 home could not be read. */
   readonly unknownHomeService: string | undefined;
   readonly versionsDir: string;
   readonly launchers: ReadonlyArray<string>;
@@ -81,7 +81,7 @@ const ownsLauncher = Effect.fn("cli.uninstall.owns_launcher")(function* (
     .pipe(Effect.orElseSucceed(() => versionsDir));
   const scriptTarget = platform === "win32" ? undefined : yield* readPosixLauncherTarget(launcher);
   // The link or script text keeps a pruned (dangling) target; the real path sees through a
-  // symlinked T3 home.
+  // symlinked T2 home.
   const targets =
     platform === "win32"
       ? [
@@ -130,7 +130,7 @@ export const findRecordedLaunchers = Effect.fn("cli.uninstall.find_recorded_laun
 });
 
 // cmd.exe needs verbatim quoting and literal paths, with delayed expansion disabled. The shell
-// starts in System32 and runs ping from there, whatever directory `t3 uninstall` was run in.
+// starts in System32 and runs ping from there, whatever directory `t2 uninstall` was run in.
 // Detached, it has no console, so ping would open a window of its own without headless conhost.
 export function spawnWindowsRemoval(environment: NodeJS.ProcessEnv, dir: string) {
   const ping = windowsSystem32Path(environment, "ping.exe");
@@ -223,7 +223,7 @@ export const uninstallCommand = Command.make("uninstall", {
 const logLeftService = (plan: UninstallPlan) =>
   plan.unknownHomeService !== undefined
     ? Console.log(
-        `A T2 Code service definition was found, but its T3 home could not be determined, so it was not removed. Check ${plan.unknownHomeService}.`,
+        `A T2 Code service definition was found, but its T2 home could not be determined, so it was not removed. Check ${plan.unknownHomeService}.`,
       )
     : plan.otherHomeService === undefined
       ? Effect.void
@@ -280,7 +280,7 @@ const runUninstall = Effect.fn("cli.uninstall.run")(function* (input: {
 
   // The prompt can wait a long time; keep a service or launcher that changed hands meanwhile.
   if (plan.service && (yield* service.status).otherBaseDir !== undefined) {
-    yield* Console.log("Left the background service: it now serves another T3 home.");
+    yield* Console.log("Left the background service: it now serves another T2 home.");
   } else if (plan.service) {
     yield* service.uninstall;
     yield* Console.log("Removed the background service.");

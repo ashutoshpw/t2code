@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { workflowReferenceThreadId } from "@t3tools/client-runtime/workflows";
-import { EnvironmentId, type WorkflowRunSubject } from "@t3tools/contracts";
+import { workflowReferenceThreadId } from "@t2code/client-runtime/workflows";
+import { EnvironmentId, type WorkflowRunSubject } from "@t2code/contracts";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { FileCode2Icon } from "lucide-react";
@@ -207,7 +207,7 @@ export function WorkflowsPage() {
     if (event.repeat) return;
     toggleRunPanel();
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the document right panel shortcut
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- subscribes to the document right panel shortcut
   useEffect(() => {
     document.addEventListener("keydown", onRightPanelKeyDown);
     return () => document.removeEventListener("keydown", onRightPanelKeyDown);
@@ -299,7 +299,7 @@ export function WorkflowsPage() {
                 <SelectTrigger
                   size="sm"
                   className="w-auto max-w-72"
-                  aria-label={gt({ context: "a T3 Code server to pick" })`Environment`}
+                  aria-label={gt({ context: "a T2 Code server to pick" })`Environment`}
                 >
                   <SelectValue>
                     {away ??

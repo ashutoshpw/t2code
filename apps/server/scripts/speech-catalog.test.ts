@@ -2,8 +2,7 @@
 import * as NodeFS from "node:fs";
 
 import { catalog } from "@handy-computer/models";
-import { recommendSpeechModels } from "@t3tools/shared/speech";
-import policy from "../../../packages/shared/src/speechRecommendationPolicy.json" with { type: "json" };
+import { recommendSpeechModels, speechRecommendationPolicy } from "@t2code/shared/speech";
 import { expect, it } from "vite-plus/test";
 
 import manifest from "../package.json" with { type: "json" };
@@ -18,7 +17,10 @@ const generate = (models = catalog.models) =>
 
 it("reproduces the bundled registry byte for byte without upstream requests", async () => {
   const { fastCpuMaxWaitSeconds, ...methodology } = catalog.methodology;
-  expect(policy).toEqual({ ...methodology, fastMaxWaitSeconds: fastCpuMaxWaitSeconds });
+  expect(speechRecommendationPolicy).toEqual({
+    ...methodology,
+    fastMaxWaitSeconds: fastCpuMaxWaitSeconds,
+  });
   expect(NodeFS.readFileSync(new URL("../src/speech/catalog.json", import.meta.url), "utf8")).toBe(
     await renderSpeechCatalog(
       catalog.data,
@@ -69,7 +71,7 @@ it("reproduces the bundled registry byte for byte without upstream requests", as
   }
 });
 
-it("preserves Handy's accelerated balanced pick after filtering T3's offered candidates", () => {
+it("preserves Handy's accelerated balanced pick after filtering T2's offered candidates", () => {
   const offered = generate().models;
   const sources = catalog.models.filter((model) =>
     offered.some(({ id }) => id === model.repository),

@@ -667,7 +667,7 @@ const boxToolkitLayer = (thread: BoxThread) => {
     Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
     Layer.provide(Layer.mock(SourceControlRepositoryService.SourceControlRepositoryService)({})),
     Layer.provide(
-      ServerConfig.layerTest(process.cwd(), { prefix: "t3-remote-delegation-box-" }).pipe(
+      ServerConfig.layerTest(process.cwd(), { prefix: "t2-remote-delegation-box-" }).pipe(
         Layer.provide(NodeServices.layer),
       ),
     ),
@@ -1115,7 +1115,7 @@ const captureThreadReads = (nativeFetch: typeof globalThis.fetch) => {
       } = JSON.parse(body);
       if (
         rpc.method === "tools/call" &&
-        rpc.params?.name === "t3_thread_read" &&
+        rpc.params?.name === "t2_thread_read" &&
         rpc.params.arguments !== undefined
       ) {
         reads.push(rpc.params.arguments);
@@ -1482,7 +1482,7 @@ it.effect.each([
         const a = yield* makeLaptop(database, offers);
         yield* linkTo(a.links, b, access);
         const effort = { id: "reasoningEffort", value: "high" };
-        const mode = { id: "_t3/session-mode", value: "yolo" };
+        const mode = { id: "_t2/session-mode", value: "yolo" };
         yield* seedParent(a, { ...modelSelection, options: [effort, mode] });
 
         const result = yield* a.call("delegate_task", {
@@ -3055,14 +3055,14 @@ it.effect("cancelling a queued follow-up task there cancels only its own run", (
       yield* Ref.set(thread.real, box_.threads);
 
       type Sent = { taskId?: NodeId; runId: RunId; delivery: string };
-      const busy = yield* a.call("t3_thread_send", {
+      const busy = yield* a.call("t2_thread_send", {
         environmentId: box.environmentId,
         threadId: remoteId,
         message: "Now run the slow suite too.",
       });
       expect(busy.isError, JSON.stringify(busy.content)).toBe(false);
       const busySent = busy.structuredContent as Sent;
-      const queued = yield* a.call("t3_thread_send", {
+      const queued = yield* a.call("t2_thread_send", {
         environmentId: box.environmentId,
         threadId: remoteId,
         message: "Then the flaky suite.",

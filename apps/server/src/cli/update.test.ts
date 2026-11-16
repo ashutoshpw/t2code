@@ -119,7 +119,7 @@ it.effect(
       );
       assert.equal(
         unauthenticated.message,
-        "No published preview release was found. If it's behind auth, run `t3 update --channel preview --github-token $(gh auth token)`.",
+        "No published preview release was found. If it's behind auth, run `t2 update --channel preview --github-token $(gh auth token)`.",
       );
 
       const rejected = yield* resolveNewestVersion("preview", "bad-token").pipe(
@@ -299,7 +299,7 @@ it.layer(NodeServices.layer)("t2 update launcher", (it) => {
       const root = yield* fs.makeTempDirectoryScoped();
       const baseDir = path.join(root, "home");
       const runtimeDir = path.join(baseDir, "runtime");
-      const launcher = path.join(root, "custom bin", "t3.cmd");
+      const launcher = path.join(root, "custom bin", "t2.cmd");
       const launchedAs = path.join(runtimeDir, "versions", "1.0.0", "t3.exe");
       const targetEntryPath = path.join(runtimeDir, "versions", "2.0.0", "t3.exe");
       yield* fs.makeDirectory(runtimeDir, { recursive: true });
@@ -504,7 +504,7 @@ it.layer(NodeServices.layer)("t2 update launcher", (it) => {
   );
 
   it.effect.each(["recording", "repointing"] as const)(
-    "never leaves a repointed launcher unrecorded when t3 update dies while %s",
+    "never leaves a repointed launcher unrecorded when t2 update dies while %s",
     (step) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -519,11 +519,11 @@ it.layer(NodeServices.layer)("t2 update launcher", (it) => {
             ...fs,
             writeFileString: (path, data, options) =>
               step === "recording" && path === launchersFile
-                ? Effect.die("t3 update was killed")
+                ? Effect.die("t2 update was killed")
                 : fs.writeFileString(path, data, options),
             rename: (from, to) =>
               step === "repointing" && to === launcher
-                ? Effect.die("t3 update was killed")
+                ? Effect.die("t2 update was killed")
                 : fs.rename(from, to),
           }),
           Effect.exit,
@@ -625,13 +625,13 @@ const withoutTerminals = Effect.acquireRelease(
     }),
 );
 
-it.layer(NodeServices.layer)("t3 update with a background service", (it) => {
+it.layer(NodeServices.layer)("t2 update with a background service", (it) => {
   it.effect("names the version a service with a pending restart still runs", () =>
     Effect.gen(function* () {
       yield* withoutTerminals;
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3 update " });
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2 update " });
       const version = packageJson.version;
       const runtime = pinnedRuntimePaths(path, baseDir, version, "linux");
       yield* fs.makeDirectory(runtime.versionDir, { recursive: true });
@@ -639,7 +639,7 @@ it.layer(NodeServices.layer)("t3 update with a background service", (it) => {
       yield* fs.writeFileString(runtime.sentinelPath, `${version}\n`);
       const unitPath = path.join(baseDir, "t2code.service");
       const logPath = path.join(baseDir, "boot-service.log");
-      // An earlier `t3 update` pointed the service at this version without restarting it.
+      // An earlier `t2 update` pointed the service at this version without restarting it.
       const service = Layer.mock(BootService.BootService, {
         status: Effect.succeed<BootService.BootServiceStatus>({
           supported: true,
@@ -709,7 +709,7 @@ it.layer(NodeServices.layer)("t3 update with a background service", (it) => {
   );
 });
 
-it.layer(NodeServices.layer)("t3 update with a service whose home it cannot read", (it) => {
+it.layer(NodeServices.layer)("t2 update with a service whose home it cannot read", (it) => {
   it.effect("says the service's home could not be determined, not that it serves another", () =>
     Effect.gen(function* () {
       yield* withoutTerminals;
@@ -775,10 +775,10 @@ it.layer(NodeServices.layer)("t3 update with a service whose home it cannot read
         ),
       );
 
-      assert.notInclude(output, "another T3 home");
+      assert.notInclude(output, "another T2 home");
       assert.include(
         output,
-        `A background service definition was found, but its T3 home could not be determined, so it was left unchanged. Check ${unitPath}.`,
+        `A background service definition was found, but its T2 home could not be determined, so it was left unchanged. Check ${unitPath}.`,
       );
     }).pipe(
       Effect.provideService(HostProcess.Platform, "linux"),
@@ -787,7 +787,7 @@ it.layer(NodeServices.layer)("t3 update with a service whose home it cannot read
   );
 });
 
-it.layer(NodeServices.layer)("t3 update checks the database before switching", (it) => {
+it.layer(NodeServices.layer)("t2 update checks the database before switching", (it) => {
   const preflightOutput = (stdout: string, code = 0) => ({
     stdout,
     stderr: code === 0 ? "" : "Unknown command: __service-preflight",
@@ -798,34 +798,34 @@ it.layer(NodeServices.layer)("t3 update checks the database before switching", (
     stdoutInvalidUtf8: false,
     stderrInvalidUtf8: false,
   });
-  const blockedReason = "This database has migrations that t3@0.1.8 does not know: 79_example.";
+  const blockedReason = "This database has migrations that t2@0.0.43 does not know: 79_example.";
 
   it.effect.each([
     {
       name: "installs an older target that accepts this database",
-      targetVersion: "0.1.8",
+      targetVersion: "0.0.43",
       launcherProtocol: 3,
       preflight: preflightOutput(
-        JSON.stringify({ status: "ready", version: "0.1.8", launcherProtocol: 3 }),
+        JSON.stringify({ status: "ready", version: "0.0.43", launcherProtocol: 3 }),
       ),
       failure: undefined,
     },
     {
       name: "refuses an older target the database is too new for",
-      targetVersion: "0.1.8",
+      targetVersion: "0.0.43",
       launcherProtocol: 3,
       preflight: preflightOutput(
-        JSON.stringify({ status: "blocked", version: "0.1.8", reason: blockedReason }),
+        JSON.stringify({ status: "blocked", version: "0.0.43", reason: blockedReason }),
       ),
       failure: blockedReason,
     },
     {
       name: "refuses an older target too old to check the database",
-      targetVersion: "0.1.8",
+      targetVersion: "0.0.43",
       launcherProtocol: 3,
       preflight: preflightOutput("", 1),
       failure:
-        "t3@0.1.8 could not confirm it supports this database (its check exited with code 1), so t3 did not switch to it.",
+        "t2@0.0.43 could not confirm it supports this database (its check exited with code 1), so t2 did not switch to it.",
     },
     {
       // Newer builds keep accepting the current launcher protocol, which may drop 3.
@@ -869,7 +869,7 @@ it.layer(NodeServices.layer)("t3 update checks the database before switching", (
           }
           // A target's --version always answers, whatever its database support.
           return input.args?.includes("--version") === true
-            ? Effect.succeed(preflightOutput(`t3 v${targetVersion}\n`))
+            ? Effect.succeed(preflightOutput(`t2 v${targetVersion}\n`))
             : unrelatedLsof.run(input);
         },
       });
@@ -963,7 +963,7 @@ it.layer(NodeServices.layer)("t3 update checks the database before switching", (
 
       assert.equal(
         error.message,
-        "No release archive was found for t3@99.0.0. If it's behind auth, run `t3 update 99.0.0 --yes --github-token $(gh auth token)`.",
+        "No release archive was found for t2@99.0.0. If it's behind auth, run `t2 update 99.0.0 --yes --github-token $(gh auth token)`.",
       );
     }).pipe(
       Effect.provideService(HostProcess.Platform, "linux"),

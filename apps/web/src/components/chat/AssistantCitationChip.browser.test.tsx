@@ -48,7 +48,7 @@ vi.mock(import("../../state/environments"), async (importOriginal) => ({
 vi.mock(import("../../speech/runEnvironmentSpeech"), () => ({
   runEnvironmentSpeech: Effect.runPromise as never,
 }));
-vi.mock(import("@t3tools/client-runtime/voice-input"), async (importOriginal) => ({
+vi.mock(import("@t2code/client-runtime/voice-input"), async (importOriginal) => ({
   ...(await importOriginal()),
   getEnvironmentSpeechStatus: (() =>
     Effect.succeed({

@@ -323,7 +323,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           {spacesSupported ? (
             <SidebarUtilityItem
               icon={<BookOpenIcon />}
-              label="Spaces"
+              label={gt`Spaces`}
               onClick={() => {
                 closeMobileSidebar();
                 void navigate({ to: "/spaces" });
@@ -340,7 +340,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
       {!isOnUtilityPage && issuesSupported ? (
         <SidebarUtilityItem
           icon={<IssueGlyph.issue />}
-          label={gt("Issues", { $context: "sidebar link to the list of issues" })}
+          label={gt({ context: "sidebar link to the list of issues" })`Issues`}
           onClick={handleIssuesClick}
         />
       ) : null}

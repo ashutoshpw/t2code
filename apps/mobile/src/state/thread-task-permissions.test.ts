@@ -273,7 +273,6 @@ beforeEach(() => {
     contextDraft: undefined,
     modelSelection: undefined,
     runtimeMode: undefined,
-    contextDraft: undefined,
   };
   state.freshPending = false;
   state.questionDrafts = {};

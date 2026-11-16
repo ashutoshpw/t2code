@@ -1,6 +1,6 @@
-import type { OrchestrationV2FileChangeDetail, OrchestrationV2TurnItem } from "@t3tools/contracts";
-import { turnItemHasDetail } from "@t3tools/client-runtime/work-log/item-detail";
-import { resolveWorkspaceFilePath } from "@t3tools/shared/path";
+import type { OrchestrationV2FileChangeDetail, OrchestrationV2TurnItem } from "@t2code/contracts";
+import { turnItemHasDetail } from "@t2code/client-runtime/work-log/item-detail";
+import { resolveWorkspaceFilePath } from "@t2code/shared/path";
 
 function editPath(path: string, workspaceRoot: string | undefined): string {
   return workspaceRoot ? resolveWorkspaceFilePath(path, workspaceRoot) : path;

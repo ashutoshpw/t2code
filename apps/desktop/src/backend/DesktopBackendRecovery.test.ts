@@ -108,7 +108,7 @@ describe.runIf(NodeProcess.platform === "darwin" || NodeProcess.platform === "li
       async () => {
         await using cleanup = new AsyncDisposableStack();
         const stateDir = await NodeFSP.realpath(
-          await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-record-")),
+          await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t2-record-")),
         );
         cleanup.defer(() => NodeFSP.rm(stateDir, { recursive: true, force: true }));
         const directory = NodePath.join(stateDir, "t3code-backend-recovery");
@@ -156,7 +156,7 @@ describe.runIf(NodeProcess.platform === "darwin" || NodeProcess.platform === "li
     it("releases a frozen orphan's port and leaves a backend with a live launcher running", async () => {
       await using cleanup = new AsyncDisposableStack();
       const appDataDirectory = await NodeFSP.mkdtemp(
-        NodePath.join(NodeOS.tmpdir(), "t3-backend-recovery-"),
+        NodePath.join(NodeOS.tmpdir(), "t2-backend-recovery-"),
       );
       cleanup.defer(() => NodeFSP.rm(appDataDirectory, { recursive: true, force: true }));
       // The first launcher records ownership before the home exists.
@@ -216,11 +216,11 @@ describe.runIf(NodeProcess.platform === "darwin" || NodeProcess.platform === "li
       async () => {
         await using cleanup = new AsyncDisposableStack();
         const appDataDirectory = await NodeFSP.realpath(
-          await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-appimage-recovery-")),
+          await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t2-appimage-recovery-")),
         );
         cleanup.defer(() => NodeFSP.rm(appDataDirectory, { recursive: true, force: true }));
         const stateDir = NodePath.join(appDataDirectory, "home");
-        const appImage = NodePath.join(appDataDirectory, "T3-Code.AppImage");
+        const appImage = NodePath.join(appDataDirectory, "T2-Code.AppImage");
         await NodeFSP.writeFile(appImage, "");
         // The previous launch ran from another mount, so its executable path differs from ours.
         const previousMount = NodePath.join(appDataDirectory, "mount-previous");

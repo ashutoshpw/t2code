@@ -1,6 +1,6 @@
-import { errorDisplayMessage, thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage, thrownErrorMessage } from "@t2code/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
-import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
+import { managedCapabilityDenial } from "@t2code/client-runtime/contract-labels";
 import { SessionPermissions } from "./SessionPermissions";
 import { useSearch } from "@tanstack/react-router";
 import { ChevronRightIcon, EllipsisIcon } from "lucide-react";
@@ -1807,8 +1807,8 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
           <LocalEnvironmentSetting />
           {primaryEnvironment && primaryEnvironmentId ? (
             <SettingsRow
-              title="Environment name"
-              description="Shown to clients connected to this environment. Clear the name to use the machine name."
+              title={gt`Environment name`}
+              description={gt`Shown to clients connected to this environment. Clear the name to use the machine name.`}
               control={
                 <EnvironmentLabelControl
                   environmentId={primaryEnvironmentId}

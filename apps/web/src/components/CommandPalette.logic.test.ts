@@ -1,4 +1,4 @@
-import { threadKey } from "@t3tools/client-runtime/state/entities";
+import { threadKey } from "@t2code/client-runtime/state/entities";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@t2code/contracts";
 import type { Thread } from "../types";

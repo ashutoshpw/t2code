@@ -461,20 +461,20 @@ describe("pressure levels", () => {
     expect(HostResources.nextPressureLevels(levels(previous), sample)).toEqual(levels(expected));
   });
 
-  it("does not say memory is slowing agents while only a job outside T3 stalls at its own limit", () => {
+  it("does not say memory is slowing agents while only a job outside T2 stalls at its own limit", () => {
     // Host-wide `full` tracks one cgroup throttled at its own limit while the agents never wait.
     const sample = { ...quiet, memorySome: 35, memoryFull: 33, agentsMemoryFull: 0 };
     expect(HostResources.nextPressureLevels(levels({}), sample).memory).not.toBe("severe");
   });
 
-  it("does not call the CPU overloaded while only a job outside T3 waits on its own cpu.max", () => {
+  it("does not call the CPU overloaded while only a job outside T2 waits on its own cpu.max", () => {
     // Host CPU PSI counts tasks held back by one cgroup's quota while most cores sit idle.
     const capped = { ...quiet, cpuSome: 59.5, cpuIdle: 0.78 };
     expect(HostResources.nextPressureLevels(levels({}), capped).cpu).toBe("none");
     expect(HostResources.nextPressureLevels(levels({ cpu: "severe" }), capped).cpu).toBe("none");
   });
 
-  it("stops blaming memory once the agents recover while a job outside T3 keeps stalling", () => {
+  it("stops blaming memory once the agents recover while a job outside T2 keeps stalling", () => {
     const outside = { ...quiet, memorySome: 35, memoryFull: 33, memoryAvailableShare: 0.18 };
     let current = HostResources.nextPressureLevels(levels({}), {
       ...outside,
@@ -571,7 +571,7 @@ describe("HostResources pressure on Linux", () => {
     }).pipe(Effect.provide(pressured({}))),
   );
 
-  it.effect("ignores CPU pressure from a cgroup outside T3 while the CPUs sit mostly idle", () =>
+  it.effect("ignores CPU pressure from a cgroup outside T2 while the CPUs sit mostly idle", () =>
     Effect.gen(function* () {
       setup(0.25);
       expect((yield* readPressure).cpu).toBe("none");

@@ -5,8 +5,8 @@ import {
 } from "@t2code/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { foldSearchQuery, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
-import { threadSearchPullRequests } from "@t3tools/shared/threadPullRequests";
+import { foldSearchQuery, scoreThreadSearch } from "@t2code/shared/paletteSearch";
+import { threadSearchPullRequests } from "@t2code/shared/threadPullRequests";
 
 import {
   legacyThreadPullRequestKey,
@@ -53,7 +53,7 @@ function link(
 ): ThreadPullRequestLink {
   return {
     host: "github.com",
-    repository: "pingdotgg/t3code",
+    repository: "ashutoshpw/t2code",
     number,
     url: `https://github.com/ashutoshpw/t2code/pull/${number}`,
     source: "manual",
@@ -405,7 +405,7 @@ describe("chain selection and badge state", () => {
 
   it("keeps branch matching case-sensitive while ignoring repository case", () => {
     const bottom = link(1, {
-      repository: "PingDotGG/T3code",
+      repository: "AshutoshPW/T2Code",
       snapshot: snapshot({ headBranch: "Base" }),
     });
     const top = link(2, { snapshot: snapshot({ headBranch: "top", baseBranch: "base" }) });
@@ -463,9 +463,9 @@ describe("chain selection and badge state", () => {
 describe("threadSearchPullRequests", () => {
   const branchPullRequest = {
     projectId: ProjectId.make("project"),
-    repository: "PingDotGG/T3Code",
+    repository: "AshutoshPW/T2Code",
     number: 42,
-    url: "https://github.com/pingdotgg/t3code/pull/42",
+    url: "https://github.com/ashutoshpw/t2code/pull/42",
   };
 
   it("drops a branch PR that duplicates a titled link", () => {
@@ -483,7 +483,7 @@ describe("threadSearchPullRequests", () => {
       {
         number: 42,
         title: "Fix login crash",
-        references: ["pingdotgg/t3code#42", "https://github.com/pingdotgg/t3code/pull/42"],
+        references: ["ashutoshpw/t2code#42", "https://github.com/ashutoshpw/t2code/pull/42"],
       },
     ]);
   });
@@ -556,7 +556,7 @@ describe("threadSearchPullRequests", () => {
         {
           number: 42,
           title: "Fix auth",
-          references: ["pingdotgg/t3code#42", url, branchPullRequest.url],
+          references: ["ashutoshpw/t2code#42", url, branchPullRequest.url],
         },
       ]);
       expect(
@@ -580,7 +580,7 @@ describe("threadPullRequestSearchTerms", () => {
       ],
     });
     expect(terms).toContain("#12");
-    expect(terms).toContain("pingdotgg/t3code#12");
+    expect(terms).toContain("ashutoshpw/t2code#12");
     expect(terms).toContain("https://github.com/ashutoshpw/t2code/pull/12");
     expect(terms).toContain("Fix login");
     expect(terms).toContain("#34");
@@ -591,7 +591,7 @@ describe("threadPullRequestSearchTerms", () => {
 it("searches the legacy projection when old environments decode to an empty links list", () => {
   const linkedPullRequest = {
     projectId: ProjectId.make("project"),
-    repository: "pingdotgg/t3code",
+    repository: "ashutoshpw/t2code",
     number: 12,
     url: "https://github.com/ashutoshpw/t2code/pull/12",
   };

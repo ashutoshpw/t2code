@@ -308,11 +308,11 @@ describe("releaseManagedTunnelOnShutdown", () => {
           challenge,
           relayIssuer,
           endpoint: {
-            httpBaseUrl: "http://127.0.0.1:3773",
-            wsBaseUrl: "ws://127.0.0.1:3773",
+            httpBaseUrl: "http://127.0.0.1:3772",
+            wsBaseUrl: "ws://127.0.0.1:3772",
             providerKind: "manual",
           },
-          origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+          origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
         });
         const environmentKeys =
           yield* EnvironmentKeys.getOrCreateEnvironmentKeyPairFromSecretStore(store);
@@ -763,7 +763,7 @@ describe("releaseManagedTunnelOnShutdown", () => {
       expect((yield* link.linkState()).linkRevoked).toBe(revoked && !partialDrop);
       const relink = Effect.gen(function* () {
         if (startup) {
-          yield* link.reconcileDesiredLinkIfStillDesired("http://127.0.0.1:3773");
+          yield* link.reconcileDesiredLinkIfStillDesired("http://127.0.0.1:3772");
         } else {
           yield* link.applyRelayConfig({
             relayUrl: "https://relay.example.test",
@@ -815,8 +815,8 @@ describe("releaseManagedTunnelOnShutdown", () => {
             cloudUserId: "user-456",
             environmentId: "env_123",
             endpoint: {
-              httpBaseUrl: "http://127.0.0.1:3773",
-              wsBaseUrl: "ws://127.0.0.1:3773",
+              httpBaseUrl: "http://127.0.0.1:3772",
+              wsBaseUrl: "ws://127.0.0.1:3772",
               providerKind: "manual",
             },
             endpointRuntime: null,

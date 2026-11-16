@@ -954,7 +954,7 @@ describe("EnvironmentRegistry", () => {
         httpBaseUrl: "https://fixture.tail1234.ts.net/",
         wsBaseUrl: "wss://fixture.tail1234.ts.net/",
         learned: true,
-        authorization: "t3-connect",
+        authorization: "t2-connect",
       });
       const rejection = yield* Ref.make<ConnectionBlockedError | undefined>(
         new ConnectionBlockedError({
@@ -1390,7 +1390,7 @@ describe("EnvironmentRegistry", () => {
               version: 1,
               type: "snapshot",
               config: {
-                directEndpoints: [{ kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" }],
+                directEndpoints: [{ kind: "lan", httpBaseUrl: "http://192.168.1.10:3772/" }],
               } as unknown as ServerConfig,
             } satisfies ServerConfigStreamEvent),
           ),
@@ -2395,7 +2395,7 @@ describe("EnvironmentRegistry routes", () => {
   it.effect("renames every route and keeps profiles and credentials", () =>
     Effect.gen(function* () {
       const environmentId = LAN_TARGET.environmentId;
-      const learnedId = `learned:${environmentId}:http://100.64.0.9:3773@${LAN_TARGET.connectionId}`;
+      const learnedId = `learned:${environmentId}:http://100.64.0.9:3772@${LAN_TARGET.connectionId}`;
       const sshProfile = new SshConnectionProfile({ ...SSH_PROFILE, environmentId });
       const harness = yield* makeHarness(
         [
@@ -2492,8 +2492,8 @@ describe("EnvironmentRegistry routes", () => {
               ...LAN_PROFILE,
               connectionId: secondTarget.connectionId,
               label: secondTarget.label,
-              httpBaseUrl: "http://192.168.1.11:3773/",
-              wsBaseUrl: "ws://192.168.1.11:3773/",
+              httpBaseUrl: "http://192.168.1.11:3772/",
+              wsBaseUrl: "ws://192.168.1.11:3772/",
             }),
           ),
         );

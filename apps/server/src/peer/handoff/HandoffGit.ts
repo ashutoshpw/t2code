@@ -134,12 +134,12 @@ export class HandoffGit extends Context.Service<
       HandoffGitError
     >;
   }
->()("t3/peer/handoff/HandoffGit") {}
+>()("@t2code/cli/peer/handoff/HandoffGit") {}
 
 const IDENTITY = {
-  GIT_AUTHOR_NAME: "T3 Code",
+  GIT_AUTHOR_NAME: "T2 Code",
   GIT_AUTHOR_EMAIL: "t3code@users.noreply.github.com",
-  GIT_COMMITTER_NAME: "T3 Code",
+  GIT_COMMITTER_NAME: "T2 Code",
   GIT_COMMITTER_EMAIL: "t3code@users.noreply.github.com",
 };
 
@@ -258,7 +258,7 @@ const make = Effect.gen(function* () {
     });
     const branch = branchName.exitCode === 0 ? branchNameFromHeadRef(branchName.stdout) : null;
     const gitDir = yield* out(input.cwd, ["rev-parse", "--path-format=absolute", "--git-dir"]);
-    const indexPath = path.join(gitDir, `t3-handoff-index-${input.handoffId}`);
+    const indexPath = path.join(gitDir, `t2-handoff-index-${input.handoffId}`);
     // The working tree as a commit on top of the tip, in a private index so
     // the user's staging is untouched. Ignored files stay behind.
     const snapshot = yield* Effect.gen(function* () {
@@ -270,7 +270,7 @@ const make = Effect.gen(function* () {
       yield* requirePortableTree(input.cwd, tree);
       return (yield* git(
         input.cwd,
-        ["commit-tree", tree, "-p", tip, "-m", `T3 Code handoff ${input.handoffId}`],
+        ["commit-tree", tree, "-p", tip, "-m", `T2 Code handoff ${input.handoffId}`],
         { env },
       )).stdout.trim();
     }).pipe(

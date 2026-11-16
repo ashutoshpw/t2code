@@ -366,6 +366,7 @@ const T2_MCP_TOOLS: Readonly<Record<string, T2McpToolDefinition>> = {
     ["Handle", "Handling", "Handled", "pending questions"],
     "question-respond",
   ),
+  t2_feedback: tool(["Report", "Reporting", "Reported", "feedback"], "thread-send"),
   t2_workflow: tool(["Use", "Using", "Used", "workflow runs"], "thread-send"),
   t2_submit_output: tool(["Submit", "Submitting", "Submitted", "the result"], "thread-send"),
   t2_queue_list: tool(["List", "Listing", "Listed", "queued messages"], "queue-list"),
@@ -389,7 +390,6 @@ const T2_MCP_TOOLS: Readonly<Record<string, T2McpToolDefinition>> = {
     ["Answer", "Answering", "Answered", "pending questions"],
     "question-respond",
   ),
-  request_secret: tool(["Ask for", "Asking for", "Asked for", "a secret"], "secret-request"),
   t2_thread_configuration: tool(
     ["Read", "Reading", "Read", "thread configuration"],
     "thread-configuration",

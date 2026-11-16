@@ -8,7 +8,7 @@ import { DEFAULT_COMPOSER_ENTER_BEHAVIOR } from "../lib/composerEnterBehavior";
 import { useComposerModelTokens } from "./useComposerModelTokens";
 import { composerContextEntry } from "../lib/composerSpaceContext";
 import { requireNativeView } from "expo";
-import { useMessages } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { TextInputWrapper } from "expo-paste-input";
 import {
   useCallback,
@@ -145,6 +145,8 @@ export function ComposerEditor({
   contentInsetVertical = 0,
   ...props
 }: ComposerEditorProps) {
+  const gt = useGT();
+
   const messages = useMessages();
   const nativeRef = useRef<NativeComposerEditorRef>(null);
   const mostRecentEventCountRef = useRef(0);
@@ -229,7 +231,7 @@ export function ComposerEditor({
           detail:
             token.type === "context"
               ? record && "selection" in record
-                ? "at send"
+                ? gt`at send`
                 : composerChipSizeSuffix(record, messages)
               : "",
           iconUri: model ? modelChipIconUri(model) : contextChipIconUri(icon),
@@ -238,6 +240,7 @@ export function ComposerEditor({
       }),
     );
   }, [
+    gt,
     props.value,
     tokens,
     props.context,

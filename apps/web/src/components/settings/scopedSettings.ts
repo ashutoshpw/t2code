@@ -338,7 +338,7 @@ export function planScopedSettingsPatch(
       clientPatch,
       hasClientWrite: false,
       serverWrites: [],
-      unavailableReason: "Update every selected environment to change Spaces settings.",
+      unavailableReason: m(msg("Update every selected environment to change Spaces settings.")),
     };
   }
   const serverWrites: ScopedServerWrite[] =

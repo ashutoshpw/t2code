@@ -464,7 +464,7 @@ it.layer(layerTest)("ThreadSearch", (it) => {
       yield* projections.apply(message(threadId, "latin-accents", "user", "try eko sale"));
       assert.deepEqual(yield* threadIds('"ẹ\u0301ko sale"'), [threadId]);
 
-      // `t3 doctor` rebuilds the index after VACUUM; quotes must still read.
+      // `t2 doctor` rebuilds the index after VACUUM; quotes must still read.
       yield* rebuildMessageSearch(sql);
       assert.deepEqual(yield* threadIds("résumé"), [threadId]);
 

@@ -329,19 +329,24 @@ layer("GitLabCli.layer", (it) => {
     Effect.gen(function* () {
       mockedRun.mockReturnValueOnce(Effect.succeed(processOutput("{}")));
 
+      const fs = yield* FileSystem.FileSystem;
+      const bodyFile = yield* fs.makeTempFileScoped();
+      const description = "Provider MR body";
+      yield* fs.writeFileString(bodyFile, description);
       const glab = yield* GitLabCli.GitLabCli;
       yield* glab.createMergeRequest({
         cwd: "/repo",
         baseBranch: "main",
         headSelector: "owner:feature/provider",
         title: "Provider MR",
-        bodyFile: "/tmp/t2-mr-body.md",
+        bodyFile,
       });
 
       expect(mockedRun).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
           command: "glab",
           cwd: "/repo",
+          stdin: description,
           args: [
             "api",
             "--method",
@@ -354,11 +359,11 @@ layer("GitLabCli.layer", (it) => {
             "--raw-field",
             "title=Provider MR",
             "--field",
-            "description=@/tmp/t2-mr-body.md",
+            "description=@-",
           ],
         }),
       );
-    }),
+    }).pipe(Effect.scoped),
   );
 
   it.effect("creates repositories under an explicit namespace", () =>
