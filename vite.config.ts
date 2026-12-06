@@ -132,7 +132,8 @@ export default defineConfig({
     ...(cachedInclude ? { include: cachedInclude } : {}),
     exclude: TEST_EXCLUDE,
     hookTimeout: 60_000,
-    testTimeout: 60_000,
+    // The Knip fixture test runs the real CLI seven times; loaded CI runners reach ~70s.
+    testTimeout: 120_000,
     allowOnly: !process.env.CI,
     // Flaky tests are fixed, not retried.
     retry: 0,
