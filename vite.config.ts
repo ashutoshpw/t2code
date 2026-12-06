@@ -8,7 +8,7 @@ import legacyMockSoupAllowlist from "./oxlint-plugin-t2code/legacy-mock-soup-all
 
 const TEST_EXCLUDE = [
   "**/.repos/**",
-  "**/.t3/**",
+  "**/.t2/**",
   "**/node_modules/**",
   "**/dist/**",
   "**/dist-electron/**",
@@ -293,7 +293,8 @@ export default defineConfig({
     include: cachedInclude ?? ["**/*.{test,spec,story}.?(c|m)[jt]s?(x)"],
     exclude: TEST_EXCLUDE,
     hookTimeout: 60_000,
-    testTimeout: 60_000,
+    // The Knip fixture test runs the real CLI seven times; loaded CI runners reach ~70s.
+    testTimeout: 120_000,
     allowOnly: !process.env.CI,
     // Flaky tests are fixed, not retried.
     retry: 0,
@@ -372,8 +373,8 @@ export default defineConfig({
       "apps/mobile/modules/t2-highlights/Vendor/**",
       "apps/mobile/modules/t2-highlights/cpp/generated/**",
       "apps/mobile/modules/t2-highlights/nitrogen/generated/**",
-      "apps/mobile-nitro/Modules/T3Highlights/lexer/Vendor/**",
-      "apps/mobile-nitro/Modules/T3Highlights/lexer/generated/**",
+      "apps/mobile-nitro/Modules/T2Highlights/lexer/Vendor/**",
+      "apps/mobile-nitro/Modules/T2Highlights/lexer/generated/**",
       "*.icon/**",
     ],
     sortPackageJson: {},
@@ -856,7 +857,7 @@ export default defineConfig({
           "packages/client-runtime/src/**",
         ],
         excludeFiles: [
-          "**/*.{test,spec,story,bench}.{ts,tsx}",
+          "**/*.{test,spec,story,bench}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
           "**/{test,testkit,testing,fixtures}/**",
           "**/*.{test-fixtures,testkit}.ts",
           "**/*TestSupport.mjs",
