@@ -343,7 +343,7 @@ it("keeps an opened resolved conversation open when the right panel remounts the
     ],
   };
   localStorage.setItem(
-    "t3code:pull-request-comment-filter:v1",
+    "t2code:pull-request-comment-filter:v1",
     JSON.stringify({ bots: false, resolved: true }),
   );
   try {
@@ -367,7 +367,7 @@ it("keeps an opened resolved conversation open when the right panel remounts the
     await expect.element(resolved).toBeVisible();
     expect(resolved.element().getAttribute("aria-expanded")).toBe("false");
   } finally {
-    localStorage.removeItem("t3code:pull-request-comment-filter:v1");
+    localStorage.removeItem("t2code:pull-request-comment-filter:v1");
   }
 });
 
