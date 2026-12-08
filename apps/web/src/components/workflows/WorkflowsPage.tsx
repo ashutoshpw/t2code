@@ -435,7 +435,7 @@ export function WorkflowsPage() {
           <PreviewPanelShell
             mode={wide ? "inline" : "embedded"}
             restoreFocusOnUnmount={restorePaneFocus}
-            widthStorageKey="t3code:workflow-pane-width"
+            widthStorageKey="t2code:workflow-pane-width"
             defaultWidth={
               typeof window === "undefined" ? 640 : Math.min(672, Math.floor(window.innerWidth / 2))
             }
