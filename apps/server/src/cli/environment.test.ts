@@ -12,8 +12,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as TestConsole from "effect/testing/TestConsole";
-import { CliError, Command } from "effect/cli";
-
+import { Command, CliError } from "effect/cli";
 import { cli } from "../binCli.ts";
 import * as ServerConfig from "../config.ts";
 import { descriptorOf, servePeer } from "../peer/PeerLinks.testkit.ts";

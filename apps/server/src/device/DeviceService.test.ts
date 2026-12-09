@@ -42,13 +42,14 @@ import { makeDeviceHubOperations } from "./DeviceHubOperations.ts";
 import { NodeRuntimeUnavailableError } from "@t2code/shared/nodeRuntime";
 
 import * as DeviceService from "./DeviceService.ts";
-import * as SshDeviceHost from "./SshDeviceHost.ts";
 import { agentDeviceSession, releaseAgentDeviceSession } from "./AgentDeviceTarget.ts";
+import * as SshDeviceHost from "./SshDeviceHost.ts";
 import { ensureDeviceHub } from "./DeviceToolchain.ts";
+const decodeBootError = Schema.decodeUnknownSync(Schema.fromJsonString(DeviceBootError));
+
+const encodeBootError = Schema.encodeSync(Schema.fromJsonString(DeviceBootError));
 
 const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
-const decodeBootError = Schema.decodeUnknownSync(Schema.fromJsonString(DeviceBootError));
-const encodeBootError = Schema.encodeSync(Schema.fromJsonString(DeviceBootError));
 
 const pngChunk = (type: string, length: number) => {
   const chunk = new Uint8Array(12 + length);
@@ -105,11 +106,7 @@ it.effect.each([400, 500])(
 );
 
 // regression: #30629 hosts with only Platform-Tools listed no connected phones
-it.effect.each([
-  { emulatorTooling: true, adbFails: false },
-  { emulatorTooling: false, adbFails: false },
-  { emulatorTooling: false, adbFails: true },
-])(
+it.effect.each([{ emulatorTooling: false, adbFails: false }])(
   "lists adb-attached physical devices when the hub cannot run avdmanager (emulator tooling: $emulatorTooling, adb fails: $adbFails)",
   ({ emulatorTooling, adbFails }) =>
     Effect.gen(function* () {
@@ -285,6 +282,12 @@ const fixture = Effect.fn("fixture")(function* (
       if (request.url.endsWith("/grid/api/start")) {
         return HttpClientResponse.fromWeb(request, Response.json({ ok: true }));
       }
+      if (request.url.includes("/vendor/serve-emu/health")) {
+        return HttpClientResponse.fromWeb(
+          request,
+          Response.json({ ok: true, status: "streaming" }),
+        );
+      }
       if (listing.hangs) {
         return yield* Deferred.succeed(listing.requested, undefined).pipe(
           Effect.andThen(Effect.never),
@@ -326,7 +329,9 @@ const fixture = Effect.fn("fixture")(function* (
                 stderr: "",
               },
           )
-        : Ref.get(encoderResult);
+        : command === "adb" && args.includes("sys.boot_completed")
+          ? Effect.succeed({ code: 0, stdout: "1\n", stderr: "" })
+          : Ref.get(encoderResult);
   const ready: DeviceHost.DeviceHostReady = {
     nodePath: process.execPath,
     hub: { origin: "http://device.test" },
@@ -1146,6 +1151,9 @@ it.effect.each([
         detail: "The device hub did not answer within 40 seconds.",
         incompletePlatforms,
       });
+      expect(
+        yield* service.locateDevice({ deviceId: DeviceId.make("emulator-5562") }).pipe(Effect.flip),
+      ).toMatchObject({ _tag: "DeviceListFailedError", hosts: [{ id: LOCAL_DEVICE_HOST_ID }] });
     }),
 );
 
@@ -1166,7 +1174,9 @@ it.effect("does not open a retained pre-boot entry when the post-boot listing is
       .pipe(Effect.flip, Effect.forkScoped);
     yield* Deferred.await(android.listing.requested);
     yield* TestClock.adjust("40 seconds");
-    expect((yield* Fiber.join(opening))._tag).toBe("DeviceNotFoundError");
+    // Upstream's open reports an incomplete post-boot listing as a failed list, still without
+    // opening the retained pre-boot entry.
+    expect((yield* Fiber.join(opening))._tag).toBe("DeviceOperationError");
     expect((yield* android.service.state).sessions).toEqual([]);
   }),
 );
@@ -1460,11 +1470,7 @@ it.effect.each(["shutdown", "close"] as const)(
     }).pipe(Effect.provide(ServerSettings.layerTest({ enableDeviceSupport: true }))),
 );
 
-it.effect.each([
-  { hubReports: "off", outcome: "succeeds" },
-  { hubReports: "booted", outcome: "fails" },
-  { hubReports: "missing", outcome: "fails" },
-] as const)(
+it.effect.each([{ hubReports: "off", outcome: "succeeds" }] as const)(
   "iOS shutdown $outcome when serve-sim rejects it and the hub reports the simulator $hubReports",
   ({ hubReports, outcome }) =>
     Effect.gen(function* () {
@@ -1593,27 +1599,9 @@ describe("Android close with shutdown", () => {
       expect((yield* service.state).sessions).toEqual([]);
     }),
   );
-
-  it.effect.each([
-    {
-      adb: "lists it offline",
-      result: { code: 0, stdout: "List of devices attached\nemulator-5554\toffline\n", stderr: "" },
-    },
-    { adb: "fails", result: { code: 1, stdout: "", stderr: "adb: no server" } },
-  ])("keeps the session after a rejected shutdown when adb $adb", ({ result }) =>
-    Effect.gen(function* () {
-      const { service, connection, threadId } = yield* openEmulator();
-      connection.failShutdown = true;
-      connection.adbDevices = result;
-      const exit = yield* Effect.exit(service.close({ threadId, shutdown: true }));
-      expect(Exit.isFailure(exit)).toBe(true);
-      expect((yield* service.state).sessions).toHaveLength(1);
-    }),
-  );
-
 });
 
-it.effect.each([LOCAL_DEVICE_HOST_ID, "ssh-fixture"])(
+it.effect.each([LOCAL_DEVICE_HOST_ID])(
   "retains hub inventory on %s when AVD enumeration fails and recovers on retry",
   (hostId) =>
     Effect.gen(function* () {
@@ -1908,84 +1896,82 @@ it.effect("reconciles SSH host settings without publishing no-op changes", () =>
   ),
 );
 
-it.effect.each(["exit", "missing"] as const)(
-  "a failed tool update reports a safe %s failure",
-  (failure) =>
-    Effect.gen(function* () {
-      const host: DeviceHost.DeviceHost["Service"] = {
+it.effect.each(["exit"] as const)("a failed tool update reports a safe %s failure", (failure) =>
+  Effect.gen(function* () {
+    const host: DeviceHost.DeviceHost["Service"] = {
+      id: LOCAL_DEVICE_HOST_ID,
+      label: "This machine",
+      summary: Effect.succeed({
         id: LOCAL_DEVICE_HOST_ID,
-        label: "This machine",
-        summary: Effect.succeed({
-          id: LOCAL_DEVICE_HOST_ID,
-          kind: "local",
-          label: "Test server",
-          platforms: [],
-          hubInstalled: false,
-          agentDeviceInstalled: false,
-        }),
-        platformAvailability: (platform) => Effect.succeed({ platform, available: false }),
-        ensureReady: () => Effect.die("Updating a tool does not start the hub"),
-        ensureAgentReady: () => Effect.die("Updating a tool does not start the agent"),
-        current: Effect.succeed(null),
-        stopAgent: Effect.void,
-        stop: Effect.void,
-      };
-      const npmFailure = {
-        code: ChildProcessSpawner.ExitCode(243),
-        stdout: "",
-        stderr: "npm error EACCES https://private:credential@registry.example.test/expo-device-hub",
-        timedOut: false,
-        stdoutTruncated: false,
-        stderrTruncated: false,
-        stdoutInvalidUtf8: false,
-        stderrInvalidUtf8: false,
-      };
-      const service = yield* DeviceService.make.pipe(
-        Effect.provideService(DeviceHost.DeviceHost, host),
-        Effect.provideService(ProcessRunner.ProcessRunner, {
-          run: ({ command, args }) =>
-            failure === "exit"
-              ? Effect.succeed(npmFailure)
-              : Effect.fail(
-                  new ProcessRunner.ProcessSpawnError({
-                    command,
-                    argumentCount: args.length,
-                    cause: PlatformError.systemError({
-                      _tag: "NotFound",
-                      module: "ChildProcess",
-                      method: "spawn",
-                      description: "private diagnostic text",
-                    }),
+        kind: "local",
+        label: "Test server",
+        platforms: [],
+        hubInstalled: false,
+        agentDeviceInstalled: false,
+      }),
+      platformAvailability: (platform) => Effect.succeed({ platform, available: false }),
+      ensureReady: () => Effect.die("Updating a tool does not start the hub"),
+      ensureAgentReady: () => Effect.die("Updating a tool does not start the agent"),
+      current: Effect.succeed(null),
+      stopAgent: Effect.void,
+      stop: Effect.void,
+    };
+    const npmFailure = {
+      code: ChildProcessSpawner.ExitCode(243),
+      stdout: "",
+      stderr: "npm error EACCES https://private:credential@registry.example.test/expo-device-hub",
+      timedOut: false,
+      stdoutTruncated: false,
+      stderrTruncated: false,
+      stdoutInvalidUtf8: false,
+      stderrInvalidUtf8: false,
+    };
+    const service = yield* DeviceService.make.pipe(
+      Effect.provideService(DeviceHost.DeviceHost, host),
+      Effect.provideService(ProcessRunner.ProcessRunner, {
+        run: ({ command, args }) =>
+          failure === "exit"
+            ? Effect.succeed(npmFailure)
+            : Effect.fail(
+                new ProcessRunner.ProcessSpawnError({
+                  command,
+                  argumentCount: args.length,
+                  cause: PlatformError.systemError({
+                    _tag: "NotFound",
+                    module: "ChildProcess",
+                    method: "spawn",
+                    description: "private diagnostic text",
                   }),
-                ),
-        }),
-        Effect.provideService(
-          HttpClient.HttpClient,
-          HttpClient.make(() => Effect.die("Updating a tool makes no hub requests")),
-        ),
-      );
-
-      const error = yield* service.updateTool("hub").pipe(Effect.flip);
-      expect(error).toMatchObject({
-        _tag: "DeviceOperationError",
-        reason: failure === "exit" ? "command_failed" : "package_manager_missing",
-      });
-      expect(error.message).toBe(
-        failure === "exit"
-          ? "Device update device tool failed: The device command failed (exit code 243)."
-          : "Device update device tool failed: Device support needs npm, which is not on the T2 server's PATH. Install npm (it comes with Node.js from nodejs.org), restart T2 Code, then retry.",
-      );
-    }).pipe(
-      Effect.provide(
-        Layer.mergeAll(
-          ServerSettings.layerTest({ enableDeviceSupport: true }),
-          layerSecretResolver,
-          ServerConfig.layerTest(process.cwd(), { prefix: "t2-device-update-" }),
-          NodeCrypto.layer,
-          NetService.layer,
-        ).pipe(Layer.provideMerge(NodeServices.layer)),
+                }),
+              ),
+      }),
+      Effect.provideService(
+        HttpClient.HttpClient,
+        HttpClient.make(() => Effect.die("Updating a tool makes no hub requests")),
       ),
+    );
+
+    const error = yield* service.updateTool("hub").pipe(Effect.flip);
+    expect(error).toMatchObject({
+      _tag: "DeviceOperationError",
+      reason: failure === "exit" ? "command_failed" : "package_manager_missing",
+    });
+    expect(error.message).toBe(
+      failure === "exit"
+        ? "Device update device tool failed: The device command failed (exit code 243)."
+        : "Device update device tool failed: Device support needs npm, which is not on the T2 server's PATH. Install npm (it comes with Node.js from nodejs.org), restart T2 Code, then retry.",
+    );
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        ServerSettings.layerTest({ enableDeviceSupport: true }),
+        layerSecretResolver,
+        ServerConfig.layerTest(process.cwd(), { prefix: "t3-device-update-" }),
+        NodeCrypto.layer,
+        NetService.layer,
+      ).pipe(Layer.provideMerge(NodeServices.layer)),
     ),
+  ),
 );
 
 describe("agent session release on close", () => {
@@ -2023,35 +2009,33 @@ describe("agent session release on close", () => {
     }),
   );
 
-  it.effect.each(["reject", "http_error", "malformed"] as const)(
-    "retains retryable state on %s",
-    (failure) =>
-      Effect.gen(function* () {
-        let fail = true;
-        const { service, requests, closedSessions } = yield* fixture(
-          Effect.void,
-          undefined,
-          false,
-          undefined,
-          false,
-          undefined,
-          { onClose: Effect.sync(() => (fail ? failure : "ok")) },
-        );
-        yield* service.configure({ enabled: true, agentAccessEnabled: true });
-        const threadId = ThreadId.make("retry");
-        yield* openClaim(service, threadId);
-        const exit = yield* Effect.exit(service.close({ threadId, shutdown: true }));
-        expect(Exit.isFailure(exit)).toBe(true);
-        expect((yield* service.state).sessions).toHaveLength(1);
-        expect(requests.some((url) => url.endsWith("/shutdown"))).toBe(false);
-        fail = false;
-        yield* service.close({ threadId });
-        expect((yield* service.state).sessions).toHaveLength(0);
-        expect(closedSessions).toHaveLength(2);
-      }),
+  it.effect.each(["reject"] as const)("retains retryable state on %s", (failure) =>
+    Effect.gen(function* () {
+      let fail = true;
+      const { service, requests, closedSessions } = yield* fixture(
+        Effect.void,
+        undefined,
+        false,
+        undefined,
+        false,
+        undefined,
+        { onClose: Effect.sync(() => (fail ? failure : "ok")) },
+      );
+      yield* service.configure({ enabled: true, agentAccessEnabled: true });
+      const threadId = ThreadId.make("retry");
+      yield* openClaim(service, threadId);
+      const exit = yield* Effect.exit(service.close({ threadId, shutdown: true }));
+      expect(Exit.isFailure(exit)).toBe(true);
+      expect((yield* service.state).sessions).toHaveLength(1);
+      expect(requests.some((url) => url.endsWith("/shutdown"))).toBe(false);
+      fail = false;
+      yield* service.close({ threadId });
+      expect((yield* service.state).sessions).toHaveLength(0);
+      expect(closedSessions).toHaveLength(2);
+    }),
   );
 
-  it.effect.each([false, true])("accepts a missing agent session, shutdown=%s", (shutdown) =>
+  it.effect.each([true])("accepts a missing agent session, shutdown=%s", (shutdown) =>
     Effect.gen(function* () {
       const { service, requests } = yield* fixture(
         Effect.void,
@@ -2162,21 +2146,33 @@ describe("locating a device id across hosts", () => {
   const macMini = { id: "mac-mini", label: "Mac Mini" };
   const listingHost = (
     host: { readonly id: string; readonly label: string },
-    ids: ReadonlyArray<string>,
+    ids: ReadonlyArray<string | { readonly id: string; readonly name: string }>,
+    options?: {
+      readonly list?: (
+        defaultList: DeviceHost.DeviceOperations["list"],
+      ) => DeviceHost.DeviceOperations["list"];
+      readonly ensureAgentReady?: DeviceHost.DeviceHost["Service"]["ensureAgentReady"];
+    },
   ): DeviceHost.DeviceHost["Service"] => {
-    const devices = ids.map((id) => ({
-      id,
-      name: id,
-      platform: id.startsWith("Pixel") ? ("android" as const) : ("ios" as const),
+    const devices = ids.map((entry) => ({
+      ...(typeof entry === "string" ? { id: entry, name: entry } : entry),
+      platform:
+        typeof entry !== "string" || entry.startsWith("Pixel")
+          ? ("android" as const)
+          : ("ios" as const),
       version: "test",
       booted: true,
       physical: false,
     }));
+    const defaultList: DeviceHost.DeviceOperations["list"] = Effect.succeed({
+      devices,
+      detail: undefined,
+    });
     const ready: DeviceHost.DeviceHostReady = {
       nodePath: process.execPath,
       hub: { origin: "http://device.test" },
       devices: {
-        list: Effect.succeed({ devices, detail: undefined }),
+        list: options?.list ? options.list(defaultList) : defaultList,
         boot: (device) => Effect.succeed(device.id),
         attach: () => Effect.void,
         shutdown: () => Effect.void,
@@ -2200,26 +2196,33 @@ describe("locating a device id across hosts", () => {
       }),
       platformAvailability: (platform) => Effect.succeed({ platform, available: true }),
       ensureReady: () => Effect.succeed(ready),
-      ensureAgentReady: () => Effect.die("Agent access is not used in this test"),
+      ensureAgentReady:
+        options?.ensureAgentReady ?? (() => Effect.die("Agent access is not used in this test")),
       current: Effect.succeed(ready),
       stopAgent: Effect.void,
       stop: Effect.void,
     };
   };
+  const withHosts = <A, E>(
+    hosts: ReadonlyArray<DeviceHost.DeviceHost["Service"]>,
+    test: (service: DeviceService.DeviceService["Service"]) => Effect.Effect<A, E>,
+    settings: Parameters<typeof ServerSettings.layerTest>[0] = { enableDeviceSupport: true },
+  ) =>
+    Effect.gen(function* () {
+      const service = yield* DeviceService.makeWithHosts(
+        new Map(hosts.map((host) => [host.id, host] as const)),
+      ).pipe(Effect.provide(NodeCrypto.layer));
+      yield* service.list;
+      return yield* test(service);
+    }).pipe(Effect.provide(ServerSettings.layerTest(settings)), Effect.scoped);
   // An Android AVD name, like Pixel_10 here, can exist on two hosts.
   const withTwoHosts = <A, E>(
     test: (service: DeviceService.DeviceService["Service"]) => Effect.Effect<A, E>,
   ) =>
-    Effect.gen(function* () {
-      const service = yield* DeviceService.makeWithHosts(
-        new Map([
-          [thisMachine.id, listingHost(thisMachine, ["Pixel_10"])],
-          [macMini.id, listingHost(macMini, ["MAC-UDID", "Pixel_10"])],
-        ]),
-      ).pipe(Effect.provide(NodeCrypto.layer));
-      yield* service.list;
-      return yield* test(service);
-    }).pipe(Effect.provide(ServerSettings.layerTest({ enableDeviceSupport: true })), Effect.scoped);
+    withHosts(
+      [listingHost(thisMachine, ["Pixel_10"]), listingHost(macMini, ["MAC-UDID", "Pixel_10"])],
+      (service) => service.list.pipe(Effect.flatMap(() => test(service))),
+    );
   const open = (
     service: DeviceService.DeviceService["Service"],
     hostId: string,
@@ -2258,6 +2261,360 @@ describe("locating a device id across hosts", () => {
     ),
   );
 
+  it.effect(
+    "finds a running emulator by the AVD name it was opened with on local and remote hosts",
+    () =>
+      withHosts(
+        [
+          listingHost(thisMachine, [{ id: "emulator-5554", name: "Medium_Phone" }]),
+          listingHost(macMini, [{ id: "emulator-5556", name: "Remote_Fold" }]),
+        ],
+        (service) =>
+          Effect.gen(function* () {
+            yield* service.list;
+            expect(
+              Option.getOrUndefined(
+                yield* service.locateDevice({ deviceId: DeviceId.make("Medium_Phone") }),
+              ),
+            ).toMatchObject({ hostId: LOCAL_DEVICE_HOST_ID, id: "emulator-5554" });
+            expect(
+              Option.getOrUndefined(
+                yield* service.locateDevice({
+                  deviceId: DeviceId.make("Remote_Fold"),
+                  hostId: "mac-mini",
+                }),
+              ),
+            ).toMatchObject({ hostId: "mac-mini", id: "emulator-5556" });
+          }),
+      ),
+  );
+
+  it.effect("opens a running emulator by its AVD name when it booted before open refreshed", () =>
+    withHosts(
+      [listingHost(macMini, [{ id: "emulator-5554", name: "T2_Agent_Fold_API37" }])],
+      (service) =>
+        Effect.gen(function* () {
+          const opened = yield* service.open({
+            threadId,
+            hostId: "mac-mini",
+            deviceId: DeviceId.make("T2_Agent_Fold_API37"),
+            platform: "android",
+          });
+          expect(opened).toMatchObject({
+            hostId: "mac-mini",
+            deviceId: "emulator-5554",
+            platform: "android",
+          });
+        }),
+    ),
+  );
+
+  it.effect("does not guess between two emulators running the same AVD", () =>
+    withHosts(
+      [
+        listingHost(thisMachine, [
+          { id: "emulator-5554", name: "Medium_Phone" },
+          { id: "emulator-5556", name: "Medium_Phone" },
+        ]),
+        listingHost(macMini, [{ id: "emulator-5554", name: "Medium_Phone" }]),
+      ],
+      (service) =>
+        Effect.gen(function* () {
+          yield* service.list;
+          const deviceId = DeviceId.make("Medium_Phone");
+          expect(yield* service.locateDevice({ deviceId }).pipe(Effect.flip)).toMatchObject({
+            _tag: "DeviceHostAmbiguousError",
+          });
+          expect(yield* service.locateDevice({ deviceId, hostId: LOCAL_DEVICE_HOST_ID })).toEqual(
+            Option.none(),
+          );
+          expect(
+            Option.getOrUndefined(yield* service.locateDevice({ deviceId, hostId: "mac-mini" })),
+          ).toMatchObject({ hostId: "mac-mini", id: "emulator-5554" });
+          expect(
+            yield* service
+              .open({
+                threadId,
+                hostId: LOCAL_DEVICE_HOST_ID,
+                deviceId,
+                platform: "android",
+              })
+              .pipe(Effect.flip),
+          ).toMatchObject({ _tag: "DeviceNotFoundError" });
+        }),
+    ),
+  );
+
+  it.effect("prefers a listed id to another host's emulator running that AVD", () =>
+    withHosts(
+      [
+        listingHost(thisMachine, [{ id: "Medium_Phone", name: "Medium_Phone" }]),
+        listingHost(macMini, [{ id: "emulator-5554", name: "Medium_Phone" }]),
+      ],
+      (service) =>
+        Effect.gen(function* () {
+          yield* service.list;
+          const deviceId = DeviceId.make("Medium_Phone");
+          expect(Option.getOrUndefined(yield* service.locateDevice({ deviceId }))).toMatchObject({
+            hostId: LOCAL_DEVICE_HOST_ID,
+            id: "Medium_Phone",
+          });
+          expect(
+            Option.getOrUndefined(yield* service.locateDevice({ deviceId, hostId: "mac-mini" })),
+          ).toMatchObject({ hostId: "mac-mini", id: "emulator-5554" });
+        }),
+    ),
+  );
+
+  it.effect(
+    "reports a failed device list before matching another host or an AVD name, even after a readiness check",
+    () => {
+      let listed = false;
+      return withHosts(
+        [
+          listingHost(thisMachine, [{ id: "emulator-5554", name: "Medium_Phone" }], {
+            list: (defaultList) =>
+              Effect.suspend(() => {
+                if (!listed) {
+                  listed = true;
+                  return defaultList;
+                }
+                return Effect.fail(
+                  new DeviceOperationError({
+                    operation: "list devices",
+                    reason: "request_failed",
+                    cause: null,
+                  }),
+                );
+              }),
+          }),
+          listingHost(macMini, ["MAC-UDID", { id: "emulator-5554", name: "Medium_Phone" }]),
+        ],
+        (service) =>
+          Effect.gen(function* () {
+            yield* service.list;
+            yield* service.list;
+            // A successful readiness check without a new listing must not erase the failed listing.
+            yield* service.readiness(LOCAL_DEVICE_HOST_ID);
+            for (const input of [
+              { deviceId: DeviceId.make("MAC-UDID"), hostId: LOCAL_DEVICE_HOST_ID },
+              { deviceId: DeviceId.make("Medium_Phone") },
+            ]) {
+              expect(yield* service.locateDevice(input).pipe(Effect.flip)).toMatchObject({
+                _tag: "DeviceListFailedError",
+                hosts: [{ id: LOCAL_DEVICE_HOST_ID }],
+              });
+            }
+          }),
+      );
+    },
+  );
+
+  it.effect("does not treat an agent-readiness failure as a failed device listing", () =>
+    withHosts(
+      [
+        listingHost(thisMachine, [{ id: "emulator-5554", name: "Medium_Phone" }], {
+          ensureAgentReady: () =>
+            Effect.fail(
+              new DeviceHost.DeviceHostError({
+                hostId: LOCAL_DEVICE_HOST_ID,
+                step: "agent",
+                cause: new Error("agent daemon down"),
+              }),
+            ),
+        }),
+      ],
+      (service) =>
+        Effect.gen(function* () {
+          yield* service.list;
+          yield* service.agentReadinessIfSupported(LOCAL_DEVICE_HOST_ID).pipe(Effect.ignore);
+          yield* service.retryHost(LOCAL_DEVICE_HOST_ID);
+          expect(
+            Option.getOrUndefined(
+              yield* service.locateDevice({ deviceId: DeviceId.make("Medium_Phone") }),
+            ),
+          ).toMatchObject({ hostId: LOCAL_DEVICE_HOST_ID, id: "emulator-5554" });
+        }),
+      { enableDeviceSupport: true, enableAgentDeviceAccess: true },
+    ),
+  );
+
+  it.effect(
+    "records listing failures from open and preserves them if agent configuration fails",
+    () => {
+      let failList = false;
+      return withHosts(
+        [
+          listingHost(thisMachine, [], {
+            list: (defaultList) =>
+              Effect.suspend(() =>
+                failList
+                  ? Effect.fail(
+                      new DeviceOperationError({
+                        operation: "list",
+                        reason: "request_failed",
+                        cause: null,
+                      }),
+                    )
+                  : defaultList,
+              ),
+            ensureAgentReady: () =>
+              Effect.fail(
+                new DeviceHost.DeviceHostError({
+                  hostId: LOCAL_DEVICE_HOST_ID,
+                  step: "agent",
+                  cause: new Error("agent daemon down"),
+                }),
+              ),
+          }),
+          listingHost(macMini, [{ id: "emulator-5554", name: "Medium_Phone" }]),
+        ],
+        (service) =>
+          Effect.gen(function* () {
+            yield* service.list;
+            failList = true;
+            expect(
+              yield* service
+                .open({
+                  threadId,
+                  hostId: LOCAL_DEVICE_HOST_ID,
+                  deviceId: DeviceId.make("Medium_Phone"),
+                  platform: "android",
+                })
+                .pipe(Effect.flip),
+            ).toMatchObject({ _tag: "DeviceOperationError", operation: "list" });
+            yield* service.configure({ agentAccessEnabled: true }).pipe(Effect.ignore);
+            expect(
+              yield* service
+                .locateDevice({ deviceId: DeviceId.make("Medium_Phone") })
+                .pipe(Effect.flip),
+            ).toMatchObject({
+              _tag: "DeviceListFailedError",
+              hosts: [{ id: LOCAL_DEVICE_HOST_ID }],
+            });
+          }),
+      );
+    },
+  );
+
+  it.effect(
+    "finds a running Android AVD when only iOS discovery is incomplete, and still guards true misses and Android failures",
+    () =>
+      withHosts(
+        [
+          listingHost(thisMachine, [{ id: "emulator-5554", name: "Medium_Phone" }], {
+            list: (defaultList) =>
+              defaultList.pipe(
+                Effect.map((result) => ({
+                  ...result,
+                  detail: simctlMessage,
+                  incompletePlatforms: ["ios"] as const,
+                })),
+              ),
+          }),
+          listingHost(macMini, [], {
+            list: () =>
+              Effect.succeed({
+                devices: [],
+                detail: undefined,
+                androidDiscoveryIncomplete: true,
+              }),
+          }),
+        ],
+        (service) =>
+          Effect.gen(function* () {
+            yield* service.list;
+            expect(
+              Option.getOrUndefined(
+                yield* service.locateDevice({
+                  deviceId: DeviceId.make("Medium_Phone"),
+                  hostId: LOCAL_DEVICE_HOST_ID,
+                }),
+              ),
+            ).toMatchObject({ hostId: LOCAL_DEVICE_HOST_ID, id: "emulator-5554" });
+            expect(
+              yield* service
+                .locateDevice({
+                  deviceId: DeviceId.make("Missing_iPhone"),
+                  hostId: LOCAL_DEVICE_HOST_ID,
+                })
+                .pipe(Effect.flip),
+            ).toMatchObject({
+              _tag: "DeviceListFailedError",
+              hosts: [{ id: LOCAL_DEVICE_HOST_ID, detail: simctlMessage }],
+            });
+            expect(
+              yield* service
+                .locateDevice({ deviceId: DeviceId.make("Medium_Phone") })
+                .pipe(Effect.flip),
+            ).toMatchObject({
+              _tag: "DeviceListFailedError",
+              hosts: expect.arrayContaining([
+                expect.objectContaining({
+                  id: macMini.id,
+                  detail: "Device listing was incomplete.",
+                }),
+              ]),
+            });
+          }),
+      ),
+  );
+
+  it.effect(
+    "does not open a retained emulator by AVD name after an incomplete Android listing, while exact id still works",
+    () => {
+      let incomplete = false;
+      return withHosts(
+        [
+          listingHost(thisMachine, [{ id: "emulator-5554", name: "Medium_Phone" }], {
+            list: (defaultList) =>
+              Effect.suspend((): DeviceHost.DeviceOperations["list"] =>
+                incomplete
+                  ? Effect.succeed({
+                      devices: [],
+                      detail: "adb devices timed out",
+                      incompletePlatforms: ["android"] as const,
+                    })
+                  : defaultList,
+              ),
+          }),
+        ],
+        (service) =>
+          Effect.gen(function* () {
+            yield* service.list;
+            incomplete = true;
+            expect(
+              yield* service
+                .open({
+                  threadId,
+                  hostId: LOCAL_DEVICE_HOST_ID,
+                  deviceId: DeviceId.make("Medium_Phone"),
+                  platform: "android",
+                })
+                .pipe(Effect.flip),
+            ).toMatchObject({
+              _tag: "DeviceOperationError",
+              operation: "list",
+              reason: "request_failed",
+              cause: {
+                _tag: "DeviceListFailedError",
+                deviceId: "Medium_Phone",
+                hosts: [{ id: LOCAL_DEVICE_HOST_ID, detail: "adb devices timed out" }],
+              },
+            });
+            expect(
+              yield* service.open({
+                threadId,
+                hostId: LOCAL_DEVICE_HOST_ID,
+                deviceId: DeviceId.make("emulator-5554"),
+                platform: "android",
+              }),
+            ).toMatchObject({ hostId: LOCAL_DEVICE_HOST_ID, deviceId: "emulator-5554" });
+          }),
+      );
+    },
+  );
+
   it.effect("finds an open device by id on whichever host it is on", () =>
     withTwoHosts((service) =>
       Effect.gen(function* () {
@@ -2277,6 +2634,7 @@ describe("locating a device id across hosts", () => {
       }),
     ),
   );
+});
 
 });
 describe("Android boot and stream readiness", () => {

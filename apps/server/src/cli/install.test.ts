@@ -14,10 +14,10 @@ import packageJson from "../../package.json" with { type: "json" };
 import { posixLauncherScript } from "../cloud/pinnedRuntime.ts";
 import {
   installCli,
+  offerCliInstall,
   installCommand,
   isForegroundProcStat,
   isForegroundPs,
-  offerCliInstall,
 } from "./install.ts";
 
 const VERSION = packageJson.version;

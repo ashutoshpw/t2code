@@ -616,7 +616,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "guest-links",
     title: msg("Guest links"),
     to: "/settings/labs",
-    scope: "environment",
+    scope: "environment-defaults",
     searchTerms: [msg("beta share guest invite link teammate watch t2 connect tunnel")],
   },
   {
@@ -636,14 +636,14 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "linked-environments-beta",
     title: msg("Linked environments"),
     to: "/settings/labs",
-    scope: "environment",
+    scope: "environment-defaults",
     searchTerms: [msg("beta link another machine vps peer agents work there delegate")],
   },
   {
     id: "workflows-beta",
     title: msg("Workflows"),
     to: "/settings/labs",
-    scope: "environment",
+    scope: "environment-defaults",
     searchTerms: [msg("beta workflow durable runs automation steps schedule webhook folder")],
   },
   {
@@ -652,14 +652,14 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/labs",
     // Shown only while workflows are on, so search lands on the switch that turns them on.
     targetId: "workflows-beta",
-    scope: "environment",
+    scope: "environment-defaults",
     searchTerms: [msg("workflow history retention delete old skipped runs webhook")],
   },
   {
     id: "prompt-suggestions-beta",
     title: msg("Suggest next prompt"),
     to: "/settings/labs",
-    scope: "environment",
+    scope: "environment-defaults",
     searchTerms: [msg("beta tab autocomplete predict next message claude codex ghost text")],
   },
   {
@@ -673,7 +673,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "simlock-hosts",
     title: msg("Simlock device hosts (alpha)"),
     to: "/settings/labs",
-    scope: "environment",
+    scope: "environment-defaults",
     searchTerms: [
       msg("beta alpha simlock callstack simulator emulator ios android pool lease gateway"),
     ],
@@ -1274,6 +1274,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "agent-browser-access",
+    title: msg("Agent browser access"),
+    to: "/settings/browser",
+    scope: "project-defaults",
+    searchTerms: [msg("allow disable enable open drive preview tools sessions project override")],
+  },
+  {
     id: "agent-history-import",
     title: msg("Import chat history"),
     to: "/settings/providers",
@@ -1281,13 +1288,6 @@ export const SETTINGS_SEARCH_ITEMS = [
       "import chats conversations history claude codex sessions projects backfill onboarding date range",
     ],
     providerSettingsOnly: true,
-  },
-  {
-    id: "agent-browser-access",
-    title: msg("Agent browser access"),
-    to: "/settings/browser",
-    scope: "project-defaults",
-    searchTerms: [msg("allow disable enable open drive preview tools sessions project override")],
   },
   {
     id: "device-sources",

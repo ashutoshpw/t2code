@@ -6481,30 +6481,42 @@ const readClaudeTaskList = Effect.fnUntraced(
     readonly environment: NodeJS.ProcessEnv;
     readonly cwd: string | null | undefined;
     readonly threadId: ThreadId;
+    readonly nativeThreadId: string;
   }) {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const directory = yield* claudeTaskListDirectory(
-      input.environment,
-      input.cwd,
-      claudeTaskListId(input.environment, input.threadId),
-    );
-    const tasks = new Map<string, Omit<OrchestrationV2PlanStep, "id">>();
-    const names = (yield* fileSystem.readDirectory(directory))
-      .filter((name) => /^\d+\.json$/.test(name))
-      .toSorted((left, right) => Number.parseInt(left, 10) - Number.parseInt(right, 10));
-    for (const name of names) {
-      const contents = yield* fileSystem
-        .readFileString(path.join(directory, name))
-        .pipe(Effect.orElseSucceed(() => ""));
-      const task = Option.getOrUndefined(decodeClaudeTaskFile(contents));
-      if (task === undefined || task.metadata?._internal) continue;
-      tasks.set(task.id, {
-        text: task.subject,
-        status: task.status === "in_progress" ? "running" : task.status,
-      });
+    const readStore = Effect.fn("readStore")(function* (listId: string) {
+      const directory = yield* claudeTaskListDirectory(input.environment, input.cwd, listId);
+      const tasks = new Map<string, Omit<OrchestrationV2PlanStep, "id">>();
+      const names = (yield* fileSystem.readDirectory(directory))
+        .filter((name) => /^\d+\.json$/.test(name))
+        .toSorted((left, right) => Number.parseInt(left, 10) - Number.parseInt(right, 10));
+      for (const name of names) {
+        const contents = yield* fileSystem
+          .readFileString(path.join(directory, name))
+          .pipe(Effect.orElseSucceed(() => ""));
+        const task = Option.getOrUndefined(decodeClaudeTaskFile(contents));
+        if (task === undefined || task.metadata?._internal) continue;
+        tasks.set(task.id, {
+          text: task.subject,
+          status: task.status === "in_progress" ? "running" : task.status,
+        });
+      }
+      return tasks;
+    });
+    const primary = claudeTaskListId(input.environment, input.threadId);
+    // Sessions started before T2 set CLAUDE_CODE_TASK_LIST_ID keep their tasks
+    // under the session id, so read that store when the thread's is absent.
+    const storeIds =
+      input.environment.CLAUDE_CODE_TASK_LIST_ID?.trim() || primary === input.nativeThreadId
+        ? [primary]
+        : [primary, input.nativeThreadId];
+    for (const listId of storeIds) {
+      const directory = yield* claudeTaskListDirectory(input.environment, input.cwd, listId);
+      if (!(yield* fileSystem.exists(directory))) continue;
+      return yield* readStore(listId);
     }
-    return tasks;
+    return yield* readStore(primary);
   },
   Effect.orElseSucceed((): ClaudeTaskList | undefined => undefined),
 );
@@ -13541,6 +13553,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                       environment: adapterOptions.environment,
                       cwd: context.input.runtimePolicy.cwd,
                       threadId: context.input.threadId,
+                      nativeThreadId: liveQuery.nativeThreadId,
                     }).pipe(
                       Effect.provideService(FileSystem.FileSystem, fileSystem),
                       Effect.provideService(Path.Path, path),

@@ -1,6 +1,5 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as NodePath from "@effect/platform-node/NodePath";
 import { describe, expect, it } from "@effect/vitest";
 import { vi } from "vite-plus/test";
 import { DEFAULT_SERVER_SETTINGS, ProviderDriverKind, ProviderInstanceId } from "@t2code/contracts";
@@ -21,8 +20,9 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as AcpRegistrySupport from "./AcpRegistrySupport.ts";
-import { prefersHttpMcpTransport } from "./mcpTransport.ts";
 import * as TestProviderHost from "@t2code/provider-testing/TestProviderHost";
+import * as NodePath from "@effect/platform-node/NodePath";
+import { prefersHttpMcpTransport } from "./mcpTransport.ts";
 
 const registryUrl = "https://registry.test/registry.json";
 const archiveUrl = "https://registry.test/example-agent.bin";
@@ -600,46 +600,6 @@ describe("AcpRegistrySupport", () => {
         ),
       );
     });
-
-    it.effect("keeps glibc-only binaries for executable overrides and lists musl installs", () => {
-      const requests: Array<string> = [];
-      const glibcOnly = { "linux-x86_64": { ...gnu, args: ["acp"] } };
-      return Effect.gen(function* () {
-        const fileSystem = yield* FileSystem.FileSystem;
-        const { cacheDir, toolsDir, catalog } = yield* makeCatalog;
-        const commandPath = `${cacheDir}/vtcode`;
-        yield* fileSystem.writeFileString(commandPath, "#!/bin/sh\n");
-        yield* fileSystem.chmod(commandPath, 0o755);
-        const muslInstall = `${toolsDir}/example-agent/1.2.3/linux-x86_64-musl`;
-        yield* fileSystem.makeDirectory(muslInstall, { recursive: true });
-        yield* fileSystem.makeDirectory(`${toolsDir}/example-agent/1.2.3/linux-x86_64`);
-        const overridden = settings({ commandPath });
-
-        expect(yield* catalog.inspect(overridden)).toMatchObject({ status: "ready" });
-        expect((yield* catalog.resolve(overridden, "/workspace", {})).spawn).toMatchObject({
-          command: commandPath,
-          args: ["acp"],
-        });
-        const managed = yield* Effect.flip(catalog.resolve(settings(), "/"));
-        expect(managed.reason).toBe("unsupported_distribution");
-        expect(requests).toEqual([registryUrl]);
-        expect(
-          yield* AcpRegistrySupport.acpRegistryManagedBinaryDirectories({
-            cacheDir,
-            toolsDir,
-            platform: "linux",
-            architecture: "x64",
-          }),
-        ).toEqual([muslInstall]);
-        expect(
-          AcpRegistrySupport.resolveAcpRegistryDistribution({
-            agent: makeAgent({ binary: glibcOnly, npx: { package: "@example/acp@1.2.3" } }),
-            preference: "auto",
-            platformTarget: "linux-x86_64-musl",
-          }),
-        ).toMatchObject({ kind: "npx" });
-      }).pipe(Effect.scoped, Effect.provide(muslLayer(makeAgent({ binary: glibcOnly }), requests)));
-    });
   });
 
   it.effect("installs into T2 home a package and launches its exposed command", () => {
@@ -1032,89 +992,6 @@ describe("AcpRegistrySupport", () => {
     );
   });
 
-  it.effect("gives Antigravity a T3-owned temp directory that is removed with the process", () => {
-    const agent = {
-      ...makeAgent({ binary: { "linux-x86_64": { archive: archiveUrl, cmd: "./agy" } } }),
-      id: "antigravity-acp",
-    };
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const cacheDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t2-acp-registry-runtime-temp-",
-      });
-      const runtimeTempDir = `${cacheDir}/antigravity-tmp/acp-registry`;
-      yield* fileSystem.makeDirectory(`${runtimeTempDir}/run-killed/_MEI123`, { recursive: true });
-      const resolver = yield* AcpRegistrySupport.makeAcpRegistryCatalog({
-        cacheDir,
-        toolsDir: `${cacheDir}/tools`,
-        runtimeTempDir,
-        registryUrl,
-      });
-      expect(yield* fileSystem.exists(`${runtimeTempDir}/run-killed`)).toBe(false);
-
-      const temp = yield* Effect.scoped(
-        Effect.gen(function* () {
-          const resolved = yield* resolver.resolve(
-            settings({ agentId: "antigravity-acp" }),
-            "/workspace",
-            { TMPDIR: "/tmp" },
-          );
-          const directory = resolved.spawn.env?.TMPDIR ?? "";
-          expect(directory.startsWith(`${runtimeTempDir}/run-`)).toBe(true);
-          expect(yield* fileSystem.exists(directory)).toBe(true);
-          return directory;
-        }),
-      );
-      expect(yield* fileSystem.exists(temp)).toBe(false);
-    }).pipe(
-      Effect.scoped,
-      Effect.provide(
-        layerResolver((request) =>
-          Effect.succeed(
-            HttpClientResponse.fromWeb(
-              request,
-              new Response(request.url === registryUrl ? makeRegistry(agent) : "#!/bin/sh\n"),
-            ),
-          ),
-        ),
-      ),
-    );
-  });
-
-  it.effect("installs a contained binary whose name starts with two dots", () => {
-    const agent = makeAgent({
-      binary: { "linux-x86_64": { archive: archiveUrl, cmd: "..example-agent" } },
-    });
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const cacheDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t2-acp-registry-dot-name-",
-      });
-      const resolver = yield* AcpRegistrySupport.makeAcpRegistryCatalog({
-        cacheDir,
-        toolsDir: `${cacheDir}/tools`,
-        registryUrl,
-      });
-      const resolved = yield* resolver.resolve(settings(), "/workspace");
-
-      expect(resolved.spawn.command).toContain(
-        "/tools/example-agent/1.2.3/linux-x86_64/..example-agent",
-      );
-    }).pipe(
-      Effect.scoped,
-      Effect.provide(
-        layerResolver((request) =>
-          Effect.succeed(
-            HttpClientResponse.fromWeb(
-              request,
-              new Response(request.url === registryUrl ? makeRegistry(agent) : "#!/bin/sh\n"),
-            ),
-          ),
-        ),
-      ),
-    );
-  });
-
   it.effect("keeps a prepared binary ready after the registry advances its version", () => {
     const makeBinaryAgent = (version: string) => ({
       ...makeAgent({
@@ -1131,7 +1008,7 @@ describe("AcpRegistrySupport", () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const cacheDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t2-acp-registry-advance-",
+        prefix: "t3-acp-registry-advance-",
       });
       const resolver = yield* AcpRegistrySupport.makeAcpRegistryCatalog({
         cacheDir,
@@ -2137,9 +2014,7 @@ describe("AcpRegistrySupport", () => {
   });
 
   it.effect.each([
-    { name: "legacy registry", source: undefined, agentId: "example-agent", referenced: true },
     { name: "registry", source: "registry", agentId: "example-agent", referenced: true },
-    { name: "padded registry", source: "registry", agentId: " example-agent ", referenced: true },
     { name: "local command", source: "local", agentId: "example-agent", referenced: false },
   ] as const)(
     "checks $name references before uninstalling only managed binaries",

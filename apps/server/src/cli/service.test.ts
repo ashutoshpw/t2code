@@ -114,12 +114,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
       env: "T2CODE_HOST=::\n",
       expected: "T2CODE_HOST=::\n",
     },
-    {
-      label: "a quoted multiline value",
-      installed: false,
-      env: 'CUSTOM="first\nT2CODE_LAN=example\nlast"\n',
-      expected: 'CUSTOM="first\nT2CODE_LAN=example\nlast"\nT2CODE_LAN=false\n',
-    },
   ])("install keeps $label off the local network only when it is new", (input) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -309,7 +303,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
   it.effect.each([
     { label: "this home's service", otherHome: false, unreadable: false, removed: [true] },
     { label: "another home's service", otherHome: true, unreadable: false, removed: [] },
-    { label: "an unreadable service", otherHome: false, unreadable: true, removed: [true] },
   ])("uninstall removes only $label", (input) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

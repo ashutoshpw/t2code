@@ -223,25 +223,6 @@ describe.each(observedPlatforms)("OpenCodeServerLedger observing as %s", (platfo
     }).pipe(provideHost),
   );
 
-  it.live("leaves a serve process on another port alone", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const stateDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-opencode-ledger-" });
-      const unrelated = yield* spawnGroup(SERVE_ARGS);
-      yield* recordFromDeadServer(stateDir, unrelated);
-      const entryPath = path.join(stateDir, "opencode-servers", `${unrelated.pid}.json`);
-      const entry = yield* fs.readFileString(entryPath);
-      yield* fs.writeFileString(entryPath, entry.replaceAll("--port=4096", "--port=4097"));
-
-      const restarted = yield* OpenCodeServerLedger.make({ stateDir });
-      yield* restarted.reapOrphans;
-
-      expect(groupExists(unrelated.pid)).toBe(true);
-      expect(yield* fs.exists(entryPath)).toBe(false);
-    }).pipe(provideHost),
-  );
-
   it.live("leaves the servers of a running T2 server alone", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

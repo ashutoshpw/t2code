@@ -301,6 +301,13 @@ function AppBarView(props: AppBarProps & { readonly searchState?: SearchState })
                 onPress={props.refresh.onPress}
               />
             ) : null}
+            {inline && search.refreshInToolbar && search.onRefresh ? (
+              <ScreenHeaderButton
+                accessibilityLabel={search.refreshAccessibilityLabel ?? gt`Refresh`}
+                icon="arrow.clockwise"
+                onPress={search.onRefresh}
+              />
+            ) : null}
             {inline ? menuView : null}
             {inline ? confirmButton : null}
           </View>

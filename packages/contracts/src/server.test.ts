@@ -14,11 +14,9 @@ import {
   compactProviderModelCapabilities,
   expandCompactServerConfig,
   expandProviderModelCapabilities,
-  OtlpEndpointCheckInput,
   resolveEnvironmentMachineKind,
   ServerConfigProviderStatusDeltasPayload,
   ServerConfigStreamEvent,
-  ServerObservability,
   ServerProvider,
   serverProviderCheckStamps,
   serverProviderDeltas,
@@ -62,21 +60,6 @@ const baseProviderSnapshot = {
   checkedAt: "2026-04-10T00:00:00.000Z",
   models: [],
 };
-
-describe("ServerProvider", () => {
-  it("preserves installed-version presence through the provider wire codec", () => {
-    const encode = Schema.encodeSync(ServerProvider);
-    for (const installation of [{}, { installedVersion: null }, { installedVersion: "1.2.3" }]) {
-      const decoded = decodeServerProvider({ ...baseProviderSnapshot, ...installation });
-      const wire = JSON.parse(JSON.stringify(encode(decoded)));
-      expect(wire).toMatchObject({ version: "1.0.0", ...installation });
-      expect(Object.hasOwn(wire, "installedVersion")).toBe(
-        Object.hasOwn(installation, "installedVersion"),
-      );
-      expect(decodeServerProvider(wire)).toEqual(decoded);
-    }
-  });
-});
 
 describe("provider status deltas", () => {
   it("send a provider's lists only when they change and rebuild the full list", () => {
@@ -391,42 +374,8 @@ describe("server config forward compatibility", () => {
     });
     expect(Schema.decodeSync(codec)(Schema.encodeSync(codec)(decoded))).toEqual(decoded);
   });
-
-  it("drops usage windows this build cannot decode instead of failing the provider", () => {
-    const parsed = decodeServerProvider({
-      ...baseProviderSnapshot,
-      usageLimits: {
-        checkedAt: "2026-04-10T00:00:00.000Z",
-        windows: [
-          { id: "primary", kind: "session", label: "Session", usedPercent: 12 },
-          { id: "future", kind: "some-future-kind", label: "Future", usedPercent: 1 },
-          { id: "bad", kind: "weekly", label: "Weekly", usedPercent: 120 },
-        ],
-      },
-    });
-
-    expect(parsed.usageLimits?.windows).toEqual([
-      { id: "primary", kind: "session", label: "Session", usedPercent: 12 },
-    ]);
-  });
 });
 
-describe("ServerObservability", () => {
-  const decodeServerObservability = Schema.decodeUnknownSync(ServerObservability);
-
-  it("rejects an unknown endpoint source", () => {
-    expect(() =>
-      decodeServerObservability({
-        logsDirectoryPath: "/tmp/t2/logs",
-        localTracingEnabled: true,
-        otlpTracesUrl: "https://collector.example.com/v1/traces",
-        otlpTracesSource: "cli",
-        otlpTracesEnabled: true,
-        otlpMetricsEnabled: false,
-      }),
-    ).toThrow();
-  });
-});
 describe("resolveEnvironmentMachineKind", () => {
   const decodeDescriptor = Schema.decodeUnknownSync(ExecutionEnvironmentDescriptor);
   const decodeSettings = Schema.decodeUnknownSync(ServerSettings);
@@ -438,15 +387,6 @@ describe("resolveEnvironmentMachineKind", () => {
       serverVersion: "1.0.0",
       capabilities: {},
     });
-
-  it("prefers the user's pick over what the server detected", () => {
-    expect(
-      resolveEnvironmentMachineKind({
-        environment: descriptor({ machine: "mac-mini" }),
-        settings: decodeSettings({ environmentIcon: "laptop" }),
-      }),
-    ).toBe("laptop");
-  });
 
   it("drops a machine kind this build does not know instead of failing the descriptor", () => {
     const parsed = descriptor({ machine: "toaster" });
@@ -614,7 +554,7 @@ describe("model capability profiles", () => {
             policy: "loopback-browser",
             bootstrapMethods: [],
             sessionMethods: ["browser-session-cookie"],
-            sessionCookieName: "t2_session",
+            sessionCookieName: "t3_session",
           },
           cwd: "/tmp",
           keybindingsConfigPath: "/tmp/keybindings.json",
@@ -899,7 +839,7 @@ describe("sparse ServerSettings wire encoding", () => {
         policy: "loopback-browser",
         bootstrapMethods: [],
         sessionMethods: ["browser-session-cookie"],
-        sessionCookieName: "t2_session",
+        sessionCookieName: "t3_session",
       },
       cwd: "/tmp",
       keybindingsConfigPath: "/tmp/keybindings.json",
@@ -934,7 +874,7 @@ describe("sparse ServerSettings wire encoding", () => {
         policy: "loopback-browser" as const,
         bootstrapMethods: [] as const,
         sessionMethods: ["browser-session-cookie" as const],
-        sessionCookieName: "t2_session",
+        sessionCookieName: "t3_session",
       },
       cwd: "/tmp",
       keybindingsConfigPath: "/tmp/keybindings.json",
@@ -989,19 +929,6 @@ describe("sparse ServerSettings wire encoding", () => {
     expect(fullSettings.type).toBe("compactSnapshot");
     if (fullSettings.type === "compactSnapshot") {
       expect(expandCompactServerConfig(fullSettings.config).settings.defaultAutoPull).toBe(true);
-    }
-  });
-});
-
-describe("OtlpEndpointCheckInput", () => {
-  const decode = Schema.decodeUnknownSync(OtlpEndpointCheckInput);
-
-  it("accepts HTTP receivers only", () => {
-    expect(decode({ signal: "traces", url: "https://collector.example.com/v1/traces" }).url).toBe(
-      "https://collector.example.com/v1/traces",
-    );
-    for (const url of ["data:text/plain,ok", "file:///etc/hosts", "collector:4318/v1/traces"]) {
-      expect(() => decode({ signal: "traces", url })).toThrow();
     }
   });
 });

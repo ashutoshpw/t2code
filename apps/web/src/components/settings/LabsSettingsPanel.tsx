@@ -41,6 +41,7 @@ export function LabsSettingsPanel() {
     <SettingsPageContainer>
       <SettingsSection id="beta" title={gt`Beta`}>
         <BoringSidebarRow />
+        <ThreadGroupsRow />
         <SpacesRow />
         <PageLinksRow />
         <ThreadGroupsRow />

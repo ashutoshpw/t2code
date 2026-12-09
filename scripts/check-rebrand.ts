@@ -330,9 +330,9 @@ const RULES: Rule[] = [
   },
   {
     // Upstream's own package name made a bare "t3/..." identity correct there;
-    // the fork qualifies every Effect context identity with its package name.
+    // the fork prefixes identities with its package name ("t2/...").
     id: "t2-context-identity",
-    hint: 'Effect context identities are package-qualified ("@t2code/cli/..."); a bare "t3/..." tag is upstream\'s package name, not the fork\'s',
+    hint: 'Effect context identities are package-qualified ("t2/...", e.g. "t2/assets/AssetSigner"); a bare "t3/..." tag is upstream\'s package name, not the fork\'s',
     violates: (_file, line) => /["'`]t3\/[A-Za-z][\w.-]*\//u.test(line),
   },
   {

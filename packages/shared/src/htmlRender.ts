@@ -279,9 +279,9 @@ const HOST_CONTEXT_CHANGED_METHOD = "ui/notifications/host-context-changed";
 const OPEN_LINK_METHOD = "ui/open-link";
 const SIZE_CHANGED_METHOD = "ui/notifications/size-changed";
 // Custom bridge forwards app shortcuts because focused frames otherwise capture them.
-const SHORTCUTS_METHOD = "@t2code/cli/notifications/shortcuts";
-const KEY_DOWN_METHOD = "@t2code/cli/notifications/keydown";
-const OPEN_IMAGE_METHOD = "@t2code/cli/notifications/open-image";
+const SHORTCUTS_METHOD = "t2/notifications/shortcuts";
+const KEY_DOWN_METHOD = "t2/notifications/keydown";
+const OPEN_IMAGE_METHOD = "t2/notifications/open-image";
 
 export const HTML_RENDER_FULLSCREEN_PARAM = "t2-fullscreen";
 

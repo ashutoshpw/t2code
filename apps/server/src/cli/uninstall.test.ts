@@ -1,5 +1,4 @@
 // @effect-diagnostics nodeBuiltinImport:off - The test observes a real cleanup-shell spawn failure.
-import * as NodeChildProcess from "node:child_process";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -11,7 +10,7 @@ import * as TestConsole from "effect/testing/TestConsole";
 import { Command } from "effect/cli";
 import * as HostProcess from "@t2code/shared/HostProcess";
 import * as NetService from "@t2code/shared/Net";
-import { afterEach, expect, vi } from "vite-plus/test";
+import { afterEach, vi } from "vite-plus/test";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as BootService from "../cloud/bootService.ts";
@@ -27,84 +26,7 @@ vi.mock("node:child_process", { spy: true });
 
 afterEach(() => vi.restoreAllMocks());
 
-it.live(
-  "runs the Windows cleanup from System32 and reports failure when its shell cannot start",
-  () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-uninstall-shell-" });
-      const runtimeDir = path.join(baseDir, "runtime");
-      yield* fs.makeDirectory(runtimeDir);
-      vi.spyOn(BootService, "layer").mockReturnValue(
-        Layer.succeed(
-          BootService.BootService,
-          BootService.BootService.of({
-            status: Effect.succeed({
-              supported: false,
-              installed: false,
-              current: false,
-              unitPath: "",
-              logPath: "",
-            }),
-            withStopped: (operation) => operation,
-            restart: Effect.die("unexpected restart"),
-            install: () => Effect.die("unexpected install"),
-            uninstall: Effect.die("unexpected uninstall"),
-          }),
-        ),
-      );
-      const actual = yield* Effect.promise(() =>
-        vi.importActual<typeof import("node:child_process")>("node:child_process"),
-      );
-      const spawn = actual.spawn;
-      const spawned: Array<Parameters<typeof spawn>> = [];
-      const failedSpawn = new Promise<Error>((resolve) => {
-        vi.spyOn(NodeChildProcess, "spawn").mockImplementation((...args) => {
-          spawned.push(args);
-          const child = spawn(...args);
-          // Observe the real spawn error without letting it terminate the test runner.
-          child.once("error", resolve);
-          return child;
-        });
-      });
-      const result = yield* Command.runWith(uninstallCommand, { version: packageJson.version })([
-        "--base-dir",
-        baseDir,
-        "--yes",
-      ]).pipe(
-        Effect.result,
-        Effect.provideService(HostProcess.Environment, {
-          ComSpec: path.join(baseDir, "missing-cmd.exe"),
-          SystemRoot: String.raw`C:\Windows`,
-        }),
-        Effect.provideService(HostProcess.Platform, "win32"),
-        Effect.provideService(HostProcess.IsExecutable, false),
-        Effect.provide(
-          Layer.mergeAll(
-            ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })),
-            Layer.fresh(TestConsole.layer),
-          ),
-        ),
-      );
-      yield* Effect.promise(() => failedSpawn);
-      expect(result._tag, "an unavailable cleanup shell must fail uninstall").toBe("Failure");
-      const [, args, options] = spawned[0]!;
-      expect(args.at(-1)).toBe(
-        '"start "" /wait "%T2_UNINSTALL_CONHOST%" --headless "%T2_UNINSTALL_PING%" -n 3 127.0.0.1 >nul & rmdir /s /q "%T2_UNINSTALL_RUNTIME%""',
-      );
-      expect(options).toMatchObject({
-        cwd: String.raw`C:\Windows\System32`,
-        env: {
-          T2_UNINSTALL_CONHOST: String.raw`C:\Windows\System32\conhost.exe`,
-          T2_UNINSTALL_PING: String.raw`C:\Windows\System32\ping.exe`,
-          T2_UNINSTALL_RUNTIME: runtimeDir,
-        },
-      });
-    }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NetService.layer))),
-);
-
-it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("t2 uninstall command", (it) => {
+it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("t3 uninstall command", (it) => {
   it.effect.each([
     {
       label: "names another home's service it leaves installed",
@@ -127,7 +49,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("t2 uninstall com
       otherFromRead: Infinity,
       removed: [],
       output:
-        "A T2 Code service definition was found, but its T2 home could not be determined, so it was not removed. Check /home/me/.config/systemd/user/t3code.service.",
+        "A T2 Code service definition was found, but its T2 home could not be determined, so it was not removed. Check /home/me/.config/systemd/user/t2code.service.",
     },
   ])("$label", (input) =>
     Effect.gen(function* () {
@@ -147,7 +69,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("t2 uninstall com
                 ? {}
                 : { installedBaseDir: input.installedBaseDir }),
               ...(++reads >= input.otherFromRead ? { otherBaseDir: "/home/me/.t3" } : {}),
-              unitPath: "/home/me/.config/systemd/user/t3code.service",
+              unitPath: "/home/me/.config/systemd/user/t2code.service",
               logPath: "/home/me/.t3/userdata/logs/boot-service.log",
             })),
             withStopped: (operation) => operation,

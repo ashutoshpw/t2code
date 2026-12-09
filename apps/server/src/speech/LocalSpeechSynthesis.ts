@@ -1308,7 +1308,7 @@ const make = Effect.gen(function* () {
   // audio.cpp unpacks eSpeak's data package here on first use.
   const espeakCache = path.join(config.stateDir, "speech", "cache");
   // Written last, so a directory without it is an interrupted extraction.
-  const completeMarker = path.join(runtimeDirectory, ".t3-complete");
+  const completeMarker = path.join(runtimeDirectory, ".t2-complete");
 
   const runtimeReady = Effect.gen(function* () {
     if (!libraryPath) return false;
@@ -1335,7 +1335,7 @@ const make = Effect.gen(function* () {
         return yield* new LocalSynthesisInstallFailed({
           cause: `tar exited with ${exitCode} or the archive has no library.`,
         });
-      yield* fs.writeFileString(path.join(staging, ".t3-complete"), AUDIO_CPP_VERSION);
+      yield* fs.writeFileString(path.join(staging, ".t2-complete"), AUDIO_CPP_VERSION);
       yield* fs.remove(runtimeDirectory, { recursive: true, force: true });
       yield* fs.rename(staging, runtimeDirectory);
       // Runtimes from earlier releases for this platform; nothing loads them again.

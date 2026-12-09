@@ -1,7 +1,6 @@
 import { EnvironmentId } from "@t2code/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Option from "effect/Option";
-
 import {
   BearerConnectionProfile,
   type ConnectionCatalogEntry,
@@ -12,11 +11,9 @@ import { BearerConnectionTarget, RelayConnectionTarget } from "./model.ts";
 import {
   connectionRouteId,
   connectionRouteKind,
-  connectionRouteLabelText,
   credentialConnectionId,
   insertRoute,
   entryWithRoutes,
-  isNearbyAddress,
   mergeLearnedRoutes,
   pendingRouteOrder,
   removedWithRelay,
@@ -26,6 +23,9 @@ import {
   upsertRoute,
   usableRoutes,
 } from "./routes.ts";
+import { mFallback } from "gt-i18n";
+import type { M } from "gt-i18n";
+import { connectionRouteLabelText } from "./routes.ts";
 
 const ENVIRONMENT_ID = EnvironmentId.make("environment-1");
 
@@ -104,13 +104,15 @@ describe("connection routes", () => {
     expect(routeKeepsItsHost(RELAY)).toBe(false);
   });
 
-  it("treats only loopback and LAN addresses as nearby", () => {
-    expect(isNearbyAddress("http://127.0.0.1:3772/")).toBe(true);
-    expect(isNearbyAddress("http://192.168.1.10:3772/")).toBe(true);
-    expect(isNearbyAddress("http://100.101.102.103:3772/")).toBe(false);
-    expect(isNearbyAddress("https://desk.tail1234.ts.net/")).toBe(false);
-    expect(isNearbyAddress("https://desk.example.com/")).toBe(false);
-    expect(isNearbyAddress("not a url")).toBe(false);
+  it("translates the Tailscale HTTPS label", () => {
+    const resolve: M = (encodedMsg, options) => {
+      const english = mFallback(encodedMsg, options);
+      return `[${english}]` as typeof english;
+    };
+    expect(connectionRouteLabelText(TAILNET, resolve)).toBe("[Tailscale HTTPS]");
+    expect(
+      connectionRouteLabelText(direct("ts", "http://desk.tail1234.ts.net:3772/"), resolve),
+    ).toBe("Tailscale");
   });
 
   it("places a new route after faster kinds and ahead of T2 Connect", () => {
