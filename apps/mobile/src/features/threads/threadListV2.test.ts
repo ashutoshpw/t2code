@@ -840,6 +840,69 @@ describe("pending mobile thread moves", () => {
     );
     expect(layout(settled, pending)).toEqual(layout(settled, null));
   });
+
+  it("moves a pinned group member up past the visible row above it", () => {
+    const group = { id: "g", name: "Group" };
+    const modelSelection = makeRawThreadShell({}).modelSelection;
+    const pinned = { modelSelection, pinnedAt: NOW };
+    const rows = [
+      makeThread({ ...pinned, id: ThreadId.make("A"), title: "A", group, pinOrderKey: "a" }),
+      makeThread({ ...pinned, id: ThreadId.make("C"), title: "C", pinOrderKey: "b" }),
+      makeThread({ ...pinned, id: ThreadId.make("B"), title: "B", group, pinOrderKey: "c" }),
+    ];
+    const ordered = getThreadListV2OrderedSection({ threads: rows, section: "pinned", now: NOW });
+    const movedId = `${environmentId}:B`;
+    const assignments = createThreadMovePlanner({
+      ordered,
+      allThreads: rows,
+      section: "pinned",
+      reorderableEnvironmentIds: new Set([environmentId]),
+    })(movedId, "up")!;
+    const pending = createPendingThreadOrder({
+      section: "pinned",
+      ordered,
+      movedId,
+      direction: "up",
+      assignments,
+    });
+    const saved = rows.map((row) => ({
+      ...row,
+      pinOrderKey:
+        assignments.find((a) => a.id === `${row.environmentId}:${row.id}`)?.orderKey ??
+        row.pinOrderKey,
+    }));
+    expect(layout(rows, pending)).toEqual(["B", "A", "C"]);
+    expect(layout(saved, null)).toEqual(["B", "A", "C"]);
+  });
+
+  it("moves an active group member down past a later member, then lists new members below", () => {
+    const group = { id: "g", name: "Group" };
+    const modelSelection = makeRawThreadShell({}).modelSelection;
+    const member = (id: string, minute: number) =>
+      makeThread({
+        id: ThreadId.make(id),
+        title: id,
+        group,
+        modelSelection,
+        createdAt: `2026-06-01T09:0${minute}:00.000Z`,
+      });
+    const rows = [member("A", 1), member("B", 2), member("C", 3)];
+    const ordered = getThreadListV2OrderedSection({ threads: rows, section: "active", now: NOW });
+    const assignments = createThreadMovePlanner({
+      ordered,
+      allThreads: rows,
+      section: "active",
+      reorderableEnvironmentIds: new Set([environmentId]),
+    })(`${environmentId}:B`, "down")!;
+    // The server dates each move, so the move does not drag members created before it.
+    const saved = rows.map((row) => {
+      const moved = assignments.find((a) => a.id === `${row.environmentId}:${row.id}`);
+      return moved ? { ...row, activeOrderKey: moved.orderKey, activeOrderAt: NOW } : row;
+    });
+    expect(layout(saved, null)).toEqual(["A", "C", "B"]);
+    const later = { ...member("D", 4), createdAt: "2026-06-02T01:00:00.000Z" };
+    expect(layout([...saved, later], null)).toEqual(["A", "C", "B", "D"]);
+  });
 });
 
 describe("thread drag destinations", () => {

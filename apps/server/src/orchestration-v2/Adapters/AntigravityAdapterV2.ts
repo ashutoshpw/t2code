@@ -179,7 +179,7 @@ export function makeAntigravityAcpAdapterFlavor(
               profileDirectory,
               "antigravity-acp",
               "log",
-              `acp-server-t3-${yield* options.random.uuidV4()}.log`,
+              `acp-server-t2-${yield* options.random.uuidV4()}.log`,
             );
       let profileMcpChecked = false;
       let stopProfileMcpWait: Deferred.Deferred<void> | undefined;

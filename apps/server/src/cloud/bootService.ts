@@ -910,7 +910,7 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
       }),
   );
   // During an update, the running CLI and a PATH inherited from the service name the runtime
-  // being replaced, possibly through another spelling of a symlinked T3 home. The service and
+  // being replaced, possibly through another spelling of a symlinked T2 home. The service and
   // its agent shells should find the runtime it starts.
   const realVersionsDir = yield* canonicalPath(versionsDir);
   const pathDirectories = yield* Effect.forEach(

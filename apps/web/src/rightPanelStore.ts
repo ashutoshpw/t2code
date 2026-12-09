@@ -165,12 +165,6 @@ export const ISSUES_PANEL_REF = scopeThreadRef(
   ThreadId.make("issues-panel"),
 );
 
-/** The Workflows page's shared panel, which shows the open run. */
-export const WORKFLOWS_PANEL_REF = scopeThreadRef(
-  EnvironmentId.make("workflows-panel"),
-  ThreadId.make("workflows-panel"),
-);
-
 /**
  * The pull-request, issues and workflows pages' shared panels are session
  * state: reopening the app should show the list, not last session's tabs and detail fetches.
@@ -1858,19 +1852,6 @@ useRightPanelStore.subscribe((next, previous) => {
   }
 });
 
-export function closeWorkflowRunTab() {
-  const panels = useRightPanelStore.getState();
-  const panel = selectThreadRightPanelState(panels.byThreadKey, WORKFLOWS_PANEL_REF);
-  const surface = panel.surfaces[0];
-  if (!panel.isOpen || surface?.kind !== "workflow-run") return;
-  useClosedViewStore.getState().remember({
-    kind: "panel-tab",
-    threadRef: WORKFLOWS_PANEL_REF,
-    surface,
-  });
-  panels.close(WORKFLOWS_PANEL_REF);
-}
-
 export function selectThreadRightPanelState(
   byThreadKey: Record<string, ThreadRightPanelState>,
   ref: ScopedThreadRef | null | undefined,
@@ -1883,7 +1864,7 @@ export function isRightPanelOpen(ref: ScopedThreadRef | null): boolean {
   return selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref).isOpen;
 }
 
-export function selectThreadPanelVisibility(
+function selectThreadPanelVisibility(
   byThreadKey: Record<string, ThreadPanelVisibility>,
   ref: ScopedThreadRef | null | undefined,
 ): ThreadPanelVisibility {

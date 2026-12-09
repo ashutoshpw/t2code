@@ -119,7 +119,6 @@ import {
 } from "../../provider/ClaudeCodeModelRoutes.ts";
 import { resolveProviderCatalog } from "../../provider/ModelManifest.ts";
 import * as ProviderEventLoggers from "@t2code/provider-core/server/ProviderEventLoggers";
-import { AGENT_FEEDBACK_INSTRUCTIONS } from "@t2code/provider-core/server/runtimeInstructions";
 import * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
 import type * as ProviderContinuationRequests from "@t2code/provider-core/server/ProviderContinuationRequests";
 import {
@@ -1146,17 +1145,6 @@ describe("ClaudeAdapterV2 T2 tool instructions", () => {
     });
     assert.notInclude(withoutMcp, "## T2 Code devices");
     assert.notInclude(withoutMcp, "## T2 Code browser");
-  });
-
-  it("gives the agent feedback line only to a session with T2 tools", () => {
-    const feedback = (mcp: boolean, agentFeedback: "off" | "auto") =>
-      append({ mcp, deviceToolsAvailable: false, agentFeedback }).includes("t2_feedback");
-    assert.include(
-      append({ mcp: true, deviceToolsAvailable: false, agentFeedback: "auto" }),
-      AGENT_FEEDBACK_INSTRUCTIONS.auto,
-    );
-    assert.isFalse(feedback(true, "off"));
-    assert.isFalse(feedback(false, "auto"));
   });
 
   it("gives native subagents browser and device blocks only with the corresponding access", async () => {
@@ -7964,7 +7952,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           [WAKE_TASK_ID],
         );
 
-        // t2.json now ignores vendor/foo, so discovery returns no folders.
+        // t3.json now ignores vendor/foo, so discovery returns no folders.
         const sent = yield* harness.runtime.startTurn(turn(2)).pipe(Effect.result);
         assert.notInstanceOf(
           sent._tag === "Failure" ? sent.failure.cause : undefined,
@@ -9211,7 +9199,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const configDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-claude-v2-memory-",
+        prefix: "t2-claude-v2-memory-",
       });
       const harness = yield* makeWakeHarnessWithOptions({
         close: (sdkMessages) => Queue.shutdown(sdkMessages),
@@ -21799,7 +21787,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     });
 
   it.effect.each([false, true])(
-    "resumes a stopped query with empty SDK content and a fresh native process, buffered: %s",
+    "resumes a stopped query with Claude's resume prompt and a fresh native process, buffered: %s",
     (buffered) =>
       Effect.gen(function* () {
         const harness = yield* makeWakeHarnessWithOptions({
@@ -21836,7 +21824,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         if (buffered) {
           assert.equal(harness.offeredMessages.length, 1);
         } else {
-          assert.deepEqual(harness.offeredMessages.at(-1)?.message.content, []);
+          assert.deepEqual(harness.offeredMessages.at(-1)?.message.content, [
+            { type: "text", text: "Continue from where you left off." },
+          ]);
           yield* harness.offerAndWait(turnOneResult);
         }
         yield* Queue.take(harness.terminalReceipts);

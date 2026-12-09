@@ -19,12 +19,6 @@ const github = (path: string) => ({
   url: `https://github.com/${path}`,
 });
 
-const identity = (canonicalKey: string, origin?: string): RepositoryIdentity => ({
-  canonicalKey,
-  locator: { source: "git-remote", remoteName: "origin", remoteUrl: `https://${canonicalKey}` },
-  ...(origin ? { origin: { canonicalKey: origin } } : {}),
-});
-
 const tanstack = {
   host: "source.tanstack.com",
   path: "@TanStack/router",

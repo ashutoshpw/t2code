@@ -1,5 +1,5 @@
 import { AudioPreview } from "../files/AudioPreview";
-import { page, userEvent } from "vite-plus/test/browser";
+import { cdp, page, userEvent } from "vite-plus/test/browser";
 import { RegistryContext } from "@effect/atom-react";
 import {
   CheckpointId,
@@ -22,6 +22,7 @@ import { type LegendListRef } from "@legendapp/list/react";
 import {
   createRef,
   Profiler,
+  useRef,
   useState,
   type ComponentProps,
   type ReactElement,
@@ -2213,34 +2214,6 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
     .toBeVisible();
   await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
 });
-it("renders lone in-progress tools on settled failed turns in WorkGroupSection", async () => {
-  setup();
-  const threadId = ThreadId.make("failed-lone-running-thread");
-  const at = (second: number) => DateTime.makeUnsafe(`2026-09-20T12:00:0${second}.000Z`);
-  const makeItem = (runId: RunId, id: string, ordinal: number, fields: Record<string, unknown>) =>
-    ({
-      position: ordinal,
-      visibility: "local",
-      sourceThreadId: threadId,
-      sourceItemId: TurnItemId.make(id),
-      item: {
-        id: TurnItemId.make(id),
-        threadId,
-        runId,
-        nodeId: null,
-        providerThreadId: null,
-        providerTurnId: null,
-        nativeItemRef: null,
-        parentItemId: null,
-        ordinal,
-        status: "completed",
-        title: null,
-        startedAt: at(ordinal),
-        completedAt: at(ordinal),
-        updatedAt: at(ordinal),
-        ...fields,
-      },
-    }) as never;
 
 it("renders lone in-progress tools on settled failed turns in WorkGroupSection", async () => {
   setup();
@@ -2394,4 +2367,3 @@ it("renders lone in-progress tools on settled failed turns in WorkGroupSection",
     expect(row?.textContent).toContain("git status");
   });
 });
-

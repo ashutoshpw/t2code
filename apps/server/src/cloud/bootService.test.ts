@@ -1687,7 +1687,7 @@ process.disconnect();
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-boot-service-project-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t2-boot-service-project-" });
       const project = path.join(root, "project");
       const linked = path.join(root, "linked");
       yield* fs.makeDirectory(path.join(project, ".git"), { recursive: true });

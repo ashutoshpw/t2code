@@ -16,7 +16,14 @@ import {
   shouldRetargetThreadPullRequestPanel,
   deriveAvailableRevertTurnCounts,
   deriveThreadPendingBackgroundTasks,
+  resolveProactiveSubagentsOfferRevision,
 } from "./ChatView.logic";
+import {
+  deriveProactiveSubagentsKey,
+  reconcileProjectedSubagent,
+} from "./chat/threadSubagentsPanel.logic";
+import { NodeId } from "@t2code/contracts";
+import * as DateTime from "effect/DateTime";
 import { resolveThreadErrorBanner } from "./ChatView.logic";
 import type { RightPanelSurface } from "../rightPanelStore";
 import { ProviderDriverKind, type ServerProvider } from "@t2code/contracts";

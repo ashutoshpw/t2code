@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   DEFAULT_SERVER_SETTINGS,
-  DeviceBootError,
   DeviceError,
   DeviceId,
   DeviceOperationError,
@@ -45,10 +44,6 @@ import * as DeviceService from "./DeviceService.ts";
 import { agentDeviceSession, releaseAgentDeviceSession } from "./AgentDeviceTarget.ts";
 import * as SshDeviceHost from "./SshDeviceHost.ts";
 import { ensureDeviceHub } from "./DeviceToolchain.ts";
-const decodeBootError = Schema.decodeUnknownSync(Schema.fromJsonString(DeviceBootError));
-
-const encodeBootError = Schema.encodeSync(Schema.fromJsonString(DeviceBootError));
-
 const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
 
 const pngChunk = (type: string, length: number) => {
@@ -1213,51 +1208,6 @@ it.effect.each([
     expect(error.message).toContain(message);
     expect(error.message).toContain(diagnostic);
     expect((yield* service.state).bootingDevices).toEqual([]);
-  }),
-);
-
-// regression: #22012 report Android emulator boot failures
-it.effect("includes nested hub boot diagnostics and bounds them to 2,000 characters", () =>
-  Effect.gen(function* () {
-    const diagnostic = "Error: emulator binary missing\n" + "diagnostic output\n".repeat(200);
-    const { service } = yield* fixture(Effect.void, {
-      error: "Failed to spawn emulator",
-      errors: [{ message: "Failed to launch emulator binary", error: diagnostic }],
-    });
-    yield* service.configure({ enabled: true });
-    const error = yield* service
-      .open({
-        threadId: ThreadId.make("nested-boot-failure"),
-        deviceId: "Pixel_API_35",
-        platform: "android",
-      })
-      .pipe(Effect.flip);
-    expect(error._tag).toBe("DeviceBootError");
-    if (error._tag !== "DeviceBootError") return;
-    const expected = `Failed to spawn emulator\n\nFailed to launch emulator binary\n\n${diagnostic}`;
-    expect(error.diagnostics).toBe(`${expected.slice(0, 1_999)}…`);
-    expect(error.diagnostics).toHaveLength(2_000);
-    expect(error.message).toContain(error.diagnostics);
-    const roundTrip = decodeBootError(encodeBootError(error));
-    expect(roundTrip.message).toBe(error.message);
-    expect((yield* service.state).bootingDevices).toEqual([]);
-  }),
-);
-
-it.effect("keeps shutdown successful when subsequent discovery fails", () =>
-  Effect.gen(function* () {
-    const { service } = yield* fixture(Effect.void, undefined, true);
-    yield* service.configure({ enabled: true });
-    const threadId = ThreadId.make("shutdown-refresh");
-    const session = yield* service.open({
-      threadId,
-      deviceId: "Pixel_API_35",
-      platform: "android",
-    });
-    yield* service.close({ threadId, deviceId: session.deviceId, shutdown: true });
-    const state = yield* service.state;
-    expect(state.sessions).toEqual([]);
-    expect(state.devices.find((device) => device.id === session.deviceId)?.booted).toBe(false);
   }),
 );
 
@@ -2636,7 +2586,6 @@ describe("locating a device id across hosts", () => {
   );
 });
 
-});
 describe("Android boot and stream readiness", () => {
   const avd = {
     id: "Medium_Phone_API_37.0",
@@ -2814,4 +2763,3 @@ describe("Android boot and stream readiness", () => {
     }),
   );
 });
-

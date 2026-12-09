@@ -1,25 +1,25 @@
 import { useAtomValue } from "@effect/atom-react";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
-import { threadKey } from "@t3tools/client-runtime/state/entities";
+import { scopeThreadRef } from "@t2code/client-runtime/environment";
+import { sideThreadComposer, sideThreadKindOf } from "@t2code/client-runtime/side-thread";
+import { threadKey } from "@t2code/client-runtime/state/entities";
 import {
   formatSubagentDisplayTitle,
   resolveSubagentMetadata,
   subagentCardDetail,
   subagentDetailPreview,
   summarizeSubagentStatuses,
-} from "@t3tools/client-runtime/state/subagent-display";
+} from "@t2code/client-runtime/state/subagent-display";
 import {
   isTerminalSubagentStatus,
   promptTitle,
   workflowMemberModelSelection,
   type RuntimeSubagent,
-} from "@t3tools/client-runtime/state/subagentRuntime";
+} from "@t2code/client-runtime/state/subagentRuntime";
 import {
   deriveThreadSubagentsOverview,
   type ThreadSubagentOverviewRow,
-} from "@t3tools/client-runtime/state/thread-subagents";
-import { subagentRequest, threadFamilyRead } from "@t3tools/client-runtime/state/threads";
+} from "@t2code/client-runtime/state/thread-subagents";
+import { subagentRequest, threadFamilyRead } from "@t2code/client-runtime/state/threads";
 import {
   AuthOrchestrationOperateScope,
   type OrchestrationV2Subagent,
@@ -27,8 +27,8 @@ import {
   type ScopedThreadRef,
   type ServerProvider,
   type ThreadId,
-} from "@t3tools/contracts";
-import { deriveSubagentElapsedMs } from "@t3tools/shared/orchestrationTiming";
+} from "@t2code/contracts";
+import { deriveSubagentElapsedMs } from "@t2code/shared/orchestrationTiming";
 import { useNavigate } from "@tanstack/react-router";
 import * as DateTime from "effect/DateTime";
 import { part, plural, T, useGT, useMessages, Var } from "gt-react";

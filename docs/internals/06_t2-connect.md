@@ -46,7 +46,7 @@ Deployment and Clerk configuration live in the [Connect setup runbook](../operat
   Connect session it asks for a pairing code bound to that session's DPoP key (`bindToSessionKey`),
   so a code read off a plain-HTTP LAN is useless to anyone else, and redeems it on the found
   address. The result is an ordinary renewable pairing the host lists and revokes, and the client
-  marks the route `pairedOver: "t3-connect"` so a Connect sign-out or account switch removes it.
+  marks the route `pairedOver: "t2-connect"` so a Connect sign-out or account switch removes it.
 - **Anti-hijack and anti-SSRF rules.** Managed tunnels expose only the server's own loopback HTTP
   origin (ignoring caller-supplied origins). The relay refuses to relink an active environment ID
   under a different key until unlinked, resolves endpoints only from its own managed allocations,

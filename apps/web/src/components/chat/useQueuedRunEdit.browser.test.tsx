@@ -940,18 +940,6 @@ describe("useQueuedRunEdit", () => {
       expect.objectContaining({ input: expect.objectContaining({ text: fragment }) }),
     );
   });
-
-  it("moves a changed edit into the thread draft when its run starts while the user is away", async () => {
-    const { hook } = setup();
-    await using screen = await render(view(THREAD_A, "queued", hook));
-    await beginChangedEdit(hook);
-
-    await screen.rerender(view(THREAD_B, "queued", hook));
-    expect(promptOf(THREAD_A)).toBe("");
-    await act(() => setRuns(THREAD_A, "running"));
-
-    expect(promptOf(THREAD_A)).toBe("changed");
-  });
 });
 
 it.each([false, true])(

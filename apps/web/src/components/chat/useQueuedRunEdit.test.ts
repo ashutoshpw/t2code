@@ -75,6 +75,9 @@ vi.mock("react", async () => {
   };
   return { ...actual, ...hooks, default: { ...actual, ...hooks } };
 });
+vi.mock("../../lib/ownerWindow", () => ({
+  useOwnerWindow: () => ({ document: globalThis.document }),
+}));
 vi.mock("../../shortcuts/dispatcher", () => ({
   registerCommands: (commands: Record<string, (event: KeyboardEvent) => void>) => {
     state.stashHandlers.push(commands["composer.stash"]!);

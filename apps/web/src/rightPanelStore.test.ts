@@ -891,12 +891,9 @@ describe("rightPanelStore", () => {
     useRightPanelStore.getState().setThreadPanelOpen(refA, "popover", true);
     useRightPanelStore.getState().open(refA, "diff");
 
-    expect(
-      selectThreadPanelVisibility(
-        useRightPanelStore.getState().threadPanelVisibilityByThreadKey,
-        refA,
-      ),
-    ).toEqual({ inlineOpen: true, popoverOpen: false });
+    const visibility = useRightPanelStore.getState().threadPanelVisibilityByThreadKey;
+    expect(selectThreadPanelOpen(visibility, refA, "inline")).toBe(true);
+    expect(selectThreadPanelOpen(visibility, refA, "popover")).toBe(false);
   });
 
   it("keeps an open popover visible by promoting it to inline when the real panel closes", () => {
@@ -906,12 +903,9 @@ describe("rightPanelStore", () => {
     store.setThreadPanelOpen(refA, "popover", true);
     store.close(refA);
 
-    expect(
-      selectThreadPanelVisibility(
-        useRightPanelStore.getState().threadPanelVisibilityByThreadKey,
-        refA,
-      ),
-    ).toEqual({ inlineOpen: true, popoverOpen: true });
+    const visibility = useRightPanelStore.getState().threadPanelVisibilityByThreadKey;
+    expect(selectThreadPanelOpen(visibility, refA, "inline")).toBe(true);
+    expect(selectThreadPanelOpen(visibility, refA, "popover")).toBe(true);
   });
 
   it("opens workspace-root links as the singleton files explorer", () => {

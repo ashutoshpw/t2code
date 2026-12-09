@@ -2082,7 +2082,7 @@ it.effect.each([
                   }),
                 );
               const runId = (yield* orchestrator.getThreadProjection(threadId)).runs[0]!.id;
-              const stop = yield* call("t3_thread_interrupt", { stop: true });
+              const stop = yield* call("t2_thread_interrupt", { stop: true });
               assert.deepInclude(stop.structuredContent, { runId, status: "interrupt_requested" });
               const stopWorker = yield* worker.drain().pipe(Effect.forkScoped);
               yield* Deferred.await(interruptStarted);
@@ -2105,7 +2105,7 @@ it.effect.each([
               );
               assert.isFalse(yield* sessions.isLive(started[0]!.providerThread.providerSessionId!));
 
-              const followUp = yield* call("t3_thread_send", { message: "follow-up" });
+              const followUp = yield* call("t2_thread_send", { message: "follow-up" });
               assert.isNotTrue(followUp.isError);
               yield* worker.drain();
               const retry = yield* call("t2_thread_force_stop", { runId });

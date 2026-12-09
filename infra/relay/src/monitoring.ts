@@ -190,7 +190,7 @@ const relayMonitors: ReadonlyArray<RelayMonitor> = [
   {
     id: "RelayDatabaseQueueingMonitor",
     severity: "page",
-    name: "T3 Connect relay: database queries waiting",
+    name: "T2 Connect relay: database queries waiting",
     description:
       "p90 of the replay-proof insert over 10 min, in ms: queries queue for a Hyperdrive connection or a CPU-bound primary. Healthy: ~28 ms, never above 45 since 2026-12-08. 2026-12-07 outage: seconds.",
     query: (dataset) =>
@@ -203,7 +203,7 @@ const relayMonitors: ReadonlyArray<RelayMonitor> = [
   {
     id: "RelayDatabaseCpuMonitor",
     severity: "page",
-    name: "T3 Connect relay: database CPU high",
+    name: "T2 Connect relay: database CPU high",
     description:
       "Average primary Postgres CPU over 15 min, read from PlanetScale every 5 min. PlanetScale calls ~70% healthy; at 100% every query waits, as in the 2026-12-07 outage.",
     query: (dataset) =>
@@ -216,7 +216,7 @@ const relayMonitors: ReadonlyArray<RelayMonitor> = [
   {
     id: "RelayHyperdriveWaitingMonitor",
     severity: "page",
-    name: "T3 Connect relay: Hyperdrive clients waiting",
+    name: "T2 Connect relay: Hyperdrive clients waiting",
     description:
       "Average of the peak clients waiting for a Hyperdrive connection, per 5 min, over 15 min. Healthy: 0. Growing means the origin connection limit is too low or the primary too slow; see the database CPU alert.",
     query: (dataset) =>
@@ -229,7 +229,7 @@ const relayMonitors: ReadonlyArray<RelayMonitor> = [
   {
     id: "RelayDatabaseHealthMissingMonitor",
     severity: "warn",
-    name: "T3 Connect relay: database metrics missing",
+    name: "T2 Connect relay: database metrics missing",
     description:
       "Primary CPU readings in 30 min. Healthy: 6. Zero means the CPU alert is blind: usually the PlanetScale metrics token (PLANETSCALE_METRICS_TOKEN, 90-day expiry) expired. Create a new one with read_metrics_endpoints and update both GitHub secrets.",
     query: (dataset) =>

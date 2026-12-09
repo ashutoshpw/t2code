@@ -459,9 +459,9 @@ describe("AntigravityAdapterV2 profile MCP servers", () => {
         const mockAgentPath = yield* path.fromFileUrl(
           new URL("../../../scripts/acp-mock-agent.ts", import.meta.url),
         );
-        const logs = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-ag-profile-mcp-" });
+        const logs = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-ag-profile-mcp-" });
         const requestLog = path.join(logs, "requests.ndjson");
-        const t3 = { name: "t3-code", command: "t3", args: [], env: [] };
+        const t2 = { name: "t2-code", command: "t2", args: [], env: [] };
         const echoes = { name: "echoes", command: "node", args: ["echoes.mjs"], env: [] };
         const other = { name: "other", command: "node", args: ["other.mjs"], env: [] };
         const runtime = yield* makeAntigravityAcpRuntime({
@@ -471,13 +471,13 @@ describe("AntigravityAdapterV2 profile MCP servers", () => {
             command: process.execPath,
             args: [mockAgentPath],
             cwd: logs,
-            env: { T3_ACP_ANTIGRAVITY: "1", T3_ACP_REQUEST_LOG_PATH: requestLog },
+            env: { T2_ACP_ANTIGRAVITY: "1", T2_ACP_REQUEST_LOG_PATH: requestLog },
           },
-          mcpServers: [t3, echoes, other],
+          mcpServers: [t2, echoes, other],
           profileMcpNames: ["echoes"],
         });
         yield* runtime.start();
-        yield* runtime.newSession({ mcpServers: [t3, echoes, other] });
+        yield* runtime.newSession({ mcpServers: [t2, echoes, other] });
         const sessionNews = (yield* fileSystem.readFileString(requestLog))
           .trim()
           .split("\n")
@@ -492,8 +492,8 @@ describe("AntigravityAdapterV2 profile MCP servers", () => {
           .map((request) => request.params?.mcpServers?.map((server) => server.name));
         // agy keeps both copies of a same-named server and renames the second `echoes_<hash>`.
         assert.deepEqual(sessionNews, [
-          ["t3-code", "other"],
-          ["t3-code", "other"],
+          ["t2-code", "other"],
+          ["t2-code", "other"],
         ]);
       }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );

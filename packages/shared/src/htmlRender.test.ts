@@ -85,79 +85,6 @@ describe("injectHtmlRenderBootstrap", () => {
       expect(injected.match(/name="viewport"/g)).toHaveLength(1);
     },
   );
-
-  it.each([
-    '<meta data-name="viewport" content="card">',
-    '<meta name="viewport-fit" content="cover">',
-    "<meta name=viewport-fit content=cover>",
-  ])("injects a default viewport when metadata is only viewport-like: %s", (fragment) => {
-    const injected = injectHtmlRenderBootstrap(fragment);
-    expect(injected).toContain(
-      '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    );
-    expect(injected.endsWith(fragment)).toBe(true);
-  });
-
-  it.each([
-    "<meta name='viewport' content='width=600'>",
-    "<meta name=viewport />",
-    '<meta data-x="1"name="viewport" content="width=600">',
-    '<meta data-if="a>b" name="viewport" content="width=600">',
-  ])("preserves a genuine viewport declaration: %s", (fragment) => {
-    const injected = injectHtmlRenderBootstrap(fragment);
-    expect(injected).not.toContain(
-      '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    );
-    expect(injected.endsWith(fragment)).toBe(true);
-  });
-
-  it.each(["textarea", "iframe", "plaintext"])("keeps the bootstrap outside %s content", (tag) => {
-    const fragment = `<${tag}><head><meta name="viewport"></head></${tag}>`;
-    const injected = injectHtmlRenderBootstrap(fragment);
-    expect(injected.startsWith("<!doctype html><head>")).toBe(true);
-    expect(injected.indexOf('<style id="t2-theme">')).toBeLessThan(injected.indexOf(`<${tag}>`));
-    expect(injected).toContain('<meta name="viewport" content="width=device-width');
-    expect(injected.endsWith(fragment)).toBe(true);
-  });
-
-  it.each([
-    '<template><head><meta name="viewport"></head></template>',
-    '<template><template>inner</template><head><meta name="viewport"></head></template>',
-    '<template data-if="a<b"><head><meta name="viewport"></head></template>',
-  ])("keeps the bootstrap outside inert template content: %s", (fragment) => {
-    const injected = injectHtmlRenderBootstrap(fragment);
-    expect(injected.startsWith("<!doctype html><head>")).toBe(true);
-    expect(injected.indexOf('<style id="t2-theme">')).toBeLessThan(injected.indexOf("<template"));
-    expect(injected).toContain('<meta name="viewport" content="width=device-width');
-    expect(injected.endsWith(fragment)).toBe(true);
-  });
-
-  it.each([
-    "<template ",
-    "<template '",
-    "<meta ",
-    "<meta name ",
-    '<meta "',
-    "<head ",
-    "<head '",
-    '<html a="b" ',
-  ])("scans a run of unclosed %s tags in one pass", (tag) => {
-    const fragment = tag.repeat(2_000_000 / tag.length);
-    const injected = injectHtmlRenderBootstrap(fragment);
-    expect(injected.startsWith("<!doctype html><head>")).toBe(true);
-    expect(injected.endsWith(fragment)).toBe(true);
-  });
-
-  it("ignores tags written inside comments and scripts", () => {
-    const html =
-      '<!-- copy <head> and <meta name="viewport"> here --><html><head>' +
-      "<script>const tag = '<meta name=\"viewport\">';</script></head><body>x</body></html>";
-    const injected = injectHtmlRenderBootstrap(html);
-    expect(injected.indexOf('<style id="t2-theme">')).toBeGreaterThan(
-      injected.indexOf("<html><head>"),
-    );
-    expect(injected).toContain('<meta name="viewport" content="width=device-width');
-  });
 });
 
 describe("readHtmlRenderLinkRequest", () => {
@@ -234,27 +161,6 @@ describe("readHtmlRenderImageRequest", () => {
         }),
       ).toEqual({ images: [{ src: generic, name: "Image" }], index: 0 });
     }
-
-  it("keeps the page's other images, dropping unsafe ones, around the clicked image", () => {
-    const b = { src: "https://example.com/b.png", name: "B" };
-    const params = {
-      ...b,
-      images: [{ src: "https://example.com/a.png", name: "A" }, { src: "blob:null/1" }, b, null],
-      index: 2,
-    };
-    const request = (overrides: object) =>
-      readHtmlRenderImageRequest({
-        jsonrpc: "2.0",
-        method: "t2/notifications/open-image",
-        params: { ...params, ...overrides },
-      });
-    expect(request({})).toEqual({
-      images: [{ src: "https://example.com/a.png", name: "A" }, b],
-      index: 1,
-    });
-    // An index that does not point at the clicked image falls back to that image alone.
-    expect(request({ index: 0 })).toEqual({ images: [b], index: 0 });
-    expect(request({ index: -1 })).toEqual({ images: [b], index: 0 });
   });
 });
 

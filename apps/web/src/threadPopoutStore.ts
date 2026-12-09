@@ -1,5 +1,5 @@
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import { scopedThreadKey } from "@t2code/client-runtime/environment";
+import type { ScopedThreadRef } from "@t2code/contracts";
 import { create } from "zustand";
 
 import { isElectron } from "./env";
@@ -185,7 +185,7 @@ export async function openThreadPopout(threadRef: ScopedThreadRef): Promise<void
   cancelPendingOpens.add(cancel);
   try {
     openedPopouts += 1;
-    const name = `t3-thread-popout:${openedPopouts}`;
+    const name = `t2-thread-popout:${openedPopouts}`;
     await window.desktopBridge?.allowThreadPopout(name);
     if (cancelled) return;
     const child = window.open("about:blank", name, "popup");

@@ -1,7 +1,4 @@
-import {
-  PULL_REQUEST_CHANGE_BATCH_LIMIT,
-  type PullRequestLabelCandidate,
-} from "@t2code/contracts";
+import { PULL_REQUEST_CHANGE_BATCH_LIMIT, type PullRequestLabelCandidate } from "@t2code/contracts";
 import { foldSearchText } from "@t2code/shared/path";
 
 /** Picks that differ from the host, keyed by candidate. Nothing is sent until the picker closes. */
