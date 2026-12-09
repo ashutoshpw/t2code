@@ -18,16 +18,16 @@ import * as HostProcess from "@t2code/shared/HostProcess";
 
 import * as ProcessRunner from "../processRunner.ts";
 import {
-  findPosixLauncher,
-  isVersionExecutable,
   ensurePinnedRuntimeInstalled,
-  isUnpublishedRelease,
   pinnedRuntimeCommand,
   pinnedRuntimePaths,
   PinnedRuntimeInstallError,
   type PinnedRuntimeProgress,
-  posixLauncherScript,
   prunePinnedRuntimes,
+  findPosixLauncher,
+  isVersionExecutable,
+  isUnpublishedRelease,
+  posixLauncherScript,
   resolveLauncherPath,
 } from "./pinnedRuntime.ts";
 import { SERVICE_LAUNCHER_PROTOCOL } from "./serviceProtocol.ts";
@@ -195,7 +195,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
             ),
           ),
           // "404" in the mirror's path must not read a server error as a missing release.
-          releaseBaseUrl: "https://updates.example.com/404/t3code",
+          releaseBaseUrl: "https://updates.example.com/404/t2code",
           runner: extractingRunner(fs, path),
           validate: () => Effect.die("must not validate a missing archive"),
         }).pipe(Effect.flip);
@@ -552,7 +552,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
           arch: "x64",
           httpClient: releaseHttpClient(checksums, requests),
           // A signed mirror URL keeps its query on every file it serves.
-          releaseBaseUrl: "https://updates.example.com/t3code/?token=abc",
+          releaseBaseUrl: "https://updates.example.com/t2code/?token=abc",
           requirePublishedRelease: true,
           runner: extractingRunner(fs, path),
           validate: () => Effect.void,
@@ -564,7 +564,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       assert.equal((yield* install(yield* validChecksums, requests)).entryPath, cached.entryPath);
       // Listed, so the cached runtime is used without downloading it again.
       assert.deepEqual(requests, [
-        `https://updates.example.com/t3code/v${version}/SHA256SUMS?token=abc`,
+        `https://updates.example.com/t2code/v${version}/SHA256SUMS?token=abc`,
       ]);
     }),
   );
@@ -1122,12 +1122,12 @@ it.layer(NodeServices.layer)("launcher lookup on PATH", (it) => {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "t2-launcher-path-" });
-        const launcher = path.join(root, "t3");
+        const launcher = path.join(root, "t2");
         yield* fs.writeFileString(launcher, "", { mode: 0o755 });
         const missing = path.join(root, "missing");
         const lookup = (platform: NodeJS.Platform, searchPath: string) =>
           resolveLauncherPath.pipe(
-            Effect.provideService(HostProcess.InvokedAs, "t3"),
+            Effect.provideService(HostProcess.InvokedAs, "t2"),
             Effect.provideService(HostProcess.Platform, platform),
             Effect.provideService(HostProcess.Environment, { PATH: searchPath }),
             Effect.provideService(HostProcess.WorkingDirectory, root),

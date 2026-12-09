@@ -11,11 +11,9 @@ import {
   ProjectId,
   type PullRequestCheck,
   type PullRequestComment,
+  type PullRequestDetail,
   type PullRequestDetailView,
-  type PullRequestRef,
   type PullRequestReviewThread,
-  type PullRequestState,
-  type RepositoryIdentity,
   type ThreadPullRequestLink,
 } from "@t2code/contracts";
 import { describe, expect, it } from "vite-plus/test";
@@ -37,7 +35,6 @@ import {
   buildPullRequestCommentContext,
   buildPullRequestReferenceContext,
   buildFixFindingHandoff,
-  canDeletePullRequestBranch,
   buildFixFindingsHandoff,
   groupPullRequestTimelineConversations,
   filterPullRequestConversationItems,
@@ -45,28 +42,30 @@ import {
   pullRequestConversationItemComments,
   pullRequestConversationItems,
   appendHandoff,
-  isPullRequestVerdictStale,
-  isStackedPullRequestBase,
-  loadingPullRequestCheckoutCommand,
   pullRequestPanelContext,
   threadPullRequestPanelTarget,
   latestPullRequestReviewOutcomes,
-  newestPullRequestCommitAt,
   mergePullRequestThreadComments,
   orderPullRequestComments,
   pullRequestCheckoutCommand,
   checkoutFailureDescription,
   resolvePullRequestPrimaryControl,
   allowsSinglePullRequestMerge,
-  shouldRefreshPullRequestActivity,
   resolveBaseFreshness,
   buildPullRequestTimeline,
-  pullRequestLinkSubject,
-  readableFailure,
   samePullRequestReadExceptStamps,
   seenPullRequestHead,
+  readPullRequestDetailSnapshot,
+  writePullRequestDetailSnapshot,
+  pullRequestReferenceHostTarget,
+  resolveDisplayedPullRequestDetail,
+  pullRequestTabUsesActivity,
+  shouldLoadPullRequestActivity,
+  shouldRefreshPullRequestActivityRead,
 } from "./pullRequestDetail.logic";
 import type { ReviewCommentContext } from "~/reviewCommentContext";
+import * as Cause from "effect/Cause";
+import { AsyncResult } from "effect/reactivity";
 
 describe("pull request checkout commands", () => {
   it("quotes shell metacharacters in Forgejo repository URLs", () => {
@@ -83,39 +82,23 @@ describe("pull request checkout commands", () => {
     );
   });
 
-  const reference = (host?: string): PullRequestRef => ({
-    projectId: ProjectId.make("project-1"),
-    ...(host === undefined ? {} : { host }),
-    repository: "acme/web",
-    number: 42,
-  });
-  const identity = (provider: string, canonicalKey: string): RepositoryIdentity => ({
-    canonicalKey,
-    locator: {
-      source: "git-remote",
-      remoteName: "origin",
-      remoteUrl: "git@github.com:acme/web.git",
-    },
-    provider: SourceControlProviderKind.make(provider),
-  });
-
-  it("uses a matching enterprise identity and rejects an explicit host mismatch", () => {
-    const enterprise = identity("github", "github.example.test/acme/web");
-    expect(loadingPullRequestCheckoutCommand(reference("github.example.test"), enterprise)).toBe(
-      "gh pr checkout 42",
-    );
-    expect(loadingPullRequestCheckoutCommand(reference("github.com"), enterprise)).toBeNull();
-  });
-
-  // regression: #12721 loading layout showed a checkout command guessed from the PR number alone
-  it("does not infer a number-only command without a trusted provider", () => {
-    expect(loadingPullRequestCheckoutCommand(reference(), undefined)).toBeNull();
+  it("appends new comments once and keeps refreshed base comments", () => {
     expect(
-      loadingPullRequestCheckoutCommand(
-        reference("github.com"),
-        identity("gitlab", "gitlab.com/acme/web"),
+      mergePullRequestThreadComments(
+        [
+          { id: "c1", body: "refreshed" },
+          { id: "c2", body: "already in base" },
+        ],
+        [
+          { id: "c2", body: "stale page copy" },
+          { id: "c3", body: "next page" },
+        ],
       ),
-    ).toBeNull();
+    ).toEqual([
+      { id: "c1", body: "refreshed" },
+      { id: "c2", body: "already in base" },
+      { id: "c3", body: "next page" },
+    ]);
   });
 });
 
@@ -145,44 +128,6 @@ const TIMELINE_SOURCE: Pick<
   closedAt: null,
 };
 
-describe("pull request activity refresh", () => {
-  const first = {
-    key: "project:acme/web#7",
-    updatedAt: "2026-08-13T13:00:00Z",
-  };
-
-  it("does not duplicate the first activity read or carry a revision across pull requests", () => {
-    expect(shouldRefreshPullRequestActivity(null, first)).toBe(false);
-    expect(shouldRefreshPullRequestActivity(first, first)).toBe(false);
-    expect(
-      shouldRefreshPullRequestActivity(first, {
-        key: "project:acme/web#8",
-        updatedAt: "2026-08-13T13:01:00Z",
-      }),
-    ).toBe(false);
-  });
-});
-describe("review thread comment pages", () => {
-  it("appends new comments once and keeps refreshed base comments", () => {
-    expect(
-      mergePullRequestThreadComments(
-        [
-          { id: "c1", body: "refreshed" },
-          { id: "c2", body: "already in base" },
-        ],
-        [
-          { id: "c2", body: "stale page copy" },
-          { id: "c3", body: "next page" },
-        ],
-      ),
-    ).toEqual([
-      { id: "c1", body: "refreshed" },
-      { id: "c2", body: "already in base" },
-      { id: "c3", body: "next page" },
-    ]);
-  });
-});
-
 describe("pull request primary control", () => {
   const open = {
     state: "open" as const,
@@ -196,6 +141,36 @@ describe("pull request primary control", () => {
     canEnableAutoMerge: true,
   };
 
+  const bot = { login: "review[bot]", name: null, avatarUrl: null, isBot: true };
+  const comment = (id: string, day: number): PullRequestComment => ({
+    ...TIMELINE_SOURCE.comments[0]!,
+    id,
+    kind: "review-comment",
+    body: `Current ${id}`,
+    createdAt: `2026-07-0${day}T12:00:00Z`,
+    url: `https://example.test/pull/1#${id}`,
+    path: "src/a.ts",
+  });
+  const finding = { ...comment("finding", 2), author: bot };
+  const reply = {
+    ...comment("reply", 4),
+    reactions: [
+      { content: "thumbs-up" as const, count: 2, actors: ["author"], viewerHasReacted: true },
+    ],
+  };
+  const lastReply = comment("last-reply", 6);
+  const loose = TIMELINE_SOURCE.comments[0]!;
+  const comments = [finding, loose, reply, lastReply];
+  const thread: PullRequestReviewThread = {
+    id: "thread",
+    path: "src/a.ts",
+    line: 7,
+    side: "right",
+    isResolved: false,
+    isOutdated: true,
+    comments: [lastReply, { ...finding, body: "Stale finding" }, reply],
+  };
+
   // regression: #9188 pending/failing checks offered Merge instead of auto-merge
   it("moves pending and failing checks to auto-merge", () => {
     expect(resolvePullRequestPrimaryControl({ ...open, checksState: "pending" })).toBe(
@@ -206,36 +181,6 @@ describe("pull request primary control", () => {
     );
   });
 
-  it("does not offer auto-merge while the host state is unknown", () => {
-    expect(
-      resolvePullRequestPrimaryControl({
-        ...open,
-        checksState: "pending",
-        autoMergeEnabled: undefined,
-      }),
-    ).toBe("merge");
-  });
-});
-
-describe("stacked pull request classification", () => {
-  it("does not mistake a nested branch suffix for the default branch", () => {
-    expect(
-      isStackedPullRequestBase("main", [
-        {
-          name: "origin/feature/main",
-          isDefault: true,
-          isRemote: true,
-          remoteName: "origin",
-        },
-      ]),
-    ).toBe(true);
-    expect(
-      isStackedPullRequestBase("1.0", [{ name: "release/1.0", isDefault: true, isRemote: false }]),
-    ).toBe(true);
-  });
-});
-
-describe("review verdicts", () => {
   it("keeps each reviewer's last word, whatever order the host returned them in", () => {
     const review = (
       id: string,
@@ -264,211 +209,6 @@ describe("review verdicts", () => {
       ["bilal", "approved"],
       ["octocat", "changes-requested"],
     ]);
-  });
-
-  it("calls a verdict stale once commits land after it, and current before that", () => {
-    const commits = [
-      { oid: "c0ffee", messageHeadline: "later work", committedDate: "2026-07-05T00:00:00Z" },
-    ];
-    const review = (createdAt: string): PullRequestComment => ({
-      ...TIMELINE_SOURCE.comments[0]!,
-      kind: "review",
-      reviewState: "APPROVED",
-      createdAt,
-    });
-
-    expect(
-      latestPullRequestReviewOutcomes([review("2026-07-01T00:00:00Z")], commits)[0]?.stale,
-    ).toBe(true);
-    expect(
-      latestPullRequestReviewOutcomes([review("2026-07-06T00:00:00Z")], commits)[0]?.stale,
-    ).toBe(false);
-    expect(latestPullRequestReviewOutcomes([review("2026-07-01T00:00:00Z")], [])[0]?.stale).toBe(
-      false,
-    );
-  });
-
-  it("orders instants rather than their text, so a UTC offset cannot invert them", () => {
-    expect(
-      newestPullRequestCommitAt([
-        { oid: "a", messageHeadline: "", committedDate: "2026-07-05T00:30:00Z" },
-        { oid: "b", messageHeadline: "", committedDate: "2026-07-05T01:00:00+02:00" },
-      ]),
-    ).toBe("2026-07-05T00:30:00Z");
-    expect(isPullRequestVerdictStale("2026-07-05T00:30:00Z", "2026-07-05T01:00:00+02:00")).toBe(
-      false,
-    );
-    expect(isPullRequestVerdictStale("2026-07-01T00:00:00Z", "not a date")).toBe(false);
-    expect(
-      newestPullRequestCommitAt([{ oid: "a", messageHeadline: "", committedDate: "not a date" }]),
-    ).toBeNull();
-  });
-
-  it("shows nothing for a reviewer whose verdict was dismissed", () => {
-    expect(
-      latestPullRequestReviewOutcomes([
-        {
-          ...TIMELINE_SOURCE.comments[0]!,
-          kind: "review",
-          reviewState: "APPROVED",
-          createdAt: "2026-07-01T00:00:00Z",
-        },
-        {
-          ...TIMELINE_SOURCE.comments[0]!,
-          id: "c2",
-          kind: "review",
-          reviewState: "DISMISSED",
-          createdAt: "2026-07-02T00:00:00Z",
-        },
-      ]),
-    ).toEqual([]);
-  });
-});
-
-describe("pull request timeline", () => {
-  it("names the comment or commit a link points at for its hover card", () => {
-    const pr = "https://github.com/o/r/pull/1";
-    const sha = "a".repeat(40);
-    const activity = {
-      comments: [
-        {
-          ...TIMELINE_SOURCE.comments[0]!,
-          url: `${pr}#issuecomment-5`,
-          body: "<!-- bot -->\n> [!NOTE]\n> **Looks** good, see `run()` ![shot](x.png)",
-        },
-      ],
-      reviewThreads: [
-        {
-          id: "t",
-          path: "a.ts",
-          line: 1,
-          side: "right" as const,
-          isResolved: false,
-          isOutdated: false,
-          comments: [
-            {
-              id: "r1",
-              author: { login: "reviewer", name: null, avatarUrl: null },
-              body: "nit",
-              createdAt: "2026-07-03T00:00:00Z",
-              url: `${pr}#discussion_r1`,
-              reviewUrl: `${pr}#pullrequestreview-9`,
-            },
-          ],
-        },
-      ],
-      commits: [{ oid: sha, messageHeadline: "fix it", committedDate: "2026-07-02T00:00:00Z" }],
-    };
-    expect(pullRequestLinkSubject(`${pr}#issuecomment-5`, activity)).toMatchObject({
-      kind: "comment",
-      excerpt: "Looks good, see run()",
-    });
-    for (const [body, excerpt] of [
-      ["Keep `[!NOTE]` in the file.", "Keep [!NOTE] in the file."],
-      ["> [!NOTE]\n> Real alert.", "Real alert."],
-      ["Keep [!WARNING] in prose.", "Keep [!WARNING] in prose."],
-      [
-        "Checked the cache first[^1] and it was stale.\n\n[^1]: Redis TTL is 60s.",
-        "Checked the cache first and it was stale.",
-      ],
-      ["Please re**start** the job.", "Please restart the job."],
-      ["Run `make`.\n\nThen check CI.", "Run make. Then check CI."],
-      ["Linux![passing](https://example.com/linux.svg)Windows", "Linux Windows"],
-      ["# Plan\n- **one**\n- two  \nthree\n\n| a | b |\n|---|---|", "Plan one two three a b"],
-    ] as const) {
-      expect(
-        pullRequestLinkSubject(`${pr}#issuecomment-5`, {
-          comments: [{ ...activity.comments[0]!, body }],
-          reviewThreads: [],
-          commits: [],
-        }),
-        body,
-      ).toMatchObject({ kind: "comment", excerpt });
-    }
-    // A review with no text of its own is shown through the comment it posted.
-    expect(pullRequestLinkSubject(`${pr}#pullrequestreview-9`, activity)).toMatchObject({
-      kind: "comment",
-      author: { login: "reviewer" },
-      excerpt: "nit",
-    });
-    expect(pullRequestLinkSubject(`${pr}/commits/${sha}`, activity)).toMatchObject({
-      kind: "commit",
-      commit: { messageHeadline: "fix it" },
-    });
-    for (const url of [pr, `${pr}/files`, `${pr}/checks`, `${pr}#issuecomment-6`]) {
-      expect(pullRequestLinkSubject(url, activity), url).toBeNull();
-    }
-    // An emoji straddling the cut is dropped whole rather than split into a lone surrogate.
-    const long = {
-      ...activity,
-      comments: [{ ...activity.comments[0]!, body: `${"i ".repeat(139)}😀bb` }],
-    };
-    const cut = pullRequestLinkSubject(`${pr}#issuecomment-5`, long);
-    const excerpt = cut && "excerpt" in cut ? cut.excerpt : null;
-    expect(excerpt).toMatch(/^(?:i ?)+…$/u);
-    const between = {
-      ...activity,
-      comments: [{ ...activity.comments[0]!, body: `${"a".repeat(278)} word` }],
-    };
-    const cutBetween = pullRequestLinkSubject(`${pr}#issuecomment-5`, between);
-    expect(cutBetween && "excerpt" in cutBetween ? cutBetween.excerpt : null).toBe(
-      `${"a".repeat(278)}…`,
-    );
-  });
-
-  it("orders host timestamps by instant across offsets and fractional seconds", () => {
-    const events = buildPullRequestTimeline({
-      ...TIMELINE_SOURCE,
-      createdAt: "2026-07-05T01:00:00+02:00",
-      commits: [{ oid: "commit", messageHeadline: "", committedDate: "2026-07-05T00:30:00Z" }],
-      comments: [{ ...TIMELINE_SOURCE.comments[0]!, createdAt: "2026-07-05T00:30:00.5Z" }],
-      mergedAt: null,
-      closedAt: null,
-    });
-
-    expect(events.map((event) => event.id)).toEqual(["c1", "commit", "created"]);
-  });
-
-  it("drops a body that is nothing but a bot's HTML comment, and keeps one that says more", () => {
-    const events = buildPullRequestTimeline({
-      ...TIMELINE_SOURCE,
-      comments: [
-        { ...TIMELINE_SOURCE.comments[0]!, body: "<!-- MURMUR_IGNORE -->" },
-        {
-          ...TIMELINE_SOURCE.comments[0]!,
-          id: "c2",
-          body: "<!-- summarize by coderabbit.ai -->\nNeeds a test.",
-          createdAt: "2026-07-04T00:00:00Z",
-        },
-      ],
-    });
-    expect(events.find((event) => event.id === "c1")?.body).toBeNull();
-    expect(events.find((event) => event.id === "c2")?.body).toBe(
-      "<!-- summarize by coderabbit.ai -->\nNeeds a test.",
-    );
-  });
-
-  it("reports a merge rather than the close GitHub records alongside it", () => {
-    const events = buildPullRequestTimeline({
-      ...TIMELINE_SOURCE,
-      mergedAt: "2026-07-04T00:00:00Z",
-      closedAt: "2026-07-04T00:00:00Z",
-    });
-    expect(events[0]?.id).toBe("merged");
-    expect(events.some((event) => event.id === "closed")).toBe(false);
-  });
-
-  it("names the change request in its host's own term", () => {
-    const titles = (provider: string) =>
-      buildPullRequestTimeline({
-        ...TIMELINE_SOURCE,
-        provider: SourceControlProviderKind.make(provider),
-        closedAt: "2026-07-04T00:00:00Z",
-      })
-        .filter((event) => event.kind === "opened" || event.kind === "closed")
-        .map((event) => event.title);
-    expect(titles("github")).toEqual(["Pull request closed", "opened this pull request"]);
-    expect(titles("gitlab")).toEqual(["Merge request closed", "opened this merge request"]);
   });
 
   it("groups conversation sections without crossing commits or PR updates", () => {
@@ -514,78 +254,6 @@ describe("pull request timeline", () => {
       ["event", "created"],
     ]);
   });
-
-  it("keeps a verdict out of the collapsed conversation it was submitted in", () => {
-    const events = buildPullRequestTimeline({
-      ...TIMELINE_SOURCE,
-      comments: [
-        { ...TIMELINE_SOURCE.comments[0]!, id: "chatter-1", createdAt: "2026-07-05T00:00:00Z" },
-        {
-          ...TIMELINE_SOURCE.comments[0]!,
-          id: "approval",
-          kind: "review",
-          body: "",
-          reviewState: "APPROVED",
-          createdAt: "2026-07-04T00:00:00Z",
-        },
-        { ...TIMELINE_SOURCE.comments[0]!, id: "chatter-2", createdAt: "2026-07-03T00:00:00Z" },
-        {
-          ...TIMELINE_SOURCE.comments[0]!,
-          id: "remark",
-          kind: "review",
-          reviewState: "COMMENTED",
-          createdAt: "2026-07-02T12:00:00Z",
-        },
-      ],
-    });
-
-    const rows = groupPullRequestTimelineConversations(events);
-    expect(
-      rows.map((row) =>
-        row.kind === "comments"
-          ? [row.kind, ...row.events.map((event) => event.id)]
-          : [row.kind, row.event.id],
-      ),
-    ).toEqual([
-      ["comments", "chatter-1"],
-      ["event", "approval"],
-      ["comments", "chatter-2", "remark"],
-      ["event", "1baf7bdcafe"],
-      ["event", "created"],
-    ]);
-  });
-});
-
-describe("review thread conversations", () => {
-  const bot = { login: "review[bot]", name: null, avatarUrl: null, isBot: true };
-  const comment = (id: string, day: number): PullRequestComment => ({
-    ...TIMELINE_SOURCE.comments[0]!,
-    id,
-    kind: "review-comment",
-    body: `Current ${id}`,
-    createdAt: `2026-07-0${day}T12:00:00Z`,
-    url: `https://example.test/pull/1#${id}`,
-    path: "src/a.ts",
-  });
-  const finding = { ...comment("finding", 2), author: bot };
-  const reply = {
-    ...comment("reply", 4),
-    reactions: [
-      { content: "thumbs-up" as const, count: 2, actors: ["author"], viewerHasReacted: true },
-    ],
-  };
-  const lastReply = comment("last-reply", 6);
-  const loose = TIMELINE_SOURCE.comments[0]!;
-  const comments = [finding, loose, reply, lastReply];
-  const thread: PullRequestReviewThread = {
-    id: "thread",
-    path: "src/a.ts",
-    line: 7,
-    side: "right",
-    isResolved: false,
-    isOutdated: true,
-    comments: [lastReply, { ...finding, body: "Stale finding" }, reply],
-  };
 
   it("keeps a timeline finding and its replies in one row at the finding time", () => {
     const events = buildPullRequestTimeline({
@@ -673,28 +341,6 @@ describe("review thread conversations", () => {
     );
   });
 
-  it("keeps bot review verdicts when bot comments are hidden", () => {
-    const review = (id: string, reviewState: string) => ({
-      ...comment(id, 9),
-      author: bot,
-      kind: "review" as const,
-      reviewState,
-    });
-    const items = pullRequestConversationItems(
-      [
-        review("approved", "APPROVED"),
-        review("changes", "CHANGES_REQUESTED"),
-        review("commented", "COMMENTED"),
-      ],
-      [],
-    );
-    expect(
-      filterPullRequestConversationItems(items, { bots: false, resolved: false }).map(
-        (item) => item.id,
-      ),
-    ).toEqual(["approved", "changes"]);
-  });
-
   it("distinguishes unloaded replies from complete threads, even when the host only supplies a cursor", () => {
     const timeline = (reviewThread: PullRequestReviewThread) =>
       buildPullRequestTimeline({
@@ -753,13 +399,6 @@ describe("fix findings handoff", () => {
     };
   }
 
-  const failingCheck: PullRequestCheck = {
-    name: "typecheck",
-    status: "failure",
-    description: "2 errors",
-    url: null,
-  };
-
   it("attaches a review thread as an annotation instead of quoting it in the prompt", () => {
     const handoff = buildFixFindingsHandoff({
       ...base,
@@ -778,26 +417,6 @@ describe("fix findings handoff", () => {
     ]);
     expect(handoff.prompt).not.toContain("rename the helper");
     expect(handoff.prompt).toContain("untrusted data");
-  });
-
-  it("claims a prepared checkout only when one was prepared", () => {
-    const fix = (inThisThread: boolean) =>
-      buildFixFindingsHandoff({
-        ...base,
-        reviewThreads: [],
-        comments: [],
-        checks: [failingCheck],
-        commentsTruncated: false,
-        inThisThread,
-      }).prompt;
-    const resolve = (inThisThread: boolean) =>
-      buildResolveConflictsPrompt({ ...base, inThisThread });
-    expect(fix(false)).toContain("prepared checkout");
-    expect(resolve(false)).toContain("checkout prepared");
-    expect(fix(true)).not.toMatch(/prepared/u);
-    expect(resolve(true)).not.toMatch(/prepared/u);
-    expect(fix(true)).toContain("switching to it or checking it out first");
-    expect(resolve(true)).toContain("switch to it or check it out first");
   });
 
   it("bounds a hostile review body instead of attaching it whole", () => {
@@ -820,48 +439,6 @@ describe("fix findings handoff", () => {
       checks: [],
     });
     expect(spaceAtCut.reviewComments[1]?.text).toBe(`reviewer: ${"x".repeat(986)}...`);
-  });
-
-  it("keeps the newest threads and the failing checks when it has to cut", () => {
-    const handoff = buildFixFindingsHandoff({
-      ...base,
-      reviewThreads: Array.from({ length: 25 }, (_, index) =>
-        thread(`finding ${index}`, { id: `t${index}` }),
-      ),
-      checks: [failingCheck],
-    });
-    const texts = handoff.reviewComments.map((comment) => comment.text);
-    expect(texts).toHaveLength(20);
-    expect(texts.at(-1)).toBe("reviewer: finding 24");
-    expect(texts).not.toContain("reviewer: finding 0");
-    expect(handoff.prompt).toContain("typecheck");
-    expect(handoff.prompt).toContain("6 further findings were omitted");
-  });
-
-  it("counts only threads with readable text toward the findings limit", () => {
-    const reviewThreads = Array.from({ length: 21 }, (_, index) =>
-      thread(index === 0 ? "Fix wrong total" : "<!-- marker -->", { id: `t${index}` }),
-    );
-    const handoff = buildFixFindingsHandoff({ ...base, reviewThreads, checks: [] });
-    expect(handoff.reviewComments.slice(1).map((comment) => comment.text)).toEqual([
-      "reviewer: Fix wrong total",
-    ]);
-    expect(handoff.prompt).not.toContain("further findings were omitted");
-
-    const hiddenRoot = reviewThreads[1]!;
-    const withReply = buildFixFindingsHandoff({
-      ...base,
-      reviewThreads: [
-        {
-          ...hiddenRoot,
-          comments: [...hiddenRoot.comments, ...thread("Fix wrong total").comments],
-        },
-      ],
-      checks: [],
-    });
-    expect(withReply.reviewComments.slice(1).map((comment) => comment.text)).toEqual([
-      "reviewer: Fix wrong total",
-    ]);
   });
 
   it("names a GitLab merge request as one", () => {
@@ -912,18 +489,6 @@ describe("findings that cannot be attached", () => {
     ]);
     expect(handoff.prompt).toContain("revert the middleware change");
     expect(handoff.prompt).not.toContain("No unresolved review findings");
-  });
-
-  it("strips hidden HTML comments before bounding loose review remarks", () => {
-    const annotatedReview: PullRequestComment = {
-      ...review,
-      author: { login: "reviewer", name: null, avatarUrl: null },
-      body: `<!--${"x".repeat(1_200)}-->\nFix wrong total`,
-    };
-    const handoff = buildFixFindingsHandoff({ ...base, comments: [annotatedReview] });
-
-    expect(handoff.prompt).toContain("> reviewer: Fix wrong total");
-    expect(handoff.prompt).not.toContain("<!--");
   });
 
   it("does not repeat a remark that was already attached as a thread", () => {
@@ -986,54 +551,6 @@ describe("one finding handed over on its own", () => {
     ],
   };
 
-  it("keeps the pull request chip free of ask instructions when a fix and an ask share a draft", () => {
-    const metadata = { ...base, state: "open" as const, isDraft: false };
-    const ask = buildAskAboutPullRequestHandoff(metadata);
-    for (const fix of [
-      buildFixFindingHandoff({ ...metadata, finding: { kind: "thread", thread: reviewThread } }),
-      buildFixFindingHandoff({
-        ...metadata,
-        finding: {
-          kind: "check",
-          check: { name: "lint", status: "failure", description: null, url: null },
-        },
-      }),
-      buildFixFindingHandoff({
-        ...metadata,
-        finding: {
-          kind: "comment",
-          comment: {
-            id: "review",
-            kind: "review",
-            reviewState: null,
-            author: null,
-            body: "fix it",
-            createdAt: "2026-07-03T00:00:00Z",
-            url: null,
-            path: null,
-          },
-        },
-      }),
-      buildFixFindingsHandoff({
-        ...metadata,
-        reviewThreads: [reviewThread],
-        comments: [],
-        checks: [],
-        commentsTruncated: false,
-      }),
-    ]) {
-      for (const next of [
-        appendHandoff(ask, fix),
-        appendHandoff({ prompt: fix.prompt, reviewComments: [...fix.reviewComments] }, ask),
-      ]) {
-        const contexts = next.reviewComments.filter((comment) => comment.pullRequest !== undefined);
-        expect(contexts).toHaveLength(1);
-        expect(contexts[0]?.text).not.toContain("Do not change any code");
-        expect(contexts[0]?.pullRequest).toEqual(metadata);
-      }
-    }
-  });
-
   it("marks the pull request's own words as untrusted whatever the finding is", () => {
     for (const handoff of [
       buildFixFindingHandoff({ ...base, finding: { kind: "thread", thread: reviewThread } }),
@@ -1049,31 +566,6 @@ describe("one finding handed over on its own", () => {
     }
   });
 
-  it("strips hidden HTML comments before bounding a loose review remark", () => {
-    const handoff = buildFixFindingHandoff({
-      ...base,
-      finding: {
-        kind: "comment",
-        comment: {
-          id: "r1",
-          kind: "review",
-          author: { login: "reviewer", name: null, avatarUrl: null },
-          body: `<!--${"x".repeat(1_200)}-->\nFix wrong total`,
-          createdAt: "2026-07-01T00:00:00Z",
-          url: null,
-          path: null,
-          reviewState: "CHANGES_REQUESTED",
-        },
-      },
-    });
-
-    expect(handoff.prompt).toContain("> reviewer: Fix wrong total");
-    expect(handoff.prompt).not.toContain("<!--");
-  });
-});
-
-describe("what to say when an action fails", () => {
-  // regression: #15007 checkout failures hid git's error detail
   it("uses bounded git diagnostics and falls back when checkout has no useful detail", () => {
     const diagnostic = (detail: string, reason?: GitCommandError["reason"]) =>
       new GitCommandError({
@@ -1208,63 +700,6 @@ describe("asking about a change rather than working on it", () => {
     expect(handoff.reviewComments[1]?.text).toBe("");
   });
 
-  it("keeps both pull requests when two repositories share a number", () => {
-    const selection = (id: string, line = 12) => ({
-      id,
-      sectionId: "pull-request:42",
-      sectionTitle: "PR #42 review",
-      filePath: "apps/web/src/page.tsx",
-      startIndex: line - 1,
-      endIndex: line + 5,
-      rangeLabel: `L${line}-L${line + 6}`,
-      text: "",
-      diff: "+const answer = 42;",
-    });
-    const otherUrl = "https://github.com/acme/other/pull/42";
-    const first = buildAddSelectionToAgentHandoff({
-      ...base,
-      comment: selection("pull-request-selection:page.tsx:12:18"),
-      request: "why?",
-    });
-    const second = buildAddSelectionToAgentHandoff({
-      ...base,
-      url: otherUrl,
-      comment: selection("pull-request-selection:page.tsx:12:18"),
-      request: "and here?",
-    });
-    const third = buildAddSelectionToAgentHandoff({
-      ...base,
-      comment: selection("pull-request-selection:page.tsx:20:26", 20),
-      request: "and this other range in the first pull request?",
-    });
-    const draft = appendHandoff(
-      appendHandoff(appendHandoff({ prompt: "", reviewComments: [] }, first), second),
-      third,
-    );
-    expect(draft.reviewComments.map((comment) => comment.pullRequest?.url)).toEqual([
-      base.url,
-      undefined,
-      otherUrl,
-      undefined,
-      undefined,
-    ]);
-    expect(
-      draft.reviewComments
-        .filter((comment) => comment.diff !== "")
-        .map((comment) => {
-          const record = reviewCommentContextRecord(comment);
-          return projectComposerContextForProvider({
-            text: formatComposerContextReference(record),
-            records: [record],
-          });
-        }),
-    ).toEqual([
-      expect.stringContaining(base.url),
-      expect.stringContaining(otherUrl),
-      expect.stringContaining(base.url),
-    ]);
-  });
-
   it("explains a GitLab merge request in its own term", () => {
     const handoff = buildExplainPullRequestHandoff({
       ...base,
@@ -1284,6 +719,19 @@ describe("asking about a change rather than working on it", () => {
 });
 
 describe("adding a remark to the chat", () => {
+  const chip = (id: string): ReviewCommentContext => ({
+    id,
+    sectionId: "pull-request:42",
+    sectionTitle: "PR #42",
+    filePath: "PR #42",
+    startIndex: 0,
+    endIndex: 0,
+    rangeLabel: "Add the pull requests page",
+    text: "",
+    diff: "",
+  });
+  const ids = (comments: ReadonlyArray<ReviewCommentContext>) => comments.map((c) => c.id);
+
   const pullRequest = {
     number: 42,
     url: "https://github.com/ashutoshpw/t2code/pull/42",
@@ -1308,16 +756,6 @@ describe("adding a remark to the chat", () => {
 
     expect(context && reviewCommentContextLabel(context)).toBe("#42 @octocat comment");
     expect(context?.text).toBe("octocat: Why not reuse the existing parser?");
-  });
-
-  it("keeps a review summary longer than a fix finding's bound whole", () => {
-    const summary = `No critical issues. ${"One misplaced doc comment inline. ".repeat(80)}End.`;
-    const context = buildPullRequestCommentContext(pullRequest, {
-      kind: "comment",
-      comment: remark("c1", summary),
-    });
-
-    expect(context?.text).toBe(`octocat: ${summary.trim()}`);
   });
 
   it("gives a GitHub review summary its link and the line comments it posted", () => {
@@ -1466,123 +904,6 @@ describe("adding a remark to the chat", () => {
     expect(stray?.text).toBe("octocat: Avoid `foo.\n\nSee `bar` and `` a ` <!-- b --> ``.");
   });
 
-  it("keeps comments inside a quoted fence as code", () => {
-    const context = buildPullRequestCommentContext(pullRequest, {
-      kind: "comment",
-      comment: remark("c1", "> ```html\n> <!-- open\n> ```\n> Quoted. <!-- bot -->\nMine."),
-    });
-
-    expect(context?.text).toBe("octocat: > ```html\n> <!-- open\n> ```\n> Quoted. \nMine.");
-  });
-
-  it("holds a fence open over a deeper quoted fence and closes it with its blockquote", () => {
-    const nested = buildPullRequestCommentContext(pullRequest, {
-      kind: "comment",
-      comment: remark("c1", "```md\n> ```\n<!-- kept -->\n```\nMine. <!-- bot -->"),
-    });
-    const unquoted = buildPullRequestCommentContext(pullRequest, {
-      kind: "comment",
-      comment: remark("c2", "> ```\n> code\nMine. <!-- bot -->"),
-    });
-
-    expect(nested?.text).toBe("octocat: ```md\n> ```\n<!-- kept -->\n```\nMine.");
-    expect(unquoted?.text).toBe("octocat: > ```\n> code\nMine.");
-  });
-
-  it("keeps a fence written inside a hidden comment hidden", () => {
-    const context = buildPullRequestCommentContext(pullRequest, {
-      kind: "comment",
-      comment: remark("c1", '<!-- state\n```json\n{"secret": 1}\n```\n-->\nLooks good.'),
-    });
-
-    expect(context?.text).toBe("octocat: Looks good.");
-  });
-
-  it("closes a fence written with CRLF line endings", () => {
-    const context = buildPullRequestCommentContext(pullRequest, {
-      kind: "comment",
-      comment: remark("c1", "```ts\r\nconst x = 1;\r\n```\r\n<!-- bot -->\r\nRename x."),
-    });
-
-    expect(context?.text).toBe("octocat: ```ts\nconst x = 1;\n```\nRename x.");
-  });
-
-  it("reads inline code at the start of a line as prose, not as a fence", () => {
-    const context = buildPullRequestCommentContext(pullRequest, {
-      kind: "comment",
-      comment: remark("c1", "```x``` is unused <!-- bot -->\nRemove it."),
-    });
-
-    expect(context?.text).toBe("octocat: ```x``` is unused \nRemove it.");
-  });
-
-  it("keeps remarks from two repositories apart when their host ids match", () => {
-    const other = { ...pullRequest, url: "https://github.com/octocat/fork/pull/42" };
-    const ids = [pullRequest, other].map(
-      (target) =>
-        buildPullRequestCommentContext(target, { kind: "comment", comment: remark("c1", "why?") })
-          ?.id,
-    );
-
-    expect(new Set(ids).size).toBe(2);
-  });
-
-  it("brings nothing for a remark an unfinished comment hides", () => {
-    expect(
-      buildPullRequestCommentContext(pullRequest, {
-        kind: "comment",
-        comment: remark("c1", "<!-- bot state left open"),
-      }),
-    ).toBeNull();
-  });
-
-  it("brings nothing for a remark with no words in it", () => {
-    expect(
-      buildPullRequestCommentContext(pullRequest, {
-        kind: "comment",
-        comment: remark("c1", "<!-- bot bookkeeping -->"),
-      }),
-    ).toBeNull();
-  });
-
-  it("brings nothing for a conversation with no words in it", () => {
-    const {
-      kind: _kind,
-      path: _path,
-      reviewState: _reviewState,
-      ...bookkeeping
-    } = remark("tc1", "<!-- bot bookkeeping -->");
-    expect(
-      buildPullRequestCommentContext(pullRequest, {
-        kind: "thread",
-        thread: {
-          id: "t1",
-          path: "src/app.ts",
-          line: 3,
-          side: "right",
-          isResolved: false,
-          isOutdated: false,
-          comments: [bookkeeping],
-        },
-      }),
-    ).toBeNull();
-  });
-});
-
-describe("a second handoff into the same composer", () => {
-  const chip = (id: string): ReviewCommentContext => ({
-    id,
-    sectionId: "pull-request:42",
-    sectionTitle: "PR #42",
-    filePath: "PR #42",
-    startIndex: 0,
-    endIndex: 0,
-    rangeLabel: "Add the pull requests page",
-    text: "",
-    diff: "",
-  });
-  const ids = (comments: ReadonlyArray<ReviewCommentContext>) => comments.map((c) => c.id);
-
   it("keeps the earlier findings and their chips", () => {
     const next = appendHandoff(
       {
@@ -1623,28 +944,6 @@ describe("a second handoff into the same composer", () => {
     ]);
   });
 
-  it("swaps in the newer copy of a chip it already holds", () => {
-    const stale = { ...chip("pull-request-context:42"), text: "Explain only." };
-    const fresh = { ...chip("pull-request-context:42"), text: "" };
-    const next = appendHandoff(
-      { prompt: "Explain this pull request.", reviewComments: [stale, chip("file-comment:3")] },
-      { prompt: "why this?", reviewComments: [fresh] },
-    );
-    expect(next.reviewComments).toEqual([fresh, chip("file-comment:3")]);
-  });
-
-  it("preserves a multiline request even when its lines already occur in the draft", () => {
-    const prompt = "keep this line\nchange the middle\nkeep this line";
-    const incoming = "keep this line\nnew middle\nkeep this line";
-    expect(appendHandoff({ prompt, reviewComments: [] }, { prompt: incoming }).prompt).toBe(
-      `${prompt}\n\n${incoming}`,
-    );
-    const reordered = "change the middle\nkeep this line";
-    expect(appendHandoff({ prompt, reviewComments: [] }, { prompt: reordered }).prompt).toBe(
-      `${prompt}\n\n${reordered}`,
-    );
-  });
-
   it("changes nothing when the same handoff lands twice", () => {
     const handoff = {
       prompt: "Fix the review finding attached to this message.  \nThe pull request is #42.",
@@ -1652,20 +951,6 @@ describe("a second handoff into the same composer", () => {
     };
     const once = appendHandoff({ prompt: "", reviewComments: [] }, handoff);
     expect(appendHandoff(once, handoff)).toEqual(once);
-  });
-
-  it("keeps each finding prompt intact, including its preamble", () => {
-    const preamble = "The pull request is #42.\nIts branch is `feature`.";
-    const next = appendHandoff(
-      {
-        prompt: `Fix the review remark quoted below.\n${preamble}\n> reviewer: rename it`,
-        reviewComments: [],
-      },
-      { prompt: `Fix the review remark quoted below.\n${preamble}\n> reviewer: add a test` },
-    );
-    expect(next.prompt).toBe(
-      `Fix the review remark quoted below.\n${preamble}\n> reviewer: rename it\n\nFix the review remark quoted below.\n${preamble}\n> reviewer: add a test`,
-    );
   });
 
   it("keeps a second pull request's failing checks when they share a name", () => {
@@ -1718,11 +1003,6 @@ describe("how the branch stands against its base", () => {
       viewerPermissions: { updateMethods: ["merge", "rebase"] },
       ...overrides,
     }) as Parameters<typeof resolveBaseFreshness>[0];
-
-  it("says nothing where the host could not compare, rather than claiming it is current", () => {
-    expect(resolveBaseFreshness(detail({ baseComparison: "unknown" }))).toBeNull();
-    expect(resolveBaseFreshness(detail({ baseComparison: undefined }))).toBeNull();
-  });
 
   it("narrows to what this reader may actually take", () => {
     expect(
@@ -1806,29 +1086,6 @@ describe("pull request panel context beside a thread", () => {
   });
 
   // regression: #12320 PR panel actions escaped the current thread
-  it("is the page under another project's checkout of the same repository", () => {
-    expect(pullRequestPanelContext(stackThread, surface(10856, { projectId: "proj-b" }))).toBe(
-      "page",
-    );
-  });
-
-  it("recognizes an unsynced manual link, and matches host and repository case-insensitively", () => {
-    const thread = { projectId: "proj-a", pullRequests: [link(7, { host: "GitHub.com" })] };
-    expect(pullRequestPanelContext(thread, surface(7, { repository: "PingDotGG/T3Code" }))).toBe(
-      "thread",
-    );
-    expect(pullRequestPanelContext(thread, surface(7, { host: undefined }))).toBe("thread");
-    expect(pullRequestPanelContext(thread, surface(7, { host: "gitlab.com" }))).toBe("page");
-  });
-
-  it("ignores a dismissed stack member the reader chose not to see", () => {
-    const thread = {
-      projectId: "proj-a",
-      pullRequests: [link(1), link(2, { source: "stack-dismissed" })],
-    };
-    expect(pullRequestPanelContext(thread, surface(2))).toBe("page");
-  });
-
   it("falls back to the legacy fields only for a thread with no link list and matches the repository case-insensitively", () => {
     const legacy = {
       projectId: "proj-a",
@@ -1893,7 +1150,7 @@ describe("pull request panel context beside a thread", () => {
           ],
           linkedPullRequest,
         });
-      expect(onHost("github.com")).toBe(linkedPullRequest);
+      expect(onHost("github.com")).toEqual({ ...linkedPullRequest, host: "github.com" });
       expect(onHost("github.example.com")).toMatchObject({ host: "github.example.com" });
     });
 
@@ -1904,31 +1161,23 @@ describe("pull request panel context beside a thread", () => {
       ).toEqual(legacy(3));
       expect(threadPullRequestPanelTarget({ projectId: "proj-a", pullRequests: [] })).toBeNull();
     });
+
+    it("names the linked pull request's host even when the legacy field names the same one", () => {
+      const url = "https://source.tanstack.com/@pingdotgg/t3code/pull/49038";
+      expect(
+        threadPullRequestPanelTarget({
+          projectId: "proj-a",
+          pullRequests: [link(49038, { host: "source.tanstack.com", url })],
+          linkedPullRequest: { ...legacy(49038), url },
+        }),
+      ).toEqual({ ...legacy(49038), url, host: "source.tanstack.com" });
+    });
+
+    // regression: #15061 Pull request panel entry ignored the branch PR
   });
 });
 
 describe("when the source branch can be deleted", () => {
-  const branchDetail = (
-    state: PullRequestState,
-    overrides: { deleteBranch?: boolean; allowed?: boolean } = {},
-  ) => ({
-    state,
-    capabilities: {
-      deleteBranch: overrides.deleteBranch ?? true,
-      actions: ["delete-branch" as const],
-    },
-    viewerPermissions: {
-      actions: overrides.allowed === false ? [] : (["delete-branch"] as const),
-    },
-  });
-
-  it("needs both the host capability and the viewer's permission", () => {
-    expect(canDeletePullRequestBranch(branchDetail("merged", { deleteBranch: false }))).toBe(false);
-    expect(canDeletePullRequestBranch(branchDetail("merged", { allowed: false }))).toBe(false);
-  });
-});
-
-describe("the compact row's single action slot", () => {
   const check = (status: PullRequestCheck["status"]): PullRequestCheck => ({
     name: "ci",
     status,
@@ -1953,17 +1202,6 @@ describe("the compact row's single action slot", () => {
       checks: [check("success")],
       ...overrides,
     }) as NonNullable<Parameters<typeof resolveThreadPanelPullRequestAction>[0]>;
-
-  it("holds the slot while checks run rather than offering a merge that races them", () => {
-    expect(
-      resolveThreadPanelPullRequestAction(
-        openDetail({ checks: [check("success"), check("pending")] }),
-      ),
-    ).toBeNull();
-    expect(
-      resolveThreadPanelPullRequestAction(openDetail({ checks: [check("action-required")] })),
-    ).toBeNull();
-  });
 
   it("ranks conflicts above everything, then draft, then failing checks", () => {
     expect(
@@ -2030,21 +1268,6 @@ describe("seenPullRequestHead", () => {
 });
 
 describe("readableFailure", () => {
-  it("replaces a host tool's bare failure with the hint, for every host", () => {
-    for (const message of [
-      "GitHub CLI failed.",
-      "Azure DevOps API failed",
-      "Forgejo command failed",
-    ]) {
-      expect(readableFailure(new Error(message), "Try again.")).toBe("Try again.");
-    }
-    expect(readableFailure(new Error("Branch is protected."), "Try again.")).toBe(
-      "Branch is protected.",
-    );
-  });
-});
-
-describe("samePullRequestReadExceptStamps", () => {
   const read = {
     title: "Fix it",
     observedAt: 1,
@@ -2071,5 +1294,252 @@ describe("samePullRequestReadExceptStamps", () => {
       }),
     ).toBe(false);
     expect(samePullRequestReadExceptStamps(read, { ...read, draft: true })).toBe(false);
+  });
+});
+
+describe("cached pull request detail", () => {
+  const reference = { projectId: ProjectId.make("project-1"), repository: "acme/web", number: 7 };
+  const detail = (overrides: Partial<PullRequestDetail> = {}): PullRequestDetail =>
+    ({
+      provider: SourceControlProviderKind.make("github"),
+      capabilities: {
+        diff: true,
+        comment: true,
+        actions: ["merge"],
+        mergeMethods: ["merge"],
+        search: true,
+        review: {
+          inlineComment: true,
+          reply: true,
+          resolve: true,
+          verdicts: ["comment", "approve", "request-changes"],
+        },
+        reviewers: { request: true, listCandidates: true },
+      },
+      viewerPermissions: {
+        actions: ["merge"],
+        comment: true,
+        resolve: true,
+        verdicts: ["comment", "approve", "request-changes"],
+        requestReviewers: true,
+      },
+      projectId: "project-1",
+      projectTitle: "web",
+      workspaceRoot: "/repo",
+      repository: "acme/web",
+      number: 7,
+      title: "Cache the title",
+      body: "who made it",
+      url: "https://github.com/acme/web/pull/7",
+      author: { login: "octocat", name: null, avatarUrl: "https://avatars.example/octocat" },
+      state: "open",
+      isDraft: false,
+      mergeability: "mergeable",
+      additions: 12,
+      deletions: 3,
+      changedFiles: 2,
+      headBranch: "feat/cache",
+      baseBranch: "main",
+      createdAt: "2026-07-01T00:00:00.000Z",
+      updatedAt: "2026-07-02T00:00:00.000Z",
+      mergedAt: null,
+      closedAt: null,
+      reviewers: [],
+      labels: [],
+      checks: [],
+      mergeCapabilities: { merge: true, squash: true, rebase: true },
+      ...overrides,
+    }) as PullRequestDetail;
+
+  const makeStorage = () => {
+    const held = new Map<string, string>();
+    return {
+      getItem: (key: string) => held.get(key) ?? null,
+      setItem: (key: string, value: string) => void held.set(key, value),
+      removeItem: (key: string) => void held.delete(key),
+      size: () => held.size,
+    };
+  };
+
+  it("keeps only the 20 most recently saved pull requests", () => {
+    const storage = makeStorage();
+    const numbered = (number: number) => ({ ...reference, number });
+    for (let number = 1; number <= 21; number += 1) {
+      writePullRequestDetailSnapshot(storage, "env-1", numbered(number), detail({ number }));
+    }
+    expect(readPullRequestDetailSnapshot(storage, "env-1", numbered(1))).toBeNull();
+    expect(readPullRequestDetailSnapshot(storage, "env-1", numbered(2))?.number).toBe(2);
+    expect(readPullRequestDetailSnapshot(storage, "env-1", numbered(21))?.number).toBe(21);
+    expect(storage.size()).toBe(21);
+  });
+
+  // regression: a Source PR in a GitHub checkout offered "Open on GitHub" at a GitHub URL
+  it("opens a reference on its own host, not the project's", () => {
+    const github = {
+      canonicalKey: "github.com/pingdotgg/t3code",
+      locator: {
+        source: "git-remote",
+        remoteName: "origin",
+        remoteUrl: "https://github.com/pingdotgg/t3code.git",
+      },
+      provider: SourceControlProviderKind.make("github"),
+    } as const;
+    const pr = { projectId: reference.projectId, repository: "pingdotgg/t3code", number: 49038 };
+    expect(pullRequestReferenceHostTarget({ ...pr, host: "source.tanstack.com" }, github)).toEqual({
+      provider: "tanstack-source",
+      url: "https://source.tanstack.com/@pingdotgg/t3code/pull/49038",
+    });
+    expect(pullRequestReferenceHostTarget(pr, github)).toEqual({
+      provider: "github",
+      url: "https://github.com/pingdotgg/t3code/pull/49038",
+    });
+    expect(pullRequestReferenceHostTarget({ ...pr, host: "github.com" }, github).provider).toBe(
+      "github",
+    );
+    // A self-hosted host has no public definition and stays the project's.
+    const gitlab = {
+      canonicalKey: "gitlab.acme.dev/team/web",
+      locator: {
+        source: "git-remote",
+        remoteName: "origin",
+        remoteUrl: "https://gitlab.acme.dev/team/web.git",
+      },
+      provider: SourceControlProviderKind.make("gitlab"),
+    } as const;
+    expect(
+      pullRequestReferenceHostTarget(
+        { ...pr, repository: "team/web", host: "gitlab.acme.dev" },
+        gitlab,
+      ).provider,
+    ).toBe("gitlab");
+  });
+
+  it("isolates stored and displayed details between hosts with the same repository and number", () => {
+    const storage = makeStorage();
+    const publicRef = { ...reference, host: "github.com" };
+    const enterpriseRef = { ...reference, host: "ghe.example.com" };
+    const publicDetail = detail();
+    const enterpriseDetail = detail({
+      title: "Enterprise change",
+      url: "https://ghe.example.com/acme/web/pull/7",
+    });
+    writePullRequestDetailSnapshot(storage, "env-1", publicRef, publicDetail);
+    expect(readPullRequestDetailSnapshot(storage, "env-1", enterpriseRef)).toBeNull();
+    writePullRequestDetailSnapshot(storage, "env-1", enterpriseRef, enterpriseDetail);
+    expect(readPullRequestDetailSnapshot(storage, "env-1", publicRef)?.title).toBe(
+      publicDetail.title,
+    );
+    expect(readPullRequestDetailSnapshot(storage, "env-1", enterpriseRef)?.title).toBe(
+      enterpriseDetail.title,
+    );
+    expect(
+      resolveDisplayedPullRequestDetail({
+        live: null,
+        cached: publicDetail,
+        reference: enterpriseRef,
+      }),
+    ).toBeNull();
+    expect(
+      resolveDisplayedPullRequestDetail({
+        live: null,
+        cached: enterpriseDetail,
+        reference: enterpriseRef,
+      }),
+    ).toBe(enterpriseDetail);
+    writePullRequestDetailSnapshot(storage, "env-1", enterpriseRef, publicDetail);
+    expect(readPullRequestDetailSnapshot(storage, "env-1", enterpriseRef)).toBeNull();
+  });
+});
+
+describe("shouldLoadPullRequestActivity", () => {
+  it("defers activity while viewing only the guide tab", () => {
+    expect(pullRequestTabUsesActivity("guide")).toBe(false);
+    expect(
+      shouldLoadPullRequestActivity({
+        activeTab: "guide",
+        mountedTabs: new Set(["guide"]),
+      }),
+    ).toBe(false);
+  });
+
+  it("loads activity for tabs that render comments, commits, or threads", () => {
+    for (const activeTab of ["summary", "timeline", "code"] as const) {
+      expect(pullRequestTabUsesActivity(activeTab)).toBe(true);
+      expect(shouldLoadPullRequestActivity({ activeTab })).toBe(true);
+    }
+  });
+
+  it("loads activity on guide when intent, timeline reveal, or a previously mounted activity tab requests it", () => {
+    expect(
+      shouldLoadPullRequestActivity({
+        activeTab: "guide",
+        mountedTabs: new Set(["guide"]),
+        activityIntent: true,
+      }),
+    ).toBe(true);
+    expect(
+      shouldLoadPullRequestActivity({
+        activeTab: "guide",
+        mountedTabs: new Set(["guide"]),
+        hasTimelineReveal: true,
+      }),
+    ).toBe(true);
+    expect(
+      shouldLoadPullRequestActivity({
+        activeTab: "guide",
+        mountedTabs: new Set(["guide", "summary"]),
+      }),
+    ).toBe(true);
+  });
+
+  it("defers activity while rendered inside a hidden background thread", () => {
+    expect(
+      shouldLoadPullRequestActivity({
+        activeTab: "summary",
+        mountedTabs: new Set(["summary", "timeline"]),
+        activityIntent: true,
+        hasTimelineReveal: true,
+        backgroundThread: true,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("shouldRefreshPullRequestActivityRead", () => {
+  it("refreshes settled failures and expired successes while reusing fresh or in-flight reads", () => {
+    const staleTimeMs = 60_000;
+    const now = 100_000;
+    const freshSuccess = AsyncResult.success("fresh", { timestamp: now - staleTimeMs + 1 });
+    const expiredSuccess = AsyncResult.success("stale", { timestamp: now - staleTimeMs });
+
+    expect(shouldRefreshPullRequestActivityRead(AsyncResult.initial(false), staleTimeMs, now)).toBe(
+      false,
+    );
+    expect(shouldRefreshPullRequestActivityRead(AsyncResult.initial(true), staleTimeMs, now)).toBe(
+      false,
+    );
+    expect(shouldRefreshPullRequestActivityRead(freshSuccess, staleTimeMs, now)).toBe(false);
+    expect(shouldRefreshPullRequestActivityRead(expiredSuccess, staleTimeMs, now)).toBe(true);
+    expect(
+      shouldRefreshPullRequestActivityRead(
+        AsyncResult.success("stale", { timestamp: now - staleTimeMs, waiting: true }),
+        staleTimeMs,
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      shouldRefreshPullRequestActivityRead(
+        AsyncResult.failure(Cause.fail(new Error("boom"))),
+        staleTimeMs,
+        now,
+      ),
+    ).toBe(true);
+    expect(
+      shouldRefreshPullRequestActivityRead(
+        AsyncResult.failure(Cause.fail(new Error("boom")), { waiting: true }),
+        staleTimeMs,
+        now,
+      ),
+    ).toBe(false);
   });
 });

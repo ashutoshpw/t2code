@@ -23,7 +23,6 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as Tracer from "effect/Tracer";
 import * as TestClock from "effect/testing/TestClock";
-
 import * as ClientCapabilities from "../platform/capabilities.ts";
 import * as TokenStore from "../authorization/tokenStore.ts";
 import {
@@ -67,11 +66,12 @@ import {
 import * as RpcSession from "../rpc/session.ts";
 import * as EnvironmentSupervisor from "./supervisor.ts";
 import * as ConnectionWakeups from "./wakeups.ts";
-import { adoptDiscoveredEnvironments, watchDiscoveredCompatibility } from "./layer.ts";
+import { watchDiscoveredCompatibility } from "./layer.ts";
 import * as RelayEnvironmentDiscovery from "../relay/discovery.ts";
 import type { RelayEnvironmentStatusResponse } from "@t2code/contracts/relay";
 import { runDesktopCommitWithReconnectObserver } from "../state/server.ts";
 import { v2ShellSnapshot } from "../state/orchestrationV2TestFixtures.ts";
+import { adoptDiscoveredEnvironments } from "./layer.ts";
 
 const TARGET = new PrimaryConnectionTarget({
   environmentId: EnvironmentId.make("environment-1"),
@@ -2726,59 +2726,6 @@ describe("EnvironmentRegistry routes", () => {
             (target) => target.label,
           ),
         ).toEqual([SECOND_RELAY_TARGET.label]);
-      }).pipe(Effect.provide(harness.layer), Effect.scoped);
-    }),
-  );
-
-  it.effect("a renamed environment keeps its label when a route is added or re-paired", () =>
-    Effect.gen(function* () {
-      const environmentId = LAN_TARGET.environmentId;
-      const harness = yield* makeHarness(
-        [LAN_TARGET],
-        [LAN_PROFILE],
-        [[LAN_TARGET.connectionId, BEARER_CREDENTIAL]],
-      );
-      yield* Effect.gen(function* () {
-        const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
-        yield* awaitConnectionState(
-          registry,
-          environmentId,
-          (state) => state.phase === "connected",
-        );
-        yield* registry.setLabel(environmentId, "Studio");
-
-        const secondTarget = new BearerConnectionTarget({
-          ...LAN_TARGET,
-          label: "server-name",
-          connectionId: "bearer:lan-2",
-        });
-        yield* registry.register(
-          lanRegistration(
-            secondTarget,
-            new BearerConnectionProfile({
-              ...LAN_PROFILE,
-              connectionId: secondTarget.connectionId,
-              label: secondTarget.label,
-              httpBaseUrl: "http://192.168.1.11:3772/",
-              wsBaseUrl: "ws://192.168.1.11:3772/",
-            }),
-          ),
-        );
-        yield* registry.register(
-          lanRegistration(
-            new BearerConnectionTarget({ ...LAN_TARGET, label: "server-name" }),
-            new BearerConnectionProfile({ ...LAN_PROFILE, label: "server-name" }),
-          ),
-        );
-
-        expect(
-          routesOf(yield* Ref.get(harness.storedTargets), environmentId).map(
-            (target) => target.label,
-          ),
-        ).toEqual(["Studio", "Studio"]);
-        expect(
-          (yield* SubscriptionRef.get(registry.entries)).get(environmentId)?.target.label,
-        ).toBe("Studio");
       }).pipe(Effect.provide(harness.layer), Effect.scoped);
     }),
   );

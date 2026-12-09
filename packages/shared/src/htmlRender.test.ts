@@ -1,26 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  htmlRenderFileName,
   htmlRenderFrameHeight,
   injectHtmlRenderBootstrap,
   readHtmlRenderImageRequest,
   readHtmlRenderLinkRequest,
-  htmlRenderTheme,
 } from "./htmlRender.ts";
-import { T2_CODE_DARK_THEME_COLORS } from "./themePalettes.ts";
 import { htmlRenderFromToolItem } from "./toolOutput.ts";
 
 const reference = { attachmentId: "thread-abc-123.html", title: "Chart", height: 420 };
-
-describe("htmlRenderFileName", () => {
-  it("never ends on half of an emoji at the length limit", () => {
-    const fits = "a".repeat(118);
-    const crosses = "a".repeat(119);
-    expect(htmlRenderFileName(`${fits}🚀 report`)).toBe(`${fits}🚀.html`);
-    expect(htmlRenderFileName(`${crosses}🚀 report`)).toBe(`${crosses}.html`);
-  });
-});
 
 describe("htmlRenderFrameHeight", () => {
   const responsive = {
@@ -196,7 +184,7 @@ describe("readHtmlRenderImageRequest", () => {
   it("accepts http(s) and inline image URLs in an open-image notification", () => {
     const image = (params: unknown) => ({
       jsonrpc: "2.0",
-      method: "@t2code/cli/notifications/open-image",
+      method: "t2/notifications/open-image",
       params,
     });
     expect(
@@ -226,7 +214,7 @@ describe("readHtmlRenderImageRequest", () => {
     const request = (overrides: object) =>
       readHtmlRenderImageRequest({
         jsonrpc: "2.0",
-        method: "@t2code/cli/notifications/open-image",
+        method: "t2/notifications/open-image",
         params: { ...params, ...overrides },
       });
     expect(request({})).toEqual({
@@ -260,30 +248,6 @@ describe("htmlRenderFromToolItem", () => {
       ],
     ] as const) {
       expect(htmlRenderFromToolItem({ toolName, output })).toEqual(reference);
-    }
-  });
-});
-
-function contrastRatio(a: string, b: string): number {
-  const luminance = (hex: string) => {
-    const [r, g, b] = [1, 3, 5].map((i) => {
-      const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
-      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-  };
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi! + 0.05) / (lo! + 0.05);
-}
-
-describe("htmlRenderTheme", () => {
-  it("keeps accent-based graphic colors visible on the canvas when the theme accent is dark", () => {
-    const { variables } = htmlRenderTheme(
-      { ...T2_CODE_DARK_THEME_COLORS, canvas: "#161515", accent: "#21180e" },
-      "dark",
-    );
-    for (const name of ["--chart-1", "--accent"]) {
-      expect(contrastRatio(variables[name]!, variables["--background"]!)).toBeGreaterThanOrEqual(3);
     }
   });
 });

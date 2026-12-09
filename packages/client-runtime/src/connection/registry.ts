@@ -58,7 +58,6 @@ import {
   mergeLearnedRoutes,
   routesAfterRemoving,
   routesWithLabel,
-  targetWithLabel,
   upsertRoute,
   type ReportedEndpoint,
 } from "./routes.ts";
@@ -107,10 +106,10 @@ export class EnvironmentRegistry extends Context.Service<
     readonly networkStatus: SubscriptionRef.SubscriptionRef<NetworkStatus>;
     readonly start: Effect.Effect<void>;
     /**
-     * Succeeds with `false` and changes nothing for a platform-managed environment. `adopt` is the
-     * `relayGeneration` of a T2 Connect listing: it skips an environment saved or removed here, or a
-     * listing a later sign-out ended. `knownAddressOnly` fails like `assertKnownAddress`. A saved
-     * environment keeps its label unless `useRegistrationLabel`; T2 Connect always owns relay labels.
+     * Succeeds with `false` and changes nothing for a platform-managed environment; `adopt` skips an
+     * environment saved or removed here, or a listing a later sign-out ended. `knownAddressOnly`
+     * fails like `assertKnownAddress`. Every route takes the registration's label — the name its
+     * server reported — unless the caller marks it as a requested edit via `useRegistrationLabel`.
      */
     readonly register: (
       registration: ConnectionRegistration,
@@ -619,6 +618,8 @@ export const make = Effect.gen(function* () {
     const registered = connectionRegistrationCatalogEntry(registration);
     const environmentId = registered.target.environmentId;
     const incoming: ConnectionRoute = { target: registered.target, profile: registered.profile };
+    // A registration's label is the name the server reported.
+    const reported = registered.target.label;
     const save = withLeaseLock(
       environmentId,
       Effect.gen(function* () {
@@ -640,24 +641,23 @@ export const make = Effect.gen(function* () {
         const pinned = (yield* Ref.get(pinnedEnvironmentIds)).has(environmentId);
         let entry: ConnectionCatalogEntry = pinned ? { ...registered, pinned: true } : registered;
         if (previous !== undefined) {
-          // Keep the saved label (a local rename) unless T2 Connect, which owns relay labels, sent it.
-          const route =
-            incoming.target._tag === "RelayConnectionTarget" ||
-            options?.useRegistrationLabel === true
-              ? incoming
-              : { ...incoming, target: targetWithLabel(incoming.target, previous.target.label) };
           const existing = connectionRoutes(previous);
-          const sameAddress = findRouteToSameAddress(existing, route);
+          const sameAddress = findRouteToSameAddress(existing, incoming);
           const routes = existing.filter(
             (existing) =>
               existing !== sameAddress ||
-              connectionRouteId(existing.target) === connectionRouteId(route.target),
+              connectionRouteId(existing.target) === connectionRouteId(incoming.target),
           );
-          const next = withRoutes(previous, upsertRoute(routes, route));
+          const next = withRoutes(previous, upsertRoute(routes, incoming));
           if (next.addressesChanged) {
             yield* forgetRoutingTrust(environmentId, "register-connection");
           }
-          entry = next.entry;
+          // An explicit edit names the environment with its own label; otherwise the
+          // server's reported name wins over any saved label.
+          entry =
+            options?.useRegistrationLabel === true
+              ? next.entry
+              : entryWithLabel(next.entry, reported);
         }
         yield* registrations.register(
           registration,
@@ -1146,7 +1146,6 @@ export const make = Effect.gen(function* () {
         }
         const routes = routesWithLabel(connectionRoutes(entry), trimmed);
         if (routes === null) return;
-        // Only targets' labels are read, so profiles keep what the SSH broker last saved.
         yield* replaceRoutesLocked(entry, routes);
       }),
     );

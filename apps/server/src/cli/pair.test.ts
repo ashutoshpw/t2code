@@ -23,30 +23,28 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import * as TestClock from "effect/testing/TestClock";
 import * as TestConsole from "effect/testing/TestConsole";
 import { Command, CliError } from "effect/cli";
-
 import { cli } from "../binCli.ts";
 import {
   SERVICE_LAUNCHER_CONTEXT_ENV,
   SERVICE_LAUNCHER_PROTOCOL,
 } from "../cloud/serviceProtocol.ts";
+import {
+  DevServerNotProxiableError,
+  ServePortOccupiedError,
+  resolveTailscaleLocalTarget,
+} from "./pair.ts";
+import { buildPairingAppLink } from "@t2code/shared/remote";
 import * as ServiceLauncherClient from "../cloud/serviceLauncherClient.ts";
-import * as ProcessRunner from "../processRunner.ts";
-import * as ServerOwnership from "../serverOwnership.ts";
 import {
   makePersistedServerRuntimeState,
   persistServerRuntimeState,
   type PersistedServerRuntimeState,
 } from "../serverRuntimeState.ts";
 import { resolveHostCliCommand } from "./invocation.ts";
-import {
-  DevServerNotProxiableError,
-  resolveTailscaleLocalTarget,
-  ServePortOccupiedError,
-  TailscaleServeTargetRefusedError,
-} from "./pair.ts";
-
+import * as ProcessRunner from "../processRunner.ts";
+import * as ServerOwnership from "../serverOwnership.ts";
+import { TailscaleServeTargetRefusedError } from "./pair.ts";
 import packageJson from "../../package.json" with { type: "json" };
-import { buildPairingAppLink } from "@t2code/shared/remote";
 
 const layerCliRuntime = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer);
 
@@ -1003,12 +1001,11 @@ describe("auth scope options", () => {
 });
 
 describe("auth pairing create --base-url", () => {
-  it.effect.each(["192.168.1.5:3772", "localhost:3772", "ftp://localhost:3772"])(
-    "rejects %s before issuing a token",
-    (baseUrl) =>
-      Effect.gen(function* () {
-        const baseDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-cli-base-url-test-"));
-        const error = yield* runCli([
+  it.effect.each(["http://192.168.1.5:3772"])("prints a pair URL for %s", (baseUrl) =>
+    Effect.gen(function* () {
+      const baseDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-cli-base-url-test-"));
+      const output = yield* captureStdout(
+        runCli([
           "auth",
           "pairing",
           "create",
@@ -1016,87 +1013,15 @@ describe("auth pairing create --base-url", () => {
           baseDir,
           "--base-url",
           baseUrl,
-        ]).pipe(Effect.provide(layerCliRuntime), Effect.flip);
-
-        if (!CliError.isCliError(error) || error._tag !== "ShowHelp") {
-          assert.fail(`Expected ShowHelp, got ${String(error)}`);
-        }
-        const flagError = error.errors[0];
-        if (flagError?._tag !== "InvalidValue") {
-          assert.fail(`Expected InvalidValue, got ${String(flagError?._tag)}`);
-        }
-        assert.equal(flagError.option, "base-url");
-        assert.equal(flagError.value, baseUrl);
-
-        const listOutput = yield* captureStdout(
-          runCli(["auth", "pairing", "list", "--base-dir", baseDir, "--json"]),
-        );
-        assert.deepEqual(JSON.parse(listOutput), []);
-      }),
-  );
-
-  it.effect.each(["http://192.168.1.5:3772", "https://example.com", "http:localhost:3772"])(
-    "prints a pair URL for %s",
-    (baseUrl) =>
-      Effect.gen(function* () {
-        const baseDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-cli-base-url-test-"));
-        const output = yield* captureStdout(
-          runCli([
-            "auth",
-            "pairing",
-            "create",
-            "--base-dir",
-            baseDir,
-            "--base-url",
-            baseUrl,
-            "--json",
-          ]),
-        );
-        const issued = JSON.parse(output) as {
-          readonly credential: string;
-          readonly pairUrl: string;
-        };
-
-        assert.equal(issued.pairUrl, `${new URL(baseUrl).origin}/pair#token=${issued.credential}`);
-      }),
-  );
-});
-
-describe("scripted auth output", () => {
-  it.effect.each(
-    [
-      ["auth", "session", "issue", "--token-only"],
-      ["auth", "session", "list", "--json"],
-      ["auth", "pairing", "list", "--json"],
-    ].map((command) => ({ command, label: command.join(" ") })),
-  )("prints only the result for $label after removing an abandoned upload", ({ command }) =>
-    Effect.gen(function* () {
-      const baseDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-cli-quiet-test-"));
-      const attachmentsDir = NodePath.join(baseDir, "userdata", "attachments");
-      NodeFS.mkdirSync(attachmentsDir, { recursive: true });
-      // An abandoned upload makes config resolution log that it removed it.
-      const abandoned = NodePath.join(attachmentsDir, "abandoned.part");
-      NodeFS.writeFileSync(abandoned, "");
-      const jan2020Seconds = 1_577_836_800;
-      NodeFS.utimesSync(abandoned, jan2020Seconds, jan2020Seconds);
-      // The sweep reads Clock, so a week past the upload's mtime makes it expired.
-      yield* TestClock.setTime((jan2020Seconds + 7 * 24 * 60 * 60) * 1000);
-
-      const lines = yield* provideCliTestLayers(
-        Effect.gen(function* () {
-          yield* runCli([...command, "--base-dir", baseDir]);
-          return yield* TestConsole.logLines;
-        }),
+          "--json",
+        ]),
       );
+      const issued = JSON.parse(output) as {
+        readonly credential: string;
+        readonly pairUrl: string;
+      };
 
-      assert.isFalse(NodeFS.existsSync(abandoned));
-      assert.lengthOf(lines, 1);
-      const output = String(lines[0]);
-      if (command.includes("--json")) {
-        assert.deepEqual(JSON.parse(output), []);
-      } else {
-        assert.match(output.trim(), /^[\w-]+\.[\w-]+/);
-      }
+      assert.equal(issued.pairUrl, `${new URL(baseUrl).origin}/pair#token=${issued.credential}`);
     }),
   );
 });

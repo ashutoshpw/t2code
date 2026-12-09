@@ -155,7 +155,7 @@ describe("parseAppLink", () => {
       ),
     ).toEqual({
       kind: "new-chat",
-      promptSearch: "prompt=Fix+the+bug&repo=pingdotgg%2Ft2code&provider=codex&model=gpt-5",
+      promptSearch: "prompt=Fix+the+bug&repo=ashutoshpw%2Ft2code&provider=codex&model=gpt-5",
     });
     expect(parseAppLink("t2code://threads/env-1/thread-1?prompt=Follow+up")).toEqual({
       kind: "thread",

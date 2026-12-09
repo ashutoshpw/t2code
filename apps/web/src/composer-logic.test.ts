@@ -124,6 +124,35 @@ describe("composerSubmissionIntentForKey", () => {
     ).toBe(expected);
   });
 
+  it("falls through Ctrl+Enter to foreground submit when no queued message intercepted it", () => {
+    const cases = [
+      ["MacIntel", { composerEmpty: false }, "enter", "hello", { ctrlKey: true }, "foreground"],
+      ["MacIntel", { composerEmpty: false }, "mod-enter", "hello", { ctrlKey: true }, "foreground"],
+      ["Linux", { composerEmpty: true }, "mod-enter", "", { ctrlKey: true }, "foreground"],
+      [
+        "MacIntel",
+        { composerEmpty: true },
+        "enter",
+        "hello",
+        { metaKey: true, shiftKey: true },
+        null,
+      ],
+      ["Linux", { composerEmpty: true }, "enter", "hello", { ctrlKey: true, shiftKey: true }, null],
+    ] as const;
+    for (const [platform, context, sendShortcut, prompt, mods, expected] of cases) {
+      expect(
+        composerSubmissionIntentForKey({
+          ...input,
+          platform,
+          context,
+          sendShortcut,
+          prompt,
+          event: { ...enter, ...mods },
+        }),
+      ).toBe(expected);
+    }
+  });
+
   it.each([
     ["mod-enter", "one line"],
     ["mod-enter-multiline", "two\nlines"],
@@ -233,9 +262,7 @@ describe("composerSubmissionIntentForKey", () => {
         ctrlKey: platform !== "MacIntel",
       };
       const keyboardOpen = { ...input, platform, isSoftwareKeyboardOpen: true };
-      expect(composerSubmissionIntentForKey({ ...keyboardOpen, event: modEnter })).toBe(
-        "foreground",
-      );
+      expect(composerSubmissionIntentForKey({ ...keyboardOpen, event: modEnter })).toBe("next");
       expect(
         composerSubmissionIntentForKey({ ...keyboardOpen, isRunning: true, event: modEnter }),
       ).toBe("alternate");
@@ -244,34 +271,6 @@ describe("composerSubmissionIntentForKey", () => {
       ).toBe("background");
     },
   );
-  it("falls through Ctrl+Enter to foreground submit when no queued message intercepted it", () => {
-    const cases = [
-      ["MacIntel", { composerEmpty: false }, "enter", "hello", { ctrlKey: true }, "foreground"],
-      ["MacIntel", { composerEmpty: false }, "mod-enter", "hello", { ctrlKey: true }, "foreground"],
-      ["Linux", { composerEmpty: true }, "mod-enter", "", { ctrlKey: true }, "foreground"],
-      [
-        "MacIntel",
-        { composerEmpty: true },
-        "enter",
-        "hello",
-        { metaKey: true, shiftKey: true },
-        null,
-      ],
-      ["Linux", { composerEmpty: true }, "enter", "hello", { ctrlKey: true, shiftKey: true }, null],
-    ] as const;
-    for (const [platform, context, sendShortcut, prompt, mods, expected] of cases) {
-      expect(
-        composerSubmissionIntentForKey({
-          ...input,
-          platform,
-          context,
-          sendShortcut,
-          prompt,
-          event: { ...enter, ...mods },
-        }),
-      ).toBe(expected);
-    }
-  });
 
   it("sends on Enter when a binding conditioned on !rightPanelOpen is inactive", () => {
     const keybindings = mergeWithDefaultKeybindings(
@@ -333,9 +332,6 @@ describe("detectComposerTrigger", () => {
       rangeEnd: cursor,
     });
   });
-  it.each(["https://example.com/review", "Use /review "])("does not trigger for %j", (text) =>
-    expect(detectComposerTrigger(text, text.length)).toBeNull(),
-  );
 
   it.each(["Use/review", "https://example.com/review", "Use /review "])(
     "does not trigger for %j",

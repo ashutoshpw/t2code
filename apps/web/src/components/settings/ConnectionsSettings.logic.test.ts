@@ -32,6 +32,32 @@ describe("togglePairingScopeSelection", () => {
       expected: ["relay:read"],
     },
     {
+      label: "toggles unrelated scopes on their own",
+      current: ["terminal:read"],
+      scope: "filesystem:read",
+      checked: true,
+      expected: ["terminal:read", "filesystem:read"],
+    },
+  ] as const)("$label", ({ current, scope, checked, expected }) => {
+    expect(togglePairingScopeSelection(current, scope, checked)).toEqual(expected);
+  });
+
+  it.each([
+    {
+      label: "adds terminal:read when terminal:operate is selected",
+      current: ["orchestration:read"],
+      scope: "terminal:operate",
+      checked: true,
+      expected: ["orchestration:read", "terminal:operate", "terminal:read"],
+    },
+    {
+      label: "drops terminal:operate when terminal:read is cleared",
+      current: ["terminal:read", "terminal:operate", "relay:read"],
+      scope: "terminal:read",
+      checked: false,
+      expected: ["relay:read"],
+    },
+    {
       label: "keeps terminal:read when terminal:operate is cleared",
       current: ["terminal:read", "terminal:operate"],
       scope: "terminal:operate",
@@ -88,6 +114,15 @@ describe("formatDesktopSshTarget", () => {
 });
 
 describe("resolveCurrentOriginPairingUrl", () => {
+  it.each([
+    ["t2code://app/settings/connections", null],
+    ["http://127.0.0.1:3774/settings", null],
+    ["https://host.example.ts.net/settings", "https://host.example.ts.net/pair#token=abc"],
+    ["http://192.168.1.20:3772/", "http://192.168.1.20:3772/pair#token=abc"],
+  ])("from %s", (href, expected) => {
+    expect(resolveCurrentOriginPairingUrl("abc", href)).toBe(expected);
+  });
+
   it.each([
     ["t3code://app/settings/connections", null],
     ["http://127.0.0.1:3774/settings", null],

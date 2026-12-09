@@ -28,10 +28,6 @@ export function useOpenThreadPage(): (
         }));
 }
 
-/**
- * An agent step's thread beside its run: the same chat as anywhere, composer included, so a
- * person can read what the agent did and talk to it without leaving the run.
- */
 /** What a transcript's tab is called: the step its agent did, or the thread's own title. */
 export function WorkflowThreadTabLabel({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
@@ -42,6 +38,10 @@ export function WorkflowThreadTabLabel({ threadRef }: { readonly threadRef: Scop
     : gt({ context: "tab: the agent thread of a workflow step" })`${{ step }} · transcript`;
 }
 
+/**
+ * An agent step's thread beside its run: the same chat as anywhere, composer included, so a
+ * person can read what the agent did and talk to it without leaving the run.
+ */
 export default function WorkflowThreadPane({
   viaEnvironmentId,
   threadRef,

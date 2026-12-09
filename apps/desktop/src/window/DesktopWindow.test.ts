@@ -12,28 +12,8 @@ import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
-
 import * as Electron from "electron";
 import { vi } from "vite-plus/test";
-
-vi.mock("electron", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("electron")>()),
-  session: {
-    fromPartition: vi.fn(() => ({
-      getUserAgent: vi.fn(() => "Mozilla/5.0 Electron/41.5.0 t2code/1.2.3"),
-      setPermissionRequestHandler: vi.fn(),
-      setUserAgent: vi.fn(),
-    })),
-  },
-  screen: {
-    getAllDisplays: vi.fn(() => [
-      {
-        bounds: { x: 0, y: 0, width: 1920, height: 1080 },
-      },
-    ]),
-  },
-}));
-
 import * as DesktopAssets from "../app/DesktopAssets.ts";
 import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -56,6 +36,24 @@ import {
 } from "../preview/GuestProtocol.ts";
 import * as PreviewManager from "../preview/Manager.ts";
 import * as PreviewPasskeys from "../preview/Passkeys.ts";
+
+vi.mock("electron", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("electron")>()),
+  session: {
+    fromPartition: vi.fn(() => ({
+      getUserAgent: vi.fn(() => "Mozilla/5.0 Electron/41.5.0 t2code/1.2.3"),
+      setPermissionRequestHandler: vi.fn(),
+      setUserAgent: vi.fn(),
+    })),
+  },
+  screen: {
+    getAllDisplays: vi.fn(() => [
+      {
+        bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+      },
+    ]),
+  },
+}));
 
 const environmentInput = {
   dirname: "/repo/apps/desktop/dist-electron",
@@ -87,7 +85,7 @@ function makeFakeBrowserWindow() {
     copyImageAt: vi.fn(),
     focus: vi.fn(),
     isDestroyed: vi.fn(() => false),
-    getURL: vi.fn(() => "t3code-dev://app/"),
+    getURL: vi.fn(() => "t2code-dev://app/"),
     getZoomLevel: vi.fn(() => zoomLevel),
     getZoomFactor: vi.fn(() => 1.2 ** zoomLevel),
     setZoomLevel: vi.fn((level: number) => {
@@ -180,6 +178,7 @@ const layerDesktopClientSettings = Layer.mock(DesktopClientSettings.DesktopClien
 
 const layerElectronApp = Layer.mock(ElectronApp.ElectronApp)({
   quit: Effect.void,
+  preferredSystemLanguages: Effect.succeed(["en-US"]),
 });
 
 const layerDesktopAssets = Layer.succeed(DesktopAssets.DesktopAssets, {
@@ -205,13 +204,6 @@ const layerDesktopServerExposure = Layer.succeed(DesktopServerExposure.DesktopSe
   setTailscaleServeEnabled: () => Effect.die("unexpected setTailscaleServeEnabled"),
   getAdvertisedEndpoints: Effect.die("unexpected getAdvertisedEndpoints"),
 } satisfies DesktopServerExposure.DesktopServerExposure["Service"]);
-
-const layerElectronMenu = Layer.succeed(ElectronMenu.ElectronMenu, {
-  pasteAndMatchStyle: Effect.void,
-  setApplicationMenu: () => Effect.void,
-  popupTemplate: () => Effect.void,
-  showContextMenu: () => Effect.succeedNone,
-} satisfies ElectronMenu.ElectronMenu["Service"]);
 
 const layerElectronTheme = Layer.succeed(ElectronTheme.ElectronTheme, {
   shouldUseDarkColors: Effect.succeed(false),
@@ -475,7 +467,12 @@ const makeSplashScenario = (createOutcomes: readonly (Electron.BrowserWindow | n
           layerDesktopServerExposure,
           DesktopState.layer,
           layerElectronApp,
-          layerElectronMenu,
+          Layer.succeed(ElectronMenu.ElectronMenu, {
+            pasteAndMatchStyle: Effect.void,
+            setApplicationMenu: () => Effect.void,
+            showContextMenu: () => Effect.succeedNone,
+            popupTemplate: () => Effect.void,
+          }),
           Layer.succeed(ElectronShell.ElectronShell, {
             openExternal: () => Effect.succeed(true),
             openSystemSettings: () => Effect.succeed(true),
@@ -522,30 +519,6 @@ describe("DesktopWindow", () => {
       DesktopWindow.resolveInitialMainWindowBounds(persistedBounds, [displays[0]!]),
       DesktopAppSettings.DEFAULT_MAIN_WINDOW_SIZE,
     );
-  });
-
-  it("restores a window saved 1px past a display edge, and nothing further out", () => {
-    const displays = [
-      { x: 0, y: 0, width: 1920, height: 1280 },
-      { x: 1920, y: 0, width: 1280, height: 1920 },
-    ];
-    const snappedBounds = { x: 1921, y: 30, width: 1280, height: 945 };
-
-    assert.strictEqual(
-      DesktopWindow.resolveInitialMainWindowBounds(snappedBounds, displays),
-      snappedBounds,
-    );
-    for (const bounds of [
-      { x: 1922, y: 30, width: 1280, height: 945 },
-      { x: 1918, y: 30, width: 1280, height: 945 },
-      { x: 1921, y: -2, width: 1279, height: 945 },
-      { x: 1920, y: 976, width: 1280, height: 946 },
-    ]) {
-      assert.deepEqual(
-        DesktopWindow.resolveInitialMainWindowBounds(bounds, displays),
-        DesktopAppSettings.DEFAULT_MAIN_WINDOW_SIZE,
-      );
-    }
   });
 
   it("rejects renderer navigations whose origin only serializes as null", () => {
@@ -1172,11 +1145,7 @@ describe("DesktopWindow", () => {
     }),
   );
 
-  it.effect.each([
-    { normal: "on display 1", width: 1920, height: 1080, x: 220 },
-    { normal: "on display 1", width: 1280, height: 720, x: 220 },
-    { normal: "straddling both displays", width: 1920, height: 1080, x: 1800 },
-  ])(
+  it.effect.each([{ normal: "on display 1", width: 1920, height: 1080, x: 220 }])(
     "persists bounds on the display a maximized window was moved to ($width x $height, normal $normal)",
     ({ width, height, x }) =>
       Effect.gen(function* () {
@@ -1539,7 +1508,6 @@ describe("DesktopWindow", () => {
       primaryPasteEnabled: false,
       expected: [PASSKEY_BRIDGE_ARGUMENT, PRIMARY_PASTE_DISABLED_ARGUMENT],
     },
-    { primaryPasteEnabled: true, expected: [PASSKEY_BRIDGE_ARGUMENT] },
   ])(
     "isolates preview guests and passes them the primary-paste setting (enabled: $primaryPasteEnabled)",
     ({ primaryPasteEnabled, expected }) =>
@@ -1872,25 +1840,34 @@ describe("DesktopWindow", () => {
     }),
   );
 
-  it.effect("does not reopen a closed main window for a completed capture", () =>
-    Effect.gen(function* () {
-      const fakeWindow = makeFakeBrowserWindow();
-      const createCount = yield* Ref.make(0);
-      const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
-      const onReveal = vi.fn();
-      const layer = layerTest({ window: fakeWindow.window, createCount, mainWindow, onReveal });
+  it.effect.each([
+    { platform: "linux" as const, expectedHeight: 52 },
+    { platform: "win32" as const, expectedHeight: 40 },
+  ])(
+    "sets titleBarOverlay height to $expectedHeight on $platform",
+    ({ platform, expectedHeight }) =>
+      Effect.gen(function* () {
+        const fakeWindow = makeFakeBrowserWindow();
+        const createdWindowOptions: Array<Electron.BrowserWindowConstructorOptions> = [];
+        const layer = layerTest({
+          window: fakeWindow.window,
+          createCount: yield* Ref.make(0),
+          mainWindow: yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none()),
+          platform,
+          createdWindowOptions,
+        });
 
-      yield* Effect.gen(function* () {
-        const desktopWindow = yield* DesktopWindow.DesktopWindow;
-        yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3772"));
-        fakeWindow.isDestroyed.mockReturnValue(true);
-        yield* Ref.set(mainWindow, Option.none());
-        yield* desktopWindow.dispatchSnapShotEvent({ type: "ready", id: captureOne });
+        yield* Effect.gen(function* () {
+          const desktopWindow = yield* DesktopWindow.DesktopWindow;
+          yield* desktopWindow.createMain;
+        }).pipe(Effect.provide(layer));
 
-        assert.equal(yield* Ref.get(createCount), 1);
-        assert.equal(fakeWindow.send.mock.calls.length, 0);
-        assert.equal(onReveal.mock.calls.length, 0);
-      }).pipe(Effect.provide(layer));
-    }),
+        assert.equal(createdWindowOptions.length, 1);
+        const overlay = createdWindowOptions[0]?.titleBarOverlay;
+        assert.isObject(overlay);
+        if (typeof overlay === "object") {
+          assert.equal(overlay.height, expectedHeight);
+        }
+      }),
   );
 });

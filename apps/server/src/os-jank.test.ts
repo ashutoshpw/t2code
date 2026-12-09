@@ -6,19 +6,16 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- Observe the existing synchronous shell probe without launching the user's login shell.
 import * as NodeChildProcess from "node:child_process";
+import { assert, vi } from "vite-plus/test";
+
+import { fixPath, refreshWindowsPath } from "./os-jank.ts";
+import { hydratePosixHome, refreshPathFromLoginShell } from "./os-jank.ts";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- The fake login shell is a script the real probe spawns.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- The fake login shell is a script the real probe spawns.
 import * as NodePath from "node:path";
-import { assert, it, vi } from "vite-plus/test";
-
-import {
-  fixPath,
-  hydratePosixHome,
-  refreshPathFromLoginShell,
-  refreshWindowsPath,
-} from "./os-jank.ts";
+import { it } from "vite-plus/test";
 
 vi.mock("node:child_process", { spy: true });
 

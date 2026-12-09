@@ -1,7 +1,6 @@
 import type { DeviceHostSummary } from "@t2code/contracts";
 import * as Effect from "effect/Effect";
 import { describe, expect, it } from "@effect/vitest";
-
 import { agentDeviceQuickStart, pngDimensions, resolveHostId } from "./handlers.ts";
 
 const device = {

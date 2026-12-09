@@ -279,6 +279,7 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
     readonly renderIntent?: "mcp-app" | "file-preview";
     readonly mcpAppDocumentProof?: string;
     readonly forwardHtmlEscape?: boolean;
+    readonly immutableDigest?: string;
   },
   rangeHeader?: string,
   ifRangeHeader?: string,
@@ -352,10 +353,16 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
       { headers },
     );
   }
+  const immutableEtag =
+    asset.immutableDigest === undefined ? undefined : `"${asset.immutableDigest}"`;
+  if (immutableEtag !== undefined) {
+    headers.ETag = immutableEtag;
+    headers["Cache-Control"] = "private, immutable, no-transform";
+  }
   const mediaFile = asset.file;
   const mediaInfo = mediaFile ? yield* statMediaFile(asset.path, mediaFile) : undefined;
   const isMedia = /^(?:audio|video)\//i.test(asset.mimeType ?? headers["Content-Type"] ?? "");
-  if (isMedia) {
+  if (isMedia && immutableEtag === undefined) {
     // Without file identity, validators cannot guarantee byte equality; attachments must also expire with their URL.
     headers["Cache-Control"] = "private, no-store";
   }
@@ -384,7 +391,7 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
     }
   }
   let fileInfo: FileSystem.File.Info | undefined;
-  if (!isMedia && !isFilePreview) {
+  if (!isMedia && !isFilePreview && immutableEtag === undefined) {
     if (mediaInfo) {
       headers["Last-Modified"] = mediaInfo.mtime.toUTCString();
       headers.ETag = weakFileEtag(mediaInfo.size, mediaInfo.mtimeMs);
@@ -411,7 +418,12 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
   {
     headers["Accept-Ranges"] = "bytes";
     // If-Range requires a matching validator. A full response is safe when we cannot validate it.
-    if (method === "GET" && rangeHeader && ifRangeHeader === undefined) {
+    if (
+      method === "GET" &&
+      rangeHeader &&
+      (ifRangeHeader === undefined ||
+        (immutableEtag !== undefined && ifRangeHeader.trim() === immutableEtag))
+    ) {
       const fs = yield* FileSystem.FileSystem;
       const info = mediaInfo ?? fileInfo ?? (yield* fs.stat(asset.path));
       const range = assetByteRange(rangeHeader, info.size);
@@ -428,6 +440,12 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
         headers["Content-Range"] = range.contentRange;
       }
     }
+  }
+  if (method === "HEAD" && immutableEtag !== undefined) {
+    const fs = yield* FileSystem.FileSystem;
+    const info = mediaInfo ?? fileInfo ?? (yield* fs.stat(asset.path));
+    headers["Content-Length"] = String(info.size);
+    return HttpServerResponse.empty({ status: 200, headers });
   }
   if (mediaFile && mediaInfo) {
     const size = bytesToRead ?? mediaInfo.size;
@@ -451,6 +469,13 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
     headers,
   });
   // The platform file helper replaces caller validators with filesystem metadata.
+  if (immutableEtag !== undefined) {
+    return HttpServerResponse.setHeader(
+      HttpServerResponse.removeHeader(response, "last-modified"),
+      "etag",
+      immutableEtag,
+    );
+  }
   if (isMedia || headers.ETag === undefined) {
     return response.pipe(
       HttpServerResponse.removeHeader("etag"),

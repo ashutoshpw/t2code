@@ -73,7 +73,7 @@ describe("check-rebrand", () => {
         },
         {
           file: "apps/server/src/sourceControl/GitHubCli.ts",
-          line: '>()("@t2code/cli/sourceControl/AllowGitHubReserve", {',
+          line: '>()("t2/sourceControl/AllowGitHubReserve", {',
         },
         {
           file: "apps/mobile/src/lib/runtime.test.ts",

@@ -18,7 +18,6 @@ import * as Stream from "effect/Stream";
 import * as NodeDgram from "node:dgram";
 import * as NodeHttp from "node:http";
 import * as NodeURL from "node:url";
-
 import { resolveAttachmentPathById } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as HtmlRender from "./HtmlRender.ts";
@@ -63,7 +62,7 @@ describe("HtmlRender", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const htmlRender = yield* HtmlRender.HtmlRender;
-      const directory = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-html-images-" });
+      const directory = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-html-images-" });
       const png = path.join(directory, "private.png");
       yield* fileSystem.writeFile(png, PNG_BYTES);
 
@@ -173,37 +172,42 @@ describe("HtmlRender", () => {
         `<main style="--a:&quot;'&quot;;height:100vh;--b:&quot;'&quot;">x</main>`,
         `<script>document.write("<style>" + 'main{height:100vh}' + "</style>");</script>`,
       ]) {
-        const error = yield* htmlRender.prepare(page, false).pipe(Effect.flip);
+        const error = yield* htmlRender.prepare(page, true).pipe(Effect.flip);
         expect(error).toBeInstanceOf(HtmlRender.HtmlRenderViewportHeightError);
       }
       yield* htmlRender.prepare(
         '<style>main{width:100vw;height:320px}</style><img src="data:image/png;base64,AB1vh+2vh/3vhC">',
-        false,
+        true,
       );
       yield* htmlRender.prepare(
         '<style>.h-100vmax,.min-h-100vb,.h\\+100vh{height:200px}</style><main class="h-100vmax">hi</main>',
-        false,
+        true,
       );
       yield* htmlRender.prepare(
         "<p>Avoid 100vh here.</p><!-- <div style=\"height:100vh\"></div> --><script>const unit = '100vh';</script>",
-        false,
+        true,
       );
       yield* htmlRender.prepare(
         "<!doctype html><html><body><style-guide><p>Avoid 100vh here.</p></style-guide></body></html>",
-        false,
+        true,
       );
       yield* htmlRender.prepare(
         "<style-guide title=\"Example style='height:100vh'\">ok</style-guide>",
-        false,
+        true,
       );
       yield* htmlRender.prepare(
         "<script>const markup = '<!-- <div style=\"height:100vh\"></div> -->';</script>",
-        false,
+        true,
       );
-      yield* htmlRender.prepare(`<style>${"1".repeat(200_000)}vx</style>`, false);
+      yield* htmlRender.prepare(`<style>${"1".repeat(200_000)}vx</style>`, true);
       yield* htmlRender.prepare(
         `<style>p::after{content:"\\"100vh\\""}</style><p>Unit: </p>`,
-        false,
+        true,
+      );
+      yield* htmlRender.prepare(`<style>${"1".repeat(200_000)}vx</style>`, true);
+      yield* htmlRender.prepare(
+        `<style>p::after{content:"\\"100vh\\""}</style><p>Unit: </p>`,
+        true,
       );
     }).pipe(Effect.provide(layerTest)),
   );
@@ -301,11 +305,11 @@ describe("HtmlRender", () => {
       yield* mcpSessions.set(session);
 
       const reference = yield* htmlRender.publish({
+        localImages: true,
         threadId,
         html: `<p>Quarterly revenue</p>${" ".repeat(8_000)}`,
         title: "  Revenue  ",
         height: 9_000,
-        localImages: true,
       });
 
       expect(reference).toEqual({
@@ -464,11 +468,11 @@ describe("HtmlRender", () => {
 
       const error = yield* htmlRender
         .publish({
+          localImages: true,
           threadId: ThreadId.make("thread-html-path-link"),
           path: symlinked,
           title: "X",
           height: 200,
-          localImages: true,
         })
         .pipe(Effect.flip);
 
@@ -491,7 +495,7 @@ describe("HtmlRender", () => {
           .pipe(Effect.map((names) => names.filter((name) => name.endsWith(".html"))));
 
         const publishing = yield* htmlRender
-          .publish({ localImages: true, threadId, ...page })
+          .publish({ threadId, ...page, localImages: true })
           .pipe(Effect.forkChild);
         yield* Deferred.await(measuring);
         expect(yield* storedPages).toHaveLength(1);
@@ -519,7 +523,7 @@ describe("HtmlRender", () => {
           const path = yield* Path.Path;
           const file = yield* fileSystem.makeTempFileScoped({ prefix: "t2-browser-spawn-" });
           const outcome = yield* HtmlRender.HtmlRender.use((htmlRender) =>
-            htmlRender.preview({ localImages: true, html: "<p>x</p>" }).pipe(Effect.flip),
+            htmlRender.preview({ html: "<p>x</p>", localImages: true }).pipe(Effect.flip),
           ).pipe(
             Effect.provide(layerHtmlRender(path.join(file, "chrome-headless-shell"))),
             Effect.exit,
@@ -584,7 +588,7 @@ fs.createReadStream(null, { fd: 3 }).on("end", quit).on("data", (chunk) => {
           );
 
           const preview = yield* HtmlRender.HtmlRender.use((htmlRender) =>
-            htmlRender.preview({ localImages: true, html: "<p>x</p>" }),
+            htmlRender.preview({ html: "<p>x</p>", localImages: true }),
           ).pipe(Effect.provide(layerHtmlRender(executable)));
           const logged = preview.consoleMessages[0]?.text ?? "";
           expect(logged.isWellFormed()).toBe(true);
@@ -613,7 +617,7 @@ fs.createReadStream(null, { fd: 3 }).on("end", quit).on("data", (chunk) => {
             const { baseDir } = yield* ServerConfig.ServerConfig;
             const htmlRender = yield* HtmlRender.HtmlRender;
             const error = yield* htmlRender
-              .preview({ localImages: true, html: "<p>x</p>" })
+              .preview({ html: "<p>x</p>", localImages: true })
               .pipe(Effect.flip);
             return { error, baseDir };
           }).pipe(
@@ -642,7 +646,7 @@ fs.createReadStream(null, { fd: 3 }).on("end", quit).on("data", (chunk) => {
           );
 
           const error = yield* HtmlRender.HtmlRender.use((htmlRender) =>
-            htmlRender.preview({ localImages: true, html: "<p>hello</p>" }),
+            htmlRender.preview({ html: "<p>hello</p>", localImages: true }),
           ).pipe(
             Effect.flip,
             Effect.provide(layerHtmlRender(executable)),
@@ -662,8 +666,8 @@ fs.createReadStream(null, { fd: 3 }).on("end", quit).on("data", (chunk) => {
         const htmlRender = yield* HtmlRender.HtmlRender;
         for (const appearance of [undefined, "dark", "light"] as const) {
           const preview = yield* htmlRender.preview({
-            localImages: true,
             appearance,
+            localImages: true,
             html: [
               "<style>h1{color:#18181b}@media(prefers-color-scheme:dark){h1{color:#fafafa}}</style>",
               "<h1>The moon garden opens at dusk</h1>",
@@ -708,13 +712,13 @@ fs.createReadStream(null, { fd: 3 }).on("end", quit).on("data", (chunk) => {
           'matchMedia("(prefers-color-scheme: light)").matches);</script>',
         ].join("");
         const matchesViewer = { level: "log", text: "#f5e8fe #98329b true" };
-        const preview = yield* htmlRender.preview({ localImages: true, threadId, html });
+        const preview = yield* htmlRender.preview({ threadId, html, localImages: true });
         expect(preview.consoleMessages).toContainEqual(matchesViewer);
         const override = yield* htmlRender.preview({
-          localImages: true,
           threadId,
           html,
           appearance: "dark",
+          localImages: true,
         });
         expect(override.consoleMessages).not.toContainEqual(matchesViewer);
         expect(override.consoleMessages[0]?.text.endsWith(" false")).toBe(true);

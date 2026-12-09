@@ -37,7 +37,7 @@ function makeProject(
     locator: {
       source: "git-remote",
       remoteName: "origin",
-      remoteUrl: "git@github.com:T3Tools/T3Code.git",
+      remoteUrl: "git@github.com:ashutoshpw/t2code.git",
     },
     provider: SourceControlProviderKind.make("github"),
     displayName: "Ashutoshpw/T2Code",
@@ -327,7 +327,7 @@ describe("PullRequestWatchService", () => {
 
   it.effect("registers a start only when no later stop has run", () =>
     Effect.gen(function* () {
-      const target = { url: "https://github.com/t3tools/t3code/pull/9" };
+      const target = { url: "https://github.com/ashutoshpw/t2code/pull/9" };
       const holdProject = {
         reached: yield* Deferred.make<void>(),
         release: yield* Deferred.make<void>(),
