@@ -72,12 +72,12 @@ export function ConnectionEnvironmentRow(props: {
   const gt = useGT();
   const m = useMessages();
   const [localUrl, setLocalUrl] = useState(props.environment.displayUrl);
+  const [label, setLabel] = useState(props.environment.environmentLabel);
   const url = props.draftUrl ?? localUrl;
   const setUrl = (nextUrl: string) => {
     setLocalUrl(nextUrl);
     props.onDraftUrlChange?.(props.environment.environmentId, nextUrl);
   };
-  const [label, setLabel] = useState(props.environment.environmentLabel);
   const serverConfig = useAtomValue(
     serverEnvironment.configValueAtom(props.environment.environmentId),
   );
@@ -116,6 +116,7 @@ export function ConnectionEnvironmentRow(props: {
       displayUrl: trimmedUrl,
     });
     if (AsyncResult.isSuccess(result)) {
+      setLabel(label.trim());
       setLocalUrl(trimmedUrl);
       props.onDraftUrlChange?.(props.environment.environmentId, undefined);
       props.onToggle();

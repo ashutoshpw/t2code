@@ -4,6 +4,7 @@ import {
   DEFAULT_MODEL,
   DEFAULT_PROVIDER_INTERACTION_MODE,
   DEFAULT_SERVER_SETTINGS,
+  isListedThreadLineage,
   type ModelSelection,
   type Project,
   ProjectId,
@@ -28,15 +29,11 @@ import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
-import * as Stream from "effect/Stream";
 
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
 import * as ServerConfig from "./config.ts";
-import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { startEnvironmentLabelFollowers } from "./cloud/environmentLabelStartup.ts";
 import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
-import * as DeviceService from "./device/DeviceService.ts";
-import { runEnvironmentLabelRelaySync } from "./cloud/EnvironmentLabelRelaySync.ts";
 import { flushCompileCache } from "./compileCache.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
@@ -52,7 +49,6 @@ import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import { VcsAutomaticFetchInterval } from "./vcs/VcsAutomaticFetchInterval.ts";
 import { remoteRefreshFailureDelay } from "./vcs/VcsStatusBroadcaster.ts";
-import * as ProjectionStore from "./orchestration-v2/ProjectionStore.ts";
 import * as ProjectStore from "./orchestration-v2/ProjectStore.ts";
 import * as AgentAwarenessRelay from "./relay/AgentAwarenessRelay.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
@@ -63,22 +59,6 @@ import { getServerOwners } from "./telemetry/Identify.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import { headlessServeOutput, resolveLocalOrigin } from "./startupAccess.ts";
-
-const runEnvironmentLabelUpdates = Effect.fn("runEnvironmentLabelUpdates")(function* (
-  scope: Scope.Scope,
-) {
-  const settings = yield* ServerSettings.ServerSettingsService;
-  const environment = yield* ServerEnvironment.ServerEnvironment;
-  const changes = yield* settings.subscribeChanges.pipe(Scope.provide(scope));
-  const initialSettings = yield* settings.getSettings;
-
-  yield* environment.setEnvironmentLabel(initialSettings.environmentLabel);
-  return yield* changes.pipe(
-    Stream.runForEach((next) => environment.setEnvironmentLabel(next.environmentLabel)),
-    Scope.provide(scope),
-    Effect.forkIn(scope),
-  );
-});
 
 export class ServerRuntimeStartupError extends Schema.TaggedError<ServerRuntimeStartupError>()(
   "ServerRuntimeStartupError",
@@ -325,7 +305,7 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
   const randomUUID = random.uuidV4();
   const serverConfig = yield* ServerConfig.ServerConfig;
   const projects = yield* ProjectService.ProjectService;
-  const threads = yield* ProjectionStore.ProjectionStoreV2;
+  const threads = yield* ThreadManagement.ThreadManagementService;
   const threadLaunch = yield* ThreadLaunch.ThreadLaunchService;
   const path = yield* Path.Path;
 
@@ -355,8 +335,10 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
     if (bootstrapped === undefined) return {} satisfies AutoBootstrapWelcomeTargets;
     const { project } = bootstrapped;
     bootstrapProjectCreated = bootstrapped.created;
-    const existingThreadId = yield* threads.findWelcomeThreadId(project.id);
-    if (existingThreadId === null) {
+    const existingThread = (yield* threads.listActiveShellIndex()).find(
+      (thread) => thread.projectId === project.id && isListedThreadLineage(thread.lineage),
+    );
+    if (existingThread === undefined) {
       const serverSettings = yield* ServerSettings.ServerSettingsService;
       const settings = yield* serverSettings.getSettings;
       const launched = yield* threadLaunch
@@ -394,7 +376,7 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
       bootstrapThreadCreated = launched !== undefined;
     } else {
       bootstrapProjectId = project.id;
-      bootstrapThreadId = existingThreadId;
+      bootstrapThreadId = existingThread.id;
     }
   }
 
@@ -519,7 +501,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
   const providerRuntimeRecovery = yield* ProviderRuntimeRecovery.ProviderRuntimeRecoveryService;
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   const providerSessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
-  const devices = yield* DeviceService.DeviceService;
   const agentAwarenessRelay = yield* AgentAwarenessRelay.AgentAwarenessRelay;
   const lifecycleEvents = yield* ServerLifecycleEvents.ServerLifecycleEvents;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
@@ -548,17 +529,7 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
       yield* providerRuntimeRecovery.prepareForShutdown.pipe(
         Effect.ensuring(providerSessions.shutdown),
       );
-      // Provider sessions no longer need the device helpers. Keep the database alive for reconciliation.
-      const [reconciliation] = yield* Effect.all(
-        [
-          providerRuntimeRecovery.reconcile("shutdown"),
-          devices.stopLocalHelpers.pipe(
-            Effect.withSpan("server.shutdown.deviceHelpers"),
-            Effect.ignoreCause({ log: true }),
-          ),
-        ],
-        { concurrency: 2 },
-      );
+      const reconciliation = yield* providerRuntimeRecovery.reconcile("shutdown");
       yield* Effect.logInfo("V2 orchestration shutdown reconciliation completed", reconciliation);
     }).pipe(
       Effect.withSpan("server.shutdown"),
@@ -683,20 +654,9 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
       forkParked,
     );
 
-    // The label subscription and the relay sync both live as long as the
-    // server does; upstream's startup no longer carries the sequential
-    // reactor scope this used to hang off, so they get a dedicated one.
     const labelScope = yield* Scope.make("sequential");
     yield* Effect.addFinalizer(() => Scope.close(labelScope, Exit.void));
-    yield* runEnvironmentLabelUpdates(labelScope);
-    // The sync reads relay credentials from the secret store and performs
-    // its own HTTP; both layers are bound here so the startup requirement
-    // stays narrow (matches how the reactor binds the relay publisher).
-    yield* runEnvironmentLabelRelaySync().pipe(
-      Effect.provide(Layer.merge(ServerSecretStore.layer, FetchHttpClient.layer)),
-      Scope.provide(labelScope),
-      Effect.forkScoped,
-    );
+    yield* startEnvironmentLabelFollowers(labelScope);
 
     const importPendingTranscripts = legacyV1ThreadImporter.importPendingTranscripts.pipe(
       Effect.tap((summary) =>

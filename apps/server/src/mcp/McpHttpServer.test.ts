@@ -56,8 +56,6 @@ import * as ServerConfig from "../config.ts";
 import * as ServerHttp from "../http.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
-import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
-import * as ToolFailures from "./ToolFailures.ts";
 import { advertisedJsonSchema } from "./advertisedJsonSchema.ts";
 import * as McpHttpServer from "./McpHttpServer.ts";
 import * as McpToolAccess from "./McpToolAccess.ts";
@@ -77,6 +75,8 @@ import { PreviewToolkit } from "./toolkits/preview/tools.ts";
 import { PreviewControlsToolkit } from "./toolkits/previewControls/tools.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
 import { ThreadToolkit } from "./toolkits/thread/tools.ts";
+import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
+import * as ToolFailures from "./ToolFailures.ts";
 
 const environmentId = EnvironmentId.make("environment-mcp-test");
 const threadId = ThreadId.make("thread-mcp-test");
@@ -124,9 +124,7 @@ const layerPullRequestsTest = McpHttpServer.layerPullRequestsToolkit.pipe(
       Layer.mock(GitManager.GitManager)({}),
       Layer.mock(Orchestrator.OrchestratorV2)({}),
       Layer.mock(ProjectionStore.ProjectionStoreV2)({}),
-      Layer.mock(WorkspaceFolders.WorkspaceFolders)({
-        forThread: () => Effect.succeed({ folders: [], extraRoots: [] }),
-      }),
+      Layer.mock(WorkspaceFolders.WorkspaceFolders)({}),
       ServerSettings.layerTest(),
       NodeServices.layer,
       NodeCrypto.layer,
@@ -2036,15 +2034,13 @@ it.effect(
                 servesProject: (projectId) => Effect.succeed(projectId !== "project-noForgeToken"),
               }),
               Layer.mock(GitManager.GitManager)({}),
+              Layer.mock(WorkspaceFolders.WorkspaceFolders)({}),
               Layer.mock(Orchestrator.OrchestratorV2)({}),
               Layer.mock(ProjectionStore.ProjectionStoreV2)({
                 getThreadShell: (threadId) =>
                   Effect.succeed({
                     projectId: ProjectId.make(threadId.replace("thread-", "project-")),
                   } as never),
-              }),
-              Layer.mock(WorkspaceFolders.WorkspaceFolders)({
-                forThread: () => Effect.succeed({ folders: [], extraRoots: [] }),
               }),
               NodeServices.layer,
               NodeCrypto.layer,
@@ -2155,13 +2151,11 @@ it.effect("admits an MCP request while the thread's forge lookup has not answere
                 Deferred.succeed(lookupStarted, undefined).pipe(Effect.andThen(Effect.never)),
             }),
             Layer.mock(GitManager.GitManager)({}),
+            Layer.mock(WorkspaceFolders.WorkspaceFolders)({}),
             Layer.mock(Orchestrator.OrchestratorV2)({}),
             Layer.mock(ProjectionStore.ProjectionStoreV2)({
               getThreadShell: () =>
                 Effect.succeed({ projectId: ProjectId.make("project-1") } as never),
-            }),
-            Layer.mock(WorkspaceFolders.WorkspaceFolders)({
-              forThread: () => Effect.succeed({ folders: [], extraRoots: [] }),
             }),
             NodeServices.layer,
             NodeCrypto.layer,

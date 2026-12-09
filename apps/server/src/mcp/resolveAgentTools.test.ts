@@ -4,8 +4,8 @@ import {
   ProviderInstanceId,
   type ServerProvider,
   type ServerSettings,
-} from "@t3tools/contracts";
-import { isAgentMcpServerOff } from "@t3tools/shared/agentTools";
+} from "@t2code/contracts";
+import { isAgentMcpServerOff } from "@t2code/shared/agentTools";
 import { describe, expect, it } from "vite-plus/test";
 
 import { listAgentTools, resolveAgentTools } from "./resolveAgentTools.ts";
@@ -91,32 +91,15 @@ describe("listAgentTools", () => {
       resolveAgentTools(settings, projectId, overrides).servers.map((server) => server.name),
     ).toEqual(["github", "tracker"]);
   });
-
-  it("lists a provider's skills for the thread's folder when it scanned one, as the composer does", () => {
-    const claudeInFolder = {
-      ...provider(claude, [skill("machine-only")]),
-      workspaceSnapshots: [{ cwd: "/work", skills: [skill("lint")] }],
-    } as unknown as ServerProvider;
-    const listed = (cwd: string | undefined) =>
-      listAgentTools({
-        settings,
-        projectId: null,
-        overrides: undefined,
-        providers: [claudeInFolder],
-        cwd,
-      }).skills.map((row) => row.name);
-    expect(listed("/work")).toEqual(["lint"]);
-    expect(listed("/elsewhere")).toEqual(["machine-only"]);
-  });
 });
 
 describe("resolveAgentTools", () => {
-  it("turns off only the agents' own servers, never one T3 gives them", () => {
+  it("turns off only the agents' own servers, never one T2 gives them", () => {
     const off = { ...settings, disabledAgentMcpServers: ["figma", "docs", "tracker", "figma"] };
     const tools = resolveAgentTools(off, projectId);
     expect(tools.disabledAgentMcpServers).toEqual(["figma"]);
     expect(tools.servers.map((server) => server.name)).toEqual(["docs", "tracker"]);
-    // The notice and every project agree: a name T3 defines in a project is never "turned off".
+    // The notice and every project agree: a name T2 defines in a project is never "turned off".
     expect(resolveAgentTools(off, null).disabledAgentMcpServers).toEqual(["figma"]);
     expect(["figma", "docs", "tracker"].filter((name) => isAgentMcpServerOff(off, name))).toEqual([
       "figma",

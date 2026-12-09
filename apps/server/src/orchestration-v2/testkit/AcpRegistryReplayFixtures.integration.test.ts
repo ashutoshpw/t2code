@@ -18,19 +18,19 @@ import { checkpointWorkspace } from "@t2code/provider-testing/replayWorkspace";
 import {
   AcpRegistryOrchestratorReplayHarness,
   layerAcpRegistryProviderAdapterRegistryReplay,
-} from "../src/orchestration-v2/Adapters/AcpRegistryAdapter.testkit.ts";
-import * as EffectWorker from "../src/orchestration-v2/EffectWorker.ts";
-import * as Orchestrator from "../src/orchestration-v2/Orchestrator.ts";
-import { provideDeterministicTestRuntime } from "../testkit/DeterministicRuntime.ts";
-import { materializeFixtureInput, SIMPLE_PROMPT } from "../testkit/fixtures/shared.ts";
+} from "../Adapters/AcpRegistryAdapterV2.testkit.ts";
+import * as EffectWorker from "../EffectWorker.ts";
+import * as Orchestrator from "../Orchestrator.ts";
+import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
+import { materializeFixtureInput, SIMPLE_PROMPT } from "./fixtures/shared.ts";
 import {
   itRunsReplayFixtures,
   readReplayFixtureTranscript,
   runReplayFixture,
-} from "../testkit/ProviderReplayFixtures.ts";
-import { makeProviderReplayGate } from "@t3tools/provider-testing/replayGate";
-import { layerProviderReplay, layerWithRegistry } from "../testkit/ProviderReplayHarness.ts";
-import { materializeReplayTranscriptRuntimeInstructions } from "../testkit/ReplayRuntimeInstructions.ts";
+} from "./ProviderReplayFixtures.ts";
+import { makeProviderReplayGate } from "@t2code/provider-testing/replayGate";
+import { layerProviderReplay, layerWithRegistry } from "./ProviderReplayHarness.ts";
+import { materializeReplayTranscriptRuntimeInstructions } from "./ReplayRuntimeInstructions.ts";
 
 describe("ACP registry replay fixtures", () => {
   it.effect.each([{ name: "open", firstTurn: false, code: -32602 }])(
@@ -45,7 +45,7 @@ describe("ACP registry replay fixtures", () => {
           model: rejectedModel,
         };
         const recorded = yield* readReplayFixtureTranscript(
-          new URL("../testkit/fixtures/simple/registry_transcript.ndjson", import.meta.url),
+          new URL("./fixtures/simple/registry_transcript.ndjson", import.meta.url),
         );
         const sessionIndex = recorded.entries.findIndex(
           (entry) => "label" in entry && entry.label === "session.created",

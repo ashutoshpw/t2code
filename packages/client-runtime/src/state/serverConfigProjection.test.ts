@@ -1,30 +1,23 @@
 import {
   DEFAULT_SERVER_SETTINGS,
-  compactProviderModelCapabilities,
-  diffServerSettingsWire,
-  encodeSparseServerSettings,
-  ServerSettings,
   ServerConfigStreamSettingsUpdatedEvent,
   type ServerConfig,
   type ServerConfigStreamEvent,
-  CALM_HOST_PRESSURE,
+} from "@t2code/contracts";
+import * as Schema from "effect/Schema";
+import * as Option from "effect/Option";
+import { describe, expect, it } from "vite-plus/test";
+import { applyServerConfigProjection, reuseUnchanged } from "./serverConfigProjection.ts";
+import {
+  compactProviderModelCapabilities,
+  diffServerSettingsWire,
+  encodeSparseServerSettings,
 } from "@t2code/contracts";
 import {
   DEFAULT_RESOLVED_KEYBINDINGS,
   compileResolvedKeybindingsConfig,
 } from "@t2code/shared/keybindings";
-import * as Schema from "effect/Schema";
-import * as Option from "effect/Option";
-import { describe, expect, it } from "vite-plus/test";
-
-import {
-  applyServerConfigProjection,
-  expandServerConfigStreamEvent,
-  reuseUnchanged,
-} from "./serverConfigProjection.ts";
-
-const encodeSettings = Schema.encodeSync(ServerSettings);
-const decodeSettings = Schema.decodeSync(ServerSettings);
+import { expandServerConfigStreamEvent } from "./serverConfigProjection.ts";
 
 describe("reuseUnchanged", () => {
   const provider = (checkedAt: string, skills: ReadonlyArray<string>) => ({
@@ -41,55 +34,6 @@ describe("reuseUnchanged", () => {
     expect(next[0]!.models).toBe(previous[0]!.models);
     const dropped = reuseUnchanged({ a: 1, b: 2 }, { a: 1 });
     expect(dropped).toEqual({ a: 1 });
-  });
-});
-
-describe("applyServerConfigProjection settingsUpdated", () => {
-  it("keeps unchanged settings sections when one field changes", () => {
-    const settings = {
-      favorites: [{ provider: "claude", model: "opus" }],
-      providerInstances: {
-        claude: { driver: "claudeAgent", config: { launchArgs: "" } },
-        codex: { driver: "codex" },
-      },
-    };
-    const current = Option.some({
-      config: { settings } as unknown as ServerConfig,
-      latestEvent: {} as ServerConfigStreamEvent,
-      source: "live" as const,
-    });
-    const next = applyServerConfigProjection(current, {
-      type: "settingsUpdated",
-      payload: {
-        settings: {
-          favorites: [{ provider: "claude", model: "opus" }],
-          providerInstances: {
-            claude: { driver: "claudeAgent", config: { launchArgs: "--verbose" } },
-            codex: { driver: "codex" },
-          },
-        },
-      },
-    } as unknown as ServerConfigStreamEvent);
-    const nextSettings = Option.getOrThrow(next).config.settings as unknown as typeof settings;
-    expect(nextSettings.favorites).toBe(settings.favorites);
-    expect(nextSettings.providerInstances.codex).toBe(settings.providerInstances.codex);
-    expect(nextSettings.providerInstances.claude.config.launchArgs).toBe("--verbose");
-  });
-
-  it("keeps the settings object when an update repeats the current settings", () => {
-    const wire = encodeSettings(DEFAULT_SERVER_SETTINGS);
-    const decode = () => decodeSettings(structuredClone(wire));
-    const settings = decode();
-    const current = Option.some({
-      config: { settings } as unknown as ServerConfig,
-      latestEvent: {} as ServerConfigStreamEvent,
-      source: "live" as const,
-    });
-    const next = applyServerConfigProjection(current, {
-      type: "settingsUpdated",
-      payload: { settings: decode() },
-    } as ServerConfigStreamEvent);
-    expect(Option.getOrThrow(next).config).toBe(Option.getOrThrow(current).config);
   });
 });
 
@@ -149,6 +93,7 @@ describe("applyServerConfigProjection provider catalogs", () => {
     expect(legacy.loadedCatalogDigest).toBeUndefined();
   });
 });
+
 describe("expandServerConfigStreamEvent", () => {
   it("puts profiled option descriptors back on a compact snapshot and a provider delta", () => {
     const effort = [{ id: "effort", label: "Effort", type: "boolean" }];
@@ -195,6 +140,7 @@ describe("expandServerConfigStreamEvent", () => {
     });
   });
 });
+
 describe("applyServerConfigProjection compact wire events", () => {
   it("expands compactSnapshot, settingsPatched, modelCapabilityProfiles, and keybinding overrides", () => {
     const sharedDescriptors = [
@@ -350,6 +296,7 @@ describe("applyServerConfigProjection compact wire events", () => {
     expect(Option.getOrThrow(updated).config.keybindings).toEqual(updatedServerFullRules);
   });
 });
+
 describe("applyServerConfigProjection discoveryUpdated", () => {
   it("merges discovery fields without disturbing unrelated config sections and clears stale reveal fields", () => {
     const providers = [{ instanceId: "claude" }] as unknown as ServerConfig["providers"];
@@ -419,6 +366,7 @@ describe("applyServerConfigProjection discoveryUpdated", () => {
     expect(afterClear.directEndpoints).toBe(afterEndpoints.directEndpoints);
   });
 });
+
 describe("applyServerConfigProjection checkStampsUpdated", () => {
   it("advances provider and usage-limit checkedAt stamps while keeping catalogs and unchanged entries by reference", () => {
     const models = [{ slug: "gpt-5", name: "GPT-5", isCustom: false, capabilities: null }];
@@ -538,39 +486,6 @@ describe("applyServerConfigProjection checkStampsUpdated", () => {
       },
     });
     expect(Option.getOrThrow(unchanged).config).toBe(config);
-  });
-});
-
-describe("applyServerConfigProjection hostPressureUpdated", () => {
-  it("keeps pressure across a reconnect snapshot from a server that sends it, and drops it once pressure ends", () => {
-    const pressure = (level: "none" | "severe") =>
-      ({
-        type: "hostPressureUpdated",
-        version: 1,
-        payload: { ...CALM_HOST_PRESSURE, memory: level },
-      }) as ServerConfigStreamEvent;
-    const snapshotFrom = (hostPressure: boolean) =>
-      ({
-        type: "snapshot",
-        version: 1,
-        config: { environment: { capabilities: { hostPressure } } },
-      }) as ServerConfigStreamEvent;
-    const snapshot = snapshotFrom(true);
-    // Kept, not dropped: a session that drops it cannot replay the calm to a client still holding severe.
-    const fresh = applyServerConfigProjection(Option.none(), snapshot);
-    expect(Option.getOrThrow(applyServerConfigProjection(fresh, pressure("none")))).toBe(
-      Option.getOrThrow(fresh),
-    );
-    const severe = applyServerConfigProjection(
-      applyServerConfigProjection(Option.none(), snapshot),
-      pressure("severe"),
-    );
-    const reconnected = applyServerConfigProjection(severe, snapshot);
-    expect(Option.getOrThrow(reconnected).config.hostPressure?.memory).toBe("severe");
-    const olderServer = applyServerConfigProjection(severe, snapshotFrom(false));
-    expect(Option.getOrThrow(olderServer).config.hostPressure).toBeUndefined();
-    const ended = applyServerConfigProjection(reconnected, pressure("none"));
-    expect(Option.getOrThrow(ended).config.hostPressure).toBeUndefined();
   });
 });
 

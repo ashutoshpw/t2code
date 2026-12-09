@@ -1,4 +1,4 @@
-import { backgroundCompactionDescription } from "@t3tools/client-runtime/contract-labels";
+import { backgroundCompactionDescription } from "@t2code/client-runtime/contract-labels";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentServerConfig } from "@t2code/client-runtime/connection";
 import { runAtomCommand } from "@t2code/client-runtime/state/runtime";

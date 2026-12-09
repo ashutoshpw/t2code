@@ -8,9 +8,10 @@ import * as NetService from "@t2code/shared/Net";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { Command } from "effect/cli";
 import { vi } from "vite-plus/test";
 
-import { runCliWith } from "../binCli.ts";
+import { cli } from "../binCli.ts";
 import {
   makePersistedServerRuntimeState,
   persistServerRuntimeState,
@@ -43,7 +44,7 @@ vi.mock("../claudeHistoryWorker.ts", async () => {
 
 const layerCliRuntime = Layer.mergeAll(NodeServices.layer, NetService.layer, FetchHttpClient.layer);
 const runCli = (args: ReadonlyArray<string>) =>
-  runCliWith(args, { version: "0.0.0" }).pipe(Effect.provide(layerCliRuntime));
+  Command.runWith(cli, { version: "0.0.0" })(args).pipe(Effect.provide(layerCliRuntime));
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("CLI deferred imports", (it) => {
   it.effect("runs commands that do not need them without loading them", () =>

@@ -27,6 +27,7 @@ describe("collectThreadFindRanges", () => {
       [2, "const"],
     ]);
   });
+
   it("highlights the matched text after a CRLF line break in a text node", () => {
     const container = row('<span class="whitespace-pre-wrap"></span>');
     // React sets text directly, so the CRLF reaches the DOM as two code units.
@@ -101,6 +102,7 @@ it("paints only matches near the viewport plus the active one, in a row with mor
       query="e"
       activeRowId="row"
       activeOccurrence={count - 1}
+      navigationId={0}
       onActiveRange={onActiveRange}
     />,
   );
@@ -144,6 +146,7 @@ it("paints every match near the viewport when cells lay text out in a different 
       query="e"
       activeRowId={null}
       activeOccurrence={0}
+      navigationId={0}
       onActiveRange={() => {}}
     />,
   );
@@ -168,6 +171,7 @@ it("skips a hidden block's matches without measuring each one", async () => {
       query="e"
       activeRowId={null}
       activeOccurrence={0}
+      navigationId={0}
       onActiveRange={() => {}}
     />,
   );

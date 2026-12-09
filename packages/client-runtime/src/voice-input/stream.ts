@@ -9,7 +9,7 @@ import {
   type SpeechTranscriptionOptions,
 } from "@t2code/contracts";
 import * as Schema from "effect/Schema";
-import { encodeSpeechPcm16 } from "@t3tools/shared/speech";
+import { encodeSpeechPcm16 } from "@t2code/shared/speech";
 
 const decodeEvent = Schema.decodeUnknownSync(Schema.fromJsonString(SpeechStreamEvent));
 

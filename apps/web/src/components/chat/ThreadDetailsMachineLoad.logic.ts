@@ -22,7 +22,7 @@ interface HostDiskEntry {
   readonly usedBytes: number;
   readonly totalBytes: number;
   readonly usedPercent: number;
-  readonly isT3Storage: boolean;
+  readonly isT2Storage: boolean;
 }
 
 export interface HostStorageSummary {
@@ -33,7 +33,7 @@ export interface HostStorageSummary {
     readonly totalBytes: number;
     readonly usedPercent: number;
   };
-  readonly primarySource: "t3" | "disks";
+  readonly primarySource: "t2" | "disks";
   /** All mounted local disks reported by the server, sorted with T2 storage first. */
   readonly disks: ReadonlyArray<HostDiskEntry>;
   readonly totalAllBytes: number;
@@ -61,7 +61,7 @@ export function summarizeHostStorage(
       usedBytes,
       totalBytes: entry.totalBytes,
       usedPercent: percentUsed(usedBytes, entry.totalBytes),
-      isT3Storage: entry.isT3Storage === true,
+      isT2Storage: entry.isT2Storage === true,
     });
   }
   const usedAllBytes = Math.max(0, totalAllBytes - freeAllBytes);
@@ -79,7 +79,7 @@ export function summarizeHostStorage(
         totalBytes: diskTotal,
         usedPercent: percentUsed(primaryUsed, diskTotal),
       },
-      primarySource: "t3",
+      primarySource: "t2",
       disks,
       totalAllBytes,
       freeAllBytes,

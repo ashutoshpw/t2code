@@ -131,7 +131,7 @@ import {
   resolveThreadListSwipeActions,
   resolveThreadSwipeButtons,
   type ThreadSwipePreferences,
-} from "@t3tools/client-runtime/state/thread-list";
+} from "@t2code/client-runtime/state/thread-list";
 import { threadCanArchive } from "../home/threadArchive";
 import { threadCanStartHandoff } from "@t2code/client-runtime/state/peerLinks";
 import {

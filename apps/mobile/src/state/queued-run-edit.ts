@@ -1,4 +1,4 @@
-import { withoutVoiceReferences } from "@t3tools/client-runtime/user-message";
+import { withoutVoiceReferences } from "@t2code/client-runtime/user-message";
 import type {
   ChatAttachment,
   MessageId,

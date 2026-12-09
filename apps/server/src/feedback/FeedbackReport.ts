@@ -188,6 +188,7 @@ export const T2_CLI_COMMANDS: ReadonlyArray<string> = [
   "t2 service status",
   "t2 service protect",
   "t2 update",
+  "t2 exec",
   "t2 install",
   "t2 uninstall",
   "t2 theme",

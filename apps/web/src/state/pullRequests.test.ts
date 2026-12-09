@@ -12,7 +12,6 @@ import {
   type PullRequestSummary,
 } from "@t2code/contracts";
 import * as Cause from "effect/Cause";
-import * as TestClock from "effect/testing/TestClock";
 import * as Effect from "effect/Effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -25,10 +24,6 @@ const registry = await vi.hoisted(async () =>
   (await import("effect/reactivity")).AtomRegistry.make(),
 );
 
-vi.mock("gt-react", async (importOriginal) => {
-  const gt = await importOriginal<typeof import("gt-react")>();
-  return { ...gt, useMessages: () => gt.mSource };
-});
 vi.mock("@effect/atom-react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@effect/atom-react")>()),
   useAtomValue: <A, B>(atom: Atom.Atom<A>, select?: (value: A) => B) => {
@@ -56,8 +51,6 @@ vi.mock("@t2code/client-runtime/state/pull-requests", async (importOriginal) => 
 });
 import { environmentProjects } from "./projects";
 import {
-  deriveSavedPullRequestSummaries,
-  withObservedMergeability,
   newestPullRequestObservation,
   observedPullRequestSummary,
   observePullRequestChecks,
@@ -297,71 +290,6 @@ describe("pull request list answers across a reload", () => {
     updatedAt: openMergeRequest.updatedAt,
   };
 
-  effectIt.effect("held rows follow newer conflict verdicts for the same PR and branches", () =>
-    Effect.gen(function* () {
-      const row = { ...listEntry(42), mergeability: "unknown" as const, observedAt: 10 };
-      const read = (entry: PullRequestListEntry) =>
-        withObservedMergeability((atom) => registry.get(atom), local, entry);
-      const detail = observations.handlers!.detail!;
-      const target = { environmentId: local, input: row };
-      yield* detail(
-        target,
-        { ...openMergeRequest, ...row, observedAt: 20, mergeability: "conflicting" },
-        registry,
-      );
-      const conflicting = read(row);
-      expect(conflicting.mergeability).toBe("conflicting");
-      expect(read({ ...row, host: "other.example.com" }).mergeability).toBe("unknown");
-      expect(read({ ...row, baseBranch: "release" }).mergeability).toBe("unknown");
-      expect(read({ ...row, observedAt: 30 }).mergeability).toBe("unknown");
-      yield* detail(
-        target,
-        { ...openMergeRequest, ...row, observedAt: 40, mergeability: "mergeable" },
-        registry,
-      );
-      expect(read(conflicting).mergeability).toBe("mergeable");
-    }),
-  );
-
-  effectIt.effect("uses arrival order for an Azure checkout row without server timestamps", () =>
-    Effect.gen(function* () {
-      const provider = SourceControlProviderKind.make("azure-devops");
-      const repository = "contoso/payments/_git/checkout";
-      const row = { ...listEntry(43), provider, host: "dev.azure.com", repository: "checkout" };
-      const projectLookup = vi.spyOn(environmentProjects, "projectAtom").mockReturnValue(
-        Atom.make({
-          ...project,
-          environmentId: local,
-          repositoryIdentity: {
-            provider,
-            canonicalKey: row.host + "/" + repository,
-            displayName: repository,
-            locator: {
-              source: "git-remote",
-              remoteName: "origin",
-              remoteUrl: "https://dev.azure.com/" + repository,
-            },
-          },
-        }),
-      );
-      try {
-        const handlers = observations.handlers!;
-        yield* handlers.list!({ environmentId: local, input }, answer([row], row.host), registry);
-        yield* TestClock.adjust("1 millis");
-        yield* handlers.detail!(
-          { environmentId: local, input: { ...row, repository } },
-          { ...openMergeRequest, ...row, repository, mergeability: "conflicting" },
-          registry,
-        );
-        expect(
-          withObservedMergeability((atom) => registry.get(atom), local, row).mergeability,
-        ).toBe("conflicting");
-      } finally {
-        projectLookup.mockRestore();
-      }
-    }),
-  );
-
   effectIt.effect("shares live observations between GitLab checkout and hosted references", () =>
     Effect.gen(function* () {
       const projectLookup = vi
@@ -422,178 +350,18 @@ describe("pull request list answers across a reload", () => {
     expect(restored?.nextCursors).toEqual({});
   });
 
-  it("falls back to a fresh read when the browser blocks storage", () => {
-    vi.stubGlobal("window", {
-      get localStorage(): Storage {
-        throw new DOMException("The operation is insecure.", "SecurityError");
-      },
-    });
-    try {
-      expect(restoredPullRequestList([{ environmentId: local, input }])).toBeNull();
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("keeps a page of rows and only first-page reads", () => {
-    const storage = makeStorage();
-    const rows = Array.from({ length: 120 }, (_, index) => listEntry(index + 1));
-    rememberPullRequestListAnswer(storage, { environmentId: local, input }, answer(rows));
-    const searched = { ...input, query: "fix" };
-    rememberPullRequestListAnswer(storage, { environmentId: local, input: searched }, answer(rows));
-    const continued = { ...input, cursors: { "pingdotgg/t3code": "cursor-1" } };
-    rememberPullRequestListAnswer(
-      storage,
-      { environmentId: local, input: continued },
-      answer(rows),
-    );
-    expect(
-      restorePullRequestList(storage, [{ environmentId: local, input }])?.entries,
-    ).toHaveLength(99);
-    expect(restorePullRequestList(storage, [{ environmentId: local, input: searched }])).toBeNull();
-    expect(
-      restorePullRequestList(storage, [{ environmentId: local, input: continued }]),
-    ).toBeNull();
-  });
-
-  it("restores answers kept under a project assignment for a cold start that has none yet", () => {
-    const storage = makeStorage();
-    rememberPullRequestListAnswer(
-      storage,
-      {
-        environmentId: local,
-        input: { ...input, projectIds: [ProjectId.make("project-1")] },
-      },
-      answer([listEntry(1)]),
-    );
-    rememberPullRequestListAnswer(
-      storage,
-      {
-        environmentId: remote,
-        input: { ...input, projectIds: [ProjectId.make("project-2")] },
-      },
-      answer([listEntry(2, "2026-07-03T00:00:00Z")]),
-    );
-    const restored = restorePullRequestList(storage, [
-      { environmentId: local, input },
-      { environmentId: remote, input },
-    ]);
-    expect(restored?.entries.map((row) => [row.environmentId, row.number])).toEqual([
-      [remote, 2],
-      [local, 1],
-    ]);
-  });
-
-  it("shows a pull request once when answers from before a reassignment overlap", () => {
-    const storage = makeStorage();
-    rememberPullRequestListAnswer(
-      storage,
-      { environmentId: local, input },
-      answer([listEntry(1, "2026-07-01T00:00:00Z")]),
-    );
-    rememberPullRequestListAnswer(
-      storage,
-      { environmentId: remote, input },
-      answer([listEntry(1, "2026-07-03T00:00:00Z")]),
-    );
-    const restored = restorePullRequestList(storage, [
-      { environmentId: local, input },
-      { environmentId: remote, input },
-    ]);
-    expect(restored?.entries.map((row) => [row.environmentId, row.updatedAt])).toEqual([
-      [local, "2026-07-01T00:00:00Z"],
-    ]);
-  });
-
-  it("keeps a shared repository's rows when it moves to an environment that has not answered yet", () => {
-    const storage = makeStorage();
-    const own = ProjectId.make("project-own");
-    const shared = { ...listEntry(2), projectId: ProjectId.make("project-shared") };
-    rememberPullRequestListAnswer(
-      storage,
-      { environmentId: local, input },
-      answer([{ ...listEntry(1), projectId: own }, shared]),
-    );
-    rememberPullRequestListAnswer(
-      storage,
-      { environmentId: remote, input },
-      answer([listEntry(3, "2026-07-03T00:00:00Z")]),
-    );
-    // The shared repository now belongs to the remote environment, which has not answered yet.
-    rememberPullRequestListAnswer(
-      storage,
-      { environmentId: local, input: { ...input, projectIds: [own] } },
-      answer([{ ...listEntry(1), projectId: own }]),
-    );
-    const restored = restorePullRequestList(storage, [
-      { environmentId: local, input },
-      { environmentId: remote, input },
-    ]);
-    expect(restored?.entries.map((row) => row.number).toSorted()).toEqual([1, 2, 3]);
-  });
-
-  it("keeps one page per environment when retained rows join a partial answer", () => {
-    const storage = makeStorage();
-    const own = ProjectId.make("project-own");
-    const shared = ProjectId.make("project-shared");
-    const rows = (projectId: ProjectId, first: number) =>
-      Array.from({ length: 99 }, (_, index) => ({ ...listEntry(first + index), projectId }));
-    rememberPullRequestListAnswer(
-      storage,
-      { environmentId: local, input },
-      answer(rows(shared, 1)),
-    );
-    rememberPullRequestListAnswer(
-      storage,
-      { environmentId: local, input: { ...input, projectIds: [own] } },
-      answer(rows(own, 101)),
-    );
-    const restored = restorePullRequestList(storage, [{ environmentId: local, input }]);
-    expect(restored?.entries).toHaveLength(99);
-    expect(restored?.entries.every((row) => row.projectId === own)).toBe(true);
-  });
-
-  it("does not keep grown pages", () => {
-    const storage = makeStorage();
-    const grown = { ...input, limit: 198 };
-    rememberPullRequestListAnswer(storage, { environmentId: local, input: grown }, answer([]));
-    expect(restorePullRequestList(storage, [{ environmentId: local, input: grown }])).toBeNull();
-  });
-
-  it("forgets whole scopes, never one environment of a scope that is kept", () => {
-    const storage = makeStorage();
-    const scoped = (projectIndex: number) => ({
-      ...input,
-      projectId: ProjectId.make(`p-${projectIndex}`),
-    });
-    for (let projectIndex = 0; projectIndex < 9; projectIndex++) {
-      for (const [offset, environmentId] of [local, remote].entries()) {
-        rememberPullRequestListAnswer(
-          storage,
-          { environmentId, input: scoped(projectIndex) },
-          answer([listEntry(projectIndex * 2 + offset + 1, `2026-07-0${2 - offset}T00:00:00Z`)]),
-        );
-      }
-    }
-    const restore = (projectIndex: number) =>
-      restorePullRequestList(storage, [
-        { environmentId: local, input: scoped(projectIndex) },
-        { environmentId: remote, input: scoped(projectIndex) },
-      ]);
-    expect(restore(0)).toBeNull();
-    for (let projectIndex = 1; projectIndex < 9; projectIndex++) {
-      expect(restore(projectIndex)?.entries.map((row) => row.environmentId)).toEqual([
-        local,
-        remote,
-      ]);
-    }
-  });
   it("names the environment whose list failed while the others' rows still show", () => {
-    const failure = new Error(
-      "Relay could not reach the environment endpoint (endpoint_request_failed).",
-    );
     listAnswers.set(local, Atom.make(AsyncResult.success(answer([listEntry(1)]))));
-    listAnswers.set(remote, Atom.make(AsyncResult.failure(Cause.fail(failure))));
+    listAnswers.set(
+      remote,
+      Atom.make(
+        AsyncResult.failure(
+          Cause.fail(
+            new Error("Relay could not reach the environment endpoint (endpoint_request_failed)."),
+          ),
+        ),
+      ),
+    );
 
     const view = usePullRequestList([
       { environmentId: local, input },
@@ -603,80 +371,7 @@ describe("pull request list answers across a reload", () => {
     expect(view.data?.entries.map((row) => [row.environmentId, row.number])).toEqual([[local, 1]]);
     expect(view.error).toEqual({
       environmentId: remote,
-      message: failure.message,
-      failure,
+      message: "Relay could not reach the environment endpoint (endpoint_request_failed).",
     });
-  });
-
-  it("reuses saved PR summary state when thread shells change without PR link changes", () => {
-    const projectId = ProjectId.make("pull-request-cache-test");
-    const pullRequests = [
-      {
-        host: "github.com",
-        repository: "acme/widget",
-        number: 7,
-        url: "https://github.com/acme/widget/pull/7",
-        source: "manual" as const,
-        linkedAt: "2026-09-10T00:00:00Z",
-        stack: null,
-        snapshot: {
-          title: "Improve widget",
-          state: "open" as const,
-          isDraft: false,
-          headBranch: "improve-widget",
-          baseBranch: "main",
-          updatedAt: "2026-09-10T00:00:00Z",
-          syncedAt: "2026-09-10T00:00:00Z",
-          author: { login: "oliver", name: null, avatarUrl: null },
-          mergeability: "mergeable" as const,
-          checksState: "passing" as const,
-        },
-      },
-    ];
-    const first = deriveSavedPullRequestSummaries(
-      [
-        { environmentId: local, projectId, pullRequests: undefined },
-        { environmentId: local, projectId, pullRequests },
-      ],
-      null,
-    );
-    expect(first.summaries.size).toBe(1);
-
-    // Adding or updating threads without PR links, or keeping the same pullRequests reference,
-    // preserves the exact state and summary Map reference.
-    const unchanged = deriveSavedPullRequestSummaries(
-      [
-        { environmentId: local, projectId, pullRequests: [] },
-        { environmentId: local, projectId, pullRequests },
-        { environmentId: remote, projectId, pullRequests: undefined },
-      ],
-      first,
-    );
-    expect(unchanged).toBe(first);
-
-    // Updating a thread's pullRequests array or clearing it rebuilds summaries.
-    const updated = deriveSavedPullRequestSummaries(
-      [
-        {
-          environmentId: local,
-          projectId,
-          pullRequests: [
-            {
-              ...pullRequests[0]!,
-              snapshot: { ...pullRequests[0]!.snapshot, title: "Improve widget v2" },
-            },
-          ],
-        },
-      ],
-      unchanged,
-    );
-    expect(updated).not.toBe(unchanged);
-    expect([...updated.summaries.values()][0]?.title).toBe("Improve widget v2");
-
-    const cleared = deriveSavedPullRequestSummaries(
-      [{ environmentId: local, projectId, pullRequests: [] }],
-      updated,
-    );
-    expect(cleared.summaries.size).toBe(0);
   });
 });

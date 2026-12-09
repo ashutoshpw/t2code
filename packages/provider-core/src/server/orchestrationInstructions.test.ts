@@ -9,7 +9,7 @@ import {
   t2OrchestrationSystemPrompt,
 } from "./orchestrationInstructions.ts";
 
-describe("T3 device instructions", () => {
+describe("T2 device instructions", () => {
   it.each([
     ["device", "## T2 Code devices"],
     ["browser", "## T2 Code browser"],
