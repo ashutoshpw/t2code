@@ -257,7 +257,7 @@ function makeRegistry(
 
 const makeTestRunner = (
   registry: ProviderRegistry.ProviderRegistry["Service"],
-  manifest: ModelManifest.ModelManifestData = {
+  manifest: ModelManifest.ModelManifestData | (() => ModelManifest.ModelManifestData) = {
     version: 1,
     currentModels: {},
     compatibility: [CODEX_DRIVER, OPENCODE_DRIVER].map((driver) => ({
@@ -267,17 +267,18 @@ const makeTestRunner = (
     })),
   },
   latestVersions: Layer.Layer<ProviderLatestVersions.ProviderLatestVersions> = ProviderLatestVersions.layer,
-) =>
-  Layer.build(
+) => {
+  const readManifest = Effect.sync(() => (typeof manifest === "function" ? manifest() : manifest));
+  return Layer.build(
     ProviderMaintenanceRunner.layer.pipe(
       Layer.provide(
         Layer.mergeAll(
           Layer.succeed(ProviderRegistry.ProviderRegistry, registry),
           Layer.succeed(ModelManifest.ModelManifest, {
-            current: Effect.succeed(manifest),
-            refresh: Effect.succeed(manifest),
-            forceRefresh: Effect.succeed(manifest),
-            refreshOnDemand: Effect.succeed(manifest),
+            current: readManifest,
+            refresh: readManifest,
+            forceRefresh: readManifest,
+            refreshOnDemand: readManifest,
             refreshInBackground: Effect.void,
           }),
           latestVersions,
@@ -287,6 +288,7 @@ const makeTestRunner = (
       ),
     ),
   ).pipe(Effect.map(Context.get(ProviderMaintenanceRunner.ProviderMaintenanceRunner)));
+};
 
 function layerFailingLatestLookupAfterFirst() {
   let lookups = 0;
@@ -946,7 +948,7 @@ describe("providerMaintenanceRunner", () => {
       });
 
       yield* updater.updateProvider(CODEX_DRIVER);
-      assert.deepStrictEqual(fresh, [false, true, true]);
+      assert.deepStrictEqual(fresh, [false, true, true, true]);
       assert.deepStrictEqual(calls, [
         { command: "/opt/homebrew/bin/brew", args: ["upgrade", "--cask", "codex"] },
       ]);
@@ -2282,5 +2284,3 @@ it.effect(
     );
   },
 );
-
-

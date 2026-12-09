@@ -769,7 +769,7 @@ export interface ProviderAdapterV2McpSignIn {
     readonly callbackUrl: string;
   }) => Effect.Effect<void, ProviderMcpSignInError | ProviderAdapterV2Error>;
   /**
-   * Connects a server again in the live session, after T3 signed it in for the gateway. A
+   * Connects a server again in the live session, after T2 signed it in for the gateway. A
    * provider without it reopens the session instead.
    */
   readonly reconnect?: (input: {

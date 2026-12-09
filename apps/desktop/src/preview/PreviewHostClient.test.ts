@@ -73,6 +73,7 @@ const makeHarness = Effect.gen(function* () {
     attach: () => undefined,
     detach: () => undefined,
     loadFailed: () => undefined,
+    isShown: () => true,
     setShown: () => undefined,
     setCaptureDrawn: () => undefined,
     humanStartedDownload: () => false,

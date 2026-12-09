@@ -22,7 +22,7 @@ import {
   MenuSubTrigger,
 } from "../ui/menu";
 
-function resolveEnvironmentIconPickerLock(
+export function resolveEnvironmentIconPickerLock(
   input: {
     readonly serverConfig: Pick<ServerConfig, "environment"> | null;
     readonly operateAccess: "granted" | "denied" | "pending";

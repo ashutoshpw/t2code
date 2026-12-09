@@ -37,7 +37,7 @@ import { resolveBackgroundThreadRequest } from "./backgroundThreadAnnouncement";
 import {
   resolveThreadListStatus,
   type ThreadListStatus,
-} from "@t3tools/client-runtime/state/thread-status";
+} from "@t2code/client-runtime/state/thread-status";
 import {
   createThreadNotificationGate,
   isSnoozedForNotification,

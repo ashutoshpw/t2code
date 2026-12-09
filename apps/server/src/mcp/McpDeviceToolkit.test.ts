@@ -3,6 +3,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   DeviceHostUnavailableError,
   DeviceId,
+  DeviceOperationError,
   EnvironmentId,
   type OrchestrationV2ThreadShell,
   ProviderInstanceId,
@@ -713,7 +714,6 @@ describe("device targeting across hosts", () => {
       );
     }),
   );
-
 
   it.effect("says a device closed during device_open was closed, not that its host is down", () =>
     run(

@@ -1,10 +1,6 @@
 import type { FilesystemEntryMetadata } from "@t2code/contracts";
 import { filePreviewDelimiter } from "@t2code/shared/delimitedPreview";
-import {
-  joinPath,
-  resolveMarkdownLinkPath,
-  resolvePathLinkTarget,
-} from "@t2code/shared/fileLinks";
+import { joinPath, resolveMarkdownLinkPath, resolvePathLinkTarget } from "@t2code/shared/fileLinks";
 import {
   isWorkspaceAudioPreviewPath,
   isWorkspaceVideoPreviewPath,

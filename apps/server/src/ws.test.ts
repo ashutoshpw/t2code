@@ -103,6 +103,7 @@ import * as HostResources from "./resourceTelemetry/HostResources.ts";
 import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
 import * as ThreadWorkspaceService from "./project/ThreadWorkspaceService.ts";
 import * as McpAppRequests from "./mcpApps/McpAppRequests.ts";
+import * as AgentMcpServers from "./mcp/AgentMcpServers.ts";
 import * as McpSignIn from "./mcpApps/McpSignIn.ts";
 import * as ModelManifest from "./provider/ModelManifest.ts";
 import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
@@ -205,6 +206,7 @@ import * as ProjectService from "./project/ProjectService.ts";
 import {
   layerWsRpc,
   resolveOpenDiscoveryForConfig,
+  sameProvidersIgnoringCheckedAt,
   subscribeOrchestrationV2Shell,
   subscribeOrchestrationV2Thread,
   WS_RPC_SERVER_OPTIONS,
@@ -233,6 +235,7 @@ it.effect("resends late editors without rolling back updates already sent", () =
       snapshotConfig({
         settings: { enableProviderUpdateChecks: true, spacesEnabled: true } as never,
         environment: {
+          label: "test-env",
           capabilities: { repositoryIdentity: true, spaces: { version: 1, limits: spacesLimits } },
         } as ServerConfig["environment"],
       }),
@@ -246,6 +249,7 @@ it.effect("resends late editors without rolling back updates already sent", () =
       },
       { resolveTargets: () => Effect.succeed([]) },
       { resolve: () => Effect.succeed([]) },
+      Effect.succeed("test-env"),
     ).pipe(
       Stream.tap((event) =>
         event.type === "settingsUpdated" ? Deferred.succeed(settingsSent, undefined) : Effect.void,
@@ -283,6 +287,7 @@ it.effect("resends a reveal kind and remote targets that outlast the snapshot ti
       },
       { resolveTargets: () => Deferred.await(finishDiscovery) },
       { resolve: () => Effect.succeed([]) },
+      Effect.succeed("test-env"),
     ).pipe(Stream.runCollect, Effect.forkScoped({ startImmediately: true }));
     yield* TestClock.adjust("6 seconds");
     yield* Deferred.succeed(finishDiscovery, targets);
@@ -334,6 +339,88 @@ it.effect("runs editor, remote open target and direct endpoint discovery side by
   }),
 );
 
+it("sameProvidersIgnoringCheckedAt ignores volatile check stamps but catches real and legacy snapshot changes", () => {
+  const base: ServerProvider = {
+    instanceId: ProviderInstanceId.make("codex"),
+    driver: ProviderDriverKind.make("codex"),
+    enabled: true,
+    installed: true,
+    version: "1.0.0",
+    status: "ready",
+    auth: { status: "authenticated" },
+    checkedAt: "2026-10-25T00:00:00.000Z",
+    models: [{ slug: "gpt", name: "GPT", isCustom: false, capabilities: null }],
+    slashCommands: [],
+    skills: [],
+    usageLimits: {
+      checkedAt: "2026-10-25T00:00:00.000Z",
+      windows: [{ id: "session", kind: "session", label: "Session", usedPercent: 25 }],
+    },
+    versionAdvisory: {
+      status: "current",
+      currentVersion: "1.0.0",
+      latestVersion: "1.0.0",
+      updateCommand: null,
+      canUpdate: false,
+      checkedAt: null,
+      message: null,
+    },
+    workspaceSnapshots: [
+      { cwd: "/repo", checkedAt: "2026-10-25T00:00:00.000Z", slashCommands: [], skills: [] },
+    ],
+  };
+
+  assert.isTrue(
+    sameProvidersIgnoringCheckedAt(
+      [base],
+      [
+        {
+          ...base,
+          checkedAt: "2026-10-25T00:05:00.000Z",
+          usageLimits: { ...base.usageLimits!, checkedAt: "2026-10-25T00:05:00.000Z" },
+          versionAdvisory: {
+            ...base.versionAdvisory!,
+            checkedAt: "2026-10-25T00:05:00.000Z",
+          },
+        },
+      ],
+    ),
+  );
+  assert.isFalse(sameProvidersIgnoringCheckedAt([base], [{ ...base, status: "warning" }]));
+  assert.isFalse(
+    sameProvidersIgnoringCheckedAt(
+      [base],
+      [
+        {
+          ...base,
+          usageLimits: {
+            ...base.usageLimits!,
+            windows: [{ id: "session", kind: "session", label: "Session", usedPercent: 30 }],
+          },
+        },
+      ],
+    ),
+  );
+  assert.isFalse(
+    sameProvidersIgnoringCheckedAt(
+      [base],
+      [{ ...base, versionAdvisory: { ...base.versionAdvisory!, latestVersion: "1.1.0" } }],
+    ),
+  );
+  assert.isFalse(
+    sameProvidersIgnoringCheckedAt(
+      [base],
+      [
+        {
+          ...base,
+          workspaceSnapshots: [
+            { cwd: "/repo", checkedAt: "2026-10-25T00:05:00.000Z", slashCommands: [], skills: [] },
+          ],
+        },
+      ],
+    ),
+  );
+});
 const ReplayTestLayer = OrchestrationEventStore.layer.pipe(
   Layer.provideMerge(SqlitePersistence.layerMemory),
 );
@@ -1000,7 +1087,7 @@ it.effect("shell snapshots omit idle children and older settled threads only on 
 
 // Build the production RPC layer; unrelated capabilities fail if this test calls them.
 const layerUnusedConfigRpcServices = Layer.mergeAll(
-  Layer.succeed(BuiltInDrivers.SourceControlDrivers, []),
+  Layer.succeed(BuiltInDrivers.SourceControlDrivers, BuiltInDrivers.fromInstances([])),
   Layer.mock(SpacesService.SpacesService)({ getCapability: () => Effect.succeed(null) }),
   Layer.mock(DocumentText.DocumentText)({}),
   Layer.mock(ServerSecretStore.ServerSecretStore)({}),
@@ -1017,7 +1104,10 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(AgentSessionImporter.AgentSessionImporter)({}),
   Layer.mock(AgentSessionScanner.AgentSessionScanner)({}),
   Layer.mock(AnalyticsService.AnalyticsService)({}),
-  Layer.mock(AntigravityInstallation.AntigravityInstallation)({ managedDirectory: "/unused" }),
+  Layer.mock(AntigravityInstallation.AntigravityInstallation)({
+    managedDirectory: "/unused",
+    supported: true,
+  }),
   Layer.mock(BackgroundPolicy.BackgroundPolicy)({}),
   Layer.mock(CheckpointDiffQuery.CheckpointDiffQuery)({}),
   Layer.mock(NativeChildWorkQuery.NativeChildWorkQuery)({}),
@@ -1030,6 +1120,7 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(HostResources.HostResources)({}),
   Layer.mock(McpAppRequests.McpAppRequests)({}),
   Layer.mock(McpSignIn.McpSignIn)({}),
+  Layer.mock(AgentMcpServers.AgentMcpServers)({}),
   Layer.mock(ModelManifest.ModelManifest)({}),
   Layer.mock(OrchestrationEventStore.OrchestrationEventStore)({}),
   Layer.mock(Orchestrator.OrchestratorV2)({}),
@@ -3237,7 +3328,12 @@ const makeWorkflowClient = Effect.fn("test.makeWorkflowClient")(function* (
     Layer.mock(Workflows.Workflows)({
       get: (runId) =>
         runId === workflowRun.runId
-          ? Effect.succeed({ run: workflowRun, steps: [workflowStep], references: [] })
+          ? Effect.succeed({
+              run: workflowRun,
+              steps: [workflowStep],
+              references: [],
+              questions: [],
+            })
           : Effect.fail(new Workflows.WorkflowRunNotFoundError({ runId })),
       answer: (runId, name, value, answeredBy) =>
         Effect.sync(() => calls.push({ answer: [runId, name], value, answeredBy })),

@@ -639,7 +639,11 @@ function T2ConnectTunnelUsage({ tunnelLimit }: { readonly tunnelLimit: number | 
         limit={usage.limit}
         action={
           // At the cap the alert below carries the same actions.
-          openAccountPage && !showLimitAlert && usage.used >= usage.limit ? (
+          !openAccountPage || showLimitAlert ? null : usage.upgrade ? (
+            <InlineButton onClick={() => openAccountPage("t3-chat")}>
+              <T>Get more tunnels</T>
+            </InlineButton>
+          ) : usage.used >= usage.limit ? (
             <InlineButton onClick={() => openAccountPage("t2-connect")}>
               <T>Manage tunnels</T>
             </InlineButton>
@@ -656,6 +660,8 @@ function T2ConnectTunnelUsage({ tunnelLimit }: { readonly tunnelLimit: number | 
           {meter}
           {showLimitAlert ? (
             <TunnelLimitAlert
+              upgrade={usage.upgrade}
+              onLinkT3Chat={openAccountPage ? () => openAccountPage("t3-chat") : null}
               onManageTunnels={openAccountPage ? () => openAccountPage("t2-connect") : null}
             />
           ) : null}

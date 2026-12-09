@@ -48,7 +48,7 @@ import {
   parseAntigravityCliRelease,
   type AntigravityCliReleaseAsset,
 } from "./antigravityCliRelease.ts";
-import { antigravityServesT3Code, makeAntigravityAcpRuntime } from "./acp/AntigravityAcpSupport.ts";
+import { antigravityServesT2Code, makeAntigravityAcpRuntime } from "./acp/AntigravityAcpSupport.ts";
 import {
   buildAntigravityAcpSpawnInput,
   prepareAntigravityProfile,
@@ -146,7 +146,7 @@ interface AntigravityInstallationService {
 export class AntigravityInstallation extends Context.Service<
   AntigravityInstallation,
   AntigravityInstallationService
->()("@t2code/cli/provider/AntigravityInstallation") {
+>()("t2/provider/AntigravityInstallation") {
   static readonly layer = Layer.effect(
     AntigravityInstallation,
     Effect.gen(function* () {
@@ -743,7 +743,7 @@ export const makeAntigravityInstallation = Effect.fn("AntigravityInstallation.ma
 
   const isCompatiblePathVersion = Effect.fn("AntigravityInstallation.isCompatiblePathVersion")(
     function* (version: string) {
-      return !(yield* isWithdrawn(version)) && antigravityServesT3Code(version);
+      return !(yield* isWithdrawn(version)) && antigravityServesT2Code(version);
     },
   );
 

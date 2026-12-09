@@ -197,7 +197,7 @@ class TerminalProcessSignalError extends Schema.TaggedError<TerminalProcessSigna
 
 export class TerminalCwdRecovery extends Context.Reference<
   (error: TerminalCwdNotFoundError) => Effect.Effect<void, TerminalCwdNotFoundError>
->("@t2code/cli/terminal/TerminalCwdRecovery", {
+>("t2/terminal/TerminalCwdRecovery", {
   defaultValue: () => (error) => Effect.fail(error),
 }) {}
 
@@ -290,7 +290,7 @@ export class TerminalManager extends Context.Service<
       listener: (event: TerminalMetadataStreamEvent) => Effect.Effect<void>,
     ) => Effect.Effect<() => void>;
   }
->()("@t2code/cli/terminal/Manager/TerminalManager") {}
+>()("t2/terminal/Manager/TerminalManager") {}
 
 interface TerminalSubprocessInspectResult {
   readonly hasRunningSubprocess: boolean;

@@ -79,6 +79,34 @@ const recordBatches = Effect.fn("test.recordProviderBatches")(function* (
   return { ...coordinator, process, output };
 });
 
+const recordCommits = Effect.fn("test.recordProviderCommits")(function* () {
+  const log: Array<string> = [];
+  let committing = false;
+  const coordinator = yield* ProviderCommitBatch.make(
+    (work) =>
+      Effect.suspend(() => {
+        committing = true;
+        log.push("commit");
+        return work;
+      }).pipe(
+        Effect.ensuring(
+          Effect.sync(() => {
+            committing = false;
+          }),
+        ),
+      ),
+    true,
+  );
+  const process = (raw: ProviderAdapter.ProviderAdapterV2Event) =>
+    Effect.sync(() => {
+      const label = raw.type === "message.updated" ? raw.message.text : "control";
+      log.push(committing ? `${label} in commit` : label);
+    });
+  const writes = (raw: ProviderAdapter.ProviderAdapterV2Event) =>
+    Effect.succeed(raw.type === "message.updated" && !raw.message.text.startsWith("held"));
+  return { ...coordinator, log, process, writes };
+});
+
 it.effect("publishes preceding snapshots before a control", () =>
   Effect.gen(function* () {
     const recorder = yield* recordBatches();
@@ -111,7 +139,7 @@ it.effect("runs a snapshot that does not batch in stream order, outside the shar
       ),
       recorder.process,
       Effect.succeed(false),
-      (raw) => {
+      (raw: ProviderAdapter.ProviderAdapterV2Event) => {
         asked.push(raw.type);
         return recorder.writes(raw);
       },
@@ -132,7 +160,6 @@ it.effect("runs a snapshot that does not batch in stream order, outside the shar
     assert.deepEqual(new Set(asked), new Set(["message.updated"]));
   }),
 );
-
 
 it.effect("publishes isolated snapshots without advancing the clock", () =>
   Effect.gen(function* () {

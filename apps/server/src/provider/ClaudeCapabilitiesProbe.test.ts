@@ -150,7 +150,6 @@ it.effect("keeps slash commands whose argument hint Claude Code sends as an arra
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
-
 it.effect("keeps the probe subprocess alive while gateway model discovery can finish", () =>
   Effect.gen(function* () {
     let abortSignal: AbortSignal | undefined;

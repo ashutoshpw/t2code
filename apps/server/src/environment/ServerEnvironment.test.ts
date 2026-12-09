@@ -175,6 +175,7 @@ it.layer(testNodeServices)("ServerEnvironmentLive", (it) => {
           Effect.provide(
             ServerEnvironment.layer.pipe(
               Layer.provide(layerEmptySecretStore),
+              Layer.provide(Settings.layerTest()),
               Layer.provide(
                 ServerConfig.layer({
                   ...config,
@@ -366,7 +367,7 @@ it.layer(testNodeServices)("ServerEnvironmentLive", (it) => {
         prefix: "t2-server-environment-name-test-",
       });
       yield* Effect.gen(function* () {
-        const settings = yield* ServerSettings.ServerSettingsService;
+        const settings = yield* Settings.ServerSettingsService;
         const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
         const machineName = (yield* serverEnvironment.getDescriptor).label;
 
@@ -378,7 +379,7 @@ it.layer(testNodeServices)("ServerEnvironmentLive", (it) => {
       }).pipe(
         Effect.provide(
           ServerEnvironment.layer.pipe(
-            Layer.provideMerge(ServerSettings.layerTest()),
+            Layer.provideMerge(Settings.layerTest()),
             Layer.provide(ServerSecretStore.layer),
             Layer.provide(ServerConfig.layerTest(process.cwd(), baseDir)),
           ),
@@ -386,7 +387,6 @@ it.layer(testNodeServices)("ServerEnvironmentLive", (it) => {
       );
     }),
   );
-
 
   it.effect("reports agent activity publishing from the current secret state", () =>
     Effect.gen(function* () {

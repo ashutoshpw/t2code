@@ -46,7 +46,7 @@ type Service = SpacesService.SpacesService["Service"];
 type SpacesCapability = NonNullable<Effect.Success<ReturnType<Service["getCapability"]>>>;
 
 /** What a session of the browser holds: the grants decide `permissionAtom` and the guard. */
-export const sessionStateOf = (scopes: ReadonlyArray<AuthEnvironmentScope>): AuthSessionState => ({
+const sessionStateOf = (scopes: ReadonlyArray<AuthEnvironmentScope>): AuthSessionState => ({
   authenticated: true,
   auth: {
     policy: "remote-reachable",

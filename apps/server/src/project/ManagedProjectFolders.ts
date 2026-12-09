@@ -137,7 +137,7 @@ export class ManagedProjectFolders extends Context.Service<
       NamedProjectError
     >;
   }
->()("@t2code/cli/project/ManagedProjectFolders") {}
+>()("t2/project/ManagedProjectFolders") {}
 
 const folderWords = (text: string) =>
   foldLatinDiacritics(text)

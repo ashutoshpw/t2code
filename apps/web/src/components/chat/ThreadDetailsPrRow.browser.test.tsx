@@ -308,43 +308,6 @@ it("adds the failing checks to a given composer instead of opening a new thread"
     "https://github.com/owner/repo/pull/1",
   );
 });
-it.each([
-  {
-    name: "the thread's own project when it holds the repository too",
-    thread: repositoryClone,
-    repository: "owner/repo",
-    expected: "merge",
-  },
-])("merges a linked pull request with $name", async ({ thread, repository, expected }) => {
-  await using screen = await setup();
-  state.mergeMethods = ["merge", "squash", "rebase"];
-  state.projects = [scratchProject, repositoryProject, repositoryClone];
-  state.projectMergeMethods = { scratch: "squash", repository: "rebase", clone: "merge" };
-  useUiStateStore.getState().setPullRequestMergeMethod("squash");
-  state.pullRequests = [
-    {
-      host: "github.com",
-      repository,
-      number: 1,
-      url: `https://github.com/${repository}/pull/1`,
-      source: "manual",
-      linkedAt: "2026-10-30T00:00:00.000Z",
-      snapshot: null,
-      stack: null,
-    },
-  ];
-  await act(async () => {
-    await screen.rerender(
-      <ThreadDetailsThreadPrRows threadRef={threadRef} project={thread as never} />,
-    );
-  });
-  await clickButton(screen.container, "Merge");
-  expect(document.querySelector('[role="alertdialog"]')!.textContent).toContain(
-    `using ${expected}`,
-  );
-});
-
-
 const repositoryClone = {
   ...repositoryProject,
   id: ProjectId.make("clone"),

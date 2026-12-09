@@ -8,6 +8,7 @@ import {
   type PreviewAnnotationPayload,
 } from "@t2code/contracts";
 import * as Schema from "effect/Schema";
+import { m } from "../i18n/messages";
 import { upgradeLegacyContextMessage } from "@t2code/shared/composerContextLegacy";
 
 import {
@@ -25,6 +26,7 @@ import {
   previewAnnotationContextLabel,
   previewAnnotationContextRecord,
   previewAnnotationFromRecord,
+  previewAnnotationTargetText,
   pullRequestContextDisplayState,
   pullRequestContextKindLabel,
   resolveUserMessageContext,
@@ -357,8 +359,6 @@ describe("composerContextRecords", () => {
     expect(record.elementIds?.[49]).toBe("el_49");
   });
 
-
-
   it.each([
     ["+181", "a.ts L181"],
     ["+181 to +183", "a.ts L181 to L183"],
@@ -555,7 +555,6 @@ describe("composerContextRecords", () => {
     );
     expect(targetText("1 marked region, 1 drawing.")).toBe("1 marked region, 1 drawing");
   });
-
 
   it("finds the destination collision for different legacy terminal messages", () => {
     const legacy = (text: string) =>

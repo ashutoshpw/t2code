@@ -1,13 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
-import { minuteTick } from "@t3tools/client-runtime/clock";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { minuteTick } from "@t2code/client-runtime/clock";
+import { scopeThreadRef } from "@t2code/client-runtime/environment";
 import {
   canHideHostPressureUntilClear,
   type HostPressureHide,
   hideHostPressure,
   shownHostPressureKinds,
-} from "@t3tools/client-runtime/host-pressure-dismissals";
-import { isAtomCommandInterrupted, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+} from "@t2code/client-runtime/host-pressure-dismissals";
+import { isAtomCommandInterrupted, runAtomCommand } from "@t2code/client-runtime/state/runtime";
 import {
   type EnvironmentId,
   HOST_PRESSURE_KINDS,
@@ -16,8 +16,8 @@ import {
   type HostPressureKind,
   type RunId,
   hostPressureRanking,
-} from "@t3tools/contracts";
-import { formatBytes } from "@t3tools/shared/formatBytes";
+} from "@t2code/contracts";
+import { formatBytes } from "@t2code/shared/formatBytes";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -45,7 +45,7 @@ import { hostPressureAgentUsage } from "./hostPressureAgentUsage.ts";
 
 export type OpenThread = (target: {
   readonly environmentId: EnvironmentId;
-  readonly threadId: import("@t3tools/contracts").ThreadId;
+  readonly threadId: import("@t2code/contracts").ThreadId;
   readonly title?: string;
 }) => void;
 
@@ -308,7 +308,7 @@ function kindExplanation(
       return pressure === null || pressure.diskFreeBytes === null
         ? resolve(msg("Agents fail once the disk is full. Remove worktrees you no longer need."))
         : resolve(
-            msg`${{ free: formatBytes(pressure.diskFreeBytes) }} left where T3 Code keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need.`,
+            msg`${{ free: formatBytes(pressure.diskFreeBytes) }} left where T2 Code keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need.`,
           );
     case "cpu":
       return resolve(

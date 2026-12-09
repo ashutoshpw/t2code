@@ -396,7 +396,6 @@ it.each([["revoked", null]])(
   },
 );
 
-
 it.each([
   ["revoked", null],
   ["moved to another environment", "env-b"],

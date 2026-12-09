@@ -1,4 +1,16 @@
 import { threadSearchMatchKey } from "@t2code/client-runtime/state/thread-search";
+import {
+  areAllVisibleThreadsSelected,
+  beginThreadSelectionDelete,
+  enterThreadSelection,
+  exitThreadSelection,
+  finishThreadSelectionDelete,
+  IDLE_THREAD_SELECTION,
+  pruneThreadSelection,
+  removeSelectedThreadKeys,
+  toggleSelectAllThreads,
+  toggleThreadSelection,
+} from "@t2code/client-runtime/state/thread-selection";
 import { createInboxReturnTracker } from "@t2code/client-runtime/state/thread-inbox";
 import { presentThreadShell } from "@t2code/client-runtime/state/models";
 import * as DateTime from "effect/DateTime";
@@ -1632,7 +1644,7 @@ describe("threadListV2ListItemsAreEqual", () => {
       snoozeLabelNow: NOW,
     });
 
-  it("treats rebuilt wrappers over identical rows as equal", () => {
+  it("treats rebuilt wrappers over identical rows as equal and detects reorderSupported changes", () => {
     const first = build();
     const second = build();
     expect(first.length).toBe(second.length);
@@ -1640,6 +1652,17 @@ describe("threadListV2ListItemsAreEqual", () => {
       expect(first[index]).not.toBe(second[index]);
       expect(threadListV2ListItemsAreEqual(first[index]!, second[index]!)).toBe(true);
     }
+    const reorderable = buildThreadListV2ListItems({
+      items: layout.items,
+      pendingTasks: [queued],
+      snoozeLabelNow: NOW,
+      activeReorderEnvironmentIds: new Set([thread.environmentId]),
+      workingShelfEnabled: false,
+    });
+    expect(threadListV2ListItemsAreEqual(first[0]!, reorderable[0]!)).toBe(true);
+    expect(threadListV2ListItemsAreEqual(first[1]!, reorderable[1]!)).toBe(false);
+    expect(first[1]).toMatchObject({ type: "v2-thread", reorderSupported: false });
+    expect(reorderable[1]).toMatchObject({ type: "v2-thread", reorderSupported: true });
   });
 
   it("notices a changed wake countdown label", () => {
@@ -1728,27 +1751,6 @@ describe("thread list Woke marker", () => {
     snoozedAt: isoAt(BASE_MS - 60 * MINUTE_MS),
     snoozedUntil: wokeAt,
     lastVisitedAt: null,
-  });
-
-  it("treats rebuilt wrappers over identical rows as equal and detects reorderSupported changes", () => {
-    const first = build();
-    const second = build();
-    expect(first.length).toBe(second.length);
-    for (let index = 0; index < first.length; index += 1) {
-      expect(first[index]).not.toBe(second[index]);
-      expect(threadListV2ListItemsAreEqual(first[index]!, second[index]!)).toBe(true);
-    }
-    const reorderable = buildThreadListV2ListItems({
-      items: layout.items,
-      pendingTasks: [queued],
-      snoozeLabelNow: NOW,
-      activeReorderEnvironmentIds: new Set([thread.environmentId]),
-      workingShelfEnabled: false,
-    });
-    expect(threadListV2ListItemsAreEqual(first[0]!, reorderable[0]!)).toBe(true);
-    expect(threadListV2ListItemsAreEqual(first[1]!, reorderable[1]!)).toBe(false);
-    expect(first[1]).toMatchObject({ type: "v2-thread", reorderSupported: false });
-    expect(reorderable[1]).toMatchObject({ type: "v2-thread", reorderSupported: true });
   });
 
   it("keeps a timer wake through a plain visit until acknowledgement reaches its timestamp", () => {
@@ -2155,8 +2157,6 @@ describe("Working section beta", () => {
     expect(removed).toEqual({ active: false });
     expect(exitThreadSelection()).toEqual({ active: false });
   });
-
-
 
   it("preserves pins and Working membership across connection loss and recovery", () => {
     const before = build({ workingShelfExpanded: true });

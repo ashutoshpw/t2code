@@ -17,6 +17,8 @@ import {
   selectThreadPanelOpen,
   selectThreadRightPanelState,
   useRightPanelStore,
+  isPreviewFileSurface,
+  withPullRequestUrlHost,
 } from "./rightPanelStore";
 
 const refA = scopeThreadRef("env-1" as EnvironmentId, ThreadId.make("thread-A"));
@@ -673,9 +675,9 @@ describe("rightPanelStore", () => {
   it("takes a host-less pull request's host from its URL", () => {
     const sourcePullRequest = {
       projectId: "project-a",
-      repository: "pingdotgg/t2code",
+      repository: "ashutoshpw/t2code",
       number: 49038,
-      url: "https://source.tanstack.com/@pingdotgg/t2code/pull/49038",
+      url: "https://source.tanstack.com/@ashutoshpw/t2code/pull/49038",
     };
     const hosted = pullRequestSurface({ ...sourcePullRequest, host: "source.tanstack.com" });
     expect(withPullRequestUrlHost(sourcePullRequest)).toEqual({
@@ -717,7 +719,6 @@ describe("rightPanelStore", () => {
     expect(merged.surfaces).toEqual([{ ...hosted, detailTab: "code" }]);
     expect(merged.activeSurfaceId).toBe(hosted.id);
   });
-
 
   it("keeps side chat tabs saved before they became thread surfaces", () => {
     const migrated = migratePersistedRightPanelState({
@@ -1240,10 +1241,6 @@ describe("rightPanelStore", () => {
       "file:src/other.ts",
     ]);
   });
-
-
-
-
 
   it.each([
     ["generated\\", "generated"],
@@ -1780,8 +1777,6 @@ describe("rightPanelStore", () => {
     ).toMatchObject([{ id: "terminal:term-1" }]);
   });
 
-
-
   it("moves a surface to a new index and keeps it there through browser reconciliation", () => {
     const store = useRightPanelStore.getState();
     store.openTerminal(refA, "term-1");
@@ -1849,7 +1844,6 @@ describe("rightPanelStore", () => {
       "file:src/next.ts",
     ]);
   });
-
 });
 
 describe("Spaces panel lifecycle", () => {

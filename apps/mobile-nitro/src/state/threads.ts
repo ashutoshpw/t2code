@@ -1,22 +1,22 @@
 import {
   type ActiveTurnComposerAction,
   resolveComposerDispatchMode,
-} from "@t3tools/client-runtime/state/composer-dispatch";
+} from "@t2code/client-runtime/state/composer-dispatch";
 import { useAtomMount } from "@effect/atom-react";
-import { createEnvironmentProjectAtoms } from "@t3tools/client-runtime/state/projects";
+import { createEnvironmentProjectAtoms } from "@t2code/client-runtime/state/projects";
 import {
   createSteadyShellAtoms,
   type EnvironmentProject,
-} from "@t3tools/client-runtime/state/shell";
-import { createChildThreadApprovalsAtom } from "@t3tools/client-runtime/state/thread-requests";
+} from "@t2code/client-runtime/state/shell";
+import { createChildThreadApprovalsAtom } from "@t2code/client-runtime/state/thread-requests";
 import {
   createEnvironmentThreadDetailAtoms,
   createEnvironmentThreadShellAtoms,
   createEnvironmentThreadStateAtoms,
   createThreadEnvironmentAtoms,
   createThreadFamilyAtoms,
-} from "@t3tools/client-runtime/state/threads";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+} from "@t2code/client-runtime/state/threads";
+import { runAtomCommand } from "@t2code/client-runtime/state/runtime";
 import {
   type ChatAttachment,
   type EnvironmentId,
@@ -26,9 +26,9 @@ import {
   type ProjectId,
   type RuntimeMode,
   type ThreadId,
-} from "@t3tools/contracts";
-import { restoreAttachmentOnlyBootstrapPrompt } from "@t3tools/shared/composerContextReferences";
-import { modelSelectionsEqual } from "@t3tools/shared/model";
+} from "@t2code/contracts";
+import { restoreAttachmentOnlyBootstrapPrompt } from "@t2code/shared/composerContextReferences";
+import { modelSelectionsEqual } from "@t2code/shared/model";
 import { Atom } from "effect/reactivity";
 
 import { createForegroundReturnTracker } from "../connection/appStateWakeups.ts";

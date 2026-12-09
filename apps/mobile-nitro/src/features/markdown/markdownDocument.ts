@@ -1,5 +1,5 @@
-import { fileLinkLabel } from "@t3tools/shared/fileLinks";
-import { resolveMarkdownFileIcon } from "@t3tools/shared/markdownFileIcon";
+import { fileLinkLabel } from "@t2code/shared/fileLinks";
+import { resolveMarkdownFileIcon } from "@t2code/shared/markdownFileIcon";
 import {
   extractInlineCodeSpans,
   extractMarkdownLinkHrefs,
@@ -7,7 +7,7 @@ import {
   inlineCodeFilePathCandidate,
   normalizeMarkdownLinkDestination,
   parseMarkdownFileLink,
-} from "@t3tools/shared/markdownLinks";
+} from "@t2code/shared/markdownLinks";
 
 // apps/mobile's useEnrichedLinkVariants pill geometry.
 const PILL = { radius: 6, paddingHorizontal: 5, paddingVertical: 2 };

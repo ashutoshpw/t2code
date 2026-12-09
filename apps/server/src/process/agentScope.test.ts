@@ -505,7 +505,6 @@ describe("AgentScope service", () => {
     );
   });
 
-
   it.effect("stops agents a killed server left before startup completes", () =>
     withFakeSystemd(
       ({ scope, calls, stateDir }) =>

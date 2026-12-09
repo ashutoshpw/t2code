@@ -14,9 +14,16 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   findPromptLinkProjects,
   findPromptLinkPullRequestThread,
+  parseNewThreadLink,
   pickPromptLinkPullRequestThread,
   resolvePromptLinkModelSelection,
 } from "./promptLinks.ts";
+
+const github = (path: string) => ({
+  host: "github.com",
+  path,
+  url: `https://github.com/${path}`,
+});
 
 const identity = (canonicalKey: string, origin?: string): RepositoryIdentity => ({
   canonicalKey,
@@ -37,14 +44,14 @@ describe("parseNewThreadLink", () => {
   it("reads a repository by GitHub short form or by any known host's URL", () => {
     expect(
       parseNewThreadLink(
-        "?prompt=Rate+me&repo=https://github.com/pingdotgg/t2code.git&provider=Codex&model=gpt-5",
+        "?prompt=Rate+me&repo=https://github.com/ashutoshpw/t2code.git&provider=Codex&model=gpt-5",
       ),
     ).toEqual({
       ok: true,
       value: {
         kind: "new",
         prompt: { text: "Rate me", hiddenCharacters: 0 },
-        repository: github("pingdotgg/t2code"),
+        repository: github("ashutoshpw/t2code"),
         provider: "codex",
         model: "gpt-5",
       },
@@ -126,11 +133,11 @@ describe("parseNewThreadLink", () => {
   });
 
   it("reads a pull request by GitHub short form or by any known host's URL", () => {
-    const t2code = { repository: github("pingdotgg/t2code"), number: 42 };
+    const t2code = { repository: github("ashutoshpw/t2code"), number: 42 };
     for (const [pr, pullRequest] of [
-      ["pingdotgg/t2code/42", t2code],
-      ["pingdotgg/t2code#42", t2code],
-      ["https://github.com/pingdotgg/t2code/pull/42/files", t2code],
+      ["ashutoshpw/t2code/42", t2code],
+      ["ashutoshpw/t2code#42", t2code],
+      ["https://github.com/ashutoshpw/t2code/pull/42/files", t2code],
       [
         "https://bitbucket.org/atlassian/python-bitbucket/pull-requests/7/overview",
         {
@@ -190,7 +197,7 @@ describe("findPromptLinkProjects", () => {
       { id: "older", repositoryIdentity: identity("github.com/ashutoshpw/t2code") },
     ];
     const ids = (owner: string, name: string) =>
-      findPromptLinkProjects(projects, { owner, name }).map((project) => project.id);
+      findPromptLinkProjects(projects, github(`${owner}/${name}`)).map((project) => project.id);
     expect(ids("ashutoshpw", "t2code")).toEqual(["recent", "older"]);
     expect(ids("me", "t2code")).toEqual(["fork"]);
     expect(ids("gitlab", "x")).toEqual([]);
@@ -210,7 +217,6 @@ describe("findPromptLinkProjects", () => {
     ]);
   });
 
-
   it("matches a checkout of the repository's GitCafe mirror", () => {
     const projects = [
       { id: "gitcafe", repositoryIdentity: identity("git.cafe/pingdotgg/t3code") },
@@ -218,9 +224,7 @@ describe("findPromptLinkProjects", () => {
       { id: "gitlab", repositoryIdentity: identity("gitlab.com/pingdotgg/t3code") },
     ];
     expect(
-      findPromptLinkProjects(projects, { owner: "pingdotgg", name: "t3code" }).map(
-        (project) => project.id,
-      ),
+      findPromptLinkProjects(projects, github("pingdotgg/t3code")).map((project) => project.id),
     ).toEqual(["gitcafe", "staging"]);
   });
 });
@@ -249,7 +253,7 @@ describe("findPromptLinkPullRequestThread", () => {
         thread("parent", "2026-01-02T00:00:00.000Z", false),
         thread("side-chat", "2026-01-03T00:00:00.000Z", true),
       ],
-      { owner: "acme", name: "web", number: 7 },
+      { repository: github("acme/web"), number: 7, url: "https://github.com/acme/web/pull/7" },
     );
     expect(found?.id).toBe("parent");
   });
