@@ -1,7 +1,7 @@
 import { sha1 } from "@noble/hashes/legacy";
-import { GENERIC_MIME_TYPES } from "@t3tools/shared/image";
-import { graphemeCutIndex } from "@t3tools/shared/String";
-import { parseUrl } from "@t3tools/shared/url";
+import { GENERIC_MIME_TYPES } from "@t2code/shared/image";
+import { graphemeCutIndex } from "@t2code/shared/String";
+import { parseUrl } from "@t2code/shared/url";
 import type JSZip from "jszip";
 import {
   archivePath,
@@ -887,7 +887,7 @@ export async function openEpub(archive: JSZip) {
             // imports is emitted in several blocks, and each bare `@layer{}` would be a separate layer.
             ...(layer === undefined
               ? []
-              : [`@layer ${layer || `--t3-epub-anonymous-${anonymousLayers++}`}`]),
+              : [`@layer ${layer || `--t2-epub-anonymous-${anonymousLayers++}`}`]),
           ]);
           stylePaths.delete(target);
         }

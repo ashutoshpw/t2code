@@ -33,7 +33,7 @@ export class OpenCode2Server extends Context.Service<
     ) => Effect.Effect<A, E | OpenCodeRuntime.OpenCodeRuntimeError, R>;
     /** Drops a configured server's verified connection, so the next use reads its version again. */
     readonly forget: Effect.Effect<void>;
-    /** Stops an owned server no one is borrowing; a configured server is not T3's to stop. */
+    /** Stops an owned server no one is borrowing; a configured server is not T2's to stop. */
     readonly closeIdle: Effect.Effect<void>;
     /** Each newly verified connection; borrowing a running server publishes nothing. */
     readonly connections: Stream.Stream<OpenCode2Connection>;

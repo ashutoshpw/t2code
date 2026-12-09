@@ -10,7 +10,7 @@ import type { EnvironmentThreadShell, ThreadStructure } from "@t2code/client-run
 import {
   sideThreadOpenIntentOf,
   type SideThreadOpenIntent,
-} from "@t3tools/client-runtime/side-thread";
+} from "@t2code/client-runtime/side-thread";
 import {
   compactBackgroundWorkLabels,
   presentPendingBackgroundWork,

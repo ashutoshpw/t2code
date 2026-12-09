@@ -246,7 +246,7 @@ const canOpenTcp = (host: string, port: number) =>
     return Effect.sync(() => socket.destroy());
   });
 
-/** Turning T3 Connect off and on stores the same config again but starts a new connector. */
+/** Turning T2 Connect off and on stores the same config again but starts a new connector. */
 export interface CheckedTunnel {
   readonly configured: boolean;
   readonly connectorPid: number | null;

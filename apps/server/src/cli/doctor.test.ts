@@ -113,8 +113,8 @@ it.effect("doctor names a settings file the server rejects, and why", () =>
         ConfigProvider.layer(
           ConfigProvider.fromEnv({
             env: {
-              T3CODE_PORT: "3773",
-              T3CODE_TRACE_FILE: path.join(baseDir, "trace", "trace.ndjson"),
+              T2CODE_PORT: "3772",
+              T2CODE_TRACE_FILE: path.join(baseDir, "trace", "trace.ndjson"),
             },
           }),
         ),
@@ -139,6 +139,9 @@ it.effect(
       const path = yield* Path.Path;
       const stateDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-doctor-" });
       const serverRuntimeStatePath = path.join(stateDir, "server-runtime.json");
+      const dbPath = path.join(stateDir, "statev2.sqlite");
+      yield* fs.writeFileString(dbPath, "");
+      const file = yield* fs.stat(dbPath);
       const calls: string[] = [];
       const services =
         yield* Effect.context<Effect.Services<ReturnType<typeof acquireServerOwnership>>>();
@@ -152,7 +155,7 @@ it.effect(
       );
       const doctor = (dryRun: boolean) =>
         runDoctor(
-          { dbPath: path.join(stateDir, "statev2.sqlite"), serverRuntimeStatePath },
+          { dbPath, serverRuntimeStatePath },
           { fix: true, dryRun, interactive: false },
         ).pipe(
           Effect.provide(
@@ -169,7 +172,7 @@ it.effect(
                   Effect.succeed({
                     databaseBytes: 2000,
                     reclaimableBytes: 1000,
-                    file: {} as never,
+                    file,
                     autoVacuum: 0,
                     legacyDatabaseBytes: 4000,
                     legacyOnlyRecords: { projects: 0, threads: 0 },
@@ -228,12 +231,15 @@ it.effect(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const stateDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-doctor-space-" });
+      const stateDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-doctor-space-" });
+      const dbPath = path.join(stateDir, "statev2.sqlite");
+      yield* fs.writeFileString(dbPath, "");
+      const file = yield* fs.stat(dbPath);
       const calls: string[] = [];
       const hugeLiveBytes = 1024 ** 5;
       const refused = yield* runDoctor(
         {
-          dbPath: path.join(stateDir, "statev2.sqlite"),
+          dbPath,
           serverRuntimeStatePath: path.join(stateDir, "server-runtime.json"),
         },
         { fix: true, dryRun: false, interactive: false },
@@ -252,7 +258,7 @@ it.effect(
                 Effect.succeed({
                   databaseBytes: hugeLiveBytes,
                   reclaimableBytes: 0,
-                  file: {} as never,
+                  file,
                   autoVacuum: 0,
                   legacyDatabaseBytes: null,
                   legacyOnlyRecords: null,
@@ -367,6 +373,10 @@ it.effect("warns how long reclaiming can take and reports each step with its ela
     ] as const;
     const stateDir = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped();
     const path = yield* Path.Path;
+    yield* (yield* FileSystem.FileSystem).writeFileString(
+      path.join(stateDir, "statev2.sqlite"),
+      "",
+    );
     yield* runDoctor(
       {
         dbPath: path.join(stateDir, "statev2.sqlite"),

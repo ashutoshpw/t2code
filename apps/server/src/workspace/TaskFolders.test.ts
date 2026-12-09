@@ -7,7 +7,7 @@ import * as NodeChildProcess from "node:child_process";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- the hook signals through a FIFO.
 import * as NodeFSP from "node:fs/promises";
 import type * as NodeNet from "node:net";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@t2code/shared/HostProcess";
 import { assert, it } from "@effect/vitest";
 import { type ManagedPolicyDocument, type ProjectTrackedFolder, ThreadId } from "@t2code/contracts";
 import * as Deferred from "effect/Deferred";
@@ -771,46 +771,6 @@ it.live.each([{ linked: false }])(
     ),
 );
 
-// Reftable repositories keep `ref: refs/heads/.invalid` in HEAD whatever is checked out.
-it.live("adopts a layout command's worktree in a reftable repository", (ctx) =>
-  withState((state) =>
-    Effect.gen(function* () {
-      const { fileSystem, path, tmp, run } = yield* fixture;
-      const [, major = 0, minor = 0] = (
-        /(\d+)\.(\d+)/u.exec(yield* run(tmp, "--version")) ?? []
-      ).map(Number);
-      if (major < 2 || (major === 2 && minor < 45))
-        return ctx.skip("Needs Git 2.45 or later for reftable.");
-      const mono = path.join(tmp, "mono");
-      yield* fileSystem.makeDirectory(mono, { recursive: true });
-      yield* run(mono, "init", "-b", "main", "--ref-format=reftable");
-      yield* run(mono, "config", "user.email", "task-folders@example.test");
-      yield* run(mono, "config", "user.name", "Task folders");
-      yield* fileSystem.writeFileString(
-        path.join(mono, "t2.json"),
-        JSON.stringify({
-          worktreeLayout: {
-            create: 'git worktree add -q -b "$T2_WORKTREE_BRANCH" "$T2_WORKTREE_PROJECT_PATH"',
-          },
-        }),
-      );
-      yield* run(mono, "add", ".");
-      yield* run(mono, "commit", "-m", "initial");
-      state.workspaceRoot = mono;
-      state.trackedFolders = [];
-      yield* approveLayoutCommands;
-
-      const { taskFolder } = yield* create("feature");
-
-      assert.isTrue(taskFolder.projectIsWorktree);
-      assert.equal(
-        yield* run(taskFolder.projectPath, "symbolic-ref", "--short", "HEAD"),
-        "feature",
-      );
-    }),
-  ),
-);
-
 it.live("starts each repository from the base branch where it has one", () =>
   withState((state) =>
     Effect.gen(function* () {
@@ -1538,6 +1498,106 @@ it.live(
     ),
 );
 
+it.live("leaves an approved layout command unrun when policy turns layout commands off", () =>
+  withState(
+    (state) =>
+      Effect.gen(function* () {
+        const { project, ran, writeLayout, createFor } = yield* layoutProject;
+        yield* writeLayout("create-1", "remove-1");
+        state.workspaceRoot = project;
+        yield* approveLayoutCommands;
+
+        const refused = yield* createFor("one").pipe(Effect.flip);
+        assert.include(
+          refused.detail,
+          "Example Corp's policy does not allow project worktree layout commands.",
+        );
+        assert.isFalse(yield* ran("create-1"));
+      }),
+    {
+      schemaVersion: 1,
+      organization: "Example Corp",
+      limits: { worktreeLayoutCommands: false },
+    },
+  ),
+);
+
+// macOS stores either Unicode form under one name, and Git writes the precomposed (NFC) one.
+it.live.skipIf(HostProcess.Platform.defaultValue() !== "darwin")(
+  "adopts and restores worktrees of a project whose path reaches it decomposed (NFD)",
+  () =>
+    withState((state) =>
+      Effect.gen(function* () {
+        const { path, run, repository } = yield* fixture;
+        const name = "Zażółć".normalize("NFD");
+        const project = yield* repository(name);
+        const nested = yield* repository(path.join(name, "sub", "repo"));
+        yield* run(project, "config", "core.precomposeunicode", "true");
+        yield* run(nested, "config", "core.precomposeunicode", "true");
+        state.workspaceRoot = project;
+        state.trackedFolders = tracked(nested);
+
+        const { taskFolder } = yield* create("feature", [{ path: nested }]);
+        const taskFolders = yield* TaskFolders.TaskFolders;
+        yield* taskFolders.restore({
+          taskFolder,
+          branch: "feature",
+          projectCommands: "permitted",
+          recreate: () => Effect.die("every checkout is present"),
+        });
+        assert.equal(
+          yield* run(
+            path.join(taskFolder.projectPath, "sub", "repo"),
+            "symbolic-ref",
+            "--short",
+            "HEAD",
+          ),
+          "feature",
+        );
+      }),
+    ),
+);
+
+// Reftable repositories keep `ref: refs/heads/.invalid` in HEAD whatever is checked out.
+it.live("adopts a layout command's worktree in a reftable repository", (ctx) =>
+  withState((state) =>
+    Effect.gen(function* () {
+      const { fileSystem, path, tmp, run } = yield* fixture;
+      const [, major = 0, minor = 0] = (
+        /(\d+)\.(\d+)/u.exec(yield* run(tmp, "--version")) ?? []
+      ).map(Number);
+      if (major < 2 || (major === 2 && minor < 45))
+        return ctx.skip("Needs Git 2.45 or later for reftable.");
+      const mono = path.join(tmp, "mono");
+      yield* fileSystem.makeDirectory(mono, { recursive: true });
+      yield* run(mono, "init", "-b", "main", "--ref-format=reftable");
+      yield* run(mono, "config", "user.email", "task-folders@example.test");
+      yield* run(mono, "config", "user.name", "Task folders");
+      yield* fileSystem.writeFileString(
+        path.join(mono, "t2.json"),
+        JSON.stringify({
+          worktreeLayout: {
+            create: 'git worktree add -q -b "$T2_WORKTREE_BRANCH" "$T2_WORKTREE_PROJECT_PATH"',
+          },
+        }),
+      );
+      yield* run(mono, "add", ".");
+      yield* run(mono, "commit", "-m", "initial");
+      state.workspaceRoot = mono;
+      state.trackedFolders = [];
+      yield* approveLayoutCommands;
+
+      const { taskFolder } = yield* create("feature");
+
+      assert.isTrue(taskFolder.projectIsWorktree);
+      assert.equal(
+        yield* run(taskFolder.projectPath, "symbolic-ref", "--short", "HEAD"),
+        "feature",
+      );
+    }),
+  ),
+);
+
 it.live(
   "leaves a layout command unrun when the thread that asked leaves Full access while it waits its turn",
   () =>
@@ -1639,64 +1699,4 @@ it.live.each([
       assert.equal(yield* run(project, "branch", "--list", "one"), "");
     }),
   ),
-);
-
-it.live("leaves an approved layout command unrun when policy turns layout commands off", () =>
-  withState(
-    (state) =>
-      Effect.gen(function* () {
-        const { project, ran, writeLayout, createFor } = yield* layoutProject;
-        yield* writeLayout("create-1", "remove-1");
-        state.workspaceRoot = project;
-        yield* approveLayoutCommands;
-
-        const refused = yield* createFor("one").pipe(Effect.flip);
-        assert.include(
-          refused.detail,
-          "Example Corp's policy does not allow project worktree layout commands.",
-        );
-        assert.isFalse(yield* ran("create-1"));
-      }),
-    {
-      schemaVersion: 1,
-      organization: "Example Corp",
-      limits: { worktreeLayoutCommands: false },
-    },
-  ),
-);
-
-// macOS stores either Unicode form under one name, and Git writes the precomposed (NFC) one.
-it.live.skipIf(HostProcess.Platform.defaultValue() !== "darwin")(
-  "adopts and restores worktrees of a project whose path reaches it decomposed (NFD)",
-  () =>
-    withState((state) =>
-      Effect.gen(function* () {
-        const { path, run, repository } = yield* fixture;
-        const name = "Zażółć".normalize("NFD");
-        const project = yield* repository(name);
-        const nested = yield* repository(path.join(name, "sub", "repo"));
-        yield* run(project, "config", "core.precomposeunicode", "true");
-        yield* run(nested, "config", "core.precomposeunicode", "true");
-        state.workspaceRoot = project;
-        state.trackedFolders = tracked(nested);
-
-        const { taskFolder } = yield* create("feature", [{ path: nested }]);
-        const taskFolders = yield* TaskFolders.TaskFolders;
-        yield* taskFolders.restore({
-          taskFolder,
-          branch: "feature",
-          projectCommands: "permitted",
-          recreate: () => Effect.die("every checkout is present"),
-        });
-        assert.equal(
-          yield* run(
-            path.join(taskFolder.projectPath, "sub", "repo"),
-            "symbolic-ref",
-            "--short",
-            "HEAD",
-          ),
-          "feature",
-        );
-      }),
-    ),
 );

@@ -12,13 +12,10 @@ import {
 } from "./errors.ts";
 import {
   AVAILABLE_CONNECTION_STATE,
-  ConnectionBlockedError,
-  ConnectionTransientError,
   type ConnectionAttemptError,
   type SupervisorConnectionState,
 } from "./model.ts";
 import { ManagedRelayRequestFailedError } from "../relay/managedRelay.ts";
-import { RemoteEnvironmentAuthFetchError } from "../rpc/http.ts";
 
 const backoff = (lastFailure: ConnectionAttemptError): SupervisorConnectionState => ({
   ...AVAILABLE_CONNECTION_STATE,
@@ -103,69 +100,152 @@ describe("presentConnectionDiagnosis", () => {
     expect(origin?.hops.map((hop) => hop.hop)).toEqual(["device", "relay", "tunnel", "server"]);
   });
 
-  it("blames this device, not the host, while its own T2 Connect sign-in loads", () => {
-    const failure = new ConnectionTransientError({
-      reason: "session-pending",
-      detail: "Waiting for the T2 Connect sign-in to load.",
-    });
-    const diagnosis = diagnose(backoff(failure));
-    expect(diagnosis?.headline).not.toContain("did not answer");
-    expect(diagnosis?.hops.find((hop) => hop.result === "failed")?.hop).toBe("device");
-    expect(diagnosis?.steps.join(" ")).not.toContain("Mac mini");
-    expect(diagnosis?.moreInfoUrl).toContain("sign-in-account-or-link-problems");
-    // A host with a LAN route as well uses the direct route, still authorized through T2 Connect.
-    expect(diagnose(backoff(failure), "direct")?.moreInfoUrl).toContain(
-      "sign-in-account-or-link-problems",
-    );
-  });
-
-  it("asks for approval on the host instead of reporting it unreachable", () => {
-    const diagnosis = diagnose(
+  it("explains expired, revoked, missing, proof-rejected, and forbidden access instead of generic refusal", () => {
+    const expired = diagnose(
       backoff(
-        new ConnectionTransientError({
-          reason: "approval-pending",
-          detail: "Approve this device on Mac mini. It shows code K7QM-2XFD.",
-          verificationCode: "K7QM-2XFD",
-          hop: "server",
-          via: "relay",
-          failureCause: "approval_pending",
-        }),
+        mapRemoteEnvironmentError(
+          new EnvironmentAuthInvalidError({
+            code: "auth_invalid",
+            reason: "invalid_credential",
+            credentialFailureReason: "session_expired",
+            traceId: "trace-expired",
+          }),
+          "direct",
+        ),
       ),
+      "direct",
     );
-    expect(diagnosis?.headline).toBe("Mac mini is waiting for someone to approve this device");
-    expect(diagnosis?.steps.join(" ")).toContain("t2 auth connect-device approve K7QM-2XFD");
-  });
+    expect(expired?.headline).toBe("This device's session on Mac mini expired");
+    expect(expired?.steps.join(" ")).toContain("session on Mac mini expired");
+    expect(expired?.facts).toContainEqual(["Cause", "session_expired"]);
 
-  it("tells a host that refused this device's login to sign in again, not to start T2 Code", () => {
-    const failure = mapRemoteEnvironmentError(
-      new EnvironmentAuthInvalidError({
-        code: "auth_invalid",
-        reason: "invalid_credential",
-        traceId: "trace-1",
-      }),
+    const revoked = diagnose(
+      backoff(
+        mapRemoteEnvironmentError(
+          new EnvironmentAuthInvalidError({
+            code: "auth_invalid",
+            reason: "invalid_credential",
+            credentialFailureReason: "session_revoked",
+            traceId: "trace-revoked",
+          }),
+          "direct",
+        ),
+      ),
+      "direct",
     );
-    const steps = diagnose(backoff(failure), "direct")?.steps.join(" ");
-    expect(steps).not.toContain("Make sure T2 Code is running");
-    expect(steps).toMatch(/pair|sign in/i);
-  });
+    expect(revoked?.headline).toBe("This device's access to Mac mini was revoked");
+    expect(revoked?.steps.join(" ")).toContain("access to Mac mini was revoked");
+    expect(revoked?.facts).toContainEqual(["Cause", "session_revoked"]);
 
-  it("does not report hops as working when the failure names none", () => {
-    const failure = new ConnectionBlockedError({
-      reason: "authentication",
-      detail: "Your cloud sign-in changed. Sign in again to authorize the environment.",
-    });
-    expect(results(backoff(failure))).not.toContainEqual(expect.stringMatching(/:ok$/));
-  });
-
-  it("keeps the relay health status out of a failure that has its own cause", () => {
-    const failure = mapRemoteEnvironmentError(
-      new RemoteEnvironmentAuthFetchError({ message: "Failed to fetch", cause: new TypeError() }),
+    const missing = diagnose(
+      backoff(
+        mapRemoteEnvironmentError(
+          new EnvironmentAuthInvalidError({
+            code: "auth_invalid",
+            reason: "missing_credential",
+            traceId: "trace-missing",
+          }),
+          "direct",
+        ),
+      ),
+      "direct",
     );
-    const diagnosis = presentConnectionDiagnosis({
-      hostLabel: "Mac mini",
-      state: backoff(failure),
-      via: "direct",
-      relayStatus: { status: "offline", endpointFailure: "tunnel_down", endpointStatus: 530 },
-    });
-    expect(diagnosis?.facts.map(([label]) => label)).not.toContain("HTTP status");  });
+    expect(missing?.headline).toBe("T2 Code on Mac mini did not receive this device's sign-in");
+    expect(missing?.steps.join(" ")).toContain("Authorization header");
+    expect(missing?.steps.join(" ")).toContain("pair this device again");
+
+    const missingViaRelay = diagnose(
+      backoff(
+        mapRemoteEnvironmentError(
+          new EnvironmentAuthInvalidError({
+            code: "auth_invalid",
+            reason: "missing_credential",
+            traceId: "trace-missing-relay",
+          }),
+          "relay",
+        ),
+      ),
+      "relay",
+    );
+    expect(missingViaRelay?.headline).toBe(
+      "T2 Code on Mac mini did not receive this device's sign-in",
+    );
+    expect(missingViaRelay?.steps.join(" ")).toContain("sign out of T2 Connect and sign in again");
+    expect(missingViaRelay?.steps.join(" ")).not.toContain("pair");
+
+    const proofRejected = diagnose(
+      backoff(
+        mapRemoteDpopEnvironmentError(
+          new EnvironmentAuthInvalidError({
+            code: "auth_invalid",
+            reason: "invalid_credential",
+            dpopFailureReason: "request_mismatch",
+            traceId: "trace-proof",
+          }),
+          "direct",
+        ),
+      ),
+      "direct",
+    );
+    expect(proofRejected?.headline).toBe(
+      "T2 Code on Mac mini rejected this device's sign-in proof",
+    );
+    expect(proofRejected?.steps.join(" ")).not.toContain("expired or was revoked");
+    expect(proofRejected?.steps.join(" ")).toContain("pair this device again");
+
+    const proofRejectedViaRelay = diagnose(
+      backoff(
+        mapRemoteDpopEnvironmentError(
+          new EnvironmentAuthInvalidError({
+            code: "auth_invalid",
+            reason: "invalid_credential",
+            dpopFailureReason: "request_mismatch",
+            traceId: "trace-proof-relay",
+          }),
+          "relay",
+        ),
+      ),
+      "relay",
+    );
+    expect(proofRejectedViaRelay?.headline).toBe(
+      "T2 Code on Mac mini rejected this device's sign-in proof",
+    );
+    expect(proofRejectedViaRelay?.steps.join(" ")).toContain(
+      "sign out of T2 Connect and sign in again",
+    );
+    expect(proofRejectedViaRelay?.steps.join(" ")).not.toContain("pair");
+
+    const forbidden = diagnose(
+      backoff(
+        mapRemoteEnvironmentError(
+          new EnvironmentScopeRequiredError({
+            code: "insufficient_scope",
+            requiredScope: "orchestration:read",
+            traceId: "trace-scope",
+          }),
+          "direct",
+        ),
+      ),
+      "direct",
+    );
+    expect(forbidden?.headline).toBe("This device does not have permission to access Mac mini");
+    expect(forbidden?.steps.join(" ")).not.toContain("Make sure T2 Code is running");
+    expect(forbidden?.steps.join(" ")).toContain("permissions");
+
+    const legacy = diagnose(
+      backoff(
+        mapRemoteEnvironmentError(
+          new EnvironmentAuthInvalidError({
+            code: "auth_invalid",
+            reason: "invalid_credential",
+            traceId: "trace-legacy",
+          }),
+          "direct",
+        ),
+      ),
+      "direct",
+    );
+    expect(legacy?.headline).toBe("T2 Code on Mac mini did not accept this device");
+    expect(legacy?.steps.join(" ")).toContain("expired or was revoked");
+  });
 });

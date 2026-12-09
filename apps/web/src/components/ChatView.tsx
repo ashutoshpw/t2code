@@ -157,7 +157,6 @@ import { formatModelSlugName, resolveSelectableModel } from "@t2code/shared/mode
 import { projectScriptCwd, resolveProjectScripts } from "@t2code/shared/projectScripts";
 import { resolveProjectSettings } from "@t2code/shared/projectSettings";
 import { orchestrationV2WorktreePending } from "@t2code/shared/orchestrationV2ThreadError";
-import { resolveThreadReferenceCopyTarget } from "@t2code/client-runtime/thread-reference";
 import { resolveTerminalSessionLabel } from "@t2code/shared/terminalLabelsCopy";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -401,11 +400,8 @@ import {
   isThreadErrorBannerDismissedForSession,
   shouldShowThreadErrorBanner,
 } from "./chat/ThreadErrorBanner";
-import {
-  QueuedEditRecoveryBanner,
-  QueuedRunsControl,
-  type QueuedRunsControlHandle,
-} from "./chat/QueuedRunsControl";
+import { QueuedEditRecoveryBanner } from "./chat/QueuedEditRecoveryBanner";
+import { QueuedRunsControl, type QueuedRunsControlHandle } from "./chat/QueuedRunsControl";
 import { useThreadLinkedPullRequest } from "./pullRequest/useThreadLinkedPullRequest";
 import { useProactivePanels } from "../hooks/useProactivePanels";
 import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEntries";
@@ -446,7 +442,6 @@ import {
 } from "./ChatView.logic";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useComposerHandleContext } from "../composerHandleContext";
-import { clampFileAttachmentUploadBytes } from "@t2code/client-runtime/state/attachments";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { assetEnvironment } from "../state/assets";
 import {
@@ -3262,7 +3257,7 @@ export default function ChatView(props: ChatViewProps) {
     setTerminalUiLaunchContext(null);
   }
 
-const getShortcutContext = (target?: EventTarget | null) => {
+  const getShortcutContext = (target?: EventTarget | null) => {
     // A thread pop-out has its own window and focus. The terminal and the preview are in the
     // main window, and keep their focus there while it is in the back.
     const inMainWindow = ownerDocument === document;
@@ -3782,6 +3777,7 @@ const getShortcutContext = (target?: EventTarget | null) => {
       <>
         <QueuedRunsControl
           ref={queuedRunsControlRef}
+          canOperateThread={canOperateThread}
           steerShortcut={steerShortcut}
           editShortcutLabel={shortcutLabelForCommand(keybindings, "thread.editQueuedMessage", {
             context: { composerFocus: true },

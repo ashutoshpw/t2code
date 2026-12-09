@@ -180,7 +180,7 @@ export function makeAntigravityAcpAdapterFlavor(
               profileDirectory,
               "antigravity-acp",
               "log",
-              `acp-server-t3-${yield* options.random.uuidV4()}.log`,
+              `acp-server-t2-${yield* options.random.uuidV4()}.log`,
             );
       let profileMcpChecked = false;
       let stopProfileMcpWait: Deferred.Deferred<void> | undefined;
@@ -314,7 +314,7 @@ export function makeAntigravityAcpAdapterFlavor(
       ),
     // Loading history replays tool calls; resume avoids replay.
     preferResumeSession: true,
-    // agy auto-resumes interrupted sessions during startup before session/resume attaches T3 MCP;
+    // agy auto-resumes interrupted sessions during startup before session/resume attaches T2 MCP;
     // cancelling before the restart continuation keeps MCP tools bound to the resumed turn.
     cancelResumedSessionBeforeRestartContinuation: true,
     subagentsIdleOnTurnCompletion: true,

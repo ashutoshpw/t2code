@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   DEFAULT_PR_LIST_CONTROLS,
   filterPullRequestList,
-} from "@t3tools/client-runtime/pull-request-list";
+} from "@t2code/client-runtime/pull-request-list";
 import {
   EnvironmentId,
   ProjectId,

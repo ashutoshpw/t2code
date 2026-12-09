@@ -1,10 +1,11 @@
-import { scopeThreadRef } from "@t2code/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@t2code/client-runtime/environment";
 import { EnvironmentId, RunId, ThreadId } from "@t2code/contracts";
 import { SpaceId, SpacePageId, SpaceBlockId } from "@t2code/contracts/spaces";
 import { spacePageSurfaceId } from "@t2code/client-runtime/spaces";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { useClosedViewStore } from "./closedViewStore";
+import { reopenClosedView } from "./reopenClosedView";
 import {
   hostRightPanel,
   isPreviewFileSurface,
@@ -17,7 +18,6 @@ import {
   selectThreadPanelOpen,
   selectThreadRightPanelState,
   useRightPanelStore,
-  withPullRequestUrlHost,
 } from "./rightPanelStore";
 
 const refA = scopeThreadRef("env-1" as EnvironmentId, ThreadId.make("thread-A"));
@@ -151,7 +151,7 @@ describe("rightPanelStore", () => {
   const completedDiff = { kind: "diff", turnId: RunId.make("turn-1") } as const;
   const linkedPullRequest = pullRequestSurface({
     projectId: "project-a",
-    repository: "pingdotgg/t2code",
+    repository: "ashutoshpw/t2code",
     number: 42,
   });
 
@@ -419,7 +419,6 @@ describe("rightPanelStore", () => {
     expect(panel.activeSurfaceId).toBe("thread:child");
   });
 
-
   it("keeps side chat tabs saved before they became thread surfaces", () => {
     const migrated = migratePersistedRightPanelState({
       byThreadKey: {
@@ -444,6 +443,233 @@ describe("rightPanelStore", () => {
         { id: "thread:sub", kind: "thread", threadId: "sub" },
       ],
     });
+  });
+
+  it("drops the legacy singleton terminal surface during migration", () => {
+    expect(
+      migratePersistedRightPanelState({
+        byThreadKey: {
+          "env-1:thread-A": {
+            activeSurfaceId: "terminal",
+            surfaces: [
+              { id: "browser:tab-a", kind: "preview", resourceId: "tab-a" },
+              { id: "terminal", kind: "terminal" },
+            ],
+          },
+        },
+      }),
+    ).toEqual({
+      byThreadKey: {
+        "env-1:thread-A": {
+          isOpen: false,
+          activeSurfaceId: null,
+          surfaces: [{ id: "browser:tab-a", kind: "preview", resourceId: "tab-a" }],
+        },
+      },
+      threadPanelVisibilityByThreadKey: {},
+    });
+  });
+
+  it("upgrades saved single-session terminal surfaces to split-capable surfaces", () => {
+    expect(
+      migratePersistedRightPanelState({
+        byThreadKey: {
+          "env-1:thread-A": {
+            isOpen: true,
+            activeSurfaceId: "terminal:term-1",
+            surfaces: [{ id: "terminal:term-1", kind: "terminal", resourceId: "term-1" }],
+          },
+        },
+      }),
+    ).toEqual({
+      byThreadKey: {
+        "env-1:thread-A": {
+          isOpen: true,
+          activeSurfaceId: "terminal:term-1",
+          surfaces: [
+            {
+              id: "terminal:term-1",
+              kind: "terminal",
+              resourceId: "term-1",
+              terminalIds: ["term-1"],
+              activeTerminalId: "term-1",
+            },
+          ],
+        },
+      },
+      threadPanelVisibilityByThreadKey: {},
+    });
+  });
+
+  it("upgrades the legacy singleton pull request surface to a reference-keyed tab", () => {
+    const id = pullRequestSurfaceId({
+      projectId: "project-a",
+      repository: "pingdotgg/t3code",
+      number: 4909,
+    });
+    expect(
+      migratePersistedRightPanelState({
+        byThreadKey: {
+          "env-1:thread-A": {
+            isOpen: true,
+            activeSurfaceId: "pull-request",
+            surfaces: [
+              {
+                id: "pull-request",
+                kind: "pull-request",
+                projectId: "project-a",
+                repository: "pingdotgg/t3code",
+                number: 4909,
+              },
+            ],
+          },
+        },
+      }),
+    ).toEqual({
+      byThreadKey: {
+        "env-1:thread-A": {
+          isOpen: true,
+          activeSurfaceId: id,
+          surfaces: [
+            {
+              id,
+              kind: "pull-request",
+              projectId: "project-a",
+              repository: "pingdotgg/t3code",
+              number: 4909,
+            },
+          ],
+        },
+      },
+      threadPanelVisibilityByThreadKey: {},
+    });
+  });
+
+  it("drops the pull-request list's shared panel so a restart opens the page fresh", () => {
+    const id = pullRequestSurfaceId({
+      projectId: "project-a",
+      repository: "pingdotgg/t3code",
+      number: 4909,
+    });
+    const panelState = {
+      isOpen: true,
+      activeSurfaceId: id,
+      surfaces: [
+        {
+          id,
+          kind: "pull-request" as const,
+          projectId: "project-a",
+          repository: "pingdotgg/t3code",
+          number: 4909,
+        },
+      ],
+    };
+    expect(
+      migratePersistedRightPanelState({
+        byThreadKey: {
+          "env-1:pull-requests-panel": panelState,
+          "env-1:thread-A": panelState,
+        },
+      }),
+    ).toEqual({
+      byThreadKey: { "env-1:thread-A": panelState },
+      threadPanelVisibilityByThreadKey: {},
+    });
+  });
+
+  it.each([
+    { kind: "plan", isOpen: true },
+    { kind: "agents", isOpen: true },
+    { kind: "agents", isOpen: false },
+  ])("drops $kind with isOpen=$isOpen and falls back", ({ kind, isOpen }) => {
+    expect(
+      migratePersistedRightPanelState({
+        byThreadKey: {
+          "env-1:thread-A": {
+            isOpen,
+            activeSurfaceId: kind,
+            surfaces: [{ id: kind, kind }],
+          },
+          "env-1:thread-B": {
+            isOpen,
+            activeSurfaceId: kind,
+            surfaces: [
+              { id: kind, kind },
+              { id: "diff", kind: "diff" },
+            ],
+          },
+        },
+      }),
+    ).toEqual({
+      byThreadKey: {
+        "env-1:thread-A": {
+          isOpen: false,
+          activeSurfaceId: null,
+          surfaces: [],
+        },
+        "env-1:thread-B": {
+          isOpen,
+          activeSurfaceId: "diff",
+          surfaces: [{ id: "diff", kind: "diff" }],
+        },
+      },
+      threadPanelVisibilityByThreadKey: {},
+    });
+  });
+
+  it("persists inline preference without restoring an open popover", () => {
+    expect(
+      migratePersistedRightPanelState({
+        threadPanelVisibilityByThreadKey: {
+          "env-1:thread-A": { inlineOpen: false, popoverOpen: true },
+          "env-1:thread-B": { inlineOpen: true, popoverOpen: true },
+        },
+      }),
+    ).toEqual({
+      byThreadKey: {},
+      threadPanelVisibilityByThreadKey: {
+        "env-1:thread-A": { inlineOpen: false, popoverOpen: false },
+      },
+    });
+  });
+
+  it("closes the popover atomically when the real right panel opens", () => {
+    useRightPanelStore.getState().setThreadPanelOpen(refA, "popover", true);
+    useRightPanelStore.getState().open(refA, "diff");
+
+    const visibility = useRightPanelStore.getState().threadPanelVisibilityByThreadKey;
+    expect(selectThreadPanelOpen(visibility, refA, "inline")).toBe(true);
+    expect(selectThreadPanelOpen(visibility, refA, "popover")).toBe(false);
+  });
+
+  it("keeps an open popover visible by promoting it to inline when the real panel closes", () => {
+    const store = useRightPanelStore.getState();
+    store.open(refA, "diff");
+    store.setThreadPanelOpen(refA, "inline", false);
+    store.setThreadPanelOpen(refA, "popover", true);
+    store.close(refA);
+
+    const visibility = useRightPanelStore.getState().threadPanelVisibilityByThreadKey;
+    expect(selectThreadPanelOpen(visibility, refA, "inline")).toBe(true);
+    expect(selectThreadPanelOpen(visibility, refA, "popover")).toBe(true);
+  });
+
+  it("opens workspace-root links as the singleton files explorer", () => {
+    const store = useRightPanelStore.getState();
+    store.openFile(refA, "README.md");
+    store.openFile(refA, ".");
+    store.openFile(refA, ".");
+    const state = selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA);
+    expect(state.activeSurfaceId).toBe("files");
+    expect(state.surfaces.map((surface) => surface.id)).toEqual(["file:README.md", "files"]);
+    store.closeSurface(refA, "files");
+    expect(
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA).activeSurfaceId,
+    ).toBe("file:README.md");
+    store.openFile(refA, ".");
+    expect(
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA).activeSurfaceId,
+    ).toBe("files");
   });
 
   it("walks a folder browser up and back down in one tab", () => {
@@ -788,8 +1014,8 @@ describe("rightPanelStore", () => {
   });
 
   it("tracks one surface per pull request", () => {
-    const first = { projectId: "project-a", repository: "pingdotgg/t2code", number: 4909 };
-    const second = { projectId: "project-a", repository: "pingdotgg/t2code", number: 4910 };
+    const first = { projectId: "project-a", repository: "ashutoshpw/t2code", number: 4909 };
+    const second = { projectId: "project-a", repository: "ashutoshpw/t2code", number: 4910 };
     useRightPanelStore.getState().openPullRequest(refA, first);
     useRightPanelStore.getState().openPullRequest(refA, second);
     const url = "https://gitlab.example.com/ashutoshpw/t2code/-/merge_requests/4909";
@@ -991,6 +1217,42 @@ describe("rightPanelStore", () => {
     store.openFile(refA, "README.md");
     store.openFile(refA, "src/preview.ts", undefined, "preview");
 
+    store.moveSurfaces(refA, ["diff"], "file:README.md");
+    expect(state().surfaces.map((surface) => surface.id)).toEqual([
+      "file:README.md",
+      "diff",
+      "file:src/preview.ts",
+    ]);
+    const stillPreview = state().surfaces.find((surface) => surface.id === "file:src/preview.ts");
+    expect(stillPreview).toBeDefined();
+    expect(isPreviewFileSurface(stillPreview!)).toBe(true);
+
+    store.moveSurfaces(refA, ["file:src/preview.ts"], "file:src/preview.ts");
+    const afterNoop = state().surfaces.find((surface) => surface.id === "file:src/preview.ts");
+    expect(afterNoop).toBeDefined();
+    expect(isPreviewFileSurface(afterNoop!)).toBe(true);
+
+    store.moveSurfaces(refA, ["file:src/preview.ts"], "file:README.md");
+    expect(state().surfaces.map((surface) => surface.id)).toEqual([
+      "file:src/preview.ts",
+      "file:README.md",
+      "diff",
+    ]);
+    const promoted = state().surfaces.find((surface) => surface.id === "file:src/preview.ts");
+    expect(promoted).toBeDefined();
+    expect(promoted).not.toHaveProperty("tabMode");
+    expect(isPreviewFileSurface(promoted!)).toBe(false);
+
+    store.openFile(refA, "src/next.ts", undefined, "preview");
+    expect(state().surfaces.map((surface) => surface.id)).toEqual([
+      "file:src/preview.ts",
+      "file:README.md",
+      "diff",
+      "file:src/next.ts",
+    ]);
+  });
+});
+
 it("takes a host-less pull request's host from its URL", () => {
   const sourcePullRequest = {
     projectId: "project-a",
@@ -1037,6 +1299,25 @@ it("takes a host-less pull request's host from its URL", () => {
   const merged = selectThreadRightPanelState(both.byThreadKey, refA);
   expect(merged.surfaces).toEqual([{ ...hosted, detailTab: "code" }]);
   expect(merged.activeSurfaceId).toBe(hosted.id);
+});
+
+it("keeps one pull request read from two servers as two tabs", () => {
+  const local = {
+    environmentId: "local",
+    projectId: "project-a",
+    repository: "pingdotgg/t3code",
+    number: 4909,
+  };
+  const remote = { ...local, environmentId: "remote" };
+
+  useRightPanelStore.getState().openPullRequest(refA, local);
+  useRightPanelStore.getState().openPullRequest(refA, remote);
+
+  const state = selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA);
+  expect(state.surfaces.map((surface) => surface.id)).toEqual([
+    pullRequestSurfaceId(local),
+    pullRequestSurfaceId(remote),
+  ]);
 });
 
 it("reuses a file preview while preserving files opened permanently", () => {
