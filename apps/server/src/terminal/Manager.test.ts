@@ -20,6 +20,7 @@ import {
   terminalSequenceEnd,
   terminalSequenceStateAfter,
   TerminalProviderInstanceNotFoundError,
+  SecretProviderId,
 } from "@t2code/contracts";
 import * as HostProcess from "@t2code/shared/HostProcess";
 import { SpawnExecutableResolution } from "@t2code/shared/shell";
@@ -44,6 +45,7 @@ import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as SynchronizedRef from "effect/SynchronizedRef";
 import * as TestClock from "effect/testing/TestClock";
+import * as Tracer from "effect/Tracer";
 import { expect, vi } from "vite-plus/test";
 
 import * as ServerConfig from "../config.ts";
@@ -54,6 +56,9 @@ import * as ProjectService from "../project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as TerminalManager from "./Manager.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
+import * as GitManager from "../git/GitManager.ts";
+import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import {
   layerThreadWorktreeRestore,
   makePrepareTerminalLaunch,
@@ -1415,7 +1420,6 @@ it.layer(
     }),
   );
 
-
   it.effect.each([true, false])(
     "attaching with stopOnSettle %s overrides the open value",
     (stopOnSettle) =>
@@ -1633,7 +1637,6 @@ it.layer(
       expect(spans - before).toBeLessThan(chunks);
     }).pipe(Effect.provide(TestClock.layer())),
   );
-
 
   // Answers process-table queries after `queryDuration`, honoring the caller's
   // timeout the way ProcessRunner's `timedOutResult` mode does.
@@ -3412,9 +3415,12 @@ it.layer(
         env: { T2CODE_SECRET: "server-only" },
         resolveProviderInstanceEnvironment: (requestedId, env) =>
           Effect.succeed({
-            ...env,
-            PROVIDER_SECRET: requestedId === providerInstanceId ? "secret-value" : "wrong",
-            CODEX_HOME: "/accounts/codex-work",
+            env: {
+              ...env,
+              PROVIDER_SECRET: requestedId === providerInstanceId ? "secret-value" : "wrong",
+              CODEX_HOME: "/accounts/codex-work",
+            },
+            unset: [],
           }),
       });
 
@@ -3473,7 +3479,6 @@ it.layer(
     ),
   );
 
-
   it.effect("expands a provider home named in any case on Windows", () =>
     Effect.gen(function* () {
       const path = yield* Path.Path;
@@ -3528,7 +3533,6 @@ it.layer(
       }),
   );
 
-
   it.effect.each([
     {
       name: "Codex home",
@@ -3563,7 +3567,7 @@ it.layer(
         env: undefined,
       });
 
-      expect(environment[variable]).toBe(path.resolve(expectedHome));
+      expect(environment.env[variable]).toBe(path.resolve(expectedHome));
     }).pipe(
       Effect.provide(
         ServerSettings.layerTest({
@@ -3585,7 +3589,7 @@ it.layer(
       let providerSecret = "first-secret";
       const { manager, ptyAdapter } = yield* createManager(5, {
         resolveProviderInstanceEnvironment: () =>
-          Effect.succeed({ PROVIDER_SECRET: providerSecret }),
+          Effect.succeed({ env: { PROVIDER_SECRET: providerSecret }, unset: [] }),
       });
 
       yield* manager.open(openInput({ providerInstanceId }));
@@ -3632,7 +3636,7 @@ it.layer(
       const { manager, ptyAdapter } = yield* createManager(5, {
         resolveProviderInstanceEnvironment: (requestedId) =>
           providerAvailable
-            ? Effect.succeed({ PROVIDER_SECRET: "secret-value" })
+            ? Effect.succeed({ env: { PROVIDER_SECRET: "secret-value" }, unset: [] })
             : Effect.fail(
                 new TerminalProviderInstanceNotFoundError({
                   providerInstanceId: ProviderInstanceId.make(requestedId),
@@ -4694,30 +4698,40 @@ it.layer(
   );
 });
 
-  it.effect("checks permission for a write after a pending paste finishes", () =>
-    Effect.gen(function* () {
-      const { manager, ptyAdapter } = yield* createManager();
-      const target = { threadId: "thread-1", terminalId: DEFAULT_TERMINAL_ID };
-      yield* manager.open(openInput());
-      const process = ptyAdapter.processes[0]!;
-      process.onKill = () => process.emitExit({ exitCode: 0, signal: 0 });
-      yield* manager.write({ ...target, data: "first", plainWrite: "start" }, "paste");
-      let permitted = true;
-      const canWrite = Effect.sync(() => permitted);
-      const pending = yield* manager
-        .writeAuthorized({ ...target, data: "guarded" }, canWrite)
-        .pipe(Effect.forkScoped({ startImmediately: true }));
-      expect(process.writes).toEqual(["first"]);
+it.effect("checks permission for a write after a pending paste finishes", () =>
+  Effect.gen(function* () {
+    const { manager, ptyAdapter } = yield* createManager();
+    const target = { threadId: "thread-1", terminalId: DEFAULT_TERMINAL_ID };
+    yield* manager.open(openInput());
+    const process = ptyAdapter.processes[0]!;
+    process.onKill = () => process.emitExit({ exitCode: 0, signal: 0 });
+    yield* manager.write({ ...target, data: "first", plainWrite: "start" }, "paste");
+    let permitted = true;
+    const canWrite = Effect.sync(() => permitted);
+    const pending = yield* manager
+      .writeAuthorized({ ...target, data: "guarded" }, canWrite)
+      .pipe(Effect.forkScoped({ startImmediately: true }));
+    expect(process.writes).toEqual(["first"]);
 
-      permitted = false;
-      yield* manager.write({ ...target, data: "last", plainWrite: "end" }, "paste");
+    permitted = false;
+    yield* manager.write({ ...target, data: "last", plainWrite: "end" }, "paste");
 
-      expect(yield* Fiber.join(pending)).toBe(false);
-      expect(process.writes).toEqual(["first", "last"]);
+    expect(yield* Fiber.join(pending)).toBe(false);
+    expect(process.writes).toEqual(["first", "last"]);
 
-      permitted = true;
-      expect(yield* manager.writeAuthorized({ ...target, data: "guarded" }, canWrite)).toBe(true);
-      expect(process.writes).toEqual(["first", "last", "guarded"]);
-    }).pipe(Effect.provide(TestClock.layer())),
-  );
-
+    permitted = true;
+    expect(yield* manager.writeAuthorized({ ...target, data: "guarded" }, canWrite)).toBe(true);
+    expect(process.writes).toEqual(["first", "last", "guarded"]);
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        TestClock.layer(),
+        NodeServices.layer,
+        NodeCrypto.layer,
+        ProcessRunner.layer.pipe(
+          Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+        ),
+      ),
+    ),
+  ),
+);

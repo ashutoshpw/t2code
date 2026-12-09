@@ -1997,7 +1997,7 @@ export const readAntigravityChildrenAtWork = Effect.fn("readAntigravityChildrenA
 
 /**
  * `invoke_subagent` children of the session still at work, keyed by their launching tool call id.
- * Children outlive T3's process and the run that launched them; agy resumes them after a restart
+ * Children outlive T2's process and the run that launched them; agy resumes them after a restart
  * and wakes them on `send_message`, so a later run adopts them from these records.
  */
 export const readAntigravityDetachedChildrenAtWork = Effect.fn(

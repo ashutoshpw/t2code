@@ -10,6 +10,7 @@ import {
 import { flushSync } from "react-dom";
 import {
   ArchiveIcon,
+  CalendarClockIcon,
   FlaskConicalIcon,
   BotIcon,
   PlugIcon,

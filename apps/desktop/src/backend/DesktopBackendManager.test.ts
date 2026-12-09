@@ -30,6 +30,8 @@ import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import * as NetService from "@t2code/shared/Net";
+
 import * as DesktopBackendManager from "./DesktopBackendManager.ts";
 import * as DesktopObservability from "../app/DesktopObservability.ts";
 import * as DesktopTelemetryPublisher from "../telemetry/DesktopTelemetryPublisher.ts";
@@ -180,6 +182,7 @@ function makeTestInstance(input: MakeInstanceInput) {
     }),
     input.spawnerLayer,
     input.httpClientLayer ?? layerHealthyHttpClient,
+    Layer.mock(NetService.NetService, {}),
     Layer.succeed(DesktopObservability.DesktopBackendOutputLogFactory, {
       forInstance: () => Effect.succeed(stubLog),
     } satisfies DesktopObservability.DesktopBackendOutputLogFactory["Service"]),
@@ -470,7 +473,16 @@ describe("DesktopBackendManager", () => {
             Effect.andThen(Deferred.await(finishRecording)),
             Effect.as(Ref.set(forgotten, true)),
           ),
-      }).pipe(Effect.provide(Layer.merge(layerSpawner, layerHealthyHttpClient)), Effect.forkChild);
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            layerSpawner,
+            layerHealthyHttpClient,
+            Layer.mock(NetService.NetService, {}),
+          ),
+        ),
+        Effect.forkChild,
+      );
 
       yield* Deferred.await(recording);
       yield* TestClock.adjust(Duration.seconds(2));
@@ -504,7 +516,16 @@ describe("DesktopBackendManager", () => {
       const exit = yield* DesktopBackendManager.runBackendProcess({
         ...baseConfig,
         desktopTelemetryStream: Stream.empty,
-      }).pipe(Effect.scoped, Effect.provide(Layer.merge(layerSpawner, layerHealthyHttpClient)));
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          Layer.mergeAll(
+            layerSpawner,
+            layerHealthyHttpClient,
+            Layer.mock(NetService.NetService, {}),
+          ),
+        ),
+      );
 
       assert.deepEqual(exit, { code: Option.none(), reason: "killed by SIGKILL" });
     }),
@@ -534,7 +555,16 @@ describe("DesktopBackendManager", () => {
         ...baseConfig,
         desktopTelemetryStream: Stream.empty,
         onExitObserved: () => Deferred.succeed(exitObserved, void 0).pipe(Effect.asVoid),
-      }).pipe(Effect.provide(Layer.merge(layerSpawner, layerHealthyHttpClient)), Effect.forkChild);
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            layerSpawner,
+            layerHealthyHttpClient,
+            Layer.mock(NetService.NetService, {}),
+          ),
+        ),
+        Effect.forkChild,
+      );
 
       yield* Deferred.await(exitObserved);
       assert.isUndefined(runFiber.pollUnsafe());
@@ -786,7 +816,12 @@ describe("DesktopBackendManager", () => {
               Effect.sync(() => {
                 readinessTimeoutCount += 1;
               }),
-          }).pipe(Effect.provide(Layer.merge(layerSpawner, layerHttp)), Effect.forkChild);
+          }).pipe(
+            Effect.provide(
+              Layer.mergeAll(layerSpawner, layerHttp, Layer.mock(NetService.NetService, {})),
+            ),
+            Effect.forkChild,
+          );
 
           yield* Deferred.await(firstProbe);
           assert.equal(readyCount, 0);

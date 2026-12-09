@@ -74,7 +74,7 @@ export interface ProviderMaintenanceRunnerShape {
 export class ProviderMaintenanceRunner extends Context.Service<
   ProviderMaintenanceRunner,
   ProviderMaintenanceRunnerShape
->()("@t2code/cli/provider/providerMaintenanceRunner") {}
+>()("t2/provider/providerMaintenanceRunner") {}
 
 class ProviderMaintenanceCommandError extends Schema.TaggedError<ProviderMaintenanceCommandError>()(
   "ProviderMaintenanceCommandError",
@@ -233,7 +233,7 @@ const runProviderMaintenanceCommandWithSpawner = Effect.fn("ProviderMaintenanceR
   },
 );
 
-function splitOutputLines(
+export function splitOutputLines(
   partialLine: string,
   text: string,
 ): { readonly lines: ReadonlyArray<string>; readonly partialLine: string } {
@@ -241,7 +241,7 @@ function splitOutputLines(
   return { partialLine: (parts.pop() ?? "").slice(-UPDATE_PARTIAL_LINE_MAX_LENGTH), lines: parts };
 }
 
-function toProgressLine(line: string): string | null {
+export function toProgressLine(line: string): string | null {
   if (/\x1b(?:\[[0-9]*)?$/.test(line)) {
     return null;
   }
@@ -717,7 +717,7 @@ export const make = Effect.fn("ProviderMaintenanceRunner.make")(function* () {
                             rechecked.advisory?.status === "unsupported"
                           ) {
                             postDrainFailure =
-                              "The latest provider version is incompatible with this T3 Code release. Review provider settings.";
+                              "The latest provider version is incompatible with this T2 Code release. Review provider settings.";
                             return MANAGED_UPDATE_SUCCEEDED;
                           }
                         }

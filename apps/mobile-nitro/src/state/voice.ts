@@ -1,5 +1,5 @@
-import type { PreparedConnection } from "@t3tools/client-runtime/connection";
-import { createRuntimeCommand } from "@t3tools/client-runtime/state/runtime";
+import type { PreparedConnection } from "@t2code/client-runtime/connection";
+import { createRuntimeCommand } from "@t2code/client-runtime/state/runtime";
 import {
   cancelEnvironmentSpeechModelDownload,
   getCloudSpeechKeys,
@@ -13,7 +13,7 @@ import {
   transcribeCloudPcm,
   transcribeEnvironmentPcm,
   VoiceTranscriptionError,
-} from "@t3tools/client-runtime/voice-input";
+} from "@t2code/client-runtime/voice-input";
 import {
   AuthOrchestrationOperateScope,
   DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
@@ -22,9 +22,9 @@ import {
   type EnvironmentId,
   type SettingsSecretValue,
   type VoiceTranscriptionDestination,
-} from "@t3tools/contracts";
-import { effectiveSpeechLanguage } from "@t3tools/shared/speech";
-import { T3Voice } from "app-t3voice";
+} from "@t2code/contracts";
+import { effectiveSpeechLanguage } from "@t2code/shared/speech";
+import { T2Voice } from "app-t2voice";
 import * as Effect from "effect/Effect";
 import { FetchHttpClient, type HttpClient } from "effect/http";
 import * as Option from "effect/Option";
@@ -45,8 +45,8 @@ import { environmentPresentations } from "./environments.ts";
 import { appAtomRegistry } from "./registry.ts";
 import { environmentSession, sessionHasScope } from "./server.ts";
 
-let nativeVoice: T3Voice | undefined;
-export const getNativeVoice = (): T3Voice => (nativeVoice ??= new T3Voice());
+let nativeVoice: T2Voice | undefined;
+export const getNativeVoice = (): T2Voice => (nativeVoice ??= new T2Voice());
 
 const storedGrant = Atom.make(Effect.promise(readVoiceGrant)).pipe(
   Atom.keepAlive,

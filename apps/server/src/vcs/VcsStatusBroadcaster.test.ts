@@ -1,3 +1,6 @@
+import * as NodeV8 from "node:v8";
+import * as NodeVM from "node:vm";
+
 import { SourceControlProviderKind } from "@t2code/contracts";
 import { assert, it, describe } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -467,7 +470,6 @@ describe("VcsStatusBroadcaster", () => {
       assert.isAtMost(retained, 20);
     }).pipe(Effect.provide(layerTestFor(state)));
   });
-
 
   it.effect("keeps a watched cwd's snapshot until its last subscriber leaves", () => {
     const state = {
@@ -3543,6 +3545,14 @@ describe("VcsStatusBroadcaster", () => {
   });
 });
 
+NodeV8.setFlagsFromString("--expose-gc");
+const collectGarbage = NodeVM.runInNewContext("gc") as () => void;
+// WeakRefs created in a job keep their targets alive until it ends.
+const eventLoopTurn = Effect.promise(
+  // oxlint-disable-next-line t2code/no-real-time-wait-in-tests -- a zero-delay macrotask boundary that ends the job holding the WeakRef targets, not a wait for time
+  () => new Promise<void>((resolve) => setImmediate(resolve)),
+);
+
 const newState = (): Parameters<typeof layerTestFor>[0] => ({
   fileSystem: FileSystem.makeNoop({ realPath: (cwd) => Effect.succeed(cwd) }),
   currentLocalStatus: baseLocalStatus,
@@ -3774,8 +3784,6 @@ it.effect(
     }).pipe(Effect.provide(layerTestFor(state)));
   },
 );
-
-
 
 it.effect("does not replay older queued branches after a new subscriber snapshot", () => {
   const state = newState();

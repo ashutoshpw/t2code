@@ -1,21 +1,21 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
-import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
-import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
-import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
-import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
+import { collectComposerModelMentions } from "@t2code/client-runtime/composer-model-mentions";
+import { queuedRunEditBlockedReason } from "@t2code/client-runtime/queued-run-edit";
+import { resolveUserMessagePresentation } from "@t2code/client-runtime/user-message";
+import type { EnvironmentId, RunId, ThreadId } from "@t2code/contracts";
+import { assistantCitationsToPlainText } from "@t2code/shared/assistantCitations";
 import {
   isAttachmentOnlyBootstrapPrompt,
   replaceComposerContextReferences,
   stripAttachmentOnlyBootstrapPrompt,
-} from "@t3tools/shared/composerContextReferences";
+} from "@t2code/shared/composerContextReferences";
 import {
   collectComposerInlineTokens,
   composerFileLinksToPlainText,
   restoreTrailingTokenSpace,
-} from "@t3tools/shared/composerInlineTokens";
-import { markdownMathRanges } from "@t3tools/shared/markdownMath";
-import { T3UIKit } from "app-t3uikit";
+} from "@t2code/shared/composerInlineTokens";
+import { markdownMathRanges } from "@t2code/shared/markdownMath";
+import { T2UIKit } from "app-t2uikit";
 import * as Cause from "effect/Cause";
 import { Atom } from "effect/reactivity";
 import { msg, plural, part } from "gt-i18n";
@@ -213,9 +213,9 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
                 }}
               >
                 <View layout={{ flex: 1, gap: 2 }}>
-                  {attribution === "t3code" ? (
+                  {attribution === "t2code" ? (
                     <Text fontSize={11} fontWeight="medium" color={theme.muted}>
-                      {m(msg("Sent by T3 Code"))}
+                      {m(msg("Sent by T2 Code"))}
                     </Text>
                   ) : null}
                   <Text
@@ -308,8 +308,8 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
   );
 }
 
-let native: T3UIKit | undefined;
-const uikit = () => (native ??= new T3UIKit());
+let native: T2UIKit | undefined;
+const uikit = () => (native ??= new T2UIKit());
 let sheet: ViewController | undefined;
 
 /** Opens the native "Queued" sheet for a thread. Its React root is created once and reused. */

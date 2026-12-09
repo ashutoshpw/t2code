@@ -55,6 +55,7 @@ import * as PullRequestService from "../pullRequest/PullRequestService.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerHttp from "../http.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
 import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
 import * as ToolFailures from "./ToolFailures.ts";
 import { advertisedJsonSchema } from "./advertisedJsonSchema.ts";
@@ -123,6 +124,9 @@ const layerPullRequestsTest = McpHttpServer.layerPullRequestsToolkit.pipe(
       Layer.mock(GitManager.GitManager)({}),
       Layer.mock(Orchestrator.OrchestratorV2)({}),
       Layer.mock(ProjectionStore.ProjectionStoreV2)({}),
+      Layer.mock(WorkspaceFolders.WorkspaceFolders)({
+        forThread: () => Effect.succeed({ folders: [], extraRoots: [] }),
+      }),
       ServerSettings.layerTest(),
       NodeServices.layer,
       NodeCrypto.layer,
@@ -2039,6 +2043,9 @@ it.effect(
                     projectId: ProjectId.make(threadId.replace("thread-", "project-")),
                   } as never),
               }),
+              Layer.mock(WorkspaceFolders.WorkspaceFolders)({
+                forThread: () => Effect.succeed({ folders: [], extraRoots: [] }),
+              }),
               NodeServices.layer,
               NodeCrypto.layer,
             ),
@@ -2152,6 +2159,9 @@ it.effect("admits an MCP request while the thread's forge lookup has not answere
             Layer.mock(ProjectionStore.ProjectionStoreV2)({
               getThreadShell: () =>
                 Effect.succeed({ projectId: ProjectId.make("project-1") } as never),
+            }),
+            Layer.mock(WorkspaceFolders.WorkspaceFolders)({
+              forThread: () => Effect.succeed({ folders: [], extraRoots: [] }),
             }),
             NodeServices.layer,
             NodeCrypto.layer,

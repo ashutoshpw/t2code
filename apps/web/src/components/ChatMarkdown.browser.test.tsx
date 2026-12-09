@@ -1785,7 +1785,9 @@ describe("ChatMarkdown host media", () => {
       },
     });
     await vi.waitFor(() =>
-      expect(screen.container.textContent).toContain(MISSING_FILE_ACCESS_MESSAGE),
+      expect(screen.container.textContent).toContain(
+        "This connection cannot read host files. Pair again with a new link to view it.",
+      ),
     );
     expect(screen.container.textContent).not.toContain("Retry video");
   });

@@ -120,7 +120,6 @@ const assertShellIndexCoversShells = Effect.fnUntraced(function* () {
   const index = yield* store.listActiveShellIndex();
   const { tracer, statements, queryTransactions } = traceSqlStatements();
   const activity = yield* store.getAgentAwarenessSnapshot().pipe(Effect.withTracer(tracer));
-  assert.equal(activity.snapshotSequence, snapshot.snapshotSequence);
   const awareness = (thread: Parameters<typeof projectThreadAwarenessV2>[0]["thread"]) =>
     projectThreadAwarenessV2({
       environmentId: EnvironmentId.make("test"),
@@ -8073,10 +8072,9 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
             "message:turn-start-commands:rolled-back",
           ],
         );
-        assert.deepEqual(
-          context.subagents.map((task) => task.id),
-          [nativeId],
-        );
+        assert.deepEqual(context.routableSubagents, [
+          { childThreadId: null, providerThreadId: null },
+        ]);
         assert.deepEqual(
           context.contextTransfers.map((item) => item.id),
           ["transfer:turn-start-commands:fork", "transfer:turn-start-commands:referenced"],

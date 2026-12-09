@@ -622,7 +622,7 @@ const runResultText = Effect.fn("cli.thread.runResultText")(function* (
 });
 
 /** The latest run's last error once it ended without completing, else null. */
-const latestRunError = Effect.fn("cli.thread.latestRunError")(function* (
+export const latestRunError = Effect.fn("cli.thread.latestRunError")(function* (
   tools: ThreadTools,
   thread: Pick<OrchestratorMcpThreadDetail, "threadId" | "status" | "latestRunId">,
 ) {
@@ -833,7 +833,7 @@ const finishRun = Effect.fn("cli.thread.finishRun")(function* (
 
 const titleGraphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-const titleFromMessage = (message: string) => {
+export const titleFromMessage = (message: string) => {
   const firstLine =
     message
       .trim()
@@ -941,7 +941,7 @@ const outputSchemaFlag = Flag.String("output-schema").pipe(
 const decodeOutputSchema = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json)),
 );
-const readOutputSchema = Effect.fn("cli.thread.readOutputSchema")(function* (
+export const readOutputSchema = Effect.fn("cli.thread.readOutputSchema")(function* (
   path: Option.Option<string>,
 ) {
   if (Option.isNone(path)) return {};
@@ -1111,7 +1111,7 @@ const answerPendingQuestion = Effect.fn("cli.thread.answerPendingQuestion")(func
   message: string,
 ) {
   const { requestIds } = yield* tools.call(
-    "t3_pending_request",
+    "t2_pending_request",
     { action: "list", threadId },
     PendingRequestList,
   );
@@ -1119,21 +1119,21 @@ const answerPendingQuestion = Effect.fn("cli.thread.answerPendingQuestion")(func
   if (requestId === undefined) return null;
   if (others.length > 0) {
     return yield* new ThreadUsageError({
-      detail: `Thread ${threadId} is waiting on ${requestIds.length} questions. Answer them in T3 Code.`,
+      detail: `Thread ${threadId} is waiting on ${requestIds.length} questions. Answer them in T2 Code.`,
     });
   }
   const { questions } = yield* tools.call(
-    "t3_pending_request",
+    "t2_pending_request",
     { action: "read", threadId, requestId },
     PendingQuestions,
   );
   if (questions.length > 1) {
     return yield* new ThreadUsageError({
-      detail: `Thread ${threadId} is waiting on ${questions.length} questions. Answer them in T3 Code.`,
+      detail: `Thread ${threadId} is waiting on ${questions.length} questions. Answer them in T2 Code.`,
     });
   }
   yield* tools.call(
-    "t3_pending_request",
+    "t2_pending_request",
     {
       action: "respond",
       threadId,
@@ -1170,7 +1170,7 @@ const threadSendCommand = Command.make("send", {
           if (requestId !== null) {
             if (flags.wait) {
               const { thread } = yield* tools.call(
-                "t3_thread_read",
+                "t2_thread_read",
                 { threadId, limit: 1, runLimit: 1 },
                 OrchestratorMcpThreadReadResult,
               );

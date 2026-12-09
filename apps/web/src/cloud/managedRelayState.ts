@@ -1,10 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   createManagedRelayQueryManager,
+  createManagedRelayT2ChatLinkRequest,
   deregisterManagedRelayEnvironment,
   ManagedRelay,
   managedRelaySessionAtom,
   readManagedRelaySnapshotState,
+  unlinkManagedRelayT2Chat,
 } from "@t2code/client-runtime/relay";
 import {
   createAtomCommandScheduler,
@@ -13,9 +15,11 @@ import {
 } from "@t2code/client-runtime/state/runtime";
 import {
   DEFAULT_MANAGED_TUNNEL_LIMIT,
+  T3CHAT_PLAN_TUNNEL_LIMITS,
   type RelayClientDeviceRecord,
   type RelayClientEnvironmentRecord,
   type RelayHostRequest,
+  type RelayT2ChatLinkResponse,
 } from "@t2code/contracts/relay";
 import type { EnvironmentId } from "@t2code/contracts";
 import * as Context from "effect/Context";
@@ -62,6 +66,25 @@ const accountSerial = {
   key: (input: { readonly accountId: string }) => input.accountId,
 } as const;
 
+export const createManagedRelayT2ChatLinkRequestCommand = createRuntimeCommand(
+  managedRelayAtomRuntime,
+  {
+    label: "web:managed-relay:create-t2chat-link-request",
+    scheduler: managedRelayMutationScheduler,
+    concurrency: accountSerial,
+    execute: (input: { readonly accountId: string }, registry) =>
+      createManagedRelayT2ChatLinkRequest(registry, input),
+  },
+);
+
+export const unlinkManagedRelayT2ChatCommand = createRuntimeCommand(managedRelayAtomRuntime, {
+  label: "web:managed-relay:unlink-t2chat",
+  scheduler: managedRelayMutationScheduler,
+  concurrency: accountSerial,
+  execute: (input: { readonly accountId: string }, registry) =>
+    unlinkManagedRelayT2Chat(registry, input),
+});
+
 export const decideManagedRelayHostRequestCommand = createRuntimeCommand(managedRelayAtomRuntime, {
   label: "web:managed-relay:decide-host-request",
   scheduler: managedRelayMutationScheduler,
@@ -84,6 +107,26 @@ export function useManagedRelayHostRequests() {
   const refresh = () => {
     if (accountId) managedRelayQueryManager.refreshHostRequests(appAtomRegistry, accountId);
   };
+  return { ...snapshot, accountId, refresh };
+}
+
+const EMPTY_T2CHAT_LINK_ATOM = Atom.make(
+  AsyncResult.success<RelayT2ChatLinkResponse>({ available: false, link: null }),
+).pipe(Atom.keepAlive, Atom.withLabel("managed-relay:web:t2chat-link:null"));
+
+export function useManagedRelayT2ChatLink() {
+  const session = useAtomValue(managedRelaySessionAtom);
+  const accountId = session?.accountId ?? null;
+  const atom = accountId
+    ? managedRelayQueryManager.t2ChatLinkAtom(accountId)
+    : EMPTY_T2CHAT_LINK_ATOM;
+  const snapshot = readManagedRelaySnapshotState(useAtomValue(atom));
+  const refresh = () => {
+    if (accountId) {
+      managedRelayQueryManager.refreshT2ChatLink(appAtomRegistry, accountId);
+    }
+  };
+
   return { ...snapshot, accountId, refresh };
 }
 
@@ -135,30 +178,56 @@ export function useManagedRelayDevices() {
   };
 }
 
-// Mirrors the relay's cap without manual overrides, which the relay does not expose.
-const MANAGED_TUNNEL_CAP = DEFAULT_MANAGED_TUNNEL_LIMIT;
+/** How this account can raise its tunnel cap: link T3 Chat, or upgrade the linked plan. */
+export type ManagedTunnelUpgrade = "link" | "pro" | "premier" | null;
 
-/** Refetches the account's environments after a tunnel changes. */
+// Mirrors the relay's cap: a manual override is exact, otherwise the T3 Chat plan raises the default.
+function managedTunnelCap(t2Chat: RelayT2ChatLinkResponse): {
+  readonly limit: number;
+  readonly upgrade: ManagedTunnelUpgrade;
+} {
+  if (t2Chat.maxTunnelsOverride !== undefined) {
+    return { limit: t2Chat.maxTunnelsOverride, upgrade: null };
+  }
+  if (!t2Chat.available) return { limit: DEFAULT_MANAGED_TUNNEL_LIMIT, upgrade: null };
+  switch (t2Chat.link?.plan) {
+    case "premier":
+      return { limit: T3CHAT_PLAN_TUNNEL_LIMITS.premier, upgrade: null };
+    case "pro":
+      return { limit: T3CHAT_PLAN_TUNNEL_LIMITS.pro, upgrade: "premier" };
+    case "free":
+      return { limit: DEFAULT_MANAGED_TUNNEL_LIMIT, upgrade: "pro" };
+    case undefined:
+      return { limit: DEFAULT_MANAGED_TUNNEL_LIMIT, upgrade: "link" };
+  }
+}
+
+/** Refetches the account's environments and T3 Chat plan after a tunnel changes. */
 export function refreshManagedTunnelUsage() {
   const accountId = appAtomRegistry.get(managedRelaySessionAtom)?.accountId;
   if (!accountId) return;
   managedRelayQueryManager.refreshEnvironments(appAtomRegistry, accountId);
+  managedRelayQueryManager.refreshT2ChatLink(appAtomRegistry, accountId);
 }
 
-/** Managed tunnels on this account. Null means still loading or failed. */
+/** Managed tunnels on this account and its cap. Null fields are still loading or failed. */
 export function useManagedTunnelUsage() {
   const environments = useManagedRelayEnvironments();
+  const t2Chat = useManagedRelayT2ChatLink();
   const used =
     environments.accountId === null
       ? null
       : (environments.data?.filter(
           (environment) => environment.endpoint.providerKind === "cloudflare_tunnel",
         ).length ?? null);
+  const cap = t2Chat.accountId !== null && t2Chat.data ? managedTunnelCap(t2Chat.data) : null;
+  const firstLoad = (query: { accountId: string | null; data: unknown; isPending: boolean }) =>
+    query.accountId !== null && query.data === null && query.isPending;
   return {
     used,
-    limit: MANAGED_TUNNEL_CAP,
-    loading:
-      environments.accountId !== null && environments.data === null && environments.isPending,
+    limit: cap?.limit ?? null,
+    upgrade: cap?.upgrade ?? null,
+    loading: firstLoad(environments) || firstLoad(t2Chat),
     refresh: refreshManagedTunnelUsage,
   };
 }

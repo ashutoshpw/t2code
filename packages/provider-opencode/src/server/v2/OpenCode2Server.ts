@@ -51,7 +51,7 @@ const generatePassword = Effect.gen(function* () {
 });
 
 /** OPENCODE_PASSWORD overrides OPENCODE_SERVER_PASSWORD; drop the inherited 1.x variable. */
-const serverEnvironment = (
+export const serverEnvironment = (
   environment: NodeJS.ProcessEnv,
   password: Redacted.Redacted,
 ): NodeJS.ProcessEnv => {

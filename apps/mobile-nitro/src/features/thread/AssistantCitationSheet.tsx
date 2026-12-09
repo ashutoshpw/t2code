@@ -6,12 +6,12 @@ import {
   type EnvironmentId,
   type MessageId,
   type ThreadId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import {
   createAssistantTextSelector,
   withAssistantCitationComment,
-} from "@t3tools/shared/assistantCitations";
-import { T3UIKit } from "app-t3uikit";
+} from "@t2code/shared/assistantCitations";
+import { T2UIKit } from "app-t2uikit";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import { useState } from "react";
@@ -71,9 +71,9 @@ type CitationSheetTarget =
 
 const sheetTargetAtom = Atom.make<CitationSheetTarget | null>(null).pipe(Atom.keepAlive);
 let sheet: ViewController | undefined;
-let native: T3UIKit | undefined;
+let native: T2UIKit | undefined;
 let sessions = 0;
-const uikit = () => (native ??= new T3UIKit());
+const uikit = () => (native ??= new T2UIKit());
 
 function presentCitationSheet(target: CitationSheetTarget, title: string) {
   appAtomRegistry.set(sheetTargetAtom, target);

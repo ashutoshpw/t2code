@@ -29,6 +29,7 @@ import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { liveThreadShell } from "../../McpToolAccess.testkit.ts";
 import * as EnvironmentHandlers from "./handlers.ts";
+import * as McpSignIn from "../../../mcpApps/McpSignIn.ts";
 import { EnvironmentToolkit } from "./tools.ts";
 
 const environmentId = EnvironmentId.make("environment:preferences");
@@ -44,6 +45,13 @@ const layerEnvironment = (overrides: {
 }) =>
   Layer.mergeAll(
     ThreadCommandExecutor.layer,
+    Layer.mock(McpSignIn.McpSignIn)({
+      // Saves as settings would; sign-in cleanup is McpSignIn's own concern, tested there.
+      saveServer: ({ name, config }) =>
+        overrides.updateSettings === undefined
+          ? Effect.die("updateSettings not mocked")
+          : overrides.updateSettings({ mcpServers: { [name]: config } }),
+    }),
     Layer.succeed(McpInvocationContext.McpInvocationContext, {
       environmentId,
       requestNamespace: "provider:preferences",

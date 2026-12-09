@@ -635,6 +635,7 @@ const layerSpaces = Layer.unwrap(
 const layerServerEnvironment = ServerEnvironment.layer.pipe(
   Layer.provideMerge(layerSpaces),
   Layer.provide(ServerSecretStore.layer),
+  Layer.provide(layerServerSettings),
 );
 
 const layerAuth = EnvironmentAuth.layer.pipe(
@@ -1276,7 +1277,7 @@ const layerMakeServer = Layer.unwrap(
               .startManagedTunnelIfOriginConfirmed(localOrigin)
               .pipe(
                 Effect.catch((cause) =>
-                  Effect.logWarning("Failed to start the confirmed T3 Connect tunnel", {
+                  Effect.logWarning("Failed to start the confirmed T2 Connect tunnel", {
                     cause,
                   }).pipe(Effect.as(false)),
                 ),
@@ -1328,7 +1329,7 @@ const layerMakeServer = Layer.unwrap(
                     Effect.tapError(() => registerAfterLink),
                     Effect.tap((linked) =>
                       linked
-                        ? Effect.logInfo("T3 Connect host request linked").pipe(
+                        ? Effect.logInfo("T2 Connect host request linked").pipe(
                             Effect.andThen(registerAfterLink),
                           )
                         : Effect.void,

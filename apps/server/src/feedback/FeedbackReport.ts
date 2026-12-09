@@ -128,7 +128,7 @@ export class FeedbackStorageError extends Schema.TaggedError<FeedbackStorageErro
 export const FEEDBACK_CLI_CLIENT_LABEL = "t2 feedback cli";
 
 /** Listed `t2` command paths a report may name. */
-const T2_CLI_COMMANDS: ReadonlyArray<string> = [
+export const T2_CLI_COMMANDS: ReadonlyArray<string> = [
   "t2",
   "t2 help",
   "t2 serve",

@@ -560,6 +560,9 @@ const cleanupFixture = (
       Effect.provideService(PendingSettleScripts.PendingSettleScripts, {
         has: (threadId) => pendingSettleThreadIds.includes(threadId),
         track: () => (effect) => effect,
+        unstarted: [],
+        enqueue: () => Effect.void,
+        settle: () => Effect.void,
       }),
       Effect.provideService(ServerActivation, Deferred.await(activated)),
       Effect.provideService(TaskFolders.TaskFolders, {
@@ -5074,10 +5077,13 @@ describe("settled worktree rechecks", () => {
             }),
           remove: (input) =>
             Effect.gen(function* () {
-              const verdict = yield* input.inspect!({
-                worktreePath: fixture.worktree,
-                repositoryPath: fixture.repo,
-              });
+              const verdict = yield* input.inspect!(
+                {
+                  worktreePath: fixture.worktree,
+                  repositoryPath: fixture.repo,
+                },
+                "remove",
+              );
               return {
                 removed: [],
                 kept:

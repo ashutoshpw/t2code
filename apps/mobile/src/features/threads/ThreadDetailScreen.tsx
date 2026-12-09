@@ -1060,8 +1060,6 @@ function ThreadDetailBody(
       historyForJump.gaps.length > 0 ||
       historyForJump.hasDeferredTurnWork);
   // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- requests earlier history from the server until the jump target message loads, or ends the jump
-    (historyForJump.hasMoreHistory || historyForJump.gaps.length > 0);
-  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- requests earlier history from the server until the jump target message loads, or ends the jump
   useEffect(() => {
     if (jumpMessageId === null || jumpMessageLoaded || contentPresentationKind !== "ready") return;
     if (historyForJump?.loading) return;

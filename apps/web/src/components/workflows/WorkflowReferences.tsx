@@ -47,7 +47,7 @@ function referenceGlyph(reference: Shown) {
   return { Icon: LinkIcon, toneClassName: "text-muted-foreground" };
 }
 
-function WorkflowReferenceMark({ reference }: { readonly reference: Shown }) {
+export function WorkflowReferenceMark({ reference }: { readonly reference: Shown }) {
   const glyph = referenceGlyph(reference);
   return <glyph.Icon aria-hidden className={cn("size-3 shrink-0", glyph.toneClassName)} />;
 }

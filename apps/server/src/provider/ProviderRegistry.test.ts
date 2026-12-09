@@ -2592,10 +2592,11 @@ it.layer(
                 refresh: Ref.update(probes, (count) => count + 1).pipe(
                   Effect.andThen(Ref.get(snapshotRef)),
                 ),
-                refreshUsage: Ref.update(snapshotRef, (current) => ({
-                  ...current,
-                  usageLimits: { checkedAt: "2026-06-10T00:05:00.000Z", windows: [] },
-                })),
+                refreshUsage: () =>
+                  Ref.update(snapshotRef, (current) => ({
+                    ...current,
+                    usageLimits: { checkedAt: "2026-06-10T00:05:00.000Z", windows: [] },
+                  })),
                 streamChanges: Stream.empty,
                 applyUsageLimits: () => Effect.void,
               },
