@@ -1,27 +1,24 @@
 import {
   type ActiveTurnComposerAction,
   resolveComposerDispatchMode,
-} from "@t3tools/client-runtime/state/composer-dispatch";
+} from "@t2code/client-runtime/state/composer-dispatch";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
-import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { createEnvironmentProjectAtoms } from "@t3tools/client-runtime/state/projects";
+import { parseScopedThreadKey, scopedThreadKey } from "@t2code/client-runtime/environment";
+import { createEnvironmentProjectAtoms } from "@t2code/client-runtime/state/projects";
 import {
   createSteadyShellAtoms,
   type EnvironmentProject,
-} from "@t3tools/client-runtime/state/shell";
-import { createChildThreadApprovalsAtom } from "@t3tools/client-runtime/state/thread-requests";
+} from "@t2code/client-runtime/state/shell";
+import { createChildThreadApprovalsAtom } from "@t2code/client-runtime/state/thread-requests";
 import {
   createEnvironmentThreadDetailAtoms,
   createEnvironmentThreadShellAtoms,
   createEnvironmentThreadStateAtoms,
-  createOlderSettledThreadAtoms,
   createThreadEnvironmentAtoms,
   createThreadFamilyAtoms,
   resolveListedAncestorThreadRef,
-  unloadedOlderSettledCount,
-} from "@t3tools/client-runtime/state/threads";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+} from "@t2code/client-runtime/state/threads";
+import { runAtomCommand } from "@t2code/client-runtime/state/runtime";
 import {
   type ChatAttachment,
   type EnvironmentId,
@@ -31,10 +28,9 @@ import {
   type ProjectId,
   type RuntimeMode,
   type ThreadId,
-} from "@t3tools/contracts";
-import { restoreAttachmentOnlyBootstrapPrompt } from "@t3tools/shared/composerContextReferences";
-import { draftModelPickMatchesThread, modelSelectionsEqual } from "@t3tools/shared/model";
-import * as Option from "effect/Option";
+} from "@t2code/contracts";
+import { restoreAttachmentOnlyBootstrapPrompt } from "@t2code/shared/composerContextReferences";
+import { modelSelectionsEqual } from "@t2code/shared/model";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import { createForegroundReturnTracker } from "../connection/appStateWakeups.ts";
@@ -47,32 +43,6 @@ import { appAtomRegistry } from "./registry.ts";
 import { serverEnvironment } from "./server.ts";
 
 export const environmentThreads = createEnvironmentThreadStateAtoms(connectionAtomRuntime);
-export const olderSettledThreads = createOlderSettledThreadAtoms(
-  connectionAtomRuntime,
-  environmentShell.stateAtom,
-);
-
-/** Threads of these projects the shell left out (older settled threads), for a removal confirm. */
-export function readUnloadedThreadCount(
-  members: ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly id: ProjectId }>,
-  threads: ReadonlyArray<EnvironmentThreadShell>,
-): number {
-  return unloadedOlderSettledCount({
-    olderSettled: (environmentId) =>
-      appAtomRegistry.get(olderSettledThreads.olderSettledAtom(environmentId)),
-    scopes: [...new Set(members.map((member) => member.environmentId))].map((environmentId) => ({
-      environmentId,
-      projectIds: members.flatMap((member) =>
-        member.environmentId === environmentId ? [member.id] : [],
-      ),
-    })),
-    threads: threads.filter((thread) =>
-      members.some(
-        (member) => member.environmentId === thread.environmentId && member.id === thread.projectId,
-      ),
-    ),
-  });
-}
 
 /**
  * New threads still in the outbox, by scoped key. The server has not created them, and a thread
@@ -316,33 +286,6 @@ export function releaseSavedModelPick(ref: ThreadRef, saved: ModelSelection) {
       ? rest
       : { ...rest, modelSelection: current },
   );
-}
-
-// A successful answer may have steered a running turn instead of consuming the pick.
-// Wait for its commit in the live shell, even if the user has left the thread.
-export function reconcileAnswerModel(ref: ThreadRef, pick: ModelSelection, sequence: number) {
-  const outcome = Atom.make((get) => {
-    if (get(composerSettingsAtom(ref)).modelSelection !== pick) return "superseded";
-    const shell = get(environmentShell.stateValueAtom(ref.environmentId));
-    const snapshot = Option.getOrNull(shell.snapshot);
-    if (
-      shell.status !== "live" ||
-      !snapshot ||
-      snapshot.snapshotSequence < sequence ||
-      get(threadEnvironment.pendingThreadIdsAtom(ref.environmentId)).has(ref.threadId)
-    )
-      return "pending";
-    const saved = snapshot.threads.find((thread) => thread.id === ref.threadId)?.modelSelection;
-    return saved && draftModelPickMatchesThread(pick, saved) ? "saved" : "unused";
-  });
-  const reconcile = () => {
-    const state = appAtomRegistry.get(outcome);
-    if (state === "pending") return;
-    unsubscribe();
-    if (state === "saved") releaseSavedModelPick(ref, pick);
-  };
-  const unsubscribe = appAtomRegistry.subscribe(outcome, reconcile);
-  reconcile();
 }
 
 /** The permissions the next message runs with; the server records them on the turn. */

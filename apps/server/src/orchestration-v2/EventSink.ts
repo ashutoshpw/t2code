@@ -83,7 +83,7 @@ interface ProviderBatchPublication {
   eventCount: number;
 }
 const CurrentProviderBatch = Context.Reference<ProviderBatchPublication | undefined>(
-  "@t2code/cli/orchestration-v2/EventSink/CurrentProviderBatch",
+  "t2/orchestration-v2/EventSink/CurrentProviderBatch",
   { defaultValue: () => undefined },
 );
 // Projecting `provider-thread.updated` also rewrites its app thread's row.
@@ -286,7 +286,7 @@ export interface EventSinkV2Shape {
 }
 
 export class EventSinkV2 extends Context.Service<EventSinkV2, EventSinkV2Shape>()(
-  "@t2code/cli/orchestration-v2/EventSink/EventSinkV2",
+  "t2/orchestration-v2/EventSink/EventSinkV2",
 ) {}
 
 const layerBase: Layer.Layer<

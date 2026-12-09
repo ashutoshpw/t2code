@@ -323,7 +323,7 @@ export class GitManager extends Context.Service<
       Scope.Scope
     >;
   }
->()("@t2code/cli/git/GitManager") {}
+>()("t2/git/GitManager") {}
 
 const COMMIT_TIMEOUT_MS = 10 * 60_000;
 const MAX_PROGRESS_TEXT_LENGTH = 500;
@@ -379,7 +379,7 @@ interface SharedPrLookupGitReads {
 }
 
 const prLookupGitReads = Context.Reference<SharedPrLookupGitReads | null>(
-  "@t2code/cli/GitManager/prLookupGitReads",
+  "t2/GitManager/prLookupGitReads",
   { defaultValue: () => null },
 );
 
@@ -502,7 +502,7 @@ function resolvePullRequestWorktreeLocalBranchName(
   }
 }
 
-function parseRepositoryNameWithOwnerFromRemoteUrl(
+export function parseRepositoryNameWithOwnerFromRemoteUrl(
   url: string | null,
   provider?: Pick<
     SourceControlProvider.SourceControlProvider["Service"],

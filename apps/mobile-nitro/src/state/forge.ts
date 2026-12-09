@@ -1,9 +1,9 @@
-import { errorDisplayMessage, gitCommandErrorDetail } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@t2code/client-runtime/errors";
 import {
   createIssueEnvironmentAtoms,
   createMergedIssueCandidatesAtoms,
   createMergedIssueListAtoms,
-} from "@t3tools/client-runtime/state/issues";
+} from "@t2code/client-runtime/state/issues";
 import {
   createPullRequestEnvironmentAtoms,
   createPullRequestStackAtomFamily,
@@ -11,21 +11,21 @@ import {
   patchPullRequestListEntries,
   pullRequestPendingEditsAtom,
   withObservedPullRequestMergeability,
-} from "@t3tools/client-runtime/state/pull-requests";
+} from "@t2code/client-runtime/state/pull-requests";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+} from "@t2code/client-runtime/state/runtime";
+import { sourceControlClients } from "@t2code/client-runtime/source-control-clients";
 import type {
   EnvironmentId,
   ProjectId,
   PullRequestListEntry,
   PullRequestListInput,
   PullRequestSummary,
-} from "@t3tools/contracts";
-import { SourceControlProviderKind } from "@t3tools/contracts";
+} from "@t2code/contracts";
+import { SourceControlProviderKind } from "@t2code/contracts";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -274,18 +274,18 @@ export function commandError(
     return resolve(msg("The connection dropped before this finished."));
   }
   const cause = squashAtomCommandFailure(result);
-  // A Git failure's own message leads with the internal operation and folder.
-  const gitDetail = gitCommandErrorDetail(cause);
-  if (gitDetail !== null) return gitDetail;
   return cause instanceof Error
     ? (errorDisplayMessage(cause, resolve) ?? cause.message)
     : resolve(msg("The request failed. Try again."));
 }
 
-export const mergedIssueLists = createMergedIssueListAtoms(issues);
+export const mergedIssueLists = createMergedIssueListAtoms(issues, formatQueryError);
 
 /** The labels and people of every scope an issue list filter covers. */
-export const mergedIssueCandidates = createMergedIssueCandidatesAtoms(issues.candidates);
+export const mergedIssueCandidates = createMergedIssueCandidatesAtoms(
+  issues.candidates,
+  formatQueryError,
+);
 
 export interface ForgeEnvironment {
   readonly environmentId: EnvironmentId;

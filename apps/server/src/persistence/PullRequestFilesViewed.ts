@@ -35,7 +35,7 @@ export interface SetPullRequestFilesViewedInput extends PullRequestFilesViewedSc
   readonly viewedAt: string;
 }
 
-const MAX_FILES_VIEWED_ROWS = 500;
+export const MAX_FILES_VIEWED_ROWS = 500;
 
 export interface PullRequestFilesViewedPage {
   readonly files: ReadonlyArray<PullRequestFileViewedMark>;
@@ -52,7 +52,7 @@ export class PullRequestFilesViewedRepository extends Context.Service<
       input: SetPullRequestFilesViewedInput,
     ) => Effect.Effect<void, PullRequestFilesViewedRepositoryError>;
   }
->()("@t2code/cli/persistence/PullRequestFilesViewed/PullRequestFilesViewedRepository") {}
+>()("t2/persistence/PullRequestFilesViewed/PullRequestFilesViewedRepository") {}
 
 function toSqlOrDecodeError(sqlOperation: string, decodeOperation: string) {
   return (cause: unknown): PullRequestFilesViewedRepositoryError =>

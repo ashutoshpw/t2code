@@ -1,28 +1,22 @@
 import { useAtomValue } from "@effect/atom-react";
-import { isPendingUserInputOptionSelected } from "@t3tools/client-runtime/state/pending-user-input";
+import { isPendingUserInputOptionSelected } from "@t2code/client-runtime/state/pending-user-input";
 import {
   approvalTextParts,
   FULL_ACCESS_OVERRIDE_QUESTION,
   fullAccessOverrideExplanation,
-  PROJECT_APPROVAL_LABEL,
   PUSH_HOOKS_APPROVAL_QUESTION,
   pushHooksApprovalRows,
   type ThreadPendingApproval,
   type ThreadPendingUserInput,
-} from "@t3tools/client-runtime/state/thread-requests";
-import { buildPendingUserInputAnswers } from "@t3tools/client-runtime/state/pending-user-input";
-import {
-  AuthSettingsWriteScope,
-  type ProviderApprovalOption,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t2code/client-runtime/state/thread-requests";
+import { buildPendingUserInputAnswers } from "@t2code/client-runtime/state/pending-user-input";
+import type { ProviderApprovalOption, ScopedThreadRef } from "@t2code/contracts";
 import { msg, plural, part as gtPart } from "gt-i18n";
 import { isLiquidGlassSupported } from "nitro-ui-glass";
 import { useState } from "react";
 import { ScrollView, ScrollViewContent, Text, TextInput, View } from "nitro-ui-renderer";
 
-import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
-import { useEnvironmentScope } from "../../state/server.ts";
+import { useMessages } from "../../i18n/messages.ts";
 import {
   dismissUserInput,
   respondingRequestsAtom,
@@ -178,12 +172,7 @@ export function PendingApprovalCard(props: {
 }) {
   const theme = useTheme();
   const m = useMessages();
-  const locale = useFormattingLocale();
   const { approval } = props;
-  const canRememberApproval = useEnvironmentScope(
-    props.threadRef.environmentId,
-    AuthSettingsWriteScope,
-  );
   const responding = useAtomValue(respondingRequestsAtom)[approval.requestId] === true;
   const [explanationOpen, setExplanationOpen] = useState(false);
   const options: ReadonlyArray<ProviderApprovalOption> = approval.options ?? [
@@ -226,7 +215,7 @@ export function PendingApprovalCard(props: {
             <>
               <Text fontSize={12} lineHeight={18} color={theme.warningForeground}>
                 {m(
-                  msg`${plural({ count: detail.hiddenLength }, { one: gtPart`… ${{ hidden: detail.hiddenLength.toLocaleString(locale) }} character in the middle is not shown.`, other: gtPart`… ${{ hidden: detail.hiddenLength.toLocaleString(locale) }} characters in the middle are not shown.` })} The text ends with:`,
+                  msg`${plural({ count: detail.hiddenLength }, { one: gtPart`… ${{ hidden: detail.hiddenLength.toLocaleString() }} character in the middle is not shown.`, other: gtPart`… ${{ hidden: detail.hiddenLength.toLocaleString() }} characters in the middle are not shown.` })} The text ends with:`,
                 )}
               </Text>
               <ApprovalTextScroll text={detailText(detail.tail)} />
@@ -262,26 +251,24 @@ export function PendingApprovalCard(props: {
         </Text>
       ) : null}
       <View layout={{ gap: 8 }}>
-        {options
-          .filter((option) => option.scope !== "project" || canRememberApproval)
-          .map((option) => (
-            <Button
-              key={option.decision}
-              label={option.scope === "project" ? m(PROJECT_APPROVAL_LABEL) : option.label}
-              tone={
-                option.decision === "accept"
-                  ? "primary"
-                  : option.decision === "decline"
-                    ? "danger"
-                    : "secondary"
-              }
-              disabled={!canRespond || responding || !props.canOperate}
-              onPress={() =>
-                void respondToApproval(props.threadRef, approval.requestId, option.decision)
-              }
-              fullWidth
-            />
-          ))}
+        {options.map((option) => (
+          <Button
+            key={option.decision}
+            label={option.label}
+            tone={
+              option.decision === "accept"
+                ? "primary"
+                : option.decision === "decline"
+                  ? "danger"
+                  : "secondary"
+            }
+            disabled={!canRespond || responding || !props.canOperate}
+            onPress={() =>
+              void respondToApproval(props.threadRef, approval.requestId, option.decision)
+            }
+            fullWidth
+          />
+        ))}
       </View>
       {props.canOperate ? null : (
         <Text fontSize={12} color={theme.muted}>

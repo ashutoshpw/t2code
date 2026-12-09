@@ -851,7 +851,7 @@ function rankByTierThenRecency<Entry extends PullRequestListEntry>(
   });
 }
 
-function rankPullRequestsBlockedOnAuthor<Entry extends PullRequestListEntry>(
+export function rankPullRequestsBlockedOnAuthor<Entry extends PullRequestListEntry>(
   entries: ReadonlyArray<Entry>,
 ): ReadonlyArray<Entry> {
   return rankByTierThenRecency(entries, pullRequestAuthorPriority);

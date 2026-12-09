@@ -39,7 +39,6 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -67,7 +66,7 @@ export class AgentAwarenessRelay extends Context.Service<
     readonly requestCatchUp: () => Effect.Effect<void>;
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
   }
->()("@t2code/cli/relay/AgentAwarenessRelay") {}
+>()("t2/relay/AgentAwarenessRelay") {}
 
 function eventThreadId(event: OrchestrationV2DomainEvent): ThreadId {
   return event.threadId;
@@ -578,7 +577,7 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
     const now = yield* Clock.currentTimeMillis;
     if (now < publishPausedUntilMs) return;
     publishPausedUntilMs = now + retryAfterSeconds * 1_000;
-    yield* Effect.logWarning("T3 Connect is rate limiting agent activity; pausing publishes", {
+    yield* Effect.logWarning("T2 Connect is rate limiting agent activity; pausing publishes", {
       retryAfterSeconds,
     });
     yield* Effect.sleep(retryAfterSeconds * 1_000).pipe(
@@ -966,7 +965,7 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
         ) {
           rejectedEnvironmentCredential = rejectedCredential;
           return Effect.logWarning(
-            "T3 Connect rejected this environment's link; agent activity publishing stops until it is linked again",
+            "T2 Connect rejected this environment's link; agent activity publishing stops until it is linked again",
           ).pipe(Effect.andThen(cancelPublishRetries));
         }
         if (Option.isSome(error) && isRelayPublishRateLimitedError(error.value)) {

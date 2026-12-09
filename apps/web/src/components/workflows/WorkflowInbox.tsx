@@ -1,11 +1,11 @@
 import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
-import { RegistryContext, useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useAtom, useAtomValue } from "@effect/atom-react";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@t2code/client-runtime/state/runtime";
 import {
   allWorkflowRunNodes,
   groupWorkflowRuns,
@@ -16,8 +16,8 @@ import {
   type WorkflowQuestionChoice,
   type WorkflowRunNode,
   withWorkflowRun,
-} from "@t3tools/client-runtime/workflows";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+} from "@t2code/client-runtime/workflows";
+import { scopeThreadRef } from "@t2code/client-runtime/environment";
 import {
   EnvironmentId,
   ThreadId,
@@ -25,8 +25,8 @@ import {
   type WorkflowRunSubject,
   WorkflowRequestError,
   type WorkflowStep,
-} from "@t3tools/contracts";
-import { useMessages, part, plural, T, useGT, Var } from "gt-react";
+} from "@t2code/contracts";
+import { part, plural, T, useGT, Var } from "gt-react";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -36,7 +36,7 @@ import {
   PanelsTopLeftIcon,
   WorkflowIcon,
 } from "lucide-react";
-import { useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -263,11 +263,7 @@ export function WorkflowInbox({
   const [answered, setAnswered] = useState<ReadonlyMap<string, Answered>>(() => new Map());
   const [pending, setPending] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [errors, setErrors] = useState<ReadonlyMap<string, string>>(() => new Map());
-  // Read on demand: only the preview shows the draft, so typing re-renders it, not the list.
-  const registry = useContext(RegistryContext);
-  const reasonFor = (key: string) =>
-    registry.get(workflowReasonsAtom(environmentId)).get(key)?.trim() ?? "";
-  const setReasons = useAtomSet(workflowReasonsAtom(environmentId));
+  const [reasons, setReasons] = useAtom(workflowReasonsAtom(environmentId));
   const [armed, setArmed] = useState<{ readonly key: string; readonly choice: string } | null>(
     null,
   );
@@ -680,7 +676,7 @@ export function WorkflowInbox({
   const submit = async (row: WorkflowInboxRow, choice: WorkflowQuestionChoice) => {
     const question = row.ask;
     if (!askOpen(question) || pending.has(question.key) || !canAnswer) return;
-    const reason = reasonFor(question.key);
+    const reason = reasons.get(question.key)?.trim() ?? "";
     if (choice.requireReason && reason === "") {
       setArmed({ key: question.key, choice: choice.value });
       reasonInput.current?.focus();
@@ -755,7 +751,7 @@ export function WorkflowInbox({
       if (choice === undefined || pending.has(ask.key)) return false;
       event.preventDefault();
       setArmed({ key: ask.key, choice: choice.value });
-      if (choice.requireReason && reasonFor(ask.key) === "") {
+      if (choice.requireReason && (reasons.get(ask.key)?.trim() ?? "") === "") {
         reasonInput.current?.focus();
       } else if (toList) {
         focusList();
@@ -897,7 +893,7 @@ export function WorkflowInbox({
           : null,
     );
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to document keys and focus for the list's shortcuts and their hints
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- subscribes to document keys and focus for the list's shortcuts and their hints
   useEffect(() => {
     // Focus that leaves for another element is told by that element's focusin.
     const later = (event: FocusEvent) => {
@@ -912,7 +908,7 @@ export function WorkflowInbox({
       document.removeEventListener("focusout", later);
     };
   }, []);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- returns DOM focus to what opened a layer once the layer has closed and that element is no longer inert or hidden
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- returns DOM focus to what opened a layer once the layer has closed and that element is no longer inert or hidden
   useEffect(() => {
     const target = refocusUnderLinked.current;
     if (target === null || target.closest("[inert],[hidden]") !== null) return;
@@ -934,7 +930,7 @@ export function WorkflowInbox({
       void list.current.scrollIndexIntoView({ index: currentIndex, animated: false });
     }
   };
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves the DOM scroller only when the picked row changes
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- moves the DOM scroller only when the picked row changes
   useEffect(scrollToPick);
   const handleListLoad = () => {
     listLoaded.current = true;
@@ -1373,7 +1369,7 @@ export function WorkflowInbox({
               error={errors.get(ask.key) ?? null}
               armed={armed?.key === ask.key ? armed.choice : null}
               canAnswer={canAnswer}
-              environmentId={environmentId}
+              reason={reasons.get(ask.key) ?? ""}
               reasonRef={reasonInput}
               steps={detail.data?.steps ?? []}
               links={links ?? { inApp: [], external: [] }}
@@ -1573,13 +1569,12 @@ function RunPhase({ node, nowMs }: { readonly node: WorkflowRunNode; readonly no
 }
 
 function RowAge({ value, nowMs }: { readonly value: string | null; readonly nowMs: number }) {
-  const m = useMessages();
   return (
     <span
       data-row-age
       className="w-16 shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums"
     >
-      {value === null ? null : formatRelativeTimeLabel(value, nowMs, m)}
+      {value === null ? null : formatRelativeTimeLabel(value, nowMs)}
     </span>
   );
 }
@@ -1594,7 +1589,7 @@ function InboxPreview({
   error,
   armed,
   canAnswer,
-  environmentId,
+  reason,
   reasonRef,
   steps,
   links,
@@ -1620,7 +1615,7 @@ function InboxPreview({
   readonly error: string | null;
   readonly armed: string | null;
   readonly canAnswer: boolean;
-  readonly environmentId: EnvironmentId;
+  readonly reason: string;
   readonly reasonRef: React.RefObject<HTMLTextAreaElement | null>;
   readonly steps: ReadonlyArray<WorkflowStep>;
   readonly links: WorkflowInboxLinks;
@@ -1641,7 +1636,6 @@ function InboxPreview({
   readonly runDetail: ReactNode;
 }) {
   const gt = useGT();
-  const reason = useAtomValue(workflowReasonsAtom(environmentId)).get(ask.key) ?? "";
   const [reasonFocused, setReasonFocused] = useState(false);
   const { view } = ask;
   const { run } = row;

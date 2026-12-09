@@ -260,8 +260,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
       }),
   );
 
-
-
   it.effect("shutdown stops waiting for a telemetry endpoint that never answers", () =>
     Effect.gen(function* () {
       const scope = yield* Scope.make();

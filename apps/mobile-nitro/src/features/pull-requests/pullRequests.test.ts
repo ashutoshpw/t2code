@@ -11,8 +11,8 @@ import {
   type PullRequestListEntry,
   type PullRequestListResult,
   SourceControlProviderKind,
-} from "@t3tools/contracts";
-import { mSource } from "gt-i18n";
+} from "@t2code/contracts";
+import { mFallback } from "gt-i18n";
 
 import {
   appendPullRequestListPage,
@@ -36,7 +36,7 @@ import {
 
 const projectId = ProjectId.make("project");
 
-function entry(number: number, updatedAt: string, repository = "t3/code"): PullRequestListEntry {
+function entry(number: number, updatedAt: string, repository = "t2/code"): PullRequestListEntry {
   return {
     provider: SourceControlProviderKind.make("github"),
     host: "github.com",
@@ -183,13 +183,13 @@ describe("pull request list pagination and stats cache", () => {
     const pr2 = entry(2, "2026-11-01T00:00:00Z");
     const listed = withListedPullRequests(EMPTY_PULL_REQUEST_STATS_CACHE, [pr1, pr2]);
     const statsInput = {
-      refs: [{ projectId, host: "github.com", repository: "t3/code", number: 1 }],
+      refs: [{ projectId, host: "github.com", repository: "t2/code", number: 1 }],
     };
     const cached = withAnsweredPullRequestStats(listed.cache, statsInput, [
       {
         projectId,
         host: "github.com",
-        repository: "t3/code",
+        repository: "t2/code",
         number: 1,
         additions: 12,
         deletions: 4,
@@ -293,13 +293,13 @@ describe("pullRequestReviewSummary", () => {
     });
     const reviewers = [{ login: "reviewer", name: null, avatarUrl: null }];
     expect(
-      pullRequestReviewSummary({ reviewers }, activity({ comments: [approval] }), mSource).title,
+      pullRequestReviewSummary({ reviewers }, activity({ comments: [approval] }), mFallback).title,
     ).toBe("Approved by reviewer");
     expect(
       pullRequestReviewSummary(
         { reviewers },
         activity({ comments: [approval], commits: [commit("late", "2026-11-01T02:00:00Z")] }),
-        mSource,
+        mFallback,
       ).title,
     ).toBe("Awaiting review");
   });

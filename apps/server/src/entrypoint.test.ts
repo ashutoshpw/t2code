@@ -5,10 +5,14 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 
+import * as HostProcess from "@t2code/shared/HostProcess";
 import { describe, expect, it } from "vite-plus/test";
 
 import { isEntrypoint } from "./entrypoint.ts";
 import { symlinksSupported } from "@t2code/shared/testing/symlinks";
+
+const binPath = NodeURL.fileURLToPath(new URL("./bin.ts", import.meta.url));
+const isLinux = HostProcess.Platform.defaultValue() === "linux";
 
 const makeTempDir = () => NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-entrypoint-test-"));
 
@@ -70,7 +74,7 @@ describe("isEntrypoint", () => {
         ].join("\n"),
       );
 
-      const cliArgs = ["serve", "--host", "127.0.0.1", "--port", "3773", "--help"];
+      const cliArgs = ["serve", "--host", "127.0.0.1", "--port", "3772", "--help"];
       const result = NodeChildProcess.spawnSync(
         process.execPath,
         ["--import", NodeURL.pathToFileURL(probePath).href, binPath, ...cliArgs],
@@ -95,7 +99,6 @@ describe("isEntrypoint", () => {
       NodeFS.rmSync(dir, { recursive: true, force: true });
     }
   });
-
 
   it("stays false for an imported module that is not the entrypoint", () => {
     const dir = makeTempDir();

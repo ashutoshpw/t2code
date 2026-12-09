@@ -1,4 +1,4 @@
-import { idleCompactionModeLabel } from "@t3tools/client-runtime/contract-labels";
+import { idleCompactionModeLabel } from "@t2code/client-runtime/contract-labels";
 import {
   DEFAULT_SERVER_SETTINGS,
   globalIdleCompaction,

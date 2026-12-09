@@ -1,14 +1,7 @@
-import {
-  T3_TOOLS_TITLE,
-  alwaysAllowedCount,
-  projectToolApprovals,
-  revokeToolApprovalWrites,
-  supportsSharedSettingsSync,
-} from "@t3tools/client-runtime/state/shared-settings";
-import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { supportsSharedSettingsSync } from "@t2code/client-runtime/state/shared-settings";
+import { runAtomCommand, squashAtomCommandFailure } from "@t2code/client-runtime/state/runtime";
 import {
   AuthSettingsWriteScope,
-  codexMcpToolApprovalKey,
   BranchNamingMode,
   DEFAULT_SERVER_SETTINGS,
   MAX_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
@@ -22,7 +15,7 @@ import {
   type ServerSettingsPatch,
   type ThreadEnvMode,
   type WorktreeSubmodules,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { msg, part, plural, type Msg } from "gt-i18n";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
@@ -95,7 +88,7 @@ const WORKSPACE_CHOICES: ReadonlyArray<Choice<ThreadEnvMode | null>> = [
   {
     value: null,
     title: msg({ context: "use the inherited value" })`Inherit`,
-    description: msg("Use the repository's t3.json, or the current checkout."),
+    description: msg("Use the repository's t2.json, or the current checkout."),
   },
   {
     value: "local",
@@ -149,7 +142,7 @@ const SUBMODULE_CHOICES: ReadonlyArray<Choice<WorktreeSubmodules | null>> = [
   {
     value: null,
     title: msg({ context: "use the inherited value" })`Inherit`,
-    description: msg("Use the repository's t3.json, or initialize recursively."),
+    description: msg("Use the repository's t2.json, or initialize recursively."),
   },
   {
     value: "recursive",
@@ -363,7 +356,7 @@ function BranchNamingSettings(props: {
         >
           <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
             {m(
-              msg`Use ${{ short: "t3" }} or ${{ slash: "t3/" }} for ${{ example: "t3/add-search" }}. Leave empty for no prefix.`,
+              msg`Use ${{ short: "t2" }} or ${{ slash: "t2/" }} for ${{ example: "t2/add-search" }}. Leave empty for no prefix.`,
             )}
           </Text>
           <View
@@ -468,9 +461,7 @@ export function ServerSettingsScreen() {
       readEnvironmentScope(target.environment.environmentId, AuthSettingsWriteScope),
     );
   const pending = pendingWrites > 0;
-  const [approvalsOpen, setApprovalsOpen] = useState(false);
-  const rememberedApprovals =
-    page === "threads" ? projectToolApprovals(targets, projectGroups) : [];
+
   const executeWrites = (
     writes: ReadonlyArray<{
       readonly environmentId: EnvironmentId;
@@ -553,7 +544,7 @@ export function ServerSettingsScreen() {
     return (
       <View layout={{ flex: 1 }}>
         {navBar}
-        <SettingsPage lazy>
+        <SettingsPage>
           <Note>
             {projectSelected
               ? m(msg("Select a project with a checkout on a connected environment."))
@@ -668,7 +659,7 @@ export function ServerSettingsScreen() {
   return (
     <View layout={{ flex: 1 }}>
       {navBar}
-      <SettingsPage lazy>
+      <SettingsPage>
         {canWrite ? null : (
           <Note>
             {m(
@@ -809,59 +800,6 @@ export function ServerSettingsScreen() {
               </GroupedSection>
             ) : null}
           </>
-        ) : null}
-
-        {rememberedApprovals.length > 0 ? (
-          <GroupedSection>
-            <GroupedRow
-              icon="wrench.and.screwdriver"
-              title={m(T3_TOOLS_TITLE)}
-              detail={m(alwaysAllowedCount(rememberedApprovals.length))}
-              accessory={
-                <Icon
-                  name={approvalsOpen ? "chevron.down" : "chevron.right"}
-                  size={14}
-                  color={theme.chevron}
-                />
-              }
-              onPress={() => setApprovalsOpen(!approvalsOpen)}
-            />
-            {approvalsOpen
-              ? rememberedApprovals.map((entry) => {
-                  const { approval, environmentId, detail } = entry;
-                  return (
-                    <GroupedRow
-                      key={JSON.stringify([environmentId, codexMcpToolApprovalKey(approval)])}
-                      title={approval.tool}
-                      subtitle={detail}
-                      accessory={
-                        <Button
-                          label={m(msg("Revoke"))}
-                          tone="secondary"
-                          disabled={
-                            pending || !readEnvironmentScope(environmentId, AuthSettingsWriteScope)
-                          }
-                          onPress={() => executeWrites(revokeToolApprovalWrites([entry]))}
-                        />
-                      }
-                    />
-                  );
-                })
-              : null}
-            {approvalsOpen ? (
-              <GroupedRow
-                title={m(msg("Reset all"))}
-                tint={theme.danger}
-                disabled={
-                  pending ||
-                  !rememberedApprovals.every(({ environmentId }) =>
-                    readEnvironmentScope(environmentId, AuthSettingsWriteScope),
-                  )
-                }
-                onPress={() => executeWrites(revokeToolApprovalWrites(rememberedApprovals))}
-              />
-            ) : null}
-          </GroupedSection>
         ) : null}
 
         {page === "source-control" ? (

@@ -1,27 +1,22 @@
-import {
-  DEFAULT_THREAD_SWIPES,
-  ThreadSwipePreferences,
-} from "@t3tools/client-runtime/state/thread-list";
-import { HostPressureDismissal } from "@t3tools/client-runtime/host-pressure-dismissals";
+import { HostPressureDismissal } from "@t2code/client-runtime/host-pressure-dismissals";
 import {
   PullRequestListControls,
   PullRequestSavedView,
-} from "@t3tools/client-runtime/pull-request-list";
-import { SavedViewIdentity } from "@t3tools/client-runtime/saved-views";
-import { readSearchQueryHistory } from "@t3tools/client-runtime/search-query-history";
+} from "@t2code/client-runtime/pull-request-list";
+import { SavedViewIdentity } from "@t2code/client-runtime/saved-views";
+import { readSearchQueryHistory } from "@t2code/client-runtime/search-query-history";
 import {
   EnvironmentId,
   IssueInvolvement,
   IssueListSort,
   IssueListState,
-  ProjectId,
   PullRequestMergeMethod,
   SidebarProjectGroupingMode,
-} from "@t3tools/contracts";
-import { ToolCallVisibility } from "@t3tools/contracts/settings";
+} from "@t2code/contracts";
+import { ToolCallVisibility } from "@t2code/contracts/settings";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { MOBILE_THEME_IDS, type MobileThemeId } from "@t3tools/shared/mobileTheme";
+import { MOBILE_THEME_IDS, type MobileThemeId } from "@t2code/shared/mobileTheme";
 
 import { NAVIGATION_TAB_ORDER, type NavigationTab } from "../navigation/navigationTabs.ts";
 
@@ -167,6 +162,16 @@ export type MobileFontId = typeof MobileFontId.Type;
 export const MobileMonoFontId = Schema.Literals(["system", "meslo"]);
 export type MobileMonoFontId = typeof MobileMonoFontId.Type;
 
+export const AndroidNavigationStyle = Schema.Literals(["one-ui", "material"]);
+export type AndroidNavigationStyle = typeof AndroidNavigationStyle.Type;
+
+export function resolveAndroidNavigationStyle(
+  preference: AndroidNavigationStyle | null | undefined,
+  manufacturer: string | null,
+): AndroidNavigationStyle {
+  return preference ?? (manufacturer?.toLowerCase() === "samsung" ? "one-ui" : "material");
+}
+
 export function resolveMobileFontId(
   preference: MobileFontId | null | undefined,
   platformOs: string,
@@ -176,13 +181,6 @@ export function resolveMobileFontId(
 
 export const FollowUpBehavior = Schema.Literals(["queue", "steer"]);
 export type FollowUpBehavior = typeof FollowUpBehavior.Type;
-
-/** apps/mobile's reviewDefaultSection: the diff a thread without its own pick opens on. */
-export const ReviewDefaultSection = Schema.Literals([
-  "branch-range",
-  "working-tree",
-  "latest-turn",
-]);
 
 /** apps/mobile's composerEnterBehavior: what Return does in the composer with a hardware keyboard. */
 export const ComposerEnterBehavior = Schema.Literals(["send", "newline"]);
@@ -219,8 +217,6 @@ export const IssueSavedView = Schema.Struct({
   assignee: Schema.NullOr(
     Schema.Struct({ login: Schema.String, name: Schema.NullOr(Schema.String) }),
   ),
-  projectId: Schema.optional(ProjectId),
-  projectEnvironmentId: Schema.optional(EnvironmentId),
 });
 export type IssueSavedView = typeof IssueSavedView.Type;
 
@@ -256,8 +252,9 @@ const Preferences = Schema.Struct({
   codeWordBreak: Schema.Boolean,
   /** `null` derives from `baseFontSize`. */
   terminalFontSize: Schema.NullOr(Schema.Number),
+  /** Android-only: `null` defaults to One UI on Samsung, Material elsewhere. */
+  androidNavigationStyle: Schema.NullOr(AndroidNavigationStyle),
   followUpBehavior: FollowUpBehavior,
-  reviewDefaultSection: ReviewDefaultSection,
   composerEnterBehavior: ComposerEnterBehavior,
   projectGroupingMode: SidebarProjectGroupingMode,
   threadListFilters: ThreadListFilters,
@@ -269,45 +266,30 @@ const Preferences = Schema.Struct({
   issueSavedViews: Schema.Array(IssueSavedView),
   workingShelfEnabled: Schema.Boolean,
   boringSidebarEnabled: Schema.Boolean,
-  /** Set once the Labs page's unstable-features warning is accepted. */
-  labsWarningAccepted: Schema.Boolean,
   useLastProjectForNewThreads: Schema.Boolean,
   lastThreadProject: Schema.NullOr(ThreadProjectRef),
   navigationTabOrder: Schema.Array(NavigationTabSchema),
   hiddenNavigationTabs: Schema.Array(NavigationTabSchema),
-  threadSwipes: ThreadSwipePreferences,
   threadRowLayout: ThreadRowLayoutSchema,
-  /** When `threadRowLayout` last changed here or by an agent; only newer agent sets apply. */
-  threadRowLayoutSetAt: Schema.String,
   connectionTracesEnabled: Schema.Boolean,
   threadListWorkingShelfExpanded: Schema.Boolean,
   threadListCollapsedProjectFolders: Schema.Array(Schema.String),
-  /** Thread groups collapsed or expanded away from how their section starts. */
-  threadListToggledGroups: Schema.Array(Schema.String),
   threadListSnoozedShelfExpanded: Schema.Boolean,
   threadListSettledShelfExpanded: Schema.Boolean,
-  /** Accounts that chose "Don't show this again" on the post-sign-in T3 Connect sheet. */
+  /** Accounts that chose "Don't show this again" on the post-sign-in T2 Connect sheet. */
   connectOnboardingOptOutAccounts: Schema.Array(Schema.String),
   /** The chosen question kind filter on the Workflows Needs-you tab. */
   workflowQuestionKind: Schema.NullOr(Schema.String),
   /** Dismissed host pressure notices, per environment and pressure kind. */
   hostPressureDismissals: Schema.Array(HostPressureDismissal),
-  /** Per-environment watermark of T3 Connect devices already noticed on this phone. */
+  /** Per-environment watermark of T2 Connect devices already noticed on this phone. */
   connectDevicesSeenThrough: Schema.Record(Schema.String, Schema.Number),
   /** apps/mobile's preferred microphone priority list. */
   microphones: Schema.Array(MicrophoneEntrySchema),
-  dictationEnabled: Schema.Boolean,
-  rawAudioEnabled: Schema.NullOr(Schema.Boolean),
   /** Whether iOS Live Activities / Android ongoing agent activity updates are enabled. */
   liveActivitiesEnabled: Schema.Boolean,
-  /** Push only approvals, questions and failures; finished turns stay quiet. */
-  notificationsOnlyWhenNeeded: Schema.Boolean,
   /** Whether haptic ticks play while assistant replies stream in. */
   streamingHapticsEnabled: Schema.Boolean,
-  /** Scale attached images down to 2000px on the longest edge. */
-  resizeImageAttachments: Schema.Boolean,
-  /** Open a thread at its last user message instead of its end. */
-  openThreadsAtLastUserMessage: Schema.Boolean,
   /** Fill usage limit bars from 0% to 100% used instead of draining remaining allowance. */
   usageLimitsShowUsed: Schema.Boolean,
 });
@@ -317,8 +299,8 @@ export type Preferences = typeof Preferences.Type;
 export const DEFAULT_PREFERENCES: Preferences = {
   language: "en",
   theme: "auto",
-  lightThemeId: "t3-code",
-  darkThemeId: "t3-code",
+  lightThemeId: "t2-code",
+  darkThemeId: "t2-code",
   toolCallVisibility: "showAll",
   fontId: null,
   monoFontId: "system",
@@ -326,8 +308,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   codeFontSize: null,
   codeWordBreak: false,
   terminalFontSize: null,
+  androidNavigationStyle: null,
   followUpBehavior: "steer",
-  reviewDefaultSection: "branch-range",
   composerEnterBehavior: "send",
   projectGroupingMode: "repository",
   threadListFilters: { environmentId: null, projectKey: null },
@@ -338,18 +320,14 @@ export const DEFAULT_PREFERENCES: Preferences = {
   issueSavedViews: [],
   workingShelfEnabled: true,
   boringSidebarEnabled: false,
-  labsWarningAccepted: false,
   useLastProjectForNewThreads: true,
   lastThreadProject: null,
   navigationTabOrder: [],
   hiddenNavigationTabs: [],
-  threadSwipes: DEFAULT_THREAD_SWIPES,
   threadRowLayout: {},
-  threadRowLayoutSetAt: "",
   connectionTracesEnabled: true,
   threadListWorkingShelfExpanded: false,
   threadListCollapsedProjectFolders: [],
-  threadListToggledGroups: [],
   threadListSnoozedShelfExpanded: false,
   threadListSettledShelfExpanded: false,
   connectOnboardingOptOutAccounts: [],
@@ -357,13 +335,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   hostPressureDismissals: [],
   connectDevicesSeenThrough: {},
   microphones: [],
-  dictationEnabled: true,
-  rawAudioEnabled: null,
   liveActivitiesEnabled: true,
-  notificationsOnlyWhenNeeded: false,
   streamingHapticsEnabled: false,
-  resizeImageAttachments: true,
-  openThreadsAtLastUserMessage: false,
   usageLimitsShowUsed: false,
 };
 
@@ -385,13 +358,6 @@ function decodeThreadRowLayout(value: unknown): Readonly<Record<string, Readonly
       Array.isArray(ids) ? [[line, ids.filter((id): id is string => typeof id === "string")]] : [],
     ),
   );
-}
-
-function decodeUniqueKeys(value: unknown, fallback: ReadonlyArray<string>): ReadonlyArray<string> {
-  if (!Array.isArray(value)) return fallback;
-  return [
-    ...new Set(value.filter((key): key is string => typeof key === "string" && key.length > 0)),
-  ];
 }
 
 /** Reads a saved preferences file, keeping each valid field and defaulting the rest. */
@@ -429,15 +395,15 @@ export function decodePreferences(raw: string | undefined): Preferences {
     codeFontSize,
     codeWordBreak: fieldOr(Schema.Boolean, record.codeWordBreak, DEFAULT_PREFERENCES.codeWordBreak),
     terminalFontSize,
+    androidNavigationStyle: fieldOr(
+      Schema.NullOr(AndroidNavigationStyle),
+      record.androidNavigationStyle,
+      DEFAULT_PREFERENCES.androidNavigationStyle,
+    ),
     followUpBehavior: fieldOr(
       FollowUpBehavior,
       record.followUpBehavior,
       DEFAULT_PREFERENCES.followUpBehavior,
-    ),
-    reviewDefaultSection: fieldOr(
-      ReviewDefaultSection,
-      record.reviewDefaultSection,
-      DEFAULT_PREFERENCES.reviewDefaultSection,
     ),
     composerEnterBehavior: fieldOr(
       ComposerEnterBehavior,
@@ -482,11 +448,6 @@ export function decodePreferences(raw: string | undefined): Preferences {
       record.boringSidebarEnabled,
       DEFAULT_PREFERENCES.boringSidebarEnabled,
     ),
-    labsWarningAccepted: fieldOr(
-      Schema.Boolean,
-      record.labsWarningAccepted,
-      DEFAULT_PREFERENCES.labsWarningAccepted,
-    ),
     useLastProjectForNewThreads: fieldOr(
       Schema.Boolean,
       record.useLastProjectForNewThreads,
@@ -499,13 +460,7 @@ export function decodePreferences(raw: string | undefined): Preferences {
     ),
     navigationTabOrder: decodeNavigationTabs(record.navigationTabOrder),
     hiddenNavigationTabs: decodeNavigationTabs(record.hiddenNavigationTabs),
-    threadSwipes: fieldOr(ThreadSwipePreferences, record.threadSwipes, DEFAULT_THREAD_SWIPES),
     threadRowLayout: decodeThreadRowLayout(record.threadRowLayout),
-    threadRowLayoutSetAt: fieldOr(
-      Schema.String,
-      record.threadRowLayoutSetAt,
-      DEFAULT_PREFERENCES.threadRowLayoutSetAt,
-    ),
     connectionTracesEnabled: fieldOr(
       Schema.Boolean,
       record.connectionTracesEnabled,
@@ -516,14 +471,15 @@ export function decodePreferences(raw: string | undefined): Preferences {
       record.threadListWorkingShelfExpanded,
       DEFAULT_PREFERENCES.threadListWorkingShelfExpanded,
     ),
-    threadListCollapsedProjectFolders: decodeUniqueKeys(
-      record.threadListCollapsedProjectFolders,
-      DEFAULT_PREFERENCES.threadListCollapsedProjectFolders,
-    ),
-    threadListToggledGroups: decodeUniqueKeys(
-      record.threadListToggledGroups,
-      DEFAULT_PREFERENCES.threadListToggledGroups,
-    ),
+    threadListCollapsedProjectFolders: Array.isArray(record.threadListCollapsedProjectFolders)
+      ? [
+          ...new Set(
+            record.threadListCollapsedProjectFolders.filter(
+              (key): key is string => typeof key === "string" && key.length > 0,
+            ),
+          ),
+        ]
+      : DEFAULT_PREFERENCES.threadListCollapsedProjectFolders,
     threadListSnoozedShelfExpanded: fieldOr(
       Schema.Boolean,
       record.threadListSnoozedShelfExpanded,
@@ -555,36 +511,15 @@ export function decodePreferences(raw: string | undefined): Preferences {
     microphones: Array.isArray(record.microphones)
       ? record.microphones.filter(Schema.is(MicrophoneEntrySchema))
       : DEFAULT_PREFERENCES.microphones,
-    dictationEnabled: fieldOr(
-      Schema.Boolean,
-      record.dictationEnabled,
-      DEFAULT_PREFERENCES.dictationEnabled,
-    ),
-    rawAudioEnabled: fieldOr(Schema.NullOr(Schema.Boolean), record.rawAudioEnabled, null),
     liveActivitiesEnabled: fieldOr(
       Schema.Boolean,
       record.liveActivitiesEnabled,
       DEFAULT_PREFERENCES.liveActivitiesEnabled,
     ),
-    notificationsOnlyWhenNeeded: fieldOr(
-      Schema.Boolean,
-      record.notificationsOnlyWhenNeeded,
-      DEFAULT_PREFERENCES.notificationsOnlyWhenNeeded,
-    ),
     streamingHapticsEnabled: fieldOr(
       Schema.Boolean,
       record.streamingHapticsEnabled,
       DEFAULT_PREFERENCES.streamingHapticsEnabled,
-    ),
-    resizeImageAttachments: fieldOr(
-      Schema.Boolean,
-      record.resizeImageAttachments,
-      DEFAULT_PREFERENCES.resizeImageAttachments,
-    ),
-    openThreadsAtLastUserMessage: fieldOr(
-      Schema.Boolean,
-      record.openThreadsAtLastUserMessage,
-      DEFAULT_PREFERENCES.openThreadsAtLastUserMessage,
     ),
     usageLimitsShowUsed: fieldOr(
       Schema.Boolean,

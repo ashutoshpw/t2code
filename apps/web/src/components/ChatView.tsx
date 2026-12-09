@@ -201,6 +201,8 @@ import {
   deriveActiveWorkStartedAt,
   deriveCanInterruptRunningThread,
   findLatestTaskList,
+  findLatestProposedPlan,
+  hasActionableProposedPlan,
   isLatestRunSettled,
   type TimelineEntry,
 } from "../session-logic";

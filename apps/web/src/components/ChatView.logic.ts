@@ -1,3 +1,4 @@
+import type { ComposerContextDraft } from "@t2code/contracts";
 import { toServerClock } from "@t2code/client-runtime/clock";
 import { deriveThreadTitleSeed } from "@t2code/client-runtime/operations";
 import { replaceComposerContextReferences } from "@t2code/shared/composerContextReferences";

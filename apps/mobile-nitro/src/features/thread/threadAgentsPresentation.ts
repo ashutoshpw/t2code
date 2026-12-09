@@ -3,21 +3,17 @@ import {
   resolveSubagentMetadata,
   subagentCardDetail,
   subagentCardPreview,
-} from "@t3tools/client-runtime/state/subagent-display";
+} from "@t2code/client-runtime/state/subagent-display";
 import {
   isActiveSubagentStatus,
   promptTitle,
   type RuntimeSubagent,
   type SubagentWorkflowGroup,
-} from "@t3tools/client-runtime/state/subagentRuntime";
-import { REASONING_EFFORT_OPTION_IDS } from "@t3tools/client-runtime/state/thread-execution";
-import {
-  orchestrationV2SubagentDisplayStatus,
-  type OrchestrationV2Subagent,
-  type ServerProvider,
-} from "@t3tools/contracts";
-import { copySorted } from "@t3tools/shared/Array";
-import { resolveSelectableModel } from "@t3tools/shared/model";
+} from "@t2code/client-runtime/state/subagentRuntime";
+import { REASONING_EFFORT_OPTION_IDS } from "@t2code/client-runtime/state/thread-execution";
+import type { OrchestrationV2Subagent, ServerProvider } from "@t2code/contracts";
+import { copySorted } from "@t2code/shared/Array";
+import { resolveSelectableModel } from "@t2code/shared/model";
 import { msg } from "gt-i18n";
 
 import { m, type MessageResolver } from "../../i18n/messages.ts";
@@ -62,7 +58,7 @@ function rowTone(status: OrchestrationV2Subagent["status"]): SubagentRowTone {
   return "stopped";
 }
 
-export function subagentStatusLabel(
+function rowStatusLabel(
   status: OrchestrationV2Subagent["status"],
   resolve: MessageResolver,
 ): string {
@@ -88,14 +84,7 @@ export function subagentStatusLabel(
 export function resolveSubagentRowPresentation(
   subagent: Pick<
     OrchestrationV2Subagent,
-    | "title"
-    | "prompt"
-    | "status"
-    | "parked"
-    | "progress"
-    | "result"
-    | "childThreadId"
-    | "remoteChild"
+    "title" | "prompt" | "status" | "progress" | "result" | "childThreadId" | "remoteChild"
   >,
   canOpenRemote = false,
   resolve: MessageResolver = m,
@@ -104,7 +93,7 @@ export function resolveSubagentRowPresentation(
   return {
     title: rowTitle(subagent, resolve),
     detail: subagentCardPreview(subagent),
-    statusLabel: subagentStatusLabel(orchestrationV2SubagentDisplayStatus(subagent), resolve),
+    statusLabel: rowStatusLabel(subagent.status, resolve),
     tone: rowTone(subagent.status),
     live,
     canOpenThread:

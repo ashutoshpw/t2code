@@ -161,7 +161,7 @@ function hydratePosixPath(
   }
 }
 
-function hydratePosixHome(
+export function hydratePosixHome(
   env: NodeJS.ProcessEnv,
   resolveHomeDir = () => NodeOS.userInfo().homedir,
 ): void {

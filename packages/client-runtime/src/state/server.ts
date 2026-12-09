@@ -9,7 +9,6 @@ import {
 import {
   type DesktopUpdateChannel,
   type EnvironmentId,
-  type ProjectId,
   type ProviderInstanceId,
   SERVER_SETTINGS_DEFAULTS_DIGEST,
   type ServerConfig,
@@ -30,7 +29,6 @@ import {
   USAGE_CONTRACT_VERSION,
   UsageSummary,
   type UsageSummaryInput,
-  type WorkflowRunsAboutInput,
   type WorkflowRunsSnapshot,
   WS_METHODS,
 } from "@t2code/contracts";
@@ -74,12 +72,7 @@ import * as Persistence from "../platform/persistence.ts";
 import { runCachePersistence } from "./cachePersistence.ts";
 import { persistQuery, type QueryPersistence } from "./queryPersistence.ts";
 import { sameData } from "./sameData.ts";
-import {
-  allWorkflowRunNodes,
-  groupWorkflowRuns,
-  type WorkflowRunNode,
-  workflowRunRefreshKey,
-} from "../workflows.ts";
+import { workflowRunRefreshKey } from "../workflows.ts";
 import {
   currentSession,
   isRpcClientError,
@@ -100,7 +93,7 @@ import {
   type ServerConfigProjection,
   withoutEnvironmentThemes,
 } from "./serverConfigProjection.ts";
-import { mSource, msg, select, type Msg } from "gt-i18n";
+import { mFallback, msg, select, type Msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 import { bumpMcpGatewayRevision, mcpGatewayRevision } from "./mcpGatewayRevision.ts";
 
@@ -298,12 +291,6 @@ const IDLE_SERVER_UPDATE_STATE: ServerUpdateState = { status: "idle" };
 const EMPTY_SERVER_UPDATE_STATE_ATOM = Atom.make<ServerUpdateState>(IDLE_SERVER_UPDATE_STATE).pipe(
   Atom.withLabel("environment-data:server:update-state:empty"),
 );
-/** A run about an item, with the environment that ran it. */
-export interface WorkflowRunAboutRow {
-  readonly environmentId: EnvironmentId;
-  readonly node: WorkflowRunNode;
-}
-
 export const serverUpdateStateAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.make<ServerUpdateState>(IDLE_SERVER_UPDATE_STATE).pipe(
     // An update keeps running after the screen showing it closes.
@@ -404,7 +391,7 @@ export function matchesServerUpdateReadyEvent(
  * that comes back as any other process ends the wait, so validation can reject a missing
  * or foreign outcome instead of timing out.
  */
-function matchesServerUpdateResumeEvent(
+export function matchesServerUpdateResumeEvent(
   result: ServerSelfUpdateResult,
   event: ServerLifecycleStreamReadyEvent,
   acceptedAt?: string,
@@ -473,7 +460,7 @@ export function nudgeReconnectDuringUpdateRestart(input: {
   );
 }
 
-function waitForNextEnvironmentReconnect<E>(
+export function waitForNextEnvironmentReconnect<E>(
   stateChanges: Stream.Stream<{ readonly phase: string }, E>,
 ): Effect.Effect<void, E> {
   return stateChanges.pipe(
@@ -484,33 +471,33 @@ function waitForNextEnvironmentReconnect<E>(
   );
 }
 
-const runDesktopCommitWithReconnectObserver = Effect.fn("runDesktopCommitWithReconnectObserver")(
-  function* <EState, ECommit>(
-    stateChanges: Stream.Stream<{ readonly phase: string }, EState>,
-    commit: Effect.Effect<void, ECommit>,
-  ) {
-    const armed = yield* Deferred.make<void>();
-    const reconnected = yield* Deferred.make<void>();
-    const observer = yield* stateChanges.pipe(
-      Stream.tap(() => Deferred.succeed(armed, undefined)),
-      waitForNextEnvironmentReconnect,
-      Effect.andThen(Deferred.succeed(reconnected, undefined)),
-      Effect.forkChild,
-    );
-    yield* Deferred.await(armed);
-    const commitExit = yield* commit.pipe(Effect.exit);
-    if (Exit.isSuccess(commitExit)) {
-      yield* Fiber.interrupt(observer);
-      return;
-    }
-    if (!isLegacyUpdateHandoffLoss(commitExit.cause)) {
-      yield* Fiber.interrupt(observer);
-      return yield* Effect.failCause(commitExit.cause);
-    }
-    yield* Deferred.await(reconnected).pipe(Effect.timeout(SERVER_UPDATE_RESUME_TIMEOUT));
+export const runDesktopCommitWithReconnectObserver = Effect.fn(
+  "runDesktopCommitWithReconnectObserver",
+)(function* <EState, ECommit>(
+  stateChanges: Stream.Stream<{ readonly phase: string }, EState>,
+  commit: Effect.Effect<void, ECommit>,
+) {
+  const armed = yield* Deferred.make<void>();
+  const reconnected = yield* Deferred.make<void>();
+  const observer = yield* stateChanges.pipe(
+    Stream.tap(() => Deferred.succeed(armed, undefined)),
+    waitForNextEnvironmentReconnect,
+    Effect.andThen(Deferred.succeed(reconnected, undefined)),
+    Effect.forkChild,
+  );
+  yield* Deferred.await(armed);
+  const commitExit = yield* commit.pipe(Effect.exit);
+  if (Exit.isSuccess(commitExit)) {
+    yield* Fiber.interrupt(observer);
+    return;
+  }
+  if (!isLegacyUpdateHandoffLoss(commitExit.cause)) {
+    yield* Fiber.interrupt(observer);
     return yield* Effect.failCause(commitExit.cause);
-  },
-);
+  }
+  yield* Deferred.await(reconnected).pipe(Effect.timeout(SERVER_UPDATE_RESUME_TIMEOUT));
+  return yield* Effect.failCause(commitExit.cause);
+});
 
 export const waitForDesktopUpdateTarget = Effect.fn("waitForDesktopUpdateTarget")(function* <
   EReady,
@@ -538,7 +525,7 @@ export const waitForDesktopUpdateTarget = Effect.fn("waitForDesktopUpdateTarget"
   });
 });
 
-function serverUpdateStateForProgressEvent(
+export function serverUpdateStateForProgressEvent(
   fromVersion: string,
   targetVersion: string,
   event: ServerSelfUpdateProgressEvent,
@@ -559,7 +546,7 @@ function serverUpdateStateForProgressEvent(
   };
 }
 
-function serverUpdateStateForServerVersion(
+export function serverUpdateStateForServerVersion(
   state: ServerUpdateState,
   serverVersion: string | null,
 ): ServerUpdateState {
@@ -571,7 +558,7 @@ function serverUpdateStateForServerVersion(
     : IDLE_SERVER_UPDATE_STATE;
 }
 
-function serverUpdateFailureMessage(error: unknown, resolve: M = mSource): string {
+function serverUpdateFailureMessage(error: unknown, resolve: M = mFallback): string {
   return error instanceof Error
     ? (thrownErrorMessage(error, resolve) ?? error.message)
     : resolve(msg("Server update failed."));
@@ -635,7 +622,7 @@ export function localizeServerSelfUpdateError<E>(error: E): E {
 
 export function serverUpdateFailureText(
   state: Extract<ServerUpdateState, { status: "failed" }>,
-  resolve: M = mSource,
+  resolve: M = mFallback,
 ): string {
   return state.i18nMessage === undefined
     ? state.message
@@ -1041,13 +1028,30 @@ function applyServerLifecycleEvent(
   }
 }
 
-function resolveServerWelcomeState(
+export function resolveServerWelcomeState(
   state: EnvironmentServerWelcomeState,
 ): ServerLifecycleWelcomePayload | null {
   return state.currentSession === state.welcomeSession ? state.welcome : null;
 }
 
-const makeEnvironmentServerWelcomeState = Effect.fn("EnvironmentServerLifecycleState.make")(
+export function applyServerWelcomeEvent(
+  current: EnvironmentServerWelcomeState,
+  session: RpcSession,
+  event: {
+    readonly type: "welcome" | "ready" | "legacyThreadMigration";
+    readonly payload: unknown;
+  },
+): EnvironmentServerWelcomeState {
+  return event.type === "welcome" && current.currentSession === session
+    ? {
+        ...current,
+        welcomeSession: session,
+        welcome: event.payload as ServerLifecycleWelcomePayload,
+      }
+    : current;
+}
+
+export const makeEnvironmentServerWelcomeState = Effect.fn("EnvironmentServerLifecycleState.make")(
   function* () {
     const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
     const initialSession = Option.getOrNull(yield* SubscriptionRef.get(supervisor.session));
@@ -1869,16 +1873,6 @@ export function createServerEnvironmentAtoms<R, E>(
       };
     }).pipe(Atom.withEquality(sameData)),
   );
-  /** A project's own servers on top: an agent can add or remove one while Settings shows them. */
-  const projectMcpGatewayInputs = Atom.family((key: string) => {
-    const [environmentId, projectId] = JSON.parse(key) as [EnvironmentId, ProjectId];
-    return Atom.make((get) => ({
-      environment: get(mcpGatewayInputs(environmentId)),
-      mcpServers:
-        get(settingsValueAtom(environmentId))?.projectSettingsOverrides[projectId]?.mcpServers ??
-        null,
-    })).pipe(Atom.withEquality(sameData));
-  });
   // Only which servers sit at which addresses, and sign-ins, change an icon; other settings don't.
   const mcpServerIconInputs = Atom.family((environmentId: EnvironmentId) =>
     Atom.make((get) => {
@@ -2034,34 +2028,6 @@ export function createServerEnvironmentAtoms<R, E>(
     },
   });
 
-  // Read when an item's view opens: the live list holds only the newest runs of every subject.
-  const workflowRunsAbout = createEnvironmentRpcQueryAtomFamily(runtime, {
-    label: "environment-data:server:workflows:about",
-    tag: WS_METHODS.workflowsAbout,
-  });
-  // Runs are keyed by the item, not a project, so any machine's automations may have touched it.
-  const workflowRunsAboutEverywhere = Atom.family(
-    ({
-      environmentIds,
-      input,
-    }: {
-      readonly environmentIds: ReadonlyArray<EnvironmentId>;
-      readonly input: WorkflowRunsAboutInput;
-    }) =>
-      Atom.make((get): ReadonlyArray<WorkflowRunAboutRow> =>
-        environmentIds.flatMap((environmentId) => {
-          const about = AsyncResult.getOrElse(
-            get(workflowRunsAbout({ environmentId, input })),
-            () => null,
-          );
-          if (about === null) return [];
-          return allWorkflowRunNodes(groupWorkflowRuns([], about.runs, about.questions)).map(
-            (node) => ({ environmentId, node }),
-          );
-        }),
-      ).pipe(Atom.withLabel("environment-data:server:workflows:about-everywhere")),
-  );
-
   return {
     configValueAtom,
     runStorageCleanup: createEnvironmentRpcCommand(runtime, {
@@ -2098,14 +2064,11 @@ export function createServerEnvironmentAtoms<R, E>(
       tag: WS_METHODS.toolsList,
       refreshTrigger: ({ environmentId }) => toolsListInputs(environmentId),
     }),
-    /** The environment's MCP servers, or a project's own, as the Labs gateway sees them. */
+    /** The environment's MCP servers as the Labs gateway sees them, sign-in state included. */
     mcpGatewayServers: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:mcp-gateway-servers",
       tag: WS_METHODS.mcpGatewayServers,
-      refreshTrigger: ({ environmentId, input }) =>
-        input.projectId === undefined
-          ? mcpGatewayInputs(environmentId)
-          : projectMcpGatewayInputs(JSON.stringify([environmentId, input.projectId])),
+      refreshTrigger: ({ environmentId }) => mcpGatewayInputs(environmentId),
     }),
     /**
      * Each server's icon by name, fetched once per environment and shared by every transcript row
@@ -2284,8 +2247,11 @@ export function createServerEnvironmentAtoms<R, E>(
       },
       isFinal: (detail) => detail.run.endedAt !== null,
     }),
-    workflowRunsAbout,
-    workflowRunsAboutEverywhere,
+    // Read when an item's view opens: the live list holds only the newest runs of every subject.
+    workflowRunsAbout: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:workflows:about",
+      tag: WS_METHODS.workflowsAbout,
+    }),
     // Read again whenever the server loads the files or finds them wrong, which `revision` says.
     workflowDefinition: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:workflows:definition",
@@ -2298,10 +2264,6 @@ export function createServerEnvironmentAtoms<R, E>(
     scheduledTasksLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:scheduled-tasks:live",
       tag: WS_METHODS.scheduledTasksSubscribe,
-    }),
-    homeWidgetsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
-      label: "environment-data:server:home-widgets:live",
-      tag: WS_METHODS.homeWidgetsSubscribe,
     }),
     // A cold transcript scan is measured in seconds, so persist settled daily summaries
     // locally and keep results warm across window switches and revisits. Automatic reads
@@ -2660,18 +2622,6 @@ export function createServerEnvironmentAtoms<R, E>(
     setScheduledTaskEnabled: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:scheduled-task:set-enabled",
       tag: WS_METHODS.scheduledTasksSetEnabled,
-      scheduler: configScheduler,
-      concurrency: configConcurrency,
-    }),
-    applyHomeWidgetEdits: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:home-widget:apply-edits",
-      tag: WS_METHODS.homeWidgetsApplyEdits,
-      scheduler: configScheduler,
-      concurrency: configConcurrency,
-    }),
-    deleteHomeWidget: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:home-widget:delete",
-      tag: WS_METHODS.homeWidgetsDelete,
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),

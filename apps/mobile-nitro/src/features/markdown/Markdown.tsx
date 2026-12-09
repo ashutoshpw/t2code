@@ -1,6 +1,12 @@
-import { T3MarkdownView } from "app-t3markdown";
-import { memo, type ReactNode, useCallback } from "react";
-import { registerView, type SharedViewProps, View, viewPropsSetters } from "nitro-ui-renderer";
+import { T2MarkdownView } from "app-t2markdown";
+import { memo, type ReactNode, useCallback, useContext } from "react";
+import {
+  registerView,
+  RootLayoutContext,
+  type SharedViewProps,
+  View,
+  viewPropsSetters,
+} from "nitro-ui-renderer";
 
 import { type MessageResolver, useMessages } from "../../i18n/messages.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
@@ -30,11 +36,11 @@ interface NativeMarkdownProps extends SharedViewProps {
 
 declare module "nitro-ui-renderer" {
   interface ViewDefinitionMap {
-    T3MarkdownView: { view: T3MarkdownView; props: NativeMarkdownProps };
+    T2MarkdownView: { view: T2MarkdownView; props: NativeMarkdownProps };
   }
 }
 
-const NativeMarkdown = registerView("T3MarkdownView", () => new T3MarkdownView(), {
+const NativeMarkdown = registerView("T2MarkdownView", () => new T2MarkdownView(), {
   ...viewPropsSetters,
   styleJson: (view, styleJson) => {
     view.styleJson = styleJson ?? "";
@@ -65,39 +71,31 @@ const NativeMarkdown = registerView("T3MarkdownView", () => new T3MarkdownView()
   },
 });
 
-let prewarmHost: T3MarkdownView | null = null;
+let prewarmHost: T2MarkdownView | null = null;
 
 /** Pre-parses and pre-lays out non-streaming markdown off the scroll critical path. */
 export function prewarmMarkdown(
   text: string,
   theme: Theme,
   m: MessageResolver,
-  options?: {
-    readonly splitImages?: boolean;
-    readonly width?: number;
-    readonly windowsDrivePaths?: boolean;
-  },
+  options?: { readonly splitImages?: boolean; readonly width?: number },
 ): void {
   if (text.trim().length === 0) return;
-  prewarmHost ??= new T3MarkdownView();
+  prewarmHost ??= new T2MarkdownView();
   const typography = appAtomRegistry.get(appearanceTypographyAtom);
-  const windowsDrivePaths = options?.windowsDrivePaths;
-  const styleJson = markdownStyleJson(theme, m, typography, undefined, windowsDrivePaths);
+  const styleJson = markdownStyleJson(theme, m, typography);
   const fileColor = fileLinkColor(theme);
   const width = options?.width ?? 0;
   if (options?.splitImages) {
     const parts = markdownParts(text);
     for (const part of parts) {
       if (part.kind !== "markdown" || part.text.trim().length === 0) continue;
-      const prepared = markdownWithMultilineFileLinks(
-        markdownWithHtmlImages(part.text),
-        windowsDrivePaths,
-      );
+      const prepared = markdownWithMultilineFileLinks(markdownWithHtmlImages(part.text));
       prewarmHost.prewarm(prepared, styleJson, markdownLinksJson(prepared, fileColor), width);
     }
     return;
   }
-  const prepared = markdownWithMultilineFileLinks(markdownWithHtmlImages(text), windowsDrivePaths);
+  const prepared = markdownWithMultilineFileLinks(markdownWithHtmlImages(text));
   prewarmHost.prewarm(prepared, styleJson, markdownLinksJson(prepared, fileColor), width);
 }
 
@@ -119,8 +117,6 @@ export interface MarkdownProps {
   readonly linksJson?: string;
   /** Where the text is drawn, when not on the thread's canvas. */
   readonly variant?: MarkdownStyleVariant;
-  /** The host's `windowsDrivePaths` capability; `false` leaves inline `C:\x` as code. */
-  readonly windowsDrivePaths?: boolean;
   /** An image drawn inside the native renderer tapped; falls back to `onLinkPress`. */
   readonly onImagePress?: (url: string) => void;
   /** Called when a GFM task-list checkbox is toggled. */
@@ -151,7 +147,6 @@ export const Markdown = memo(function Markdown(props: MarkdownProps) {
         onLinkMenuAction={props.onLinkMenuAction}
         linksJson={props.linksJson}
         variant={props.variant}
-        windowsDrivePaths={props.windowsDrivePaths}
         onImagePress={props.onImagePress}
         onTaskListItemPress={props.onTaskListItemPress}
         blockSlotsJson={props.blockSlotsJson}
@@ -177,7 +172,6 @@ export const Markdown = memo(function Markdown(props: MarkdownProps) {
             onLinkMenuAction={props.onLinkMenuAction}
             linksJson={props.linksJson}
             variant={props.variant}
-            windowsDrivePaths={props.windowsDrivePaths}
             onImagePress={props.onImagePress}
             onTaskListItemPress={props.onTaskListItemPress}
             blockSlotsJson={props.blockSlotsJson}
@@ -197,7 +191,6 @@ const MarkdownText = memo(function MarkdownText(props: {
   readonly onLinkMenuAction?: ((url: string, id: string) => void) | undefined;
   readonly linksJson?: string | undefined;
   readonly variant?: MarkdownStyleVariant | undefined;
-  readonly windowsDrivePaths?: boolean | undefined;
   readonly onImagePress?: ((url: string) => void) | undefined;
   readonly onTaskListItemPress?:
     | ((index: number, checked: boolean, text: string) => void)
@@ -207,12 +200,10 @@ const MarkdownText = memo(function MarkdownText(props: {
 }) {
   const theme = useTheme();
   const typography = useAppearanceTypography();
+  const requestLayout = useContext(RootLayoutContext);
   const m = useMessages();
-  const styleJson = markdownStyleJson(theme, m, typography, props.variant, props.windowsDrivePaths);
-  const preparedText = markdownWithMultilineFileLinks(
-    markdownWithHtmlImages(props.text),
-    props.windowsDrivePaths,
-  );
+  const styleJson = markdownStyleJson(theme, m, typography, props.variant);
+  const preparedText = markdownWithMultilineFileLinks(markdownWithHtmlImages(props.text));
   const linksJson = joinLinksJson(
     props.linksJson ?? "",
     markdownLinksJson(preparedText, fileLinkColor(theme)),
@@ -221,8 +212,10 @@ const MarkdownText = memo(function MarkdownText(props: {
     props;
   const imagePress = onImagePress ?? onLinkPress;
   const bind = useCallback(
-    (view: T3MarkdownView | null) => {
+    (view: T2MarkdownView | null) => {
       if (view === null) return;
+      // An image loading changes the height outside a commit, so the view asks for a layout pass.
+      if (requestLayout !== undefined) view.setOnLayoutInvalidated(requestLayout);
       if (onLinkPress !== undefined) {
         view.setOnLinkPress(onLinkPress);
       }
@@ -239,6 +232,7 @@ const MarkdownText = memo(function MarkdownText(props: {
         view.setOnBlockSlotsLayout(onBlockSlotsLayout);
       }
       return () => {
+        view.setOnLayoutInvalidated(undefined);
         view.setOnLinkPress(undefined);
         view.setOnLinkMenuAction(undefined);
         view.setOnImagePress(undefined);
@@ -246,7 +240,14 @@ const MarkdownText = memo(function MarkdownText(props: {
         view.setOnBlockSlotsLayout(undefined);
       };
     },
-    [onLinkPress, onLinkMenuAction, imagePress, onTaskListItemPress, onBlockSlotsLayout],
+    [
+      requestLayout,
+      onLinkPress,
+      onLinkMenuAction,
+      imagePress,
+      onTaskListItemPress,
+      onBlockSlotsLayout,
+    ],
   );
   return (
     <NativeMarkdown

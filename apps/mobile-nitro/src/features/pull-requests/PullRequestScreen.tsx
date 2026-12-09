@@ -3,24 +3,19 @@ import {
   DEFAULT_ACTIVITY_FILTER,
   filterPullRequestActivity,
   type ActivityFilter,
-} from "@t3tools/client-runtime/pull-request-activity-filter";
+} from "@t2code/client-runtime/pull-request-activity-filter";
 import {
   pullRequestChecksRefreshIntervalMs,
   resolvePullRequestDetailChecks,
-} from "@t3tools/client-runtime/pull-request-checks";
+} from "@t2code/client-runtime/pull-request-checks";
 import {
   maintainerEditsChoiceInForce,
   type MaintainerEditsChoice,
-} from "@t3tools/client-runtime/pull-request-editing";
-import { reviewGuideState, stopFilePaths } from "@t3tools/client-runtime/review-guide-tour";
-import { pullRequestReferenceHostTarget } from "@t3tools/client-runtime/change-request-links";
-import {
-  pullRequestAuthenticationSettingsProvider,
-  sourceControlClients,
-} from "@t3tools/client-runtime/source-control-clients";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+} from "@t2code/client-runtime/pull-request-editing";
+import { reviewGuideState, stopFilePaths } from "@t2code/client-runtime/review-guide-tour";
+import { sourceControlClients } from "@t2code/client-runtime/source-control-clients";
+import { runAtomCommand } from "@t2code/client-runtime/state/runtime";
 import type {
-  EnvironmentId,
   PullRequestActivity,
   PullRequestComment,
   PullRequestCommit,
@@ -30,9 +25,7 @@ import type {
   PullRequestReviewGuideStop,
   PullRequestStack,
   PullRequestSummary,
-  SourceControlProviderKind,
-} from "@t3tools/contracts";
-import * as Cause from "effect/Cause";
+} from "@t2code/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import {
   createContext,
@@ -47,7 +40,7 @@ import {
 } from "react";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
 import {
-  ListDataSource,
+  createListDataSource,
   List,
   type ListDataSourceConfig,
   type ListItem,
@@ -64,7 +57,6 @@ import {
   useCanUseSplitInspector,
   useOptionalSplitView,
 } from "../../navigation/splitView.ts";
-import { openAppLink } from "../../navigation/rootNavigation.ts";
 import { openUrl } from "../../platform/native.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import {
@@ -75,7 +67,6 @@ import {
   pullRequests,
 } from "../../state/forge.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
-import { projectAtomOrNone } from "../../state/threads.ts";
 import { fileIconName, Icon } from "../../ui/Icon.tsx";
 import { type MenuItem, NavigationBar } from "../../ui/NavigationBar.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
@@ -149,16 +140,7 @@ import { useSafeArea } from "../../ui/safeArea.ts";
 
 type Rows = {
   loading: { readonly summary: PullRequestListEntry | PullRequestSummary | null };
-  message: {
-    readonly icon: string;
-    readonly title: string;
-    readonly detail: string;
-    /** The provider whose missing credentials caused this, so the row offers its settings. */
-    readonly settings?: {
-      readonly environmentId: EnvironmentId;
-      readonly kind: SourceControlProviderKind;
-    };
-  };
+  message: { readonly icon: string; readonly title: string; readonly detail: string };
   header: {
     readonly pr: PullRequestHeaderIdentity;
     readonly section: Section;
@@ -376,6 +358,7 @@ function WorkflowRunsRow(props: Rows["workflowRuns"]) {
   const { params } = overview;
   return (
     <WorkflowRunsAbout
+      environmentId={params.environmentId}
       item={{
         subject: props.pr.url,
         pullRequest: {
@@ -419,34 +402,12 @@ function GuideStart(props: Rows["guideStart"]) {
   );
 }
 
-function PullRequestMessage(props: Rows["message"]) {
-  const m = useMessages();
-  const { settings, ...message } = props;
-  return (
-    <ListMessage
-      {...message}
-      {...(settings === undefined
-        ? {}
-        : {
-            actionLabel: m(msg("Open settings")),
-            onAction: () =>
-              openAppLink({
-                kind: "settings",
-                screen: { name: "SourceControlProvider", ...settings },
-              }),
-          })}
-    />
-  );
-}
-
 const rowContent: NonNullable<ListDataSourceConfig<Rows>["isContentEqualByType"]> = {
   loading: (left, right) => left.data.summary === right.data.summary,
   message: (left, right) =>
     left.data.icon === right.data.icon &&
     left.data.title === right.data.title &&
-    left.data.detail === right.data.detail &&
-    left.data.settings?.environmentId === right.data.settings?.environmentId &&
-    left.data.settings?.kind === right.data.settings?.kind,
+    left.data.detail === right.data.detail,
   header: (left, right) =>
     left.data.pr === right.data.pr &&
     left.data.section === right.data.section &&
@@ -507,7 +468,7 @@ function sameListItem<Key extends keyof Rows & string>(
 
 const renderers: ListRenderers<Rows> = {
   loading: ({ item }) => <PullRequestOverviewLoading summary={item.data.summary} />,
-  message: ({ item }) => <PullRequestMessage {...item.data} />,
+  message: ({ item }) => <ListMessage {...item.data} />,
   header: ({ item }) => <PullRequestHeader pr={item.data.pr} nowMs={item.data.nowMs} />,
   status: ({ item }) => <PullRequestStatusCard pr={item.data.pr} activity={item.data.activity} />,
   labels: ({ item }) => <PullRequestLabels pr={item.data.pr} />,
@@ -689,14 +650,6 @@ export function PullRequestScreen() {
     ],
   );
   const identity: PullRequestHeaderIdentity | null = pr ?? summary;
-  const project = useAtomValue(projectAtomOrNone(params.environmentId, params.projectId));
-  // A PR opened from a link may have no summary, so a failed load would leave nothing to link to.
-  const routeLink = pullRequestReferenceHostTarget(params, project?.repositoryIdentity);
-  const link =
-    identity ??
-    (routeLink.provider && routeLink.url
-      ? { provider: routeLink.provider, url: routeLink.url }
-      : null);
   const activity = AsyncResult.getOrElse(activityResult, () => null);
   const permissions = usePullRequestPermissions(params.environmentId, pr);
   const connected = permissions.connected;
@@ -732,17 +685,6 @@ export function PullRequestScreen() {
     detailResult._tag === "Failure" && baseDetail === null
       ? formatQueryError(detailResult.cause)
       : null;
-  const settingsProvider =
-    detailResult._tag === "Failure" && baseDetail === null
-      ? pullRequestAuthenticationSettingsProvider(Cause.squash(detailResult.cause))
-      : undefined;
-  const settings = useMemo(
-    () =>
-      settingsProvider === undefined
-        ? {}
-        : { settings: { environmentId: params.environmentId, kind: settingsProvider } },
-    [params.environmentId, settingsProvider],
-  );
   const activityError =
     activityResult._tag === "Failure" && activity === null
       ? formatQueryError(activityResult.cause)
@@ -766,7 +708,7 @@ export function PullRequestScreen() {
     [guideData, canWriteGuide, guideRunning, guideStartError, guideError, m],
   );
 
-  const [rows] = useState(() => new ListDataSource<Rows>({ isContentEqualByType: rowContent }));
+  const [rows] = useState(() => createListDataSource<Rows>({ isContentEqualByType: rowContent }));
 
   // The native List owns its rows outside React; skip no-op snapshots and defer while scrolling.
   useEffect(() => {
@@ -852,7 +794,6 @@ export function PullRequestScreen() {
                     msg`Couldn't load this ${select({ term: changeRequestTermKind(term) }, { mr: "merge request", cr: "change request", other: "pull request" })}`,
                   ),
                   detail: detailError,
-                  ...settings,
                 },
               }
             : { type: "loading", key: "loading", data: { summary: null } },
@@ -871,7 +812,6 @@ export function PullRequestScreen() {
               msg`Couldn't load this ${select({ term: changeRequestTermKind(term) }, { mr: "merge request", cr: "change request", other: "pull request" })}`,
             ),
             detail: detailError,
-            ...settings,
           },
         });
       } else if (section === "overview") {
@@ -971,7 +911,6 @@ export function PullRequestScreen() {
     activity,
     activityError,
     detailError,
-    settings,
     diff.error,
     diff.nextCursor,
     diff.parsed,
@@ -1037,7 +976,7 @@ export function PullRequestScreen() {
       ? ("reopen" as const)
       : null;
   const showsDeleteBranch = pr !== null && canPerformPullRequestAction(pr, "delete-branch");
-  const definition = sourceControlClients.get(link?.provider);
+  const definition = sourceControlClients.get(identity?.provider);
   const menuItems: MenuItem[] = [
     ...(permissions.verdicts.length > 0
       ? [
@@ -1093,25 +1032,25 @@ export function PullRequestScreen() {
           },
         ]
       : []),
-    ...(link
+    ...(identity
       ? [
           {
             id: "open-on-provider",
             title: m(msg`Open on ${{ provider: definition.label }}`),
             icon: "arrow.up.right",
-            onPress: () => openUrl(link.url),
+            onPress: () => openUrl(identity.url),
           },
           {
             id: "copy-link",
             title: m(msg("Copy link")),
             icon: "link",
-            onPress: () => copyText(link.url),
+            onPress: () => copyText(identity.url),
           },
           {
             id: "share",
             title: m(msg("Share…")),
             icon: "square.and.arrow.up",
-            onPress: () => shareUrl(link.url),
+            onPress: () => shareUrl(identity.url),
           },
         ]
       : []),
@@ -1251,7 +1190,7 @@ export function PullRequestScreen() {
               {
                 key: "files",
                 title: m(msg("Files changed")),
-                render: () => <PullRequestFilesScreen inspector={{ params }} />,
+                render: () => <PullRequestFilesScreen inspector={params} />,
               },
             ],
           },
