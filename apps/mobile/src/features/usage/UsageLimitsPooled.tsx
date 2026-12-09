@@ -73,14 +73,14 @@ function BalanceLines({
         ({ key, cell, balance, label, stamp, fill, flag, tick }) => (
           <View key={key} className={wide ? "min-w-40 flex-1 gap-1" : "gap-1"}>
             <View className="flex-row flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <Text className="text-xs font-t3-medium text-foreground-muted">{label}</Text>
+              <Text className="text-xs font-t2-medium text-foreground-muted">{label}</Text>
               <Text
                 className={
                   cell?.remaining === 0 && !cell.stale
-                    ? "text-sm font-t3-medium text-danger-foreground"
+                    ? "text-sm font-t2-medium text-danger-foreground"
                     : !cell || cell.locked || cell.stale
                       ? "text-xs text-foreground-muted"
-                      : "text-sm font-t3-medium tabular-nums text-foreground"
+                      : "text-sm font-t2-medium tabular-nums text-foreground"
                 }
               >
                 {balance}
@@ -231,7 +231,7 @@ function ProviderLedger({
           {ledgerScheduleLines(selected, names, used, m).map((step) => (
             <View key={step.at} className="gap-1 border-t border-border pt-2">
               <View className="flex-row flex-wrap items-baseline justify-between gap-x-2">
-                <Text className="text-sm font-t3-medium text-foreground">
+                <Text className="text-sm font-t2-medium text-foreground">
                   {ledgerCountdown(step.at, now, m)}
                 </Text>
                 <Text className="text-xs text-foreground">{step.delta}</Text>
@@ -265,7 +265,7 @@ function ProviderLedger({
               fields.map((field) => (
                 <Text
                   key={field.window.id}
-                  className="text-xs font-t3-medium tabular-nums text-foreground"
+                  className="text-xs font-t2-medium tabular-nums text-foreground"
                 >
                   {field.label} {ledgerTotal(field, count, used, m).compact}
                 </Text>
@@ -682,7 +682,7 @@ export function UsageLimitAccountScreen({ route }: AccountScreenProps) {
                   {account.readings.map((reading, index) => (
                     <View key={reading.environmentId} className="gap-1 border-t border-border pt-2">
                       <View className="flex-row flex-wrap justify-between gap-1">
-                        <Text className="text-sm font-t3-medium text-foreground">
+                        <Text className="text-sm font-t2-medium text-foreground">
                           {reading.label}
                         </Text>
                         <Text className="text-xs text-foreground-muted">
@@ -701,7 +701,7 @@ export function UsageLimitAccountScreen({ route }: AccountScreenProps) {
                 </>
               ) : (
                 <>
-                  <Text className="text-sm font-t3-medium text-foreground">
+                  <Text className="text-sm font-t2-medium text-foreground">
                     {account.environments.length
                       ? gt({
                           context: "heading for environments signed in to the account",

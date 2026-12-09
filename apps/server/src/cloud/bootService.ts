@@ -34,7 +34,6 @@ import {
   pinnedRuntimePaths,
   pinnedRuntimeVersionsDir,
   type PinnedRuntimePreflightBlockedError,
-  resolvePinnedRuntimeEntryPath,
 } from "./pinnedRuntime.ts";
 import {
   SERVICE_LAUNCHER_PROTOCOL,

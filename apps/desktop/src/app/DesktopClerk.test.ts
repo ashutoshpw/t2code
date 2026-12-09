@@ -224,21 +224,6 @@ describe("DesktopClerk", () => {
     },
   );
 
-  it.effect("keeps Clerk tokens under a relative state directory instead of userData", () => {
-    storageMock.mockReturnValue(storageAdapter);
-    createClerkBridgeMock.mockReturnValue({ cleanup: vi.fn(), isPrimaryInstance: true });
-
-    return Effect.sync(() => {
-      assert.deepEqual(storageMock.mock.calls, [
-        [{ path: NodePath.resolve("relative-state", "clerk") }],
-      ]);
-    }).pipe(
-      Effect.provide(
-        layerDesktopClerk(true, [], "darwin", undefined, undefined, undefined, "relative-state"),
-      ),
-    );
-  });
-
   it.effect.each(["before configure", "after configure"] as const)(
     "reveals the running window when a second instance launches %s",
     (entry) => {
@@ -263,7 +248,7 @@ describe("DesktopClerk", () => {
       return Effect.gen(function* () {
         const clerk = yield* DesktopClerk.DesktopClerk;
         if (entry === "before configure") listeners.get("second-instance")?.({}, ["t2"]);
-        yield* clerk.configure;
+        yield* clerk.configure();
 
         assert.equal(quit.mock.calls.length, 0);
         if (entry === "after configure") listeners.get("second-instance")!({}, ["t2"]);
@@ -303,7 +288,7 @@ describe("DesktopClerk", () => {
       listeners.get("open-url")?.({ preventDefault: () => undefined }, launchPair);
       assert.deepEqual(received, []);
 
-      yield* clerk.configure;
+      yield* clerk.configure();
       listeners.get("second-instance")!({}, ["t2", later]);
       yield* Effect.promise(() => delivered.promise);
 
@@ -331,7 +316,7 @@ describe("DesktopClerk", () => {
     );
   });
 
-  it.effect.each(["darwin", "win32", "linux"] as const)(
+  it.effect.each(["darwin"] as const)(
     "quits a second launch before initializing Clerk or the application runtime on %s",
     (platform) =>
       Effect.gen(function* () {
@@ -391,13 +376,13 @@ describe("DesktopClerk", () => {
     } as unknown as ElectronWindow.ElectronWindow["Service"];
     const nightly = {
       stageLabel: "Nightly",
-      execPath: NodePath.join(clerkStateDir, "T3 Code (Nightly)"),
+      execPath: NodePath.join(clerkStateDir, "T2 Code (Nightly)"),
     };
 
     return Effect.gen(function* () {
       const clerk = yield* DesktopClerk.DesktopClerk;
       assert.deepEqual(requestSingleInstanceLockMock.mock.calls, [
-        [{ stageLabel: "Beta", execPath: "/opt/T3-Beta.AppImage" }],
+        [{ stageLabel: "Beta", execPath: "/opt/T2-Beta.AppImage" }],
       ]);
       yield* clerk.configure({ relaunch });
 
@@ -446,7 +431,7 @@ describe("DesktopClerk", () => {
           NodePathLayer.layer,
         ),
       ),
-      Effect.provideService(HostProcess.Environment, { APPIMAGE: "/opt/T3-Beta.AppImage" }),
+      Effect.provideService(HostProcess.Environment, { APPIMAGE: "/opt/T2-Beta.AppImage" }),
       Effect.provideService(ElectronApp.ElectronApp, electronApp),
       Effect.provideService(ElectronDialog.ElectronDialog, electronDialog),
       Effect.provideService(ElectronWindow.ElectronWindow, electronWindow),

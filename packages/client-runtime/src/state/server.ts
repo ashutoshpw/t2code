@@ -993,7 +993,7 @@ const EMPTY_SERVER_LIFECYCLE_STATE: EnvironmentServerLifecycleState = {
   legacyThreadMigration: Option.none(),
 };
 
-function applyServerLifecycleEvent(
+export function applyServerLifecycleEvent(
   current: EnvironmentServerLifecycleState,
   session: RpcSession,
   event: {
@@ -1032,23 +1032,6 @@ export function resolveServerWelcomeState(
   state: EnvironmentServerWelcomeState,
 ): ServerLifecycleWelcomePayload | null {
   return state.currentSession === state.welcomeSession ? state.welcome : null;
-}
-
-export function applyServerWelcomeEvent(
-  current: EnvironmentServerWelcomeState,
-  session: RpcSession,
-  event: {
-    readonly type: "welcome" | "ready" | "legacyThreadMigration";
-    readonly payload: unknown;
-  },
-): EnvironmentServerWelcomeState {
-  return event.type === "welcome" && current.currentSession === session
-    ? {
-        ...current,
-        welcomeSession: session,
-        welcome: event.payload as ServerLifecycleWelcomePayload,
-      }
-    : current;
 }
 
 export const makeEnvironmentServerWelcomeState = Effect.fn("EnvironmentServerLifecycleState.make")(

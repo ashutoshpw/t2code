@@ -22,7 +22,11 @@ import {
 } from "@t2code/contracts";
 import * as SecretResolver from "@t2code/secret-provider-core/server/SecretResolver";
 import { splitReadAloudSpans } from "@t2code/shared/read-aloud";
-import { cloudSpeechLanguages, effectiveSpeechLanguage } from "@t2code/shared/speech";
+import {
+  cloudSpeechLanguages,
+  effectiveSpeechLanguage,
+  encodeSpeechWav,
+} from "@t2code/shared/speech";
 import * as Context from "effect/Context";
 import * as ByteSize from "effect/ByteSize";
 import * as Effect from "effect/Effect";

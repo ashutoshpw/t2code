@@ -122,7 +122,7 @@ import {
   resolveThreadListV2SwipeActions,
   resolveThreadSwipeButtons,
   type ThreadSwipePreferences,
-} from "@t3tools/client-runtime/state/thread-list";
+} from "@t2code/client-runtime/state/thread-list";
 import { threadCanArchive } from "../home/threadArchive";
 import { threadCanStartHandoff } from "@t2code/client-runtime/state/peerLinks";
 import {
@@ -826,7 +826,7 @@ export const ThreadListV2GroupHeader = memo(function ThreadListV2GroupHeader(pro
           </View>
           <Text
             className={cn(
-              "min-w-0 flex-1 text-sm font-t3-medium",
+              "min-w-0 flex-1 text-sm font-t2-medium",
               heading.active && (sidebarPane ? "text-drawer-foreground" : "text-foreground"),
             )}
             style={heading.active ? undefined : { color: inactiveNameColor }}
@@ -2578,7 +2578,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             <Text
               className={cn(
                 "text-base",
-                inFolder && !recede && "font-t3-medium",
+                inFolder && !recede && "font-t2-medium",
                 inFolder || selected ? titleColor : rowAppearance.mutedForegroundClassName,
                 (isRegeneratingTitle || (inFolder && fadeCard)) && "opacity-55",
               )}

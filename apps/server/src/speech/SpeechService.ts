@@ -9,6 +9,7 @@ import {
   type SpeechTranscriptionOptions,
 } from "@t2code/contracts";
 import * as HostProcess from "@t2code/shared/HostProcess";
+import { speechPcm16ToFloat32 } from "@t2code/shared/speech";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";

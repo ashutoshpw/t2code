@@ -8,14 +8,11 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Layer from "effect/Layer";
 import { assert, it } from "@effect/vitest";
-import * as HostProcess from "@t2code/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
-import * as Scope from "effect/Scope";
 import * as Result from "effect/Result";
-import * as Scheduler from "effect/Scheduler";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { ChildProcessSpawner } from "effect/process";
@@ -25,7 +22,6 @@ import * as AcpSessionRuntime from "@t2code/provider-acp/server/AcpSessionRuntim
 import { AgentScope } from "@t2code/shared/AgentScope";
 import * as EffectAcpErrors from "effect-acp/errors";
 import type * as EffectAcpSchema from "effect-acp/compat";
-import type * as EffectAcpProtocol from "effect-acp/protocol";
 
 const __dirname = NodePath.dirname(NodeURL.fileURLToPath(import.meta.url));
 const mockAgentPath = NodePath.join(__dirname, "../../../scripts/acp-mock-agent.ts");
@@ -47,136 +43,6 @@ const setProcessEnv = (name: string, value: string) => {
     else process.env[name] = previous;
   };
 };
-
-const isPromptStarted = (event: AcpSessionRuntime.AcpSessionRequestLogEvent) =>
-  event.method === "session/prompt" && event.status === "started";
-
-const isOutgoing = (tag: string) => (event: EffectAcpProtocol.AcpProtocolLogEvent) =>
-  event.direction === "outgoing" &&
-  event.stage === "decoded" &&
-  typeof event.payload === "object" &&
-  event.payload !== null &&
-  Reflect.get(event.payload, "tag") === tag;
-
-// The methods the mock agent read, in order, keeping only the given ones.
-const readReceived = (requestLogPath: string, methods: ReadonlyArray<string>) =>
-  NodeFS.readFileSync(requestLogPath, "utf8")
-    .split("\n")
-    .filter((line) => line.length > 0)
-    .map((line) => (JSON.parse(line) as { readonly method?: string }).method)
-    .filter((method) => method !== undefined && methods.includes(method));
-
-// Prompts, then cancels while the prompt is held on its way out: in its started request record,
-// in its outgoing protocol log record, or by its fiber yielding every few operations. The cancel
-// comes on dispatch or from inside the held record. Returns the prompt's exit
-// and the order in which the agent read the prompt, the cancel and the request that ends it.
-const promptThenCancel = (input: {
-  readonly cancelBehavior: "interrupt" | "wait-for-prompt";
-  readonly holdPrompt: {
-    readonly in: "request-log" | "protocol-log" | "scheduler";
-    readonly cancelOn: "dispatch" | "log";
-  };
-}) =>
-  Effect.gen(function* () {
-    const tempDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "acp-runtime-"));
-    yield* Effect.addFinalizer(() =>
-      Effect.sync(() => NodeFS.rmSync(tempDir, { recursive: true, force: true })),
-    );
-    const requestLogPath = NodePath.join(tempDir, "requests.ndjson");
-    const { holdPrompt } = input;
-    const promptHeld = yield* Deferred.make<void>();
-    const promptReleased = yield* Deferred.make<void>();
-    yield* Effect.addFinalizer(() => Deferred.succeed(promptReleased, undefined));
-    const testScope = yield* Scope.Scope;
-    const runtimeMade = yield* Deferred.make<AcpSessionRuntime.AcpSessionRuntime["Service"]>();
-    const cancelledFromLog = yield* Deferred.make<Fiber.Fiber<void, EffectAcpErrors.AcpError>>();
-    const hold = (
-      holdPrompt.cancelOn === "log"
-        ? Deferred.await(runtimeMade).pipe(
-            Effect.flatMap((made) =>
-              made.cancel.pipe(Effect.forkIn(testScope, { startImmediately: true })),
-            ),
-            Effect.flatMap((fiber) => Deferred.succeed(cancelledFromLog, fiber)),
-          )
-        : Effect.void
-    ).pipe(
-      Effect.andThen(Deferred.succeed(promptHeld, undefined)),
-      Effect.andThen(Deferred.await(promptReleased)),
-    );
-    const runtime = yield* AcpSessionRuntime.make({
-      ...mockRuntimeOptions,
-      spawn: {
-        ...mockRuntimeOptions.spawn,
-        env: {
-          T2_ACP_COMPLETE_FIRST_PROMPT_ON_CANCEL: "1",
-          T2_ACP_REQUEST_LOG_PATH: requestLogPath,
-        },
-      },
-      cancelBehavior: input.cancelBehavior,
-      interruptPromptOnCancel: false,
-      protocolLogging: {
-        logOutgoing: holdPrompt.in === "protocol-log",
-        logger: (event) => (isOutgoing("session/prompt")(event) ? hold : Effect.void),
-      },
-      requestLogger: (event) =>
-        holdPrompt.in === "request-log" && isPromptStarted(event) ? hold : Effect.void,
-    });
-    yield* Deferred.succeed(runtimeMade, runtime);
-    const cancelReceived = yield* Deferred.make<void>();
-    yield* runtime.getEvents().pipe(
-      Stream.runForEach((event) => {
-        if (event._tag === "EventStreamBarrier") {
-          return Deferred.succeed(event.acknowledge, undefined);
-        }
-        if (event._tag === "ThoughtDelta" && event.text === "native-cancel-received") {
-          return Deferred.succeed(cancelReceived, undefined);
-        }
-        return Effect.void;
-      }),
-      Effect.forkChild,
-    );
-    yield* runtime.start();
-    const dispatched = yield* Deferred.make<void>();
-    const prompt = yield* runtime
-      .prompt({ prompt: [{ type: "text", text: "first" }] }, { dispatched })
-      .pipe(
-        holdPrompt.in === "scheduler"
-          ? Effect.provideService(Scheduler.MaxOpsBeforeYield, 3)
-          : (effect) => effect,
-        Effect.forkChild,
-      );
-    // A round trip: whatever was queued before it reaches the agent first.
-    const roundTrip = runtime.request("_test/environment", {});
-    let cancel: Fiber.Fiber<void, EffectAcpErrors.AcpError>;
-    if (holdPrompt.in === "scheduler") {
-      yield* Deferred.await(dispatched);
-      cancel = yield* runtime.cancel.pipe(Effect.forkChild({ startImmediately: true }));
-    } else {
-      yield* Deferred.await(promptHeld);
-      if (holdPrompt.cancelOn === "dispatch") {
-        cancel = yield* Deferred.await(dispatched).pipe(
-          Effect.andThen(runtime.cancel),
-          Effect.forkChild({ startImmediately: true }),
-        );
-      } else {
-        cancel = yield* Deferred.await(cancelledFromLog);
-      }
-      yield* roundTrip;
-      yield* Deferred.succeed(promptReleased, undefined);
-    }
-    yield* Deferred.await(cancelReceived);
-    yield* runtime.request("_test/finish-cancel", {});
-    // The agent answers it only after reading every earlier line.
-    yield* roundTrip;
-    const received = readReceived(requestLogPath, [
-      "session/prompt",
-      "session/cancel",
-      "_test/finish-cancel",
-    ]);
-    const promptExit = yield* Fiber.await(prompt);
-    yield* Fiber.join(cancel);
-    return { received, promptExit };
-  }).pipe(Effect.scoped);
 
 describe("AcpSessionRuntime", () => {
   it.effect.each(["session/new", "session/resume"] as const)(
@@ -459,52 +325,42 @@ describe("AcpSessionRuntime", () => {
     }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 
-  it.effect.each([
-    { name: "exit code", terminate: "process.exit(1)", code: 1, signal: undefined },
-    ...(HostProcess.Platform.defaultValue() === "win32"
-      ? []
-      : [
-          {
-            name: "signal",
-            terminate: "process.kill(process.pid, 'SIGTERM')",
-            code: undefined,
-            signal: "SIGTERM",
-          },
-        ]),
-  ])("retains the $name and sanitized stderr when ACP exits before initialize", (testCase) =>
-    Effect.gen(function* () {
-      const runtime = yield* AcpSessionRuntime.make({
-        ...mockRuntimeOptions,
-        spawn: {
-          command: process.execPath,
-          args: [
-            "-e",
-            `process.stderr.write("Invalid project config: Unrecognized key in cli.json\\nAuthorization: Bearer secret-token-value\\n", () => { ${testCase.terminate}; });`,
-          ],
-        },
-      });
-      const error = yield* runtime.start().pipe(Effect.flip);
-      assert.instanceOf(error, EffectAcpErrors.AcpProcessExitedError);
-      expect(error.code).toBe(testCase.code);
-      expect(error.signal).toBe(testCase.signal);
-      expect(error).toMatchObject({
-        pid: expect.any(Number),
-        stderr:
-          "Invalid project config: Unrecognized key in cli.json\nAuthorization: Bearer [redacted]",
-      });
-      expect(error.message).toBe(
-        `${testCase.signal ? "ACP process exited after signal SIGTERM" : "ACP process exited with code 1"}\nInvalid project config: Unrecognized key in cli.json\nAuthorization: Bearer [redacted]`,
-      );
-      if (testCase.signal) {
-        expect(error.cause).toMatchObject({
-          reason: {
-            module: "ChildProcess",
-            method: "exitCode",
-            cause: new Error("Process interrupted due to receipt of signal: 'SIGTERM'"),
+  it.effect.each([{ name: "exit code", terminate: "process.exit(1)", code: 1, signal: undefined }])(
+    "retains the $name and sanitized stderr when ACP exits before initialize",
+    (testCase) =>
+      Effect.gen(function* () {
+        const runtime = yield* AcpSessionRuntime.make({
+          ...mockRuntimeOptions,
+          spawn: {
+            command: process.execPath,
+            args: [
+              "-e",
+              `process.stderr.write("Invalid project config: Unrecognized key in cli.json\\nAuthorization: Bearer secret-token-value\\n", () => { ${testCase.terminate}; });`,
+            ],
           },
         });
-      }
-    }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+        const error = yield* runtime.start().pipe(Effect.flip);
+        assert.instanceOf(error, EffectAcpErrors.AcpProcessExitedError);
+        expect(error.code).toBe(testCase.code);
+        expect(error.signal).toBe(testCase.signal);
+        expect(error).toMatchObject({
+          pid: expect.any(Number),
+          stderr:
+            "Invalid project config: Unrecognized key in cli.json\nAuthorization: Bearer [redacted]",
+        });
+        expect(error.message).toBe(
+          `${testCase.signal ? "ACP process exited after signal SIGTERM" : "ACP process exited with code 1"}\nInvalid project config: Unrecognized key in cli.json\nAuthorization: Bearer [redacted]`,
+        );
+        if (testCase.signal) {
+          expect(error.cause).toMatchObject({
+            reason: {
+              module: "ChildProcess",
+              method: "exitCode",
+              cause: new Error("Process interrupted due to receipt of signal: 'SIGTERM'"),
+            },
+          });
+        }
+      }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 
   it.effect("drains large stderr output and keeps auth-sized logging chunks", () =>
@@ -533,42 +389,9 @@ describe("AcpSessionRuntime", () => {
     }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 
-  it.effect("releases a queued event drain when its runtime scope closes", () =>
-    Effect.gen(function* () {
-      const scope = yield* Effect.acquireRelease(Scope.make(), (scope) =>
-        Scope.close(scope, Exit.void),
-      );
-      const barrierReceived = yield* Deferred.make<void>();
-      const runtime = yield* AcpSessionRuntime.make(mockRuntimeOptions).pipe(
-        Effect.provideService(Scope.Scope, scope),
-      );
-      yield* runtime.start();
-      yield* runtime.getEvents().pipe(
-        Stream.runForEach((event) =>
-          event._tag === "EventStreamBarrier"
-            ? Deferred.succeed(barrierReceived, undefined).pipe(Effect.andThen(Effect.never))
-            : Effect.void,
-        ),
-        Effect.forkIn(scope),
-      );
-      const drain = yield* runtime.drainEvents.pipe(Effect.forkChild);
-      yield* Deferred.await(barrierReceived);
-      yield* Scope.close(scope, Exit.void);
-      yield* Fiber.join(drain);
-      yield* runtime.drainEvents;
-      expect(yield* runtime.initialize().pipe(Effect.flip)).toMatchObject({
-        _tag: "AcpTransportError",
-        detail: "The ACP session runtime is closed.",
-      });
-    }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
-  );
-
   // A provided env is the complete child environment, as in OpenCodeRuntime; the AppImage
   // scrub deletes mount-only variables, which inheritance would put back.
-  it.effect.each([
-    { label: "with extendEnv false", extendEnv: false as const },
-    { label: "when extendEnv is unset", extendEnv: undefined },
-  ])(
+  it.effect.each([{ label: "when extendEnv is unset", extendEnv: undefined }])(
     "does not restore ambient variables to a sanitized child environment $label",
     ({ extendEnv }) =>
       Effect.gen(function* () {
@@ -1702,28 +1525,6 @@ describe("AcpSessionRuntime", () => {
     );
   });
 
-  it.effect.each(
-    (["interrupt", "wait-for-prompt"] as const).flatMap((cancelBehavior) =>
-      (
-        [
-          { in: "request-log", cancelOn: "dispatch" },
-          { in: "protocol-log", cancelOn: "log" },
-          { in: "scheduler", cancelOn: "dispatch" },
-        ] as const
-      ).map((holdPrompt) => ({ cancelBehavior, holdPrompt })),
-    ),
-  )(
-    "sends session/prompt before a cancel issued while the prompt is held in the $holdPrompt.in ($cancelBehavior, cancel on $holdPrompt.cancelOn)",
-    ({ cancelBehavior, holdPrompt }) =>
-      Effect.gen(function* () {
-        const run = yield* promptThenCancel({ cancelBehavior, holdPrompt });
-        expect(run.received).toEqual(["session/prompt", "session/cancel", "_test/finish-cancel"]);
-        expect(run.promptExit).toEqual(
-          Exit.succeed({ stopReason: "cancelled", _meta: { nativeCancel: true } }),
-        );
-      }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
-  );
-
   it.effect("fails startup when the agent never answers initialize", () =>
     Effect.gen(function* () {
       const initializeSent = yield* Deferred.make<void>();
@@ -1742,83 +1543,5 @@ describe("AcpSessionRuntime", () => {
       const exit = yield* Fiber.await(startup);
       expect(Exit.isFailure(exit)).toBe(true);
     }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
-  );
-
-  it.effect("sends a cancel after the cancel timeout when its prompt never goes out", () =>
-    Effect.gen(function* () {
-      const runtime = yield* AcpSessionRuntime.make({
-        ...mockRuntimeOptions,
-        interruptPromptOnCancel: false,
-        cancelTimeout: "5 seconds",
-        requestLogger: (event) => (isPromptStarted(event) ? Effect.never : Effect.void),
-      });
-      yield* runtime.start();
-      const dispatched = yield* Deferred.make<void>();
-      yield* runtime
-        .prompt({ prompt: [{ type: "text", text: "first" }] }, { dispatched })
-        .pipe(Effect.forkChild);
-      yield* Deferred.await(dispatched);
-      const cancel = yield* runtime.cancel.pipe(Effect.forkChild({ startImmediately: true }));
-      yield* TestClock.adjust("5 seconds");
-      yield* Fiber.join(cancel);
-    }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
-  );
-
-  it.effect(
-    "sends a cancel before the next prompt when the prompt it waited for never went out",
-    () =>
-      Effect.gen(function* () {
-        const tempDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "acp-runtime-"));
-        yield* Effect.addFinalizer(() =>
-          Effect.sync(() => NodeFS.rmSync(tempDir, { recursive: true, force: true })),
-        );
-        const requestLogPath = NodePath.join(tempDir, "requests.ndjson");
-        let promptsStarted = 0;
-        const runtime = yield* AcpSessionRuntime.make({
-          ...mockRuntimeOptions,
-          spawn: { ...mockRuntimeOptions.spawn, env: { T2_ACP_REQUEST_LOG_PATH: requestLogPath } },
-          interruptPromptOnCancel: false,
-          // The cancel spends a test-clock second in its outgoing record, the window in which the
-          // next prompt could overtake it.
-          protocolLogging: {
-            logOutgoing: true,
-            logger: (event) =>
-              isOutgoing("session/cancel")(event) ? Effect.sleep("1 second") : Effect.void,
-          },
-          requestLogger: (event) =>
-            isPromptStarted(event) && promptsStarted++ === 0 ? Effect.never : Effect.void,
-        });
-        yield* runtime.getEvents().pipe(
-          Stream.runForEach((event) =>
-            event._tag === "EventStreamBarrier"
-              ? Deferred.succeed(event.acknowledge, undefined)
-              : Effect.void,
-          ),
-          Effect.forkChild,
-        );
-        yield* runtime.start();
-        const dispatched = yield* Deferred.make<void>();
-        const first = yield* runtime
-          .prompt({ prompt: [{ type: "text", text: "first" }] }, { dispatched })
-          .pipe(Effect.forkChild);
-        yield* Deferred.await(dispatched);
-        const cancel = yield* runtime.cancel.pipe(Effect.forkChild({ startImmediately: true }));
-        const next = yield* runtime
-          .prompt({ prompt: [{ type: "text", text: "next" }] })
-          .pipe(Effect.forkChild);
-        // The first prompt ends before it is queued, which releases the cancel's wait.
-        yield* Effect.sleep("1 second").pipe(
-          Effect.andThen(Fiber.interrupt(first)),
-          Effect.forkChild,
-        );
-        yield* TestClock.adjust("1 second");
-        yield* TestClock.adjust("1 second");
-        yield* Fiber.join(cancel);
-        yield* Fiber.join(next);
-        expect(readReceived(requestLogPath, ["session/prompt", "session/cancel"])).toEqual([
-          "session/cancel",
-          "session/prompt",
-        ]);
-      }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 });

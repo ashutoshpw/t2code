@@ -27,7 +27,7 @@ import {
 } from "./DesktopBrowserTabIdentity.ts";
 export type { DesktopBrowserTabKey } from "./DesktopBrowserTabIdentity.ts";
 
-import { trackFrameSession, watchFrameDetach } from "./FrameSessions.ts";
+import { mayWaitOnFrame, trackFrameSession, watchFrameDetach } from "./FrameSessions.ts";
 import {
   type PointerRoute,
   routeKeysToFrame,
@@ -73,7 +73,6 @@ export interface DesktopBrowserTabDebugger {
   /** Paints a base64 PNG's transparent pixels white. */
   readonly flattenScreenshot?: (pngBase64: string) => string;
 }
-
 
 type DownloadCopy = (source: string, fileName: string) => Effect.Effect<void>;
 
@@ -224,7 +223,7 @@ export const make = Effect.gen(function* () {
   // Kept apart from attachment: the renderer can show a webview before its debugger attaches,
   // and the server forgets `shown` on detach, for example while DevTools holds the debugger.
   const shownTabs = new Map<string, boolean>();
-  const isShown = (key: DesktopBrowserTabKey) => shownTabs.get(keyOf(key)) === true;
+  const isShown = (key: DesktopBrowserTabKey) => shownTabs.get(hostedKeyOf(key)) === true;
   const drawnTabs = new Set<string>();
   const drawWaiters = new Map<string, Set<() => void>>();
   const emit = (tab: AttachedTab, event: DesktopBrowserEventType) =>

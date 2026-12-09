@@ -28,7 +28,7 @@ import {
   readReplayFixtureTranscript,
   runReplayFixture,
 } from "./ProviderReplayFixtures.ts";
-import { makeProviderReplayGate } from "@t3tools/provider-testing/replayGate";
+import { makeProviderReplayGate } from "@t2code/provider-testing/replayGate";
 import { layerProviderReplay, layerWithRegistry } from "./ProviderReplayHarness.ts";
 import { materializeReplayTranscriptRuntimeInstructions } from "./ReplayRuntimeInstructions.ts";
 

@@ -33,7 +33,7 @@ import {
 } from "./AssistantCitationChip";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
 import { cn } from "~/lib/utils";
-import { isFileQuoteReviewComment } from "@t3tools/shared/reviewCommentFormat";
+import { isFileQuoteReviewComment } from "@t2code/shared/reviewCommentFormat";
 import { MessageCircleIcon, MousePointerClickIcon, PaintbrushIcon } from "lucide-react";
 import type { ComposerContextId, KnownComposerContextRecord } from "@t2code/contracts";
 import { buildExpandedImagePreview } from "./ExpandedImagePreview";

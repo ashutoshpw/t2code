@@ -1,6 +1,6 @@
-import { ProviderInstanceId } from "@t3tools/contracts";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import { ProviderInstanceId } from "@t2code/contracts";
+import * as ProviderContinuationRequests from "@t2code/provider-core/server/ProviderContinuationRequests";
+import * as HostProcess from "@t2code/shared/HostProcess";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -20,9 +20,9 @@ import {
   type PiAdapterV2Options,
 } from "./adapter.ts";
 import {
-  PI_T3_COMPACTION_POINT_COMMAND,
-  PI_T3_PREPARED_COMPACTION_COMMAND,
-  PI_T3_SERVICE_TIER_COMMAND,
+  PI_T2_COMPACTION_POINT_COMMAND,
+  PI_T2_PREPARED_COMPACTION_COMMAND,
+  PI_T2_SERVICE_TIER_COMMAND,
 } from "./mcpExtensionSource.ts";
 import type { PiRpcRecord } from "./rpc.ts";
 
@@ -216,11 +216,11 @@ export interface FakePiOptions {
   readonly onExtensionUiResponse?: (record: PiRpcRecord, emit: EmitFn) => Effect.Effect<void>;
 }
 
-const SERVICE_TIER_CMD = `/${PI_T3_SERVICE_TIER_COMMAND}`;
+const SERVICE_TIER_CMD = `/${PI_T2_SERVICE_TIER_COMMAND}`;
 const EXTENSION_CMDS = [
   SERVICE_TIER_CMD,
-  `/${PI_T3_PREPARED_COMPACTION_COMMAND}`,
-  `/${PI_T3_COMPACTION_POINT_COMMAND}`,
+  `/${PI_T2_PREPARED_COMPACTION_COMMAND}`,
+  `/${PI_T2_COMPACTION_POINT_COMMAND}`,
 ];
 
 export const makeFakePi = Effect.fn("FakePi.make")(function* (options: FakePiOptions = {}) {

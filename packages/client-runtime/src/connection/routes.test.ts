@@ -1,7 +1,6 @@
 import { EnvironmentId } from "@t2code/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Option from "effect/Option";
-
 import {
   BearerConnectionProfile,
   type ConnectionCatalogEntry,
@@ -12,11 +11,9 @@ import { BearerConnectionTarget, RelayConnectionTarget } from "./model.ts";
 import {
   connectionRouteId,
   connectionRouteKind,
-  connectionRouteLabelText,
   credentialConnectionId,
   insertRoute,
   entryWithRoutes,
-  isNearbyAddress,
   mergeLearnedRoutes,
   isDirectUploadConnection,
   pendingRouteOrder,
@@ -27,6 +24,9 @@ import {
   upsertRoute,
   usableRoutes,
 } from "./routes.ts";
+import { mFallback } from "gt-i18n";
+import type { M } from "gt-i18n";
+import { connectionRouteLabelText } from "./routes.ts";
 
 const ENVIRONMENT_ID = EnvironmentId.make("environment-1");
 
@@ -111,16 +111,16 @@ describe("connection routes", () => {
       httpBaseUrl,
     });
     const direct = (httpBaseUrl: string) => isDirectUploadConnection(connection(LAN, httpBaseUrl));
-    expect(direct("http://127.0.0.1:3773/")).toBe(true);
+    expect(direct("http://127.0.0.1:3772/")).toBe(true);
     expect(direct("https://desk.tail1234.ts.net/")).toBe(true);
-    expect(direct("http://100.101.102.103:3773/")).toBe(true);
-    expect(direct("http://192.168.1.10:3773/")).toBe(false);
+    expect(direct("http://100.101.102.103:3772/")).toBe(true);
+    expect(direct("http://192.168.1.10:3772/")).toBe(false);
     expect(direct("https://desk.example.com/")).toBe(false);
     // A short MagicDNS name also resolves on a LAN, so only the server's view of the peer counts.
-    expect(direct("http://desk:3773/")).toBe(false);
-    expect(isDirectUploadConnection(connection(LAN, "http://desk:3773/"), true)).toBe(true);
+    expect(direct("http://desk:3772/")).toBe(false);
+    expect(isDirectUploadConnection(connection(LAN, "http://desk:3772/"), true)).toBe(true);
     // A relay's address says nothing about the path the bytes take.
-    expect(isDirectUploadConnection(connection(RELAY, "http://127.0.0.1:3773/"), true)).toBe(false);
+    expect(isDirectUploadConnection(connection(RELAY, "http://127.0.0.1:3772/"), true)).toBe(false);
     expect(isDirectUploadConnection(null)).toBe(false);
   });
 
@@ -131,18 +131,8 @@ describe("connection routes", () => {
     };
     expect(connectionRouteLabelText(TAILNET, resolve)).toBe("[Tailscale HTTPS]");
     expect(
-      connectionRouteLabelText(direct("ts", "http://desk.tail1234.ts.net:3773/"), resolve),
+      connectionRouteLabelText(direct("ts", "http://desk.tail1234.ts.net:3772/"), resolve),
     ).toBe("Tailscale");
-  });
-
-
-  it("treats only loopback and LAN addresses as nearby", () => {
-    expect(isNearbyAddress("http://127.0.0.1:3772/")).toBe(true);
-    expect(isNearbyAddress("http://192.168.1.10:3772/")).toBe(true);
-    expect(isNearbyAddress("http://100.101.102.103:3772/")).toBe(false);
-    expect(isNearbyAddress("https://desk.tail1234.ts.net/")).toBe(false);
-    expect(isNearbyAddress("https://desk.example.com/")).toBe(false);
-    expect(isNearbyAddress("not a url")).toBe(false);
   });
 
   it("places a new route after faster kinds and ahead of T2 Connect", () => {

@@ -6299,7 +6299,8 @@ interface ClaudeSubagentProjectionTarget {
   readonly childRootNodeId: OrchestrationV2ExecutionNode["id"];
   readonly nextOrdinal: () => number;
   readonly toolCalls: Map<string, ActiveClaudeToolCall>;
-  readonly stopRequestedAt?: number | undefined;
+  // Read per settle: a projection started before a Stop still drains lines written after it.
+  readonly stopRequestedAt: () => number | undefined;
 }
 
 /** Claude writes blocks separately with stop_reason null until the last.
@@ -6682,30 +6683,42 @@ const readClaudeTaskList = Effect.fnUntraced(
     readonly environment: NodeJS.ProcessEnv;
     readonly cwd: string | null | undefined;
     readonly threadId: ThreadId;
+    readonly nativeThreadId: string;
   }) {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const directory = yield* claudeTaskListDirectory(
-      input.environment,
-      input.cwd,
-      claudeTaskListId(input.environment, input.threadId),
-    );
-    const tasks = new Map<string, Omit<OrchestrationV2PlanStep, "id">>();
-    const names = (yield* fileSystem.readDirectory(directory))
-      .filter((name) => /^\d+\.json$/.test(name))
-      .toSorted((left, right) => Number.parseInt(left, 10) - Number.parseInt(right, 10));
-    for (const name of names) {
-      const contents = yield* fileSystem
-        .readFileString(path.join(directory, name))
-        .pipe(Effect.orElseSucceed(() => ""));
-      const task = Option.getOrUndefined(decodeClaudeTaskFile(contents));
-      if (task === undefined || task.metadata?._internal) continue;
-      tasks.set(task.id, {
-        text: task.subject,
-        status: task.status === "in_progress" ? "running" : task.status,
-      });
+    const readStore = Effect.fn("readStore")(function* (listId: string) {
+      const directory = yield* claudeTaskListDirectory(input.environment, input.cwd, listId);
+      const tasks = new Map<string, Omit<OrchestrationV2PlanStep, "id">>();
+      const names = (yield* fileSystem.readDirectory(directory))
+        .filter((name) => /^\d+\.json$/.test(name))
+        .toSorted((left, right) => Number.parseInt(left, 10) - Number.parseInt(right, 10));
+      for (const name of names) {
+        const contents = yield* fileSystem
+          .readFileString(path.join(directory, name))
+          .pipe(Effect.orElseSucceed(() => ""));
+        const task = Option.getOrUndefined(decodeClaudeTaskFile(contents));
+        if (task === undefined || task.metadata?._internal) continue;
+        tasks.set(task.id, {
+          text: task.subject,
+          status: task.status === "in_progress" ? "running" : task.status,
+        });
+      }
+      return tasks;
+    });
+    const primary = claudeTaskListId(input.environment, input.threadId);
+    // Sessions started before T2 set CLAUDE_CODE_TASK_LIST_ID keep their tasks
+    // under the session id, so read that store when the thread's is absent.
+    const storeIds =
+      input.environment.CLAUDE_CODE_TASK_LIST_ID?.trim() || primary === input.nativeThreadId
+        ? [primary]
+        : [primary, input.nativeThreadId];
+    for (const listId of storeIds) {
+      const directory = yield* claudeTaskListDirectory(input.environment, input.cwd, listId);
+      if (!(yield* fileSystem.exists(directory))) continue;
+      return yield* readStore(listId);
     }
-    return tasks;
+    return yield* readStore(primary);
   },
   Effect.orElseSucceed((): ClaudeTaskList | undefined => undefined),
 );
@@ -9281,7 +9294,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               childRootNodeId,
               nextOrdinal: () => ++nextItemOrdinal,
               toolCalls,
-              stopRequestedAt,
+              stopRequestedAt: () => workflowStopRequestedAt.get(taskId),
             };
             const endOpenToolCalls = Effect.fnUntraced(function* () {
               if (toolCalls.size === 0) return;
@@ -10349,6 +10362,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           childRootNodeId: subagent.childRootNodeId,
           nextOrdinal: () => ++subagent.nextChildItemOrdinal,
           toolCalls: subagentToolCalls,
+          stopRequestedAt: () => undefined,
         });
 
         const startSubagentToolCall = (
@@ -10402,7 +10416,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             );
             liveQuery.checkMcpStartup = statuses.some((status) => status.status === "pending");
             for (const status of statuses) {
-              if (status.scope === "claudeai" || status.name === CLAUDE_T3_MCP_SERVER) continue;
+              if (status.scope === "claudeai" || status.name === CLAUDE_T2_MCP_SERVER) continue;
               if (status.status === "connected")
                 yield* mcpSessions.reportStartup(
                   context.input.threadId,
@@ -10646,6 +10660,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 presentation: undefined,
                 startedAt: at,
               }));
+            const stopRequestedAt = target.stopRequestedAt();
             yield* settleToolCall({
               context: null,
               toolCall,
@@ -10656,9 +10671,9 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               completedAt: at,
               // A denial written before Stop (a declined approval) is not the Stop's.
               stopped:
-                target.stopRequestedAt !== undefined &&
+                stopRequestedAt !== undefined &&
                 field(line, "toolDenialKind") !== undefined &&
-                DateTime.toEpochMillis(at) >= target.stopRequestedAt,
+                DateTime.toEpochMillis(at) >= stopRequestedAt,
             });
           }
           if (line.type !== "assistant") return false;
@@ -13970,6 +13985,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                       environment: adapterOptions.environment,
                       cwd: context.input.runtimePolicy.cwd,
                       threadId: context.input.threadId,
+                      nativeThreadId: liveQuery.nativeThreadId,
                     }).pipe(
                       Effect.provideService(FileSystem.FileSystem, fileSystem),
                       Effect.provideService(Path.Path, path),
@@ -17515,7 +17531,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               const authorizationUrl = yield* liveQuery.query.mcpAuthenticate(server).pipe(
                 Effect.mapError(
                   () =>
-                    // oxlint-disable-next-line t3code/require-error-cause -- RPC wire error with no cause field; clients show only this detail
+                    // oxlint-disable-next-line t2code/require-error-cause -- RPC wire error with no cause field; clients show only this detail
                     new ProviderMcpSignInError({
                       server,
                       detail: `Claude couldn't start the sign-in to ${server}.`,
@@ -17532,7 +17548,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               yield* liveQuery.query.reconnectMcpServer(server).pipe(
                 Effect.mapError(
                   () =>
-                    // oxlint-disable-next-line t3code/require-error-cause -- RPC wire error with no cause field; clients show only this detail
+                    // oxlint-disable-next-line t2code/require-error-cause -- RPC wire error with no cause field; clients show only this detail
                     new ProviderMcpSignInError({
                       server,
                       detail: `Signed in, but ${server} didn't reconnect. Restart the agent session to use it.`,

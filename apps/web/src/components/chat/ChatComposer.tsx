@@ -59,6 +59,7 @@ import {
   clampManagedRuntimeMode,
   ProviderDriverKind,
   ProviderInstanceId,
+  PROVIDER_DISPLAY_NAMES,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
@@ -71,7 +72,7 @@ import * as Schema from "effect/Schema";
 import { formatComposerModelMention } from "@t2code/client-runtime/composer-model-mentions";
 import { isPasteAsTextShortcut } from "@t2code/client-runtime/text-paste";
 import { scopedThreadKey, scopeThreadRef } from "@t2code/client-runtime/environment";
-import { serializeComposerFileLink } from "@t2code/shared/composerTrigger";
+import { isTriggerAtPromptStart, serializeComposerFileLink } from "@t2code/shared/composerTrigger";
 import {
   canFallbackLocalFileToPath,
   type FolderDropTarget,
@@ -535,6 +536,7 @@ export interface ChatComposerProps {
   pendingApprovals: PendingApproval[];
   onHeldRequestIdsChange: (requestIds: ReadonlySet<string>) => void;
   pendingUserInputs: PendingUserInput[];
+  questionProvider?: ProviderDriverKind | undefined;
   activePendingIsResponding: boolean;
   respondingRequestIds: RuntimeRequestId[];
 
@@ -759,6 +761,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     pendingApprovals,
     onHeldRequestIdsChange,
     pendingUserInputs: incomingPendingUserInputs,
+    questionProvider,
     activePendingIsResponding: incomingPendingIsResponding,
     respondingRequestIds,
     showPlanFollowUpPrompt,
@@ -1525,6 +1528,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     },
   });
   const composerTriggerKind = composerTrigger?.kind ?? null;
+  const slashCommandAtPromptStart =
+    composerTrigger?.kind === "slash-command" &&
+    isTriggerAtPromptStart(
+      activePendingProgress ? activePendingProgress.customAnswer : prompt,
+      composerTrigger,
+    );
   const compactSlashCommandAvailable =
     composerTrigger?.kind === "slash-command" &&
     prompt.slice(0, composerTrigger.rangeStart).trim() === "" &&
@@ -1559,6 +1568,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     sideChatDisabledReason: props.sideChatDisabledReason ?? null,
     freshSessionAvailable: props.onFreshSession !== undefined,
     compactSlashCommandAvailable,
+    slashCommandAtPromptStart,
     selectedProvider,
     selectedProviderSkills,
     selectedProviderSlashCommands,
@@ -2487,9 +2497,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     modelPickerOpen: isComposerModelPickerOpen,
     ...(backgroundThread ? { targetRef: composerFormRef } : {}),
   });
-  // The mic shares the send button's pill. A pending question's text Submit stays apart from it.
-  // Either way its status floats above it, so no dictation state moves the footer.
-  const joinsSpeechControls = pendingPrimaryAction === null;
+  const speechDownload = speechInput.state.phase === "idle" ? (speechInput.download ?? null) : null;
   // The level row stands in for an empty draft from the first sound until the transcript lands, so
   // stopping never flashes the placeholder. A draft that already had text stays readable, and its
   // level floats above the composer instead.
@@ -2528,12 +2536,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       />
     </div>
   ) : null;
-  const speechDownload = speechInput.state.phase === "idle" ? (speechInput.download ?? null) : null;
   const speechControls =
     // Another draft's recording dims this mic in place, so the footer keeps its width.
     speechInput.available || speechDownload || speechInput.busyElsewhere ? (
       <ComposerSpeechControls
-        joined={joinsSpeechControls}
         floatingStatus
         download={speechDownload}
         state={speechInput.state}
@@ -4708,6 +4714,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     }
                     answers={activePendingDraftAnswers}
                     questionIndex={activePendingQuestionIndex}
+                    providerLabel={
+                      questionProvider && questionProvider !== "acpRegistry"
+                        ? (PROVIDER_DISPLAY_NAMES[questionProvider] ?? null)
+                        : null
+                    }
                     onToggleOption={onSelectActivePendingUserInputOption}
                     onAdvance={onAdvanceActivePendingUserInput}
                     onDismiss={onDismissActivePendingUserInput}
@@ -4904,6 +4915,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 activeEditingQueuedAttachments.length > 0 && (
                   <ComposerQueuedAttachmentRow
                     attachments={activeEditingQueuedAttachments}
+                    environmentId={environmentId}
+                    onOpen={onFileOpen}
                     onRemove={onRemoveEditingQueuedAttachment}
                   />
                 )}
@@ -5150,8 +5163,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     hideCompactToggle={false}
                     keepFullHistory={props.keepFullHistory}
                     onToggleKeepFullHistory={props.onToggleKeepFullHistory}
-                    speechNotice={joinsSpeechControls ? speechNotice : null}
-                    speechAction={joinsSpeechControls ? speechControls : null}
                     onSendLater={sendLater.onSendLater}
                     sendLaterDisabledReason={sendLater.sendLaterDisabledReason}
                     compactDisabled={compactDisabled || noProviderAvailable || isSendBusy}
@@ -5160,12 +5171,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       ? { onCompactContext: compactThreadContextStable }
                       : {})}
                   >
-                    {joinsSpeechControls || !speechControls ? null : (
-                      <span className="relative flex shrink-0 items-center">
-                        <ComposerFloatingNotice>{speechNotice}</ComposerFloatingNotice>
-                        {speechControls}
-                      </span>
-                    )}
+                    <span className="relative flex shrink-0 items-center">
+                      <ComposerFloatingNotice>{speechNotice}</ComposerFloatingNotice>
+                      {speechControls}
+                    </span>
                     <VoiceInputSetup
                       environmentId={speechInput.transcriptionEnvironmentId}
                       open={speechInput.setup.open}

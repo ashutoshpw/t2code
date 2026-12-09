@@ -244,7 +244,7 @@ const CLAUDE_CAPABILITIES_PROBE_SETTING_SOURCES = [
  * mount that stops answering freezes the server. The server's spawner launches the CLI from the
  * process launcher and enters the cwd in the child.
  */
-export function spawnClaudeProbeThroughLauncher(launch: LaunchedChild.Spawn) {
+function spawnClaudeProbeThroughLauncher(launch: LaunchedChild.Spawn) {
   return ({ command, args, cwd, env, signal }: ClaudeSpawnOptions) =>
     // The probe ignores stderr.
     launch(command, args, { cwd, env, signal, stdio: ["pipe", "pipe", "ignore"] }) as ReturnType<
@@ -580,7 +580,7 @@ const probeClaudeCapabilities = (
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       settingsFile = path.join(
-        yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-probe-" }),
+        yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-claude-probe-" }),
         "settings.json",
       );
       yield* fileSystem.writeFileString(

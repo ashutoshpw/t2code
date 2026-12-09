@@ -1,5 +1,5 @@
-import { ProviderInstanceId } from "@t3tools/contracts";
-import * as AdapterContract from "@t3tools/provider-testing/adapterContract";
+import { ProviderInstanceId } from "@t2code/contracts";
+import * as AdapterContract from "@t2code/provider-testing/adapterContract";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";

@@ -76,6 +76,7 @@ import {
   fileQuotePreview,
   resolveUserMessageFileCards,
   resolveUserMessagePresentation,
+  splitUserMessageFileQuotes,
   withoutVoiceReferences,
 } from "@t2code/client-runtime/user-message";
 import { canForkProjectedAssistantItem } from "@t2code/client-runtime/state/thread-workflows";
@@ -368,7 +369,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { useLinkedEnvironments } from "../../state/peerLinks";
 import { serverEnvironment } from "../../state/server";
 import { useModelMentions } from "../../state/model-mentions";
-import { voiceMessageDuration } from "@t3tools/shared/speech";
+import { voiceMessageDuration } from "@t2code/shared/speech";
 import { composerDocumentAttachmentRecord } from "../../lib/composerContext";
 import * as Option from "effect/Option";
 import { appAtomRegistry } from "../../state/atom-registry";
@@ -2019,7 +2020,7 @@ function RunFoldWorking(props: {
     <Text
       key={props.rowSizing.textSizeKey}
       numberOfLines={1}
-      className="shrink font-t3-medium text-sm tabular-nums text-foreground-muted"
+      className="shrink font-t2-medium text-sm tabular-nums text-foreground-muted"
     >
       {gt`Working for ${{
         duration: seconds > 0 ? formatDuration(seconds * 1_000, messages) : gt`${{ seconds: 0 }}s`,
@@ -2274,7 +2275,7 @@ function renderFeedEntry(
             onPress={props.onOpenAgents}
             className="min-h-[44px] max-w-[52%] flex-row items-center gap-1 pl-2 active:opacity-70"
           >
-            <Text numberOfLines={1} className="shrink font-t3-medium text-sm text-foreground-muted">
+            <Text numberOfLines={1} className="shrink font-t2-medium text-sm text-foreground-muted">
               {agentsLabel}
             </Text>
             <SymbolView name="chevron.right" size={12} tintColor={iconSubtleColor} />
@@ -3087,7 +3088,8 @@ function UserMessageContent(props: UserMessageContentProps) {
       ? reviewCommentChipLabel(label, record.rangeLabel, messages)
       : label;
   };
-  const text = replaceComposerContextReferences(liveText, (ref) => {
+  const body = splitUserMessageFileQuotes(liveText, props.context?.records);
+  const text = replaceComposerContextReferences(body.text, (ref) => {
     const entry = composerContextEntry(ref.kind, ref.contextId, props.context);
     const space = spaceContextEntry(entry);
     const label =
@@ -3199,7 +3201,7 @@ function UserMessageContent(props: UserMessageContentProps) {
               (text || index > 0) && "mt-2.5",
             )}
           >
-            <Text className="text-xs font-t3-medium text-user-bubble-foreground" numberOfLines={1}>
+            <Text className="text-xs font-t2-medium text-user-bubble-foreground" numberOfLines={1}>
               {label}
             </Text>
             <FileQuotePreview record={record} />
@@ -4259,22 +4261,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const reflowScrollPendingRef = useRef(false);
   const reflowSettleFrameRef = useRef<number | null>(null);
   const headerSizeRef = useRef(usesNativeAutomaticInsets ? 0 : topContentInset);
-  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- subscribes to the list's end state to report it to the parent
-  useLayoutEffect(() => {
-    const state = listRef.current?.getState();
-    if (!state) return;
-    handleMetricsChange();
-    const stops = [
-      state.listen("isAtEnd", handleMetricsChange),
-      state.listen("isFollowingEnd", handleMetricsChange),
-      state.listen("totalSize", handleMetricsChange),
-      state.listen("footerSize", handleMetricsChange),
-      state.listen("headerSize", handleMetricsChange),
-    ];
-    return () => {
-      for (const stop of stops) stop();
-    };
-  }, [listRef, handleMetricsChange]);
   // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- clears the landing fallback timer when the feed unmounts
   useEffect(
     () => () => {

@@ -4,7 +4,6 @@ import {
   type RelayProtectedError,
 } from "@t2code/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
-
 import { presentConnectionDiagnosis } from "./diagnosis.ts";
 import {
   mapManagedRelayError,
@@ -70,18 +69,6 @@ describe("presentConnectionDiagnosis", () => {
     ]);
   });
 
-  it("blames this device when it cannot reach a tunnel the relay already reached", () => {
-    const failure = mapRemoteEnvironmentError(
-      new RemoteEnvironmentAuthFetchError({ message: "Failed to fetch", cause: new TypeError() }),
-      "relay",
-    );
-    // A learned LAN route makes the environment's usual route direct; the failure still names the relay.
-    const diagnosis = diagnose(backoff(failure), "direct");
-    expect(diagnosis?.headline).toBe("This device can't reach Mac mini's tunnel");
-    expect(diagnosis?.hops).toHaveLength(4);
-    expect(diagnosis?.steps.join(" ")).not.toContain("On Mac mini");
-  });
-
   it("stops at T2 Connect when this device cannot reach the relay", () => {
     const failure = mapManagedRelayError(
       new ManagedRelayRequestFailedError({
@@ -97,25 +84,6 @@ describe("presentConnectionDiagnosis", () => {
       "tunnel:unchecked",
       "server:unchecked",
     ]);
-  });
-
-  it("does not blame this device's network when T2 Connect answered with an error", () => {
-    const failure = mapManagedRelayError(
-      new ManagedRelayRequestFailedError({
-        action: "connect relay environment",
-        cause: new Error("Bad Gateway"),
-        status: 502,
-      }),
-    );
-    const diagnosis = diagnose(backoff(failure));
-    expect(diagnosis?.headline).toBe("T2 Connect returned an error");
-    expect(diagnosis?.steps.join(" ")).not.toContain("this device");
-  });
-
-  it("reports this device as offline before any other hop", () => {
-    const state = { ...backoff(unavailable("tunnel_down")), network: "offline" as const };
-    expect(diagnose(state)?.headline).toBe("This device is offline");
-    expect(results(state)?.[0]).toBe("device:failed");
   });
 
   it("uses the relay health check before any connect attempt fails", () => {

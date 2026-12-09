@@ -3,7 +3,7 @@ import { ChatGptUsageSummary } from "./ChatGptUsageSummary";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { EnvironmentId, USAGE_CONTRACT_VERSION, type UsageProviderKind } from "@t2code/contracts";
 import { type RouteProp, useIsFocused, useRoute } from "@react-navigation/native";
-import { toggleUsageProvider } from "@t3tools/client-runtime/state/usage";
+import { toggleUsageProvider } from "@t2code/client-runtime/state/usage";
 import {
   updatingProvidersLabel,
   usageEnvironmentProgress,
@@ -698,7 +698,7 @@ function UsageRows({
           >
             <ProviderIcon provider={provider === "claude" ? "claudeAgent" : provider} size={20} />
             <View className="min-w-0 flex-1 gap-0.5">
-              <Text className="text-base font-t3-medium text-foreground" numberOfLines={2}>
+              <Text className="text-base font-t2-medium text-foreground" numberOfLines={2}>
                 {name}
               </Text>
               <View className="flex-row items-center gap-1.5">
@@ -714,7 +714,7 @@ function UsageRows({
               </View>
             </View>
             <View className="max-w-[46%] items-end gap-0.5">
-              <Text className="text-base font-t3-medium tabular-nums text-foreground">
+              <Text className="text-base font-t2-medium tabular-nums text-foreground">
                 {cost ? amount : tokens}
               </Text>
               <Text className="text-sm tabular-nums text-foreground-muted">

@@ -3,16 +3,16 @@ import {
   CodexSettings,
   ProviderDriverKind,
   ProviderInstanceId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import {
   AcpProviderCapabilitiesV2,
   makeAcpAdapterV2,
   type AcpAdapterV2Flavor,
-} from "@t3tools/provider-acp/server/adapter";
-import { AcpScript, makeAcpContractDriver } from "@t3tools/provider-acp/testing";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as AdapterContract from "@t3tools/provider-testing/adapterContract";
-import { resolveSelfInvocation } from "@t3tools/shared/nodeRuntime";
+} from "@t2code/provider-acp/server/adapter";
+import { AcpScript, makeAcpContractDriver } from "@t2code/provider-acp/testing";
+import * as IdAllocator from "@t2code/provider-core/server/IdAllocator";
+import * as AdapterContract from "@t2code/provider-testing/adapterContract";
+import { resolveSelfInvocation } from "@t2code/shared/nodeRuntime";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -95,7 +95,7 @@ const makeTestClaudeAdapter = (queryOptions: FakeClaudeQueryOptions = {}) =>
     const random = yield* SecureRandom.SecureRandom;
     const idAllocator = yield* IdAllocator.IdAllocatorV2;
     const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
-      prefix: "t3-claude-contract-att-",
+      prefix: "t2-claude-contract-att-",
     });
     const fake = yield* makeFakeClaudeQueryRunner(queryOptions);
     const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
@@ -200,7 +200,7 @@ const DEFAULT_CODEX_SETTINGS = Schema.decodeSync(CodexSettings)({});
 
 const codexExtraLayer = Layer.mergeAll(
   PortScanner.layerTest,
-  ServerConfig.layerTest(process.cwd(), { prefix: "t3-codex-contract-" }),
+  ServerConfig.layerTest(process.cwd(), { prefix: "t2-codex-contract-" }),
 );
 
 const makeTestCodexAdapter = (clientOptions: FakeCodexClientOptions = {}) =>

@@ -82,11 +82,11 @@ import {
 } from "./mcpInjection.ts";
 import {
   PI_FILE_CHANGE_TOOLS,
-  PI_T3_COMPACTION_EXTENSION_SOURCE,
-  PI_T3_COMPACTION_POINT_COMMAND,
-  PI_T3_COMPACTION_POINT_STATUS,
-  PI_T3_PREPARED_COMPACTION_COMMAND,
-  PI_T3_SERVICE_TIER_COMMAND,
+  PI_T2_COMPACTION_EXTENSION_SOURCE,
+  PI_T2_COMPACTION_POINT_COMMAND,
+  PI_T2_COMPACTION_POINT_STATUS,
+  PI_T2_PREPARED_COMPACTION_COMMAND,
+  PI_T2_SERVICE_TIER_COMMAND,
 } from "./mcpExtensionSource.ts";
 import { PI_STANDARD_SERVICE_TIER } from "./modelCapabilities.ts";
 
@@ -777,7 +777,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
       // Pi rejects every prompt while it compacts, including compaction an
       // extension starts after the turn settled. Hold prompts until it ends.
       let nativeCompacting = false;
-      // Whether T3's extension may hold a prepared summary. Extension commands run even
+      // Whether T2's extension may hold a prepared summary. Extension commands run even
       // mid-compaction, so clears wait for compaction_end, which clears any summary: the
       // scheduler forgets its copy on every compaction, and a failed one leaves it installed.
       let preparedMayBeInstalled = false;
@@ -1066,7 +1066,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
           return yield* Effect.gen(function* () {
             // RPC responses bypass the pump. Reset after all earlier native notifications.
             if (
-              !(yield* Queue.offer(connection.events, { type: "t3.extension_status_reset", reset }))
+              !(yield* Queue.offer(connection.events, { type: "t2.extension_status_reset", reset }))
             )
               return yield* protocolError("Pi transport closed during status reset");
             yield* Deferred.await(reset.ready);
@@ -2429,7 +2429,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
       });
 
       const handleSessionEvent = Effect.fnUntraced(function* (event: PiRpcRecord) {
-        if (event["type"] === "t3.extension_status_reset") {
+        if (event["type"] === "t2.extension_status_reset") {
           const reset = extensionStatusReset;
           if (reset !== null && event["reset"] === reset) {
             // Extensions restart with the session; their startup notices belong to no turn.
@@ -2443,7 +2443,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
         }
         // A native wake may wait for a turn owner; status belongs to the live session immediately.
         if (event["type"] === "extension_ui_request" && event["method"] === "setStatus") {
-          if (recordString(event, "statusKey") === PI_T3_COMPACTION_POINT_STATUS) {
+          if (recordString(event, "statusKey") === PI_T2_COMPACTION_POINT_STATUS) {
             const point = Option.getOrUndefined(
               decodePiJson(recordString(event, "statusText") ?? ""),
             );
@@ -3265,12 +3265,12 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
             // Extension commands run at once, even while a turn streams.
             const result = yield* request({
               type: "prompt",
-              message: `/${PI_T3_PREPARED_COMPACTION_COMMAND} ${encoded}`.trimEnd(),
+              message: `/${PI_T2_PREPARED_COMPACTION_COMMAND} ${encoded}`.trimEnd(),
             });
             const disposition = recordString(result, "disposition");
             if (disposition !== undefined && disposition !== "handled") {
               return yield* protocolError(
-                "T3 Code's Pi extension did not take the prepared compaction",
+                "T2 Code's Pi extension did not take the prepared compaction",
               );
             }
             if (payload === undefined) preparedMayBeInstalled = false;
@@ -3283,7 +3283,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
           : handPreparedCompaction(undefined).pipe(Effect.ignore),
       );
 
-      // Pi's own compaction on a copy of the session, handed to T3's extension in the live Pi,
+      // Pi's own compaction on a copy of the session, handed to T2's extension in the live Pi,
       // which uses it the next time Pi compacts. The live session keeps working meanwhile.
       const prepareCompaction = Effect.fn("PiAdapter.prepareCompaction")(
         function* (prepareInput: {
@@ -3323,7 +3323,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
           let handed = false;
           const compactionsAtCopy = nativeCompactions;
           const helper = Effect.gen(function* () {
-            const dir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-pi-compaction-" });
+            const dir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-pi-compaction-" });
             // Complete lines only: Pi repairs a torn last line by appending to the file it reads.
             const bytes = yield* fileSystem.readFile(sessionFile);
             const end = bytes.lastIndexOf(10);
@@ -3337,7 +3337,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
               return null;
             }
             const hook = path.join(dir, "compaction.ts");
-            yield* fileSystem.writeFileString(hook, PI_T3_COMPACTION_EXTENSION_SOURCE);
+            yield* fileSystem.writeFileString(hook, PI_T2_COMPACTION_EXTENSION_SOURCE);
             const snapshot = path.join(dir, "snapshot.jsonl");
             yield* fileSystem.writeFile(snapshot, bytes.subarray(0, end + 1));
             const launch = buildPiRpcLaunch({
@@ -3889,16 +3889,16 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
         if (yield* backgroundCompactionEnabled) {
           if (continuation) return;
           // Each turn, so a setting turned on mid-session or a reloaded extension reports too.
-          yield* request({ type: "prompt", message: `/${PI_T3_COMPACTION_POINT_COMMAND}` }).pipe(
+          yield* request({ type: "prompt", message: `/${PI_T2_COMPACTION_POINT_COMMAND}` }).pipe(
             Effect.tap(() => Effect.sync(() => (compactionPointReporting = true))),
             Effect.ignore,
           );
           return;
         }
-        // Turned off since: nothing T3 handed over may outlive the setting.
+        // Turned off since: nothing T2 handed over may outlive the setting.
         yield* clearPreparedCompaction;
         if (!compactionPointReporting) return;
-        yield* request({ type: "prompt", message: `/${PI_T3_COMPACTION_POINT_COMMAND} off` }).pipe(
+        yield* request({ type: "prompt", message: `/${PI_T2_COMPACTION_POINT_COMMAND} off` }).pipe(
           Effect.tap(() => Effect.sync(() => (compactionPointReporting = false))),
           Effect.ignore,
         );

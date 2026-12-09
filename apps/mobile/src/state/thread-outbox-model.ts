@@ -28,7 +28,7 @@ import {
   type ThreadOutboxDeliveryAction,
 } from "@t2code/client-runtime/state/thread-outbox";
 import * as Schema from "effect/Schema";
-import { normalizeQueuedCodexEffort } from "@t3tools/shared/model";
+import { normalizeQueuedCodexEffort } from "@t2code/shared/model";
 
 export {
   resolveThreadOutboxDeliveryAction,

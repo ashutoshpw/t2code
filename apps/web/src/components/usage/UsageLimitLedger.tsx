@@ -1,6 +1,6 @@
-import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
-import { type LimitPool, usageLimitDisplayPercent } from "@t3tools/shared/usageLimits";
-import type { LedgerCell, LedgerRow } from "@t3tools/shared/usageLimitLedger";
+import { normalizeProviderAccentColor } from "@t2code/client-runtime/state/provider-instance-display";
+import { type LimitPool, usageLimitDisplayPercent } from "@t2code/shared/usageLimits";
+import type { LedgerCell, LedgerRow } from "@t2code/shared/usageLimitLedger";
 import {
   formatResetsIn,
   ledgerBalance,
@@ -9,7 +9,7 @@ import {
   ledgerSourceLabel,
   ledgerStatus,
   ledgerTable,
-} from "@t3tools/shared/usageLimitsCopy";
+} from "@t2code/shared/usageLimitsCopy";
 import { useGT, useMessages } from "gt-react";
 import { AlertTriangleIcon, LockKeyholeIcon, TrendingUpIcon } from "lucide-react";
 import type { CSSProperties } from "react";

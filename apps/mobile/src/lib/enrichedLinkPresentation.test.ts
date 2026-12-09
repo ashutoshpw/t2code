@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { ComposerContextId, EnvironmentId, ThreadId } from "@t2code/contracts";
 import {
-  enrichedLinkVariantPattern,
   buildEnrichedModelReferences,
+  ENRICHED_INLINE_FILE_LINK_REGEX,
+  enrichedLinkVariantPattern,
   enrichedModelLinkRegex,
   enrichedModelReference,
-  enrichedTextLinkRegex,
   enrichedSkillLinkRegex,
+  enrichedTextLinkRegex,
   enrichedThreadLinkPresentation,
-  ENRICHED_INLINE_FILE_LINK_REGEX,
   threadChipTargets,
 } from "./enrichedLinkPresentation";
 

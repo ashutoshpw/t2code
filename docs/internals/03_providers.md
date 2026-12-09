@@ -89,9 +89,9 @@ in tests.
 Prove adapter behavior with replay fixtures recorded from the real provider and replayed through the
 real orchestrator, adapter, and projections. Hand-written protocol frames guess at wire behavior; use
 unit tests for pure logic and failure paths a real provider cannot trigger on demand. Drive new
-adapter tests through `@t3tools/provider-testing/adapterHarness`, wire every `ProviderAdapterV2`
-into `@t3tools/provider-testing/adapterContract` for shared lifecycle and fault conformance, and
-reuse `@t3tools/provider-acp/testing` (`makeAcpContractDriver`, `AcpScript`) across ACP flavors
+adapter tests through `@t2code/provider-testing/adapterHarness`, wire every `ProviderAdapterV2`
+into `@t2code/provider-testing/adapterContract` for shared lifecycle and fault conformance, and
+reuse `@t2code/provider-acp/testing` (`makeAcpContractDriver`, `AcpScript`) across ACP flavors
 instead of copying runtime stubs or JSON-RPC frame builders.
 
 Traps that have broken multiple adapters:

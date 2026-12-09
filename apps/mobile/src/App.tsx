@@ -263,7 +263,7 @@ function ConnectLaunch() {
   const pending = !isSignedIn && (empty === undefined || (empty && !isLoaded));
   const decided = useRef(false);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Choose the first route once, even when account restoration outlasts the native splash.
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- Choose the first route once, even when account restoration outlasts the native splash.
   useLayoutEffect(() => {
     if (decided.current || pending) return;
     decided.current = true;

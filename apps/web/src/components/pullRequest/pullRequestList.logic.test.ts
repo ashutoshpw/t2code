@@ -1110,6 +1110,7 @@ describe("filter picker choices", () => {
     const authors = [{ actor: actor("rlefevre", "Ren\u00e9e"), count: 1, mergedCount: 0 }];
 
     expect(pullRequestAuthorChoices(authors, [], "Renee")).toEqual(authors);
+  });
   it("keeps showing an author picked from the host's search once the search clears", () => {
     const loaded = [{ actor: actor("julius"), count: 4, mergedCount: 3 }];
     const hosted = [actor("Juliana", "Juliana")];

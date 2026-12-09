@@ -448,6 +448,7 @@ function ScheduledTaskEditor(props: {
       key: sessionKey,
       environmentId: props.initialEnvironmentId,
       draft: initialDraft,
+      base: initialDraft,
     });
     return () => {
       if (readScheduledTaskEditorSession()?.key === sessionKey) {
@@ -540,18 +541,20 @@ function ScheduledTaskEditor(props: {
     const nextConfig = appAtomRegistry.get(serverEnvironment.configValueAtom(nextEnvironmentId));
     const nextProject = defaultProjectForEnvironment(allProjects, nextEnvironmentId);
     const nextModel = scheduledTaskDefaultModel(nextConfig, nextProject);
+    const nextDraft: ScheduledTaskDraft = {
+      ...draft,
+      projectId: nextProject?.id ?? null,
+      threadId: null,
+      modelSelection: nextModel,
+      modelSelectionIsExplicit: false,
+      baseRef: "",
+      checkoutPath: "",
+    };
     setScheduledTaskEditorSession({
       key: sessionKey,
       environmentId: nextEnvironmentId,
-      draft: {
-        ...draft,
-        projectId: nextProject?.id ?? null,
-        threadId: null,
-        modelSelection: nextModel,
-        modelSelectionIsExplicit: false,
-        baseRef: "",
-        checkoutPath: "",
-      },
+      draft: nextDraft,
+      base: nextDraft,
     });
     setCheckoutPathRevision((revision) => revision + 1);
   };
@@ -561,6 +564,9 @@ function ScheduledTaskEditor(props: {
     const currentDraft = currentSession?.key === sessionKey ? currentSession.draft : draft;
     const currentEnvId =
       currentSession?.key === sessionKey ? currentSession.environmentId : environmentId;
+    // A thread bound elsewhere during the edit is not the user's to drop.
+    const savedThreadId =
+      currentSession?.key === sessionKey ? currentSession.base.threadId : (task?.threadId ?? null);
     if (
       !canOperate ||
       submissionPending.current ||
@@ -645,7 +651,7 @@ function ScheduledTaskEditor(props: {
         config?.providers ?? [],
       ),
       threadId: currentDraft.threadId,
-      ...(currentDraft.threadId === null && task?.threadId != null ? { unbindThread: true } : {}),
+      ...(currentDraft.threadId === null && savedThreadId !== null ? { unbindThread: true } : {}),
       ...(offersThreadModes ? { threadMode: currentDraft.threadMode } : {}),
       workspaceStrategy:
         currentDraft.workspace === "root"
