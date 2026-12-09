@@ -512,7 +512,7 @@ export default function DiffPanel({
           runRolledBack(repositoryStructure, subagent.runId),
       ) ??
         false));
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- rewrites the persisted diff store selection when a rewind discards the selected tool call
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- rewrites the persisted diff store selection when a rewind discards the selected tool call
   useEffect(() => {
     if (!routeThreadRef || !toolCallRolledBack) return;
     useDiffPanelStore.getState().selectGitScope(routeThreadRef, "branch");

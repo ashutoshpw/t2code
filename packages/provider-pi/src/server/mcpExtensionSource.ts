@@ -1,10 +1,15 @@
-// No T3 imports inside the string; resolve Pi and typebox from the user's Pi install.
-import { T2_CODE_ORCHESTRATION_INSTRUCTIONS } from "@t2code/provider-core/server/orchestrationInstructions";
+// No T2 imports inside the string; resolve Pi and typebox from the user's Pi install.
+import {
+  T2_CODE_BROWSER_TOOL_INSTRUCTIONS,
+  T2_CODE_ORCHESTRATION_INSTRUCTIONS,
+} from "@t2code/provider-core/server/orchestrationInstructions";
 import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@t2code/provider-core/server/runtimeInstructions";
 import { SKILL_TRAILING_PUNCTUATION } from "@t2code/shared/composerInlineTokens";
 import { SCRIPT_PUNCTUATION } from "@t2code/shared/markdownLinks";
 
 export const PI_T2_MCP_EXTENSION_FILENAME = "pi-t2-mcp-extension.ts";
+
+export const T2_MCP_BROWSER_TOOLS_ENV = "T2_MCP_BROWSER_TOOLS";
 
 export const T2_MCP_URL_ENV = "T2_MCP_URL";
 export const T2_MCP_BEARER_ENV = "T2_MCP_BEARER_TOKEN";
@@ -34,6 +39,8 @@ const URL_ENV = ${JSON.stringify(T2_MCP_URL_ENV)};
 const TOKEN_ENV = ${JSON.stringify(T2_MCP_BEARER_ENV)};
 const RUNTIME_MODE_ENV = ${JSON.stringify(T2_PI_RUNTIME_MODE_ENV)};
 const EXTENSION_PATH_ENV = ${JSON.stringify(T2_PI_MCP_EXTENSION_PATH_ENV)};
+const BROWSER_TOOLS_ENV = ${JSON.stringify(T2_MCP_BROWSER_TOOLS_ENV)};
+const BROWSER_INSTRUCTIONS = ${JSON.stringify(T2_CODE_BROWSER_TOOL_INSTRUCTIONS.trim())};
 const ORCHESTRATION_INSTRUCTIONS = ${JSON.stringify(T2_CODE_ORCHESTRATION_INSTRUCTIONS.trim())};
 const PULL_REQUEST_LINKING_INSTRUCTIONS = ${JSON.stringify(PULL_REQUEST_LINKING_INSTRUCTIONS)};
 const SERVICE_TIER_COMMAND = ${JSON.stringify(PI_T2_SERVICE_TIER_COMMAND)};
@@ -141,7 +148,7 @@ async function isWorkspaceEdit(toolName: string, input: unknown, cwd: string): P
   }
 }
 
-// T3 keys "Always allow this session" on this text, so a cut summary ends with the
+// T2 keys "Always allow this session" on this text, so a cut summary ends with the
 // full input's hash: calls that differ only past the cut get separate grants.
 function toolInputSummary(input: unknown): string {
   let text: string;
@@ -331,7 +338,7 @@ function createMcpClient(endpoint: string, token: string) {
 
 export default async function t2McpExtension(pi: ExtensionAPI) {
   // RPC has no trust prompt, so Pi skips an untrusted folder's protected resources. Session
-  // replacement reruns this factory without project_trust, and T3 drops notices outside a turn,
+  // replacement reruns this factory without project_trust, and T2 drops notices outside a turn,
   // so check each session's first turn. An explicit --no-approve is deliberate and stays quiet.
   let projectTrustChecked = false;
   pi.on("before_agent_start", (_event, ctx) => {
@@ -380,7 +387,7 @@ export default async function t2McpExtension(pi: ExtensionAPI) {
     };
   });
 
-  // Pi has no service tier setting, so T3 sets one through this command before each turn.
+  // Pi has no service tier setting, so T2 sets one through this command before each turn.
   // Only a tier the active model offers is sent; Standard sends none.
   let serviceTier: string | undefined;
   pi.registerCommand(SERVICE_TIER_COMMAND, {
@@ -541,7 +548,7 @@ export default async function t2McpExtension(pi: ExtensionAPI) {
 
   const registerTools = () => {
     // Preserve public names for saved loadouts and tool selectors. The alias,
-    // Pi's own MCP name for T3, reserves it against Pi's configured MCP servers.
+    // Pi's own MCP name for T2, reserves it against Pi's configured MCP servers.
     // model-only keeps it out of codemode; it hides its own declaration.
     const prefixes = supportsExposure ? ["mcp__t2-code__", ALIAS_PREFIX] : ["mcp__t2-code__"];
     readOnlyMcpTools.clear();
@@ -608,7 +615,7 @@ export default async function t2McpExtension(pi: ExtensionAPI) {
   };
 
   // CLI extensions load before builtins, and Pi keeps the first registration
-  // of a tool name. Register now so the bridge owns the T3 namespace even when
+  // of a tool name. Register now so the bridge owns the T2 namespace even when
   // mcp.json configures it; retry a failed connection at session_start.
   await ensureStarted().catch(() => undefined);
 
@@ -620,7 +627,7 @@ export default async function t2McpExtension(pi: ExtensionAPI) {
     deferOptionalTools = hasToolSearch;
     if (exposureChanged) registerTools();
     // Completion gateways can silently drop calls to undeclared tools named
-    // in history or guidance. Eagerly load T3 schemas, including after tree
+    // in history or guidance. Eagerly load T2 schemas, including after tree
     // restores, while retaining deferred exposure for Pi's allowlist rules.
     // Pi still applies --tools/--exclude-tools to this active loadout.
     const eagerSchemas = ctx.model?.api === "openai-completions";
@@ -681,7 +688,7 @@ export default async function t2McpExtension(pi: ExtensionAPI) {
   // Keep guidance in the system prompt so leading slash commands still expand.
   pi.on("before_agent_start", (event, ctx) => {
     reconcileDiscovery(ctx);
-    const instructions = ORCHESTRATION_INSTRUCTIONS + "\\n\\n" + PULL_REQUEST_LINKING_INSTRUCTIONS;
+    const instructions = ORCHESTRATION_INSTRUCTIONS + "\\n\\n" + PULL_REQUEST_LINKING_INSTRUCTIONS + (env(BROWSER_TOOLS_ENV) === "1" ? "\\n\\n" + BROWSER_INSTRUCTIONS : "");
     const sections = event.systemPromptOptions?.sections;
     if (sections && typeof sections === "object" && event.systemPromptOptions?.forceSystemPrompt === undefined) {
       // A full prompt override bypasses Pi's later section rendering.

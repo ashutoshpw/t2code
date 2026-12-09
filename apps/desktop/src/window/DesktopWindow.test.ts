@@ -480,6 +480,7 @@ const makeSplashScenario = (createOutcomes: readonly (Electron.BrowserWindow | n
             openExternal: () => Effect.succeed(true),
             openSystemSettings: () => Effect.succeed(true),
             copyText: () => Effect.void,
+            showItemInFolder: () => Effect.void,
           } satisfies ElectronShell.ElectronShell["Service"]),
           layerElectronTheme,
           Layer.succeed(ElectronWindow.ElectronWindow, electronWindowShape),
@@ -1638,10 +1639,10 @@ describe("DesktopWindow", () => {
         // A thread pop-out needs a ticket for its exact name, and a ticket buys one window.
         const popout = {
           url: "about:blank",
-          frameName: "t3-thread-popout:1",
+          frameName: "t2-thread-popout:1",
         } as Electron.HandlerDetails;
         assert.deepEqual(openHandler(popout), { action: "deny" });
-        yield* desktopWindow.allowThreadPopout("t3-thread-popout:1");
+        yield* desktopWindow.allowThreadPopout("t2-thread-popout:1");
         assert.deepEqual(openHandler({ ...popout, frameName: "other" }), { action: "deny" });
         assert.strictEqual(openHandler(popout).action, "allow");
         assert.deepEqual(openHandler(popout), { action: "deny" });

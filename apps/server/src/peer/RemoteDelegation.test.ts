@@ -376,15 +376,6 @@ const boxToolkitLayer = (thread: BoxThread) => {
             yield* Deferred.succeed(thread.nestedWaiting, undefined);
             yield* Deferred.await(thread.nestedSettled);
           }
-          // Settled, the thread's answer is the run queued behind it, once there is one.
-          const queued =
-            Option.isSome(laterDone) &&
-            input.untilDelegatedWorkSettled === true &&
-            (yield* Ref.get(thread.nested))
-          ) {
-            yield* Deferred.succeed(thread.nestedWaiting, undefined);
-            yield* Deferred.await(thread.nestedSettled);
-          }
           const woke =
             Option.isSome(laterDone) &&
             input.untilDelegatedWorkSettled === true &&

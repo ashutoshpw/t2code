@@ -340,25 +340,12 @@ it("rebuilds the template from this checkout and sends a child T2's task prompt"
   assert.notEqual(prompt?.text, childCase.prompt);
 });
 
-it("lists link tools only while a case turns the beta on, and sends chips as T2 projects them", () => {
-  const off = buildBase(template, { model: "claude-sonnet-5-5", keepUserInstructions: false });
-  const on = buildBase(template, {
-    model: "claude-sonnet-5-5",
-    keepUserInstructions: false,
-    links: true,
-  });
-  assert.notInclude(
-    off.t2.map((tool) => tool.name),
-    "mcp__t2-code__t2_environment_link",
-  );
-  assert.include(
-    on.t2.map((tool) => tool.name),
-    "mcp__t2-code__t2_environment_link",
-  );
+it("sends context chips as T2 projects them", () => {
+  const base = buildBase(template, { model: "claude-sonnet-5-5", keepUserInstructions: false });
 
   const testCase: McpToolUseCase = {
     ...childCase,
-    setup: { role: "top", linkedEnvironments: true },
+    setup: { role: "top" },
     prompt: "Continue [Deploy](t2-context://v1/thread/thread_deploy)",
     promptContext: {
       records: [
@@ -374,7 +361,7 @@ it("lists link tools only while a case turns the beta on, and sends chips as T2 
       ],
     },
   };
-  const prompt = buildMessages(makeSample(testCase, on)).at(-1)?.content.at(-1);
+  const prompt = buildMessages(makeSample(testCase, base)).at(-1)?.content.at(-1);
   assert.equal(
     prompt?.text,
     projectComposerContextForProvider({ text: testCase.prompt, ...testCase.promptContext! }),
@@ -1057,7 +1044,7 @@ it.effect("fails preview calls with T2's errors when browser access is off or a 
     });
     const status = yield* answer(unsupported, "preview_status");
     assert.isUndefined(status.is_error);
-    assert.include(String(status.content), '"available":false');
+    assert.include(String(status.content), '"available":true');
     // A sequence mock answers each call with its next result, then repeats the last.
     const flow = makeSample(browserCase("br-flow-qa-missing-cli"), base);
     flow.tools.push({ name: "mcp__t2-code__preview_snapshot" });

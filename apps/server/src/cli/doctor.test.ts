@@ -113,8 +113,8 @@ it.effect("doctor names a settings file the server rejects, and why", () =>
         ConfigProvider.layer(
           ConfigProvider.fromEnv({
             env: {
-              T3CODE_PORT: "3773",
-              T3CODE_TRACE_FILE: path.join(baseDir, "trace", "trace.ndjson"),
+              T2CODE_PORT: "3772",
+              T2CODE_TRACE_FILE: path.join(baseDir, "trace", "trace.ndjson"),
             },
           }),
         ),
@@ -227,7 +227,7 @@ it.effect(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const stateDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-doctor-space-" });
+      const stateDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-doctor-space-" });
       const calls: string[] = [];
       const hugeLiveBytes = 1024 ** 5;
       const refused = yield* runDoctor(

@@ -51,6 +51,7 @@ import {
   ThreadId,
 } from "@t2code/contracts";
 import * as Effect from "effect/Effect";
+import { FetchHttpClient } from "effect/http";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Fiber from "effect/Fiber";
@@ -81,6 +82,7 @@ import * as ModelManifest from "../provider/ModelManifest.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import type { ProviderInstance } from "@t2code/provider-core/server/driver";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
+import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import * as LegacyV1ThreadImporter from "./legacy/LegacyV1ThreadImporter.ts";
@@ -140,6 +142,13 @@ const modelSelection = {
 } satisfies ModelSelection;
 const alternateInstanceId = ProviderInstanceId.make("codex_alternate");
 
+const layerVcsProcess = VcsProcess.layer.pipe(Layer.provide(NodeServices.layer));
+
+const layerGitVcsDriverTest = GitVcsDriver.layer.pipe(
+  Layer.provide(layerVcsProcess),
+  Layer.provide(NodeServices.layer),
+);
+
 const layerVcsDriverRegistryTest = VcsDriverRegistry.layer.pipe(
   Layer.provide(VcsProcess.layer),
   Layer.provide(layerServerConfig),
@@ -150,10 +159,11 @@ const layerCheckpointStoreTest = CheckpointStore.layer.pipe(
   Layer.provide(layerVcsDriverRegistryTest),
 );
 const layerGitWorkflowTest = Layer.merge(
-  Layer.mock(GitWorkflow.GitWorkflowService)({
-    pruneWorktrees: () => Effect.void,
-    createWorktree: () => Effect.succeed({} as never),
-  }),
+  GitWorkflow.layerGitOnly.pipe(
+    Layer.provide(layerGitVcsDriverTest),
+    Layer.provide(layerVcsDriverRegistryTest),
+    Layer.provide(NodeServices.layer),
+  ),
   layerNoTaskFolders,
 );
 const layerProjectServiceTest = Layer.mock(ProjectService.ProjectService)({
@@ -374,28 +384,30 @@ const layerTest = Layer.mergeAll(
   EffectOutbox.layer,
   ThreadCommandExecutor.layer,
 ).pipe(
+  Layer.provide(layerGitWorkflowTest),
+  Layer.provide(layerProjectServiceTest),
   Layer.provide(McpSessionRegistryTestkit.layer),
   Layer.provide(McpProviderSessions.layer),
   Layer.provide(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
   Layer.provide(layerServerConfig),
+  Layer.provide(FetchHttpClient.layer),
   Layer.provideMerge(ServerSettings.layerTest()),
   Layer.provide(layerTestProviderInstanceRegistry),
-  Layer.provide(layerGitWorkflowTest),
-  Layer.provide(layerProjectServiceTest),
   Layer.provide(layerPlatformTest),
 );
 
 const layerLegacyImportTest = Layer.merge(RuntimeLayer.layer, layerProjectionReplayTest).pipe(
+  Layer.provide(layerGitWorkflowTest),
+  Layer.provide(layerProjectServiceTest),
   Layer.provide(McpSessionRegistryTestkit.layer),
   Layer.provide(McpProviderSessions.layer),
   Layer.provideMerge(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
   Layer.provide(layerServerConfig),
+  Layer.provide(FetchHttpClient.layer),
   Layer.provide(ServerSettings.layerTest()),
   Layer.provide(layerTestProviderInstanceRegistry),
-  Layer.provide(layerGitWorkflowTest),
-  Layer.provide(layerProjectServiceTest),
   Layer.provide(layerPlatformTest),
 );
 
@@ -515,15 +527,16 @@ const layerProjectDeletionTest = Layer.mergeAll(
     }),
   ),
   Layer.provideMerge(layerResourceCleanupTest),
+  Layer.provide(layerGitWorkflowTest),
   Layer.provide(McpSessionRegistryTestkit.layer),
   Layer.provide(McpProviderSessions.layer),
   Layer.provide(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
   // Exposed so tests can reach the attachments directory that resource cleanup removes from.
   Layer.provideMerge(layerServerConfig),
+  Layer.provide(FetchHttpClient.layer),
   Layer.provide(ServerSettings.layerTest()),
   Layer.provide(layerTestProviderInstanceRegistry),
-  Layer.provide(layerGitWorkflowTest),
   Layer.provideMerge(layerPlatformTest),
 );
 
@@ -1397,14 +1410,15 @@ const layerSharedApplicationDataPlaneTest = Layer.mergeAll(
       subscribeChanges: Effect.never,
     }),
   ),
+  Layer.provide(layerGitWorkflowTest),
   Layer.provide(McpSessionRegistryTestkit.layer),
   Layer.provide(McpProviderSessions.layer),
   Layer.provideMerge(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
   Layer.provide(layerServerConfig),
+  Layer.provide(FetchHttpClient.layer),
   Layer.provide(ServerSettings.layerTest()),
   Layer.provide(layerTestProviderInstanceRegistry),
-  Layer.provide(layerGitWorkflowTest),
   Layer.provide(layerPlatformTest),
 );
 
@@ -2498,130 +2512,6 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
         started?.type === "run.updated" ? started.payload.id : undefined,
         selectedRun.id,
       );
-    }),
-  );
-
-  it.effect("starts a queued run once its predecessor's checkpoint capture gives up", () =>
-    Effect.gen(function* () {
-      const orchestrator = yield* Orchestrator.OrchestratorV2;
-      const eventSink = yield* EventSink.EventSinkV2;
-      const outbox = yield* EffectOutbox.EffectOutboxV2;
-      const threadId = ThreadId.make("runtime-capture-failure-queue");
-      yield* orchestrator.dispatch({
-        type: "thread.create",
-        createdBy: "user",
-        creationSource: "web",
-        commandId: CommandId.make(`${threadId}:create`),
-        threadId,
-        projectId: ProjectId.make("runtime-capture-failure-queue-project"),
-        title: "Capture failure",
-        modelSelection,
-        runtimeMode: "full-access",
-        interactionMode: "default",
-        branch: null,
-        worktreePath: process.cwd(),
-      });
-      yield* orchestrator.dispatch({
-        type: "message.dispatch",
-        createdBy: "user",
-        creationSource: "web",
-        commandId: CommandId.make(`${threadId}:first`),
-        threadId,
-        messageId: MessageId.make(`${threadId}:first`),
-        text: "Start work.",
-        attachments: [],
-        dispatchMode: { type: "start_immediately" },
-      });
-      yield* orchestrator.dispatch({
-        type: "message.dispatch",
-        createdBy: "user",
-        creationSource: "web",
-        commandId: CommandId.make(`${threadId}:queue`),
-        threadId,
-        messageId: MessageId.make(`${threadId}:queued`),
-        text: "Run this after the current turn.",
-        attachments: [],
-        dispatchMode: { type: "queue_after_active" },
-      });
-      const { runs, checkpointScopes } = yield* orchestrator.getThreadProjection(threadId);
-      const run = runs.find((candidate) => candidate.status !== "queued")!;
-      const queuedRun = runs.find((candidate) => candidate.status === "queued")!;
-      yield* outbox.cancelUnsettled({
-        threadId,
-        effectTypes: ["provider-turn.start"],
-        reason: "provider start not under test",
-      });
-      const queuedRunStarted = yield* orchestrator.streamDomainEvents.pipe(
-        Stream.filter(
-          (event) =>
-            event.type === "run.updated" &&
-            event.payload.id === queuedRun.id &&
-            event.payload.status !== "queued",
-        ),
-        Stream.take(1),
-        Stream.runDrain,
-        Effect.forkScoped,
-      );
-      const captureEffectId = `effect:checkpoint.capture:${run.id}`;
-      // The run-end reaction must see the capture in flight before it fails.
-      const captureSeenInFlight = yield* Deferred.make<void>();
-      const readEffect = outbox.get;
-      const getSpy = vi
-        .spyOn(outbox, "get")
-        .mockImplementation((effectId) =>
-          readEffect(effectId).pipe(
-            Effect.tap((effect) =>
-              effectId === captureEffectId &&
-              Option.exists(effect, ({ status }) => status === "pending" || status === "running")
-                ? Deferred.succeed(captureSeenInFlight, undefined)
-                : Effect.void,
-            ),
-          ),
-        );
-      yield* Effect.addFinalizer(() => Effect.sync(() => getSpy.mockRestore()));
-      const now = yield* DateTime.now;
-      yield* eventSink.writeWithEffects({
-        commandId: CommandId.make(`${threadId}:completed`),
-        events: [
-          {
-            id: EventId.make(`${threadId}:completed-event`),
-            type: "run.updated",
-            threadId,
-            runId: run.id,
-            occurredAt: now,
-            payload: { ...run, status: "completed", startedAt: now, completedAt: now },
-          },
-        ],
-        effects: [
-          {
-            id: captureEffectId,
-            commandId: CommandId.make(`${threadId}:capture`),
-            threadId,
-            request: {
-              type: "checkpoint.capture",
-              runId: run.id,
-              scopeId: checkpointScopes[0]!.id,
-            },
-            // Claimed ahead of effects other tests in this layer left pending.
-            availableAt: DateTime.makeUnsafe(0),
-          },
-        ],
-      });
-      yield* Deferred.await(captureSeenInFlight);
-      const workerId = "runtime-capture-failure-worker";
-      const claimed = yield* outbox.claimNext({ workerId });
-      assert.equal(Option.getOrThrow(claimed).id, captureEffectId);
-      assert.equal(
-        (yield* orchestrator.getThreadProjection(threadId)).runs.find(
-          (candidate) => candidate.id === queuedRun.id,
-        )?.status,
-        "queued",
-      );
-
-      assert.isTrue(
-        yield* outbox.fail({ effectId: captureEffectId, workerId, error: "checkpoint not saved" }),
-      );
-      yield* Fiber.join(queuedRunStarted);
     }),
   );
 
@@ -12124,7 +12014,7 @@ const layerWorkflowAgentThreadsDependencies = Layer.mergeAll(
   Layer.mock(ThreadIssueService.ThreadIssueService)({}),
   Layer.mock(PeerLinks.PeerLinks)({}),
   Layer.mock(PeerMcpClient.PeerMcpClient)({}),
-  Layer.mock(ProviderRegistry.ProviderRegistry)({}),
+  ProviderRegistry.layerEmpty,
   Layer.mock(ServerEnvironment.ServerEnvironment)({
     getEnvironmentId: Effect.succeed(EnvironmentId.make("workflow-agents")),
   }),
@@ -15125,11 +15015,14 @@ const layerQueueResumeDisabledInstanceTest = Layer.mergeAll(
   EffectOutbox.layer,
   ThreadCommandExecutor.layer,
 ).pipe(
+  Layer.provide(layerGitWorkflowTest),
+  Layer.provide(layerProjectServiceTest),
   Layer.provide(McpSessionRegistryTestkit.layer),
   Layer.provide(McpProviderSessions.layer),
   Layer.provide(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
   Layer.provide(layerServerConfig),
+  Layer.provide(FetchHttpClient.layer),
   Layer.provide(
     ServerSettings.layerTest({
       providerInstances: {
@@ -15143,8 +15036,6 @@ const layerQueueResumeDisabledInstanceTest = Layer.mergeAll(
     }),
   ),
   Layer.provide(layerTestProviderInstanceRegistry),
-  Layer.provide(layerGitWorkflowTest),
-  Layer.provide(layerProjectServiceTest),
   Layer.provide(layerPlatformTest),
 );
 

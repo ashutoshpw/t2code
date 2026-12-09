@@ -14,7 +14,6 @@ import {
   type PeerLinkSummary,
 } from "@t2code/contracts";
 import * as NodeSqliteClient from "@t2code/shared/nodeSqliteClient";
-import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
