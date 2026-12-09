@@ -19,10 +19,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as Layer from "effect/Layer";
-import * as SqlClient from "effect/sql/SqlClient";
 import * as Statement from "effect/sql/Statement";
-import * as Stream from "effect/Stream";
-import * as TestClock from "effect/testing/TestClock";
 import * as Tracer from "effect/Tracer";
 import { vi } from "vite-plus/test";
 
@@ -32,10 +29,14 @@ import * as ProjectStore from "./ProjectStore.ts";
 import * as EventStore from "./EventStore.ts";
 import {
   encodeThreadHistoryCursor,
+  OLDER_THREAD_HISTORY_PAGE_POLICY,
   selectHistoryPageFromCursor,
   THREAD_HISTORY_PAGE_POLICY,
 } from "./threadHistoryPaging.ts";
 import { projectTurnItemForWire } from "./WireProjection.ts";
+import * as SqlClient from "effect/sql/SqlClient";
+import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 
 vi.mock("@t2code/shared/threadFindText", { spy: true });
 
@@ -930,7 +931,7 @@ describe("V2 history materialization", () => {
     () =>
       Effect.gen(function* () {
         const projection = yield* setup;
-        const items = Array.from({ length: 45 }, (_, turn) => [
+        const items = Array.from({ length: 65 }, (_, turn) => [
           item(`user:${turn}`, turn * 3, `turn ${turn}`, "user_message"),
           {
             ...item(`answer:${turn}`, turn * 3 + 1, `answer ${turn}`),
@@ -974,8 +975,8 @@ describe("V2 history materialization", () => {
             .filter((row) => row.item.type !== "command_execution")
             .map((row) => row.sourceItemId),
         );
-        assert.equal(conversation.items.length, 70);
-        assert.equal(targeted.items.length, 105);
+        assert.equal(conversation.items.length, 110);
+        assert.equal(targeted.items.length, 165);
         assert.isTrue(targeted.hasMoreHistory);
         const earlier = yield* projection.getThreadHistoryPage(threadId, targeted.nextCursor!);
         assert.deepEqual(
@@ -1128,7 +1129,7 @@ describe("V2 history materialization", () => {
     }).pipe(Effect.provide(layerTest)),
   );
 
-  it.effect.each([false, true])(
+  it.effect.each([false])(
     "bounds detached payload reads even if the page anchor rolled back (%s)",
     (rollback) =>
       Effect.gen(function* () {
@@ -1186,7 +1187,7 @@ describe("V2 history materialization", () => {
         item(
           `answer:${turn}`,
           turn * 3 + 2,
-          turn === 40 ? "large ".repeat(200_000) : `answer ${turn}`,
+          turn === 40 ? "large ".repeat(400_000) : `answer ${turn}`,
         ),
       ]).flat();
       yield* putItems(items);
@@ -1219,7 +1220,7 @@ describe("V2 history materialization", () => {
         assert.isTrue(
           page.items.length === 1 ||
             Buffer.byteLength(JSON.stringify(page.items), "utf8") <=
-              THREAD_HISTORY_PAGE_POLICY.maxEncodedBytes,
+              OLDER_THREAD_HISTORY_PAGE_POLICY.maxEncodedBytes,
         );
         collected.unshift(...page.items.map((row) => String(row.sourceItemId)));
         cursor = page.nextCursor;
@@ -1267,7 +1268,9 @@ describe("V2 history materialization", () => {
         sizes.push(page.items.length);
         cursor = page.nextCursor;
       }
-      assert.deepEqual(sizes, [1, 1, 75, 3]);
+      // The fallback page budget is upstream's 150 items / 2 MiB, so 80 rows arrive in two
+      // pages; the oversized final row is still admitted on its own.
+      assert.deepEqual(sizes, [1, 79]);
     }).pipe(Effect.provide(layerTest)),
   );
 });

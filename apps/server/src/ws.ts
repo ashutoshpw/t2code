@@ -540,25 +540,24 @@ export const withLateConfigDiscovery = <E, R>(
           case "providerStatuses":
             return [{ ...current, providers: event.payload.providers }, [event]];
           case "settingsUpdatedWithLabel": {
+            const nextSpaces = event.event.payload.spaces;
             let environment = current.environment;
-            if (event.event.payload.spaces !== undefined) {
+            if (nextSpaces !== undefined) {
               const { spaces: _spaces, ...capabilities } = environment.capabilities;
               environment = {
                 ...environment,
                 capabilities: {
                   ...capabilities,
-                  ...(event.event.payload.spaces === null
-                    ? {}
-                    : { spaces: event.event.payload.spaces }),
+                  ...(nextSpaces === null ? {} : { spaces: nextSpaces }),
                 },
               };
             }
             const updated = { ...current, settings: event.event.payload.settings, environment };
-            if (event.label === current.environment.label) return [updated, [event.event]];
+            if (event.label === environment.label) return [updated, [event.event]];
             // Clients read the environment's label from snapshots, so a rename resends one.
             const next = {
               ...updated,
-              environment: { ...updated.environment, label: event.label },
+              environment: { ...environment, label: event.label },
             };
             return [next, [{ version: 1, type: "snapshot", config: next }]];
           }

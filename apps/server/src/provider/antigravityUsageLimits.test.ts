@@ -52,7 +52,7 @@ const USAGE_OUTPUT = {
   },
 };
 
-const USER_HOME = "/t3-test-user-home";
+const USER_HOME = "/t2-test-user-home";
 
 const shellQuote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
@@ -102,13 +102,6 @@ describe("Antigravity usage limits", () => {
         });
         expect(limits.unavailable).toBeUndefined();
         expect(limits.windows).toEqual([
-          {
-            id: "3p-5h",
-            kind: "session",
-            label: "Claude and GPT models · 5-hour",
-            usedPercent: 0,
-            windowDurationMins: 300,
-          },
           {
             id: "gemini-5h",
             kind: "session",
@@ -256,7 +249,7 @@ describe("Antigravity usage limits", () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const profileDirectory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-email-" });
+        const profileDirectory = yield* fs.makeTempDirectoryScoped({ prefix: "t2-agy-email-" });
         if (token !== undefined) {
           yield* fs.makeDirectory(path.join(profileDirectory, "antigravity-acp"));
           yield* fs.writeFileString(

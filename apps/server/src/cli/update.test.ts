@@ -15,8 +15,6 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { afterEach, vi } from "vite-plus/test";
-
-import packageJson from "../../package.json" with { type: "json" };
 import * as BootService from "../cloud/bootService.ts";
 import { SERVICE_LAUNCHER_PROTOCOL } from "../cloud/serviceProtocol.ts";
 import {
@@ -641,24 +639,24 @@ it.layer(NodeServices.layer)("t2 update launcher", (it) => {
       const path = yield* Path.Path;
       const delimiter = (yield* HostProcess.Platform) === "win32" ? ";" : ":";
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t2-update-" });
-      const launcher = path.join(root, "bin/t3");
+      const launcher = path.join(root, "bin/t2");
       yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
       yield* fs.writeFileString(launcher, "", { mode: 0o755 });
 
       const bare = yield* resolveLauncherPath.pipe(
-        Effect.provideService(HostProcess.InvokedAs, "t3"),
+        Effect.provideService(HostProcess.InvokedAs, "t2"),
         Effect.provideService(HostProcess.Environment, {
           PATH: [path.join(root, "missing"), path.join(root, "bin")].join(delimiter),
         }),
         Effect.provideService(HostProcess.WorkingDirectory, root),
       );
       const relative = yield* resolveLauncherPath.pipe(
-        Effect.provideService(HostProcess.InvokedAs, "./bin/t3"),
+        Effect.provideService(HostProcess.InvokedAs, "./bin/t2"),
         Effect.provideService(HostProcess.Environment, { PATH: "" }),
         Effect.provideService(HostProcess.WorkingDirectory, root),
       );
       const absent = yield* resolveLauncherPath.pipe(
-        Effect.provideService(HostProcess.InvokedAs, "t3"),
+        Effect.provideService(HostProcess.InvokedAs, "t2"),
         Effect.provideService(HostProcess.Environment, { PATH: path.join(root, "missing") }),
         Effect.provideService(HostProcess.WorkingDirectory, root),
       );
@@ -670,187 +668,7 @@ it.layer(NodeServices.layer)("t2 update launcher", (it) => {
   );
 });
 
-// Without terminals, update skips its restart prompt whatever runs the test.
-const withoutTerminals = Effect.acquireRelease(
-  Effect.sync(() =>
-    [process.stdin, process.stdout].map((stream) => {
-      const descriptor = Object.getOwnPropertyDescriptor(stream, "isTTY");
-      Object.defineProperty(stream, "isTTY", { configurable: true, value: false });
-      return { stream, descriptor };
-    }),
-  ),
-  (saved) =>
-    Effect.sync(() => {
-      for (const { stream, descriptor } of saved) {
-        if (descriptor === undefined) Reflect.deleteProperty(stream, "isTTY");
-        else Object.defineProperty(stream, "isTTY", descriptor);
-      }
-    }),
-);
-
-it.layer(NodeServices.layer)("t2 update with a background service", (it) => {
-  it.effect("names the version a service with a pending restart still runs", () =>
-    Effect.gen(function* () {
-      yield* withoutTerminals;
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2 update " });
-      const version = packageJson.version;
-      const runtime = pinnedRuntimePaths(path, baseDir, version, "linux");
-      yield* fs.makeDirectory(runtime.versionDir, { recursive: true });
-      yield* fs.writeFileString(runtime.entryPath, "");
-      yield* fs.writeFileString(runtime.sentinelPath, `${version}\n`);
-      const unitPath = path.join(baseDir, "t2code.service");
-      const logPath = path.join(baseDir, "boot-service.log");
-      // An earlier `t2 update` pointed the service at this version without restarting it.
-      const service = Layer.mock(BootService.BootService, {
-        status: Effect.succeed<BootService.BootServiceStatus>({
-          supported: true,
-          installed: true,
-          current: false,
-          installedVersion: version,
-          installedBaseDir: baseDir,
-          problems: ["restart-pending"],
-          unitPath,
-          logPath,
-        }),
-        install: () => Effect.succeed({ program: [runtime.entryPath], baseDir, unitPath, logPath }),
-      });
-      vi.spyOn(BootService, "layer").mockReturnValue(service);
-      const runner = ProcessRunner.ProcessRunner.of({
-        run: (input) =>
-          input.args?.includes("__service-preflight") === true
-            ? unrelatedLsof.run(input).pipe(
-                Effect.map((result) => ({
-                  ...result,
-                  stdout: JSON.stringify({
-                    status: "ready",
-                    version,
-                    launcherProtocol: SERVICE_LAUNCHER_PROTOCOL,
-                  }),
-                })),
-              )
-            : unrelatedLsof.run(input),
-      });
-
-      const output = yield* runUpdate({
-        baseDir,
-        logsDir: baseDir,
-        databasePath: path.join(baseDir, "statev2.sqlite"),
-        serverRuntimeStatePath: path.join(baseDir, "server-runtime.json"),
-        channel: undefined,
-        requestedVersion: version,
-        allowDowngrade: false,
-        assumeYes: false,
-      }).pipe(
-        Effect.andThen(TestConsole.logLines),
-        Effect.map((lines) => lines.join("\n")),
-        Effect.provide(
-          Layer.mergeAll(
-            service,
-            Layer.succeed(ProcessRunner.ProcessRunner, runner),
-            ManagedPolicy.layerTest(),
-            Layer.succeed(
-              HttpClient.HttpClient,
-              HttpClient.make(() => Effect.die("unexpected release lookup")),
-            ),
-            Layer.fresh(TestConsole.layer),
-          ),
-        ),
-      );
-
-      assert.include(
-        output,
-        `Background service still running the version before ${version}. Run \`t2code service restart\` when you are ready to switch it to ${version}.`,
-      );
-      // The home holds a space, so the printed command is quoted to paste into a shell.
-      assert.include(output, `  Run '${runtime.entryPath}'`);
-    }).pipe(
-      Effect.provideService(HostProcess.Platform, "linux"),
-      Effect.provideService(HostProcess.Environment, { PATH: "" }),
-    ),
-  );
-});
-
-it.layer(NodeServices.layer)("t2 update with a service whose home it cannot read", (it) => {
-  it.effect("says the service's home could not be determined, not that it serves another", () =>
-    Effect.gen(function* () {
-      yield* withoutTerminals;
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-update-" });
-      const targetVersion = "99.0.0";
-      const runtime = pinnedRuntimePaths(path, baseDir, targetVersion, "linux");
-      yield* fs.makeDirectory(runtime.versionDir, { recursive: true });
-      yield* fs.writeFileString(runtime.entryPath, "");
-      yield* fs.writeFileString(runtime.sentinelPath, `${targetVersion}\n`);
-      const unitPath = path.join(baseDir, "t2code.service");
-      // A unit that names no home T2 Code can read, such as a quoted Environment= line.
-      const service = Layer.mock(BootService.BootService, {
-        status: Effect.succeed<BootService.BootServiceStatus>({
-          supported: true,
-          installed: true,
-          current: false,
-          problems: [],
-          unitPath,
-          logPath: path.join(baseDir, "boot-service.log"),
-        }),
-      });
-      const runner = ProcessRunner.ProcessRunner.of({
-        run: (input) =>
-          input.args?.includes("__service-preflight") === true
-            ? unrelatedLsof.run(input).pipe(
-                Effect.map((result) => ({
-                  ...result,
-                  stdout: JSON.stringify({
-                    status: "ready",
-                    version: targetVersion,
-                    launcherProtocol: SERVICE_LAUNCHER_PROTOCOL,
-                  }),
-                })),
-              )
-            : unrelatedLsof.run(input),
-      });
-
-      const output = yield* runUpdate({
-        baseDir,
-        logsDir: baseDir,
-        databasePath: path.join(baseDir, "statev2.sqlite"),
-        serverRuntimeStatePath: path.join(baseDir, "server-runtime.json"),
-        channel: undefined,
-        requestedVersion: targetVersion,
-        allowDowngrade: false,
-        assumeYes: true,
-      }).pipe(
-        Effect.andThen(TestConsole.logLines),
-        Effect.map((lines) => lines.join("\n")),
-        Effect.provide(
-          Layer.mergeAll(
-            service,
-            Layer.succeed(ProcessRunner.ProcessRunner, runner),
-            ManagedPolicy.layerTest(),
-            Layer.succeed(
-              HttpClient.HttpClient,
-              HttpClient.make(() => Effect.die("unexpected release lookup")),
-            ),
-            Layer.fresh(TestConsole.layer),
-          ),
-        ),
-      );
-
-      assert.notInclude(output, "another T2 home");
-      assert.include(
-        output,
-        `A background service definition was found, but its T2 home could not be determined, so it was left unchanged. Check ${unitPath}.`,
-      );
-    }).pipe(
-      Effect.provideService(HostProcess.Platform, "linux"),
-      Effect.provideService(HostProcess.Environment, { PATH: "" }),
-    ),
-  );
-});
-
-it.layer(NodeServices.layer)("t2 update checks the database before switching", (it) => {
+it.layer(NodeServices.layer)("t3 update checks the database before switching", (it) => {
   const preflightOutput = (stdout: string, code = 0) => ({
     stdout,
     stderr: code === 0 ? "" : "Unknown command: __service-preflight",

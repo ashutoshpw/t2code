@@ -184,6 +184,7 @@ import {
 import * as IdAllocator from "@t2code/provider-core/server/IdAllocator";
 import * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
 import { buildWorkspaceInstructions } from "@t2code/provider-core/server/runtimeInstructions";
+const CODEX_DIRECT_ONLY_T2_TOOLS = [...McpProviderSession.CODEX_DIRECT_ONLY_T2_TOOLS];
 
 const CODEX_PROVIDER = ProviderDriverKind.make("codex");
 const CODEX_CAPACITY_MAX_RETRIES = 5;
@@ -309,7 +310,7 @@ export function normalizeCodexThreadLoadModelSelection(selection: ModelSelection
 }
 
 // Reasoning-effort changes preserve the tokenizer and context window; other changes need fresh telemetry.
-function canReuseCodexContextUsage(previous: ModelSelection, next: ModelSelection): boolean {
+export function canReuseCodexContextUsage(previous: ModelSelection, next: ModelSelection): boolean {
   return modelSelectionsEqual(
     {
       ...previous,
@@ -683,7 +684,7 @@ function codexMcpAppResourceUri(item: CodexDynamicToolItem): string | undefined 
 
 const CODEX_IMAGE_DATA_URL = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i;
 
-export function codexDynamicToolOutput(
+function codexDynamicToolOutput(
   item: Extract<CodexDynamicToolItem, { readonly type: "dynamicToolCall" }>,
 ): unknown | undefined {
   if (item.contentItems !== null && item.contentItems !== undefined) {
@@ -1813,7 +1814,6 @@ const CODEX_T2_MCP_SERVERS: ReadonlySet<string> = new Set([
   CODEX_T2_MCP_SERVER,
   CODEX_T2_DIRECT_MCP_SERVER,
 ]);
-const CODEX_DIRECT_ONLY_T2_TOOLS = [...McpProviderSession.CODEX_DIRECT_ONLY_T2_TOOLS];
 
 interface CodexMcpServerNames {
   /** The stdio servers, the ones Codex starts per thread. */

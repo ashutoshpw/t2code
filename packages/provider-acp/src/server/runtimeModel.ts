@@ -1137,19 +1137,14 @@ function acpMcpFallbackInput(value: string | undefined): Record<string, unknown>
 const T2_MCP_TITLE_CALL =
   /^(?:@|mcp[-_]{1,2})?t2[-_ ]?code[-_.:/ ]{1,3}(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*)(?::.*)?$/i;
 
-const T2_MCP_COMMAND_CALL = /^\s*(?<program>mcp__[A-Za-z0-9_.-]+)(?<args>(?:\s[\s\S]*)?)$/;
-
-/**
- * Gemini CLI titles injected MCP calls "<tool> (<server> MCP Server)" and
- * qwen-code appends ": <args json>" to the same template; Auggie namespaces
- * tool-first as "<tool>_t2-code".
- */
 const T2_MCP_TITLE_SUFFIX_CALL =
   /^(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*?)(?: \(t2[-_ ]?code MCP Server\)(?::|$)|[-_.]t2[-_ ]?code$)/i;
 
 function isT2McpServerName(server: string): boolean {
   return /^t2[-_ ]?code$/i.test(server);
 }
+
+const T2_MCP_COMMAND_CALL = /^\s*(?<program>mcp__[A-Za-z0-9_.-]+)(?<args>(?:\s[\s\S]*)?)$/;
 
 /**
  * glm and Kimi use bare names. Kimi appends streamed JSON arguments. Require a
@@ -1282,13 +1277,13 @@ export function extractMcpToolCallIdentity(
       return { server: "t2-code", tool: deviceTool, ...(input === undefined ? {} : { input }) };
     }
   }
-  // Agents may expose MCP tools as shell commands named after the tool (`mcp__t3_code_<tool> args`);
+  // Agents may expose MCP tools as shell commands named after the tool (`mcp__t2_code_<tool> args`);
   // checked before titles so a `__` inside an argument cannot pass for a foreign server name.
   const commandCall = T2_MCP_COMMAND_CALL.exec(toolCall.command ?? "")?.groups;
   if (commandCall?.program !== undefined && !/^\s*(?:--help|-h)\s*$/.test(commandCall.args ?? "")) {
     const commandTool = T2_MCP_TITLE_CALL.exec(commandCall.program)?.groups?.tool;
     if (commandTool !== undefined && T2_MCP_TOOL_NAMES.has(commandTool)) {
-      return { server: "t3-code", tool: commandTool };
+      return { server: "t2-code", tool: commandTool };
     }
   }
   const candidates = [
@@ -1466,7 +1461,7 @@ export function unreadToolCallUpdate(
 }
 
 /** Past this many tool calls with an unread notification, every tool call counts as one. */
-export const MAX_UNREAD_TOOL_CALLS = 4096;
+const MAX_UNREAD_TOOL_CALLS = 4096;
 
 /**
  * The tool calls of one provider session that had a notification dropped before it was read,

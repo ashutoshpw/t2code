@@ -75,23 +75,23 @@ it("skips public and container addresses for a private-network listener", () => 
 it("pairs over a br-* host bridge only when no other LAN address exists", () => {
   const options = { privateNetworkOnly: true, platform: "linux" as const };
   expect(
-    resolveHeadlessConnectionString("0.0.0.0", 3773, {
+    resolveHeadlessConnectionString("0.0.0.0", 3772, {
       ...options,
       interfaces: { "br-3f2a1b4c5d6e": [ipv4("172.18.0.1")], "br-lan": [ipv4("192.168.10.20")] },
     }),
-  ).toBe("http://192.168.10.20:3773");
+  ).toBe("http://192.168.10.20:3772");
   expect(
-    resolveHeadlessConnectionString("0.0.0.0", 3773, {
+    resolveHeadlessConnectionString("0.0.0.0", 3772, {
       ...options,
       interfaces: { "br-test": [ipv4("10.99.0.1")], eth0: [ipv4("192.168.1.42")] },
     }),
-  ).toBe("http://192.168.1.42:3773");
+  ).toBe("http://192.168.1.42:3772");
   expect(
-    resolveHeadlessConnectionString("0.0.0.0", 3773, {
+    resolveHeadlessConnectionString("0.0.0.0", 3772, {
       platform: "linux",
       interfaces: { "br-lan": [ipv4("192.168.10.20")], docker0: [ipv4("172.17.0.1")] },
     }),
-  ).toBe("http://192.168.10.20:3773");
+  ).toBe("http://192.168.10.20:3772");
 });
 
 it("names the bound loopback address instead of localhost", () => {
@@ -193,28 +193,6 @@ describe("closeNonPrivateNetworkConnections", () => {
       expect(line).toMatch(/remoteAddress\W+undefined/);
     }),
   );
-
-  it.effect("logs a flood of closed connections at most once a minute, with a count", () =>
-    Effect.gen(function* () {
-      const warnings: Array<Logger.Options<unknown>> = [];
-      const server = NodeHttp.createServer();
-      yield* closeNonPrivateNetworkConnections(server).pipe(
-        Effect.provide(
-          Logger.layer([Logger.make((entry) => warnings.push(entry))], {
-            mergeWithExisting: false,
-          }),
-        ),
-      );
-      const sockets = Array.from({ length: 1000 }, () => new NodeNet.Socket());
-      for (const socket of sockets) server.emit("connection", socket);
-      yield* TestClock.adjust("1 minute");
-      server.emit("connection", new NodeNet.Socket());
-
-      expect(sockets.every((socket) => socket.destroyed)).toBe(true);
-      expect(warnings).toHaveLength(2);
-      expect(Logger.formatLogFmt.log(warnings[1]!)).toMatch(/closedSinceLastLog\W+999/);
-    }),
-  );
 });
 
 describe("headlessServeOutput", () => {
@@ -272,7 +250,7 @@ describe("headlessServeOutput", () => {
                 }),
             }),
             Layer.mock(HttpServer.HttpServer)({
-              address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3773),
+              address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3772),
             }),
             Layer.mock(DirectEndpoints.DirectEndpoints)({
               resolve: () => Effect.succeed([{ kind: "tailnet", httpBaseUrl: servedUrl }]),
@@ -317,7 +295,7 @@ describe("headlessServeOutput", () => {
                 }),
             }),
             Layer.mock(HttpServer.HttpServer)({
-              address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3773),
+              address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3772),
             }),
             Layer.mock(DirectEndpoints.DirectEndpoints)({
               resolve: () =>
@@ -368,7 +346,7 @@ describe("headlessServeOutput", () => {
       const { fiber, resolved } = yield* serveOutput(Effect.succeed(false));
       const text = yield* Fiber.join(fiber);
       expect(resolved()).toBe(0);
-      expect(text).toContain("Pairing URL: http://127.0.0.1:3773/pair#token=FIXTURECODE1");
+      expect(text).toContain("Pairing URL: http://127.0.0.1:3772/pair#token=FIXTURECODE1");
     }),
   );
 

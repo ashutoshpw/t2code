@@ -1,30 +1,24 @@
 import {
   EnvironmentId,
-  ServerSelfUpdateError,
   ProviderDriverKind,
+  ServerSelfUpdateError,
   ProviderInstanceId,
-  UsageDay,
   type ProviderInstallState,
   type ProviderSetupInput,
   ServerObservability,
   EnvironmentThemeId,
   UsageLimitSourceId,
-  CALM_HOST_PRESSURE,
   type ServerConfig,
   type ServerConfigStreamEvent,
-  type ServerLifecycleLegacyThreadMigrationPayload,
   type ServerLifecycleStreamEvent,
   type ServerLifecycleWelcomePayload,
   type ServerSelfUpdateOutcome,
-  type UsageSummary,
-  type UsageSummaryInput,
   WS_METHODS,
+  CALM_HOST_PRESSURE,
 } from "@t2code/contracts";
 import { describe, expect, it } from "@effect/vitest";
-import { vi } from "vite-plus/test";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
-import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -42,13 +36,7 @@ import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import * as TestClock from "effect/testing/TestClock";
 import { RpcClientError } from "effect/rpc";
 import * as Socket from "effect/socket/Socket";
-
-import {
-  AVAILABLE_CONNECTION_STATE,
-  PrimaryConnectionTarget,
-  type PreparedConnection,
-  type SupervisorConnectionState,
-} from "../connection/model.ts";
+import { AVAILABLE_CONNECTION_STATE, type PreparedConnection } from "../connection/model.ts";
 import * as EnvironmentRegistry from "../connection/registry.ts";
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import { RpcPermissionGuard } from "../rpc/client.ts";
@@ -56,37 +44,48 @@ import * as Persistence from "../platform/persistence.ts";
 import type { WsRpcProtocolClient } from "../rpc/protocol.ts";
 import type { RpcSession } from "../rpc/session.ts";
 import {
-  applyServerWelcomeEvent,
+  applyServerLifecycleEvent,
   createServerEnvironmentAtoms,
-  diagnosticsHistorySinceTimestamp,
   type FetchedMachineCatalog,
-  hydrateUsageSummary,
   makeEnvironmentServerWelcomeState,
   makeEnvironmentServerConfigState,
-  matchesServerUpdateResumeEvent,
-  mergeIncrementalDiagnosticsBuckets,
   isLegacyUpdateHandoffLoss,
   recordFetchedWorkspaceSnapshot,
   withFetchedWorkspaceSnapshots,
   matchesServerUpdateReadyEvent,
+  matchesServerUpdateResumeEvent,
   nudgeReconnectDuringUpdateRestart,
   resolveServerConfigValue,
   resolveServerWelcomeState,
   resolveServerUpdateProgressResult,
-  runDesktopCommitWithReconnectObserver,
+  serverUpdateStateForProgressEvent,
   serverUpdateStateAtom,
   serverUpdateFailureText,
-  serverUpdateStateForProgressEvent,
   serverUpdateStateForServerVersion,
   validateServerUpdateReadyEvent,
-  verifyEnvironmentLabelUpdate,
-  waitForDesktopUpdateTarget,
   waitForNextEnvironmentReconnect,
+  waitForDesktopUpdateTarget,
+  runDesktopCommitWithReconnectObserver,
+  verifyEnvironmentLabelUpdate,
 } from "./server.ts";
-import { applyServerConfigProjection } from "./serverConfigProjection.ts";
 import { errorDisplayMessage, errorI18nMessage } from "../errors/translatable.ts";
-import { bumpMcpGatewayRevision } from "./mcpGatewayRevision.ts";
 import { runAtomCommand } from "./runtime.ts";
+import { applyServerConfigProjection } from "./serverConfigProjection.ts";
+import {
+  UsageDay,
+  type ServerLifecycleLegacyThreadMigrationPayload,
+  type UsageSummary,
+  type UsageSummaryInput,
+} from "@t2code/contracts";
+import { vi } from "vite-plus/test";
+import * as DateTime from "effect/DateTime";
+import { PrimaryConnectionTarget, type SupervisorConnectionState } from "../connection/model.ts";
+import {
+  diagnosticsHistorySinceTimestamp,
+  hydrateUsageSummary,
+  mergeIncrementalDiagnosticsBuckets,
+} from "./server.ts";
+import { bumpMcpGatewayRevision } from "./mcpGatewayRevision.ts";
 
 const CONFIG = {
   availableEditors: [],
@@ -1196,17 +1195,19 @@ describe("server state projection", () => {
       currentSession: firstSession,
       welcomeSession: firstSession,
       welcome: null,
+      updateOutcome: Option.none<ServerSelfUpdateOutcome>(),
+      legacyThreadMigration: Option.none<ServerLifecycleLegacyThreadMigrationPayload>(),
     };
-    const afterWelcome = applyServerWelcomeEvent(initial, firstSession, {
+    const afterWelcome = applyServerLifecycleEvent(initial, firstSession, {
       type: "welcome",
       payload: welcome,
     });
-    const afterReady = applyServerWelcomeEvent(afterWelcome, firstSession, {
+    const afterReady = applyServerLifecycleEvent(afterWelcome, firstSession, {
       type: "ready",
       payload: {},
     });
     const afterSwitch = { ...afterReady, currentSession: secondSession };
-    const afterBufferedOldWelcome = applyServerWelcomeEvent(afterSwitch, firstSession, {
+    const afterBufferedOldWelcome = applyServerLifecycleEvent(afterSwitch, firstSession, {
       type: "welcome",
       payload: { ...welcome, cwd: "/stale" },
     });

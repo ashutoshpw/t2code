@@ -34,9 +34,7 @@ import {
   type MessagesTimelineRow,
   workEntryDisplayLabel,
   workEntryIsVisibleInGroup,
-
 } from "./MessagesTimeline.logic";
-import { workEntryIconName } from "./TimelineWorkEntryRow.logic";
 
 describe("deriveMessagesTimelineRows", () => {
   it.each(["waiting"] as const)(
@@ -2047,7 +2045,6 @@ describe("v2 run and attempt history", () => {
   );
 });
 
-
 it.each([
   [undefined, ["first"]],
   [["first"], ["second"]],
@@ -3845,4 +3842,3 @@ describe("deferredTurn anchors under toolCallVisibility", () => {
     },
   );
 });
-

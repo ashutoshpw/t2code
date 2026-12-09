@@ -225,3 +225,25 @@ it("searches skill chip labels inside table cells as the chat renders them", () 
   ).toEqual(["Design", "Use Design"]);
 });
 
+it("uses Insight line breaks without splitting ordinary assistant prose", () => {
+  // The header is decoration the renderer consumes; its body still keeps line breaks.
+  expect(assistantSegments("★ Insight ─────\nfirst line\nsecond line")).toEqual([
+    "first line",
+    " second line",
+  ]);
+  expect(assistantSegments("first line\nsecond line")).toEqual(["first line second line"]);
+});
+
+it("indexes skill labels in prose but leaves links and code literal", () => {
+  expect(
+    searchableMessageSegments(
+      {
+        role: "assistant",
+        streaming: false,
+        text: "Use $test-t2-app now.\n\n`$test-t2-app`\n\n[$test-t2-app](https://example.com)",
+      },
+      undefined,
+      [{ name: "test-t2-app", displayName: "T2 App Testing" }],
+    ),
+  ).toEqual(["Use T2 App Testing now.", "$test-t2-app", "$test-t2-app"]);
+});

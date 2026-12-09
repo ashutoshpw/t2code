@@ -38,7 +38,7 @@ function makeProject(
     locator: {
       source: "git-remote",
       remoteName: "origin",
-      remoteUrl: "git@github.com:T3Tools/T3Code.git",
+      remoteUrl: "git@github.com:ashutoshpw/t2code.git",
     },
     provider: SourceControlProviderKind.make("github"),
     displayName: "Ashutoshpw/T2Code",
@@ -320,21 +320,68 @@ describe("PullRequestWatchService", () => {
     Effect.gen(function* () {
       // link_pull_request on the old name stores the old repository with the URL the host reports.
       const linked = makeLink(9, {
-        repository: "t3tools/old-name",
-        url: "https://github.com/t3tools/new-name/pull/9",
+        repository: "t2code/old-name",
+        url: "https://github.com/t2code/new-name/pull/9",
         source: "agent",
         headBranch: "feature",
       });
       const harness = yield* makeHarness({ thread: makeThread([linked]) });
-      yield* harness.setWatching(true, { url: "https://github.com/t3tools/new-name/pull/9" });
+      yield* harness.setWatching(true, { url: "https://github.com/t2code/new-name/pull/9" });
       expect(yield* Ref.get(harness.commands)).toMatchObject([
         {
           type: "thread.pull-request.watch",
           host: "github.com",
-          repository: "t3tools/old-name",
+          repository: "t2code/old-name",
           number: 9,
           watching: true,
         },
+      ]);
+    }),
+  );
+
+  it.effect("re-reads a pull request saved as closed, and watches it only if it reopened", () =>
+    Effect.gen(function* () {
+      const closed = makeLink(1, { headBranch: "closed" });
+      const closedThread = makeThread([
+        { ...closed, snapshot: closed.snapshot && { ...closed.snapshot, state: "closed" } },
+      ]);
+      const stillClosed = yield* makeHarness({ readState: "closed", thread: closedThread });
+      expect(
+        yield* stillClosed.setWatching(true, { repository: "ashutoshpw/t2code", number: 1 }),
+      ).toMatchObject({ watching: false, state: "closed" });
+      expect(yield* Ref.get(stillClosed.commands)).toEqual([]);
+
+      const harness = yield* makeHarness({ readState: "open", thread: closedThread });
+      yield* harness.setWatching(true, { repository: "ashutoshpw/t2code", number: 1 });
+      expect(yield* Ref.get(harness.commands)).toMatchObject([
+        { type: "thread.pull-request.watch", number: 1, watching: true },
+      ]);
+    }),
+  );
+
+  it.effect("registers a start only when no later stop has run", () =>
+    Effect.gen(function* () {
+      const target = { url: "https://github.com/ashutoshpw/t2code/pull/9" };
+      const holdProject = {
+        reached: yield* Deferred.make<void>(),
+        release: yield* Deferred.make<void>(),
+      };
+      const stopped = yield* makeHarness({ holdProject });
+      const starting = yield* stopped.setWatching(true, target).pipe(Effect.forkChild);
+      yield* Deferred.await(holdProject.reached);
+      yield* stopped.setWatching(false, target);
+      yield* Deferred.succeed(holdProject.release, undefined);
+      expect(yield* Fiber.join(starting)).toMatchObject({ watching: false });
+      expect(yield* Ref.get(stopped.commands)).toMatchObject([{ watching: false }]);
+
+      const overlapping = yield* makeHarness({ holdReadsUntil: 2 });
+      const first = yield* overlapping.setWatching(true, target).pipe(Effect.forkChild);
+      const second = yield* overlapping.setWatching(true, target).pipe(Effect.forkChild);
+      yield* Fiber.join(first);
+      yield* Fiber.join(second);
+      expect(yield* Ref.get(overlapping.commands)).toMatchObject([
+        { watching: true },
+        { watching: true },
       ]);
     }),
   );
@@ -377,7 +424,7 @@ describe("PullRequestWatchService", () => {
         snoozedUntil: "9999-12-31T23:59:59.000Z",
       });
       const result = yield* harness.setWatching(false, {
-        repository: "t3tools/t3code",
+        repository: "ashutoshpw/t2code",
         number: 3,
       });
       expect(result).toMatchObject({ wasWatching: true });

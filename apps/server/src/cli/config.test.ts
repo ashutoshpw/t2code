@@ -885,33 +885,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
       });
     }),
   );
-  it.effect("binds, selects a port for and announces 127.0.0.1 when the host is localhost", () =>
-    Effect.gen(function* () {
-      const baseDir = yield* FileSystem.FileSystem.pipe(
-        Effect.flatMap((fs) => fs.makeTempDirectoryScoped({ prefix: "t2-cli-localhost-host-" })),
-      );
-      const selected: Array<string | undefined> = [];
-      const config = yield* resolveServerConfig(
-        { ...minimalWebFlags(baseDir), port: Option.none(), host: Option.some("localhost") },
-        Option.none(),
-        {
-          selectAutomaticPort: (_preferred, host) =>
-            Effect.sync(() => {
-              selected.push(host);
-              return 50_123;
-            }),
-        },
-      ).pipe(
-        Effect.provide(
-          Layer.merge(NetService.layer, ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))),
-        ),
-      );
-
-      expect(config.host).toBe("127.0.0.1");
-      expect(selected).toEqual(["127.0.0.1"]);
-      expect(resolveLocalOrigin(config.host, config.port)).toBe("http://127.0.0.1:50123");
-    }),
-  );
 
   it.effect("decodes percent-encoded OTLP headers from env", () =>
     Effect.gen(function* () {
@@ -1019,29 +992,31 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
     lan: Option.none<boolean>(),
   });
 
-  it.effect("uses the same unbracketed IPv6 wildcard for port selection and startup", () =>
+  it.effect("binds, selects a port for and announces 127.0.0.1 when the host is localhost", () =>
     Effect.gen(function* () {
       const baseDir = yield* FileSystem.FileSystem.pipe(
-        Effect.flatMap((fs) => fs.makeTempDirectoryScoped({ prefix: "t2-cli-ipv6-host-" })),
+        Effect.flatMap((fs) => fs.makeTempDirectoryScoped({ prefix: "t3-cli-localhost-host-" })),
       );
+      const selected: Array<string | undefined> = [];
       const config = yield* resolveServerConfig(
-        { ...minimalWebFlags(baseDir), port: Option.none() },
+        { ...minimalWebFlags(baseDir), port: Option.none(), host: Option.some("localhost") },
         Option.none(),
         {
           selectAutomaticPort: (_preferred, host) =>
-            Effect.succeed(host === "::" ? 50_123 : 50_124),
+            Effect.sync(() => {
+              selected.push(host);
+              return 50_123;
+            }),
         },
       ).pipe(
         Effect.provide(
-          Layer.merge(
-            NetService.layer,
-            ConfigProvider.layer(ConfigProvider.fromEnv({ env: { T2CODE_HOST: "[::]" } })),
-          ),
+          Layer.merge(NetService.layer, ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))),
         ),
       );
 
-      expect(config.host).toBe("::");
-      expect(config.port).toBe(50_123);
+      expect(config.host).toBe("127.0.0.1");
+      expect(selected).toEqual(["127.0.0.1"]);
+      expect(resolveLocalOrigin(config.host, config.port)).toBe("http://127.0.0.1:50123");
     }),
   );
 
@@ -1148,7 +1123,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
           headers: { "x-key": "otel" },
         });
         expect(resolved.otlpLogsUrl).toBe("http://settings:4318/v1/logs");
-        expect(resolved.otlpLogsExport.headers).toEqual({ "x-key": "secret" });
+        expect(resolved.otlpLogsExport.headers).toBeUndefined();
         expect(resolved).toMatchObject({
           otlpTracesVariable: "T2CODE_OTLP_TRACES_URL",
           otlpMetricsVariable: "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT",

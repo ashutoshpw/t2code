@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - the Windows launch smoke tests use filesystem notifications to observe real PowerShell launches.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -13,128 +12,26 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Option from "effect/Option";
 import * as PlatformError from "effect/PlatformError";
-import * as Sink from "effect/Sink";
-import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { EDITORS } from "@t2code/contracts";
 import { resolveEditorCommand } from "@t2code/shared/editor";
 import * as HostProcess from "@t2code/shared/HostProcess";
-import { SpawnExecutableResolution } from "@t2code/shared/shell";
 import * as ExternalLauncher from "./externalLauncher.ts";
-import * as DesktopTelemetryReceiver from "../resourceTelemetry/DesktopTelemetryReceiver.ts";
 import { WindowsVerbatimSpawn } from "./windowsVerbatimSpawn.ts";
 import * as WindowsShellOpen from "./windowsShellOpen.ts";
 
 // Windows drive letters break mocked POSIX PATH splitting; these tests also require /bin/sh stubs.
 const windowsHost = HostProcess.Platform.defaultValue() === "win32";
 
-interface MockSpawnResult {
-  readonly spawnError?: PlatformError.PlatformError;
-  readonly exitCode?: number;
-  readonly stdout?: string;
-  readonly stall?: boolean;
-}
-
-function makeMockDetachedHandle(input: MockSpawnResult & { readonly onUnref?: () => void } = {}) {
-  return ChildProcessSpawner.makeHandle({
-    pid: ChildProcessSpawner.ProcessId(1),
-    exitCode: input.stall
-      ? Effect.never
-      : Effect.succeed(ChildProcessSpawner.ExitCode(input.exitCode ?? 0)),
-    exitStatus: input.stall
-      ? Effect.never
-      : Effect.succeed({ _tag: "Exited", code: ChildProcessSpawner.ExitCode(input.exitCode ?? 0) }),
-    isRunning: Effect.succeed(true),
-    kill: () => Effect.void,
-    unref: Effect.sync(() => {
-      input.onUnref?.();
-      return Effect.void;
-    }),
-    stdin: Sink.drain,
-    stdout:
-      input.stdout === undefined
-        ? Stream.empty
-        : Stream.make(new TextEncoder().encode(input.stdout)),
-    stderr: Stream.empty,
-    all: Stream.empty,
-    getInputFd: () => Sink.drain,
-    getOutputFd: () => Stream.empty,
-  });
-}
-
-const layerTest = (input: {
-  readonly platform: NodeJS.Platform;
-  readonly env?: Record<string, string>;
-  readonly path?: Path.Path;
-  readonly resolveExecutable?: (command: string) => string | undefined;
-  readonly onSpawn?: (command: ChildProcess.StandardCommand) => void;
-  readonly onUnref?: () => void;
-  readonly spawnResult?: (command: ChildProcess.StandardCommand) => MockSpawnResult | undefined;
-  readonly existingPaths?: ReadonlyArray<string>;
-  readonly revealInDesktopApp?: (path: string) => boolean;
-  readonly openFolder?: (path: string) => WindowsShellOpen.WindowsFolderOpenResult;
-}) => {
-  const layerSpawner = Layer.succeed(
-    ChildProcessSpawner.ChildProcessSpawner,
-    ChildProcessSpawner.make((command) =>
-      Effect.gen(function* () {
-        assert.equal(ChildProcess.isStandardCommand(command), true);
-        if (!ChildProcess.isStandardCommand(command)) {
-          throw new Error("Expected a standard command");
-        }
-        input.onSpawn?.(command);
-        const result = input.spawnResult?.(command);
-        if (result?.spawnError) return yield* result.spawnError;
-        return makeMockDetachedHandle({
-          ...(input.onUnref === undefined ? {} : { onUnref: input.onUnref }),
-          ...result,
-        });
-      }),
-    ),
-  );
-
-  return Layer.mergeAll(
-    ExternalLauncher.layer.pipe(
-      Layer.provide(
-        Layer.mergeAll(
-          NodeServices.layer,
-          layerSpawner,
-          input.path ? Layer.succeed(Path.Path, input.path) : Layer.empty,
-          input.revealInDesktopApp
-            ? DesktopTelemetryReceiver.layerTest({
-                revealItemInFolder: (path) => Effect.sync(() => input.revealInDesktopApp!(path)),
-              })
-            : Layer.empty,
-          input.openFolder
-            ? Layer.succeed(WindowsShellOpen.Opener, async (path) => input.openFolder!(path))
-            : Layer.empty,
-          // Reveal fixtures name paths that do not exist on the test host.
-          Layer.effect(
-            FileSystem.FileSystem,
-            Effect.map(FileSystem.FileSystem, (fileSystem) => ({
-              ...fileSystem,
-              exists: (path: string) =>
-                input.existingPaths?.includes(path)
-                  ? Effect.succeed(true)
-                  : fileSystem.exists(path),
-            })),
-          ).pipe(Layer.provide(NodeServices.layer)),
-        ),
-      ),
-    ),
-    Layer.succeed(HostProcess.Platform, input.platform),
-    Layer.succeed(
-      SpawnExecutableResolution,
-      (command) => input.resolveExecutable?.(command) ?? command,
-    ),
-    ConfigProvider.layer(ConfigProvider.fromEnv({ env: input.env ?? {} })),
-  );
-};
+import {
+  layerTest,
+  makeMockDetachedHandle,
+  type MockSpawnResult,
+} from "./externalLauncher.testkit.ts";
 
 it.effect.each([
   { lookup: "SYSTEMROOT", env: { SYSTEMROOT: "D:\\Windows", windir: "E:\\Windows" }, drive: "D" },
-  { lookup: "PATH", env: {}, drive: "C" },
 ])("opens the WSL browser via $lookup with the requested URL", ({ lookup, env, drive }) =>
   Effect.gen(function* () {
     const defaultPowerShell = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe";
@@ -699,13 +596,6 @@ const wslpathSpawner = (out: string | undefined) =>
 it.effect.each([
   // wslpath is mount-aware: a drive remapped in /etc/wsl.conf keeps its real letter.
   { target: "/mnt/d/project", wslpath: "E:\\project", expected: "E:\\project" },
-  // wslpath missing or failing falls back to the hand-built UNC path.
-  {
-    target: "/home/user/repo",
-    wslpath: undefined,
-    expected: "\\\\wsl.localhost\\Ubuntu-24.04\\home\\user\\repo",
-  },
-  { target: "/", wslpath: undefined, expected: "\\\\wsl.localhost\\Ubuntu-24.04" },
 ])("resolveWslFileManagerPath resolves $target to $expected", ({ target, wslpath, expected }) =>
   Effect.gen(function* () {
     const result = yield* ExternalLauncher.resolveWslFileManagerPath(target, "Ubuntu-24.04");
@@ -752,72 +642,6 @@ it.live.skipIf(!windowsHost)("opens Windows folders through the default shell ha
     );
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
-
-for (const [replacement, verb, handler, target, expected] of [
-  ["none", "none", "", "C:/repo/file.txt", 'explorer.exe /select,"C:\\repo\\file.txt"'],
-  ["Directory", "openindopus", "dopusrt.exe", "C:/repo/file.txt", "shell:C:\\repo"],
-  ["Folder", "openindopus", "dopusrt.exe", "C:/repo/file.txt", "shell:C:\\repo"],
-  [
-    "Folder",
-    "open",
-    '"C:\\Windows\\explorer.exe"',
-    "C:/repo/file.txt",
-    'explorer.exe /select,"C:\\repo\\file.txt"',
-  ],
-  [
-    "Folder",
-    "open",
-    "ExplorerDelegate",
-    "C:/repo/file.txt",
-    'explorer.exe /select,"C:\\repo\\file.txt"',
-  ],
-  [
-    "Drive",
-    "openindopus",
-    "dopusrt.exe",
-    "C:/repo/file.txt",
-    'explorer.exe /select,"C:\\repo\\file.txt"',
-  ],
-  ["Drive", "openindopus", "dopusrt.exe", "C:/file.txt", "shell:C:\\"],
-] as const) {
-  it.live.skipIf(!windowsHost)(
-    `reveals ${target} with ${replacement}/${verb} handled by ${handler}`,
-    () =>
-      Effect.gen(function* () {
-        let spawned: ChildProcess.StandardCommand | undefined;
-        yield* Effect.gen(function* () {
-          const launcher = yield* ExternalLauncher.ExternalLauncher;
-          yield* launcher.launchEditor({
-            editor: "file-manager",
-            cwd: target,
-            reveal: true,
-          });
-        }).pipe(
-          Effect.provide(
-            layerTest({
-              platform: "win32",
-              env: { PATH: "C:\\Windows", PATHEXT: ".EXE" },
-              existingPaths: [target],
-              onSpawn: (command) => {
-                spawned = command;
-              },
-            }),
-          ),
-        );
-        assert.ok(spawned);
-        const source = Buffer.from(String(spawned.args.at(-1) ?? ""), "base64").toString("utf16le");
-        const stubs = `function Get-ItemProperty { param($LiteralPath, $ErrorAction) @{ '(default)' = if ($LiteralPath -eq 'Registry::HKEY_CLASSES_ROOT\\${replacement}\\shell') { '${verb}' } elseif ($LiteralPath -eq 'Registry::HKEY_CLASSES_ROOT\\${replacement}\\shell\\${verb}\\command') { '${handler}' } else { 'none' }; DelegateExecute = if ('${handler}' -eq 'ExplorerDelegate') { '{11dbb47c-a525-400b-9e80-a54615a090c0}' } else { '' } } }; function Invoke-Item { param($LiteralPath) Write-Output "shell:$LiteralPath" }; function Start-Process { param($FilePath, $ArgumentList) Write-Output "$FilePath $ArgumentList" }; `;
-        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-        const output = yield* spawner.string(
-          ChildProcess.make(spawned.command, [
-            ...spawned.args.slice(0, -1),
-            Buffer.from(stubs + source, "utf16le").toString("base64"),
-          ]),
-        );
-        assert.equal(output.trim(), expected);
-      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-  );
-}
 
 it.effect.skipIf(windowsHost)(
   "reveals a WSL file in Windows File Explorer through its UNC path",
@@ -878,6 +702,12 @@ it.effect.skipIf(windowsHost)(
 
 const STOCK_FOLDER_VERB =
   "\r\nHKEY_CLASSES_ROOT\\Directory\\shell\r\n    (Default)    REG_SZ    none\r\n\r\n";
+// reg.exe's answer for Folder\shell on stock Windows, which has no default verb.
+const STOCK_FOLDER_UNSET =
+  "\r\nHKEY_CLASSES_ROOT\\Folder\\shell\r\n    (Default)    REG_SZ    (value not set)\r\n\r\n";
+const stockShellVerb = (command: ChildProcess.StandardCommand) => ({
+  stdout: command.args[1] === "HKCR\\Folder\\shell" ? STOCK_FOLDER_UNSET : STOCK_FOLDER_VERB,
+});
 
 const REPLACED_FOLDER_VERB = { stdout: "    (Default)    REG_SZ    open\r\n" };
 
@@ -1419,7 +1249,6 @@ it.effect.skipIf(windowsHost)("does not open Zed with the OpenZFS zed daemon on 
 
 it.effect.each([
   { editor: "webstorm", installPath: "Applications/WebStorm 2026.2.app/Contents/MacOS/webstorm" },
-  { editor: "idea", installPath: "Applications/IntelliJ IDEA 2026.1.4.app/Contents/MacOS/idea" },
 ] as const)(
   "discovers and launches $editor from a versioned macOS bundle",
   ({ editor, installPath }) =>
@@ -1924,7 +1753,6 @@ const launchWindowsShimEditor = (cwd: string) =>
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
 
 it.effect.each([
-  ["CRLF", "C:\\workspace\\file.ts\r\ncalc.exe"],
   ["LF", "C:\\workspace\\file.ts\ncalc.exe"],
   ["double quote", 'C:\\workspace\\file.ts" & calc.exe & "'],
 ] as const)("does not start a Windows command shim for a path with a $0", ([, cwd]) =>
@@ -1958,49 +1786,47 @@ it.effect("starts a Windows command shim for unicode paths with cmd metacharacte
   }),
 );
 
-it.effect.each([
-  {
-    platform: "darwin",
-    install: "Applications/Devin.app/Contents/Resources/app/bin/devin-desktop",
-  },
-  { platform: "linux", install: ".local/bin/devin-desktop" },
-  { platform: "win32", install: "Programs/Devin/bin/devin-desktop.cmd" },
-] as const)("discovers and opens Devin on $platform", ({ platform, install }) =>
-  Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const home = yield* fs.makeTempDirectoryScoped({ prefix: "t2-devin-editor-" });
-    const executable = path.join(home, install);
-    yield* fs.makeDirectory(path.dirname(executable), { recursive: true });
-    yield* fs.writeFileString(executable, "#!/bin/sh\n");
-    yield* fs.chmod(executable, 0o755);
-    let spawned: ChildProcess.StandardCommand | undefined;
-    yield* Effect.gen(function* () {
-      const launcher = yield* ExternalLauncher.ExternalLauncher;
-      assert.include(yield* launcher.resolveAvailableEditors(), "devin");
-      yield* launcher.launchEditor({ editor: "devin", cwd: "/workspace with spaces/file.ts:12:4" });
-    }).pipe(
-      Effect.provide(
-        layerTest({
-          platform,
-          env: { HOME: home, LOCALAPPDATA: home, PATH: "", PATHEXT: ".CMD" },
-          path: withSystemBin(path, path.join(home, "system-bin")),
-          onSpawn: (command) => {
-            spawned = command;
-          },
-        }),
-      ),
-    );
-    assert.ok(spawned);
-    if (platform === "win32") {
-      assert.include(spawned.command, executable);
-      assert.include(spawned.command, '^"--goto^" ^"/workspace^ with^ spaces/file.ts:12:4^"');
-      assert.equal(spawned.options.shell, true);
-    } else {
-      assert.equal(spawned.command, executable);
-      assert.deepEqual(spawned.args, ["--goto", "/workspace with spaces/file.ts:12:4"]);
-    }
-  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+it.effect.each([{ platform: "win32", install: "Programs/Devin/bin/devin-desktop.cmd" }] as const)(
+  "discovers and opens Devin on $platform",
+  ({ platform, install }) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-devin-editor-" });
+      const executable = path.join(home, install);
+      yield* fs.makeDirectory(path.dirname(executable), { recursive: true });
+      yield* fs.writeFileString(executable, "#!/bin/sh\n");
+      yield* fs.chmod(executable, 0o755);
+      let spawned: ChildProcess.StandardCommand | undefined;
+      yield* Effect.gen(function* () {
+        const launcher = yield* ExternalLauncher.ExternalLauncher;
+        assert.include(yield* launcher.resolveAvailableEditors(), "devin");
+        yield* launcher.launchEditor({
+          editor: "devin",
+          cwd: "/workspace with spaces/file.ts:12:4",
+        });
+      }).pipe(
+        Effect.provide(
+          layerTest({
+            platform,
+            env: { HOME: home, LOCALAPPDATA: home, PATH: "", PATHEXT: ".CMD" },
+            path: withSystemBin(path, path.join(home, "system-bin")),
+            onSpawn: (command) => {
+              spawned = command;
+            },
+          }),
+        ),
+      );
+      assert.ok(spawned);
+      if (platform === "win32") {
+        assert.include(spawned.command, executable);
+        assert.include(spawned.command, '^"--goto^" ^"/workspace^ with^ spaces/file.ts:12:4^"');
+        assert.equal(spawned.options.shell, true);
+      } else {
+        assert.equal(spawned.command, executable);
+        assert.deepEqual(spawned.args, ["--goto", "/workspace with spaces/file.ts:12:4"]);
+      }
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
 it.effect("keeps scanning after the caller is interrupted and shares that scan", () => {

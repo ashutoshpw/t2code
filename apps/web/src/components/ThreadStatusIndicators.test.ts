@@ -80,6 +80,22 @@ describe("shared pull request state", () => {
 });
 
 describe("resolveDisplayedThreadPr", () => {
+  it.each(["open", "merged"] as const)(
+    "only shows an unlinked branch PR while open (state=%s)",
+    (state) => {
+      const branchPr = { ...mergedPr, state };
+      const input = {
+        threadBranch: featureBranch,
+        gitStatus: status({ pr: branchPr, sourceControlProvider: provider }),
+      };
+
+      expect(resolveDisplayedThreadPr(input)).toEqual(state === "open" ? branchPr : null);
+      expect(resolveDisplayedThreadPrProvider(input)).toEqual(
+        state === "open" ? provider : undefined,
+      );
+    },
+  );
+
   const featureBranch = "feature/current";
   const mergedPr = mergedFeaturePr();
   const linkedPullRequest = {
