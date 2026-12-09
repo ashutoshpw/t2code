@@ -16,7 +16,13 @@ import * as Queue from "effect/Queue";
 import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
+import {
+  FetchHttpClient,
+  HttpClient,
+  HttpClientError,
+  HttpClientRequest,
+  HttpClientResponse,
+} from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
 import { vi } from "vite-plus/test";
 
@@ -136,6 +142,7 @@ const reachabilityLayer = (
     readonly connector?: ManagedEndpointRuntime.ConnectorFacts;
     readonly spawner?: ChildProcessSpawner.ChildProcessSpawner["Service"];
     readonly resolveExecutable?: SpawnExecutableResolver;
+    readonly httpClient?: Layer.Layer<HttpClient.HttpClient>;
   } = {},
 ) =>
   ConnectReachability.layer.pipe(
@@ -149,24 +156,25 @@ const reachabilityLayer = (
         Layer.mock(ServerSecretStore.ServerSecretStore)({
           get: () => Effect.succeedSome(new Uint8Array()),
         }),
-        Layer.succeed(
-          HttpClient.HttpClient,
-          HttpClient.make((request) =>
-            (Effect.isEffect(respond) ? respond : respond(request)).pipe(
-              Effect.map(({ status, body }) =>
-                HttpClientResponse.fromWeb(
-                  request,
-                  new Response(
-                    typeof body === "object" && "cloudflareError" in body
-                      ? cloudflareErrorPage(request, body.cloudflareError)
-                      : body,
-                    { status },
+        options.httpClient ??
+          Layer.succeed(
+            HttpClient.HttpClient,
+            HttpClient.make((request) =>
+              (Effect.isEffect(respond) ? respond : respond(request)).pipe(
+                Effect.map(({ status, body }) =>
+                  HttpClientResponse.fromWeb(
+                    request,
+                    new Response(
+                      typeof body === "object" && "cloudflareError" in body
+                        ? cloudflareErrorPage(request, body.cloudflareError)
+                        : body,
+                      { status },
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
         Layer.succeed(
           ChildProcessSpawner.ChildProcessSpawner,
           options.spawner ?? ChildProcessSpawner.make(() => Effect.die("no tailscale")),
@@ -485,7 +493,6 @@ describe("ConnectReachability endpoint probe", () => {
     }),
   );
 });
-
 
 describe("T2 Connect troubleshooting links", () => {
   it("each section names a heading in the user guide", () => {

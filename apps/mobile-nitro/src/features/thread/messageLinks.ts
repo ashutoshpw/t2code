@@ -1,14 +1,14 @@
-import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId, ScopedThreadRef } from "@t2code/contracts";
 import {
   normalizeMarkdownLinkDestination,
   parseMarkdownFileLink,
-} from "@t3tools/shared/markdownLinks";
+} from "@t2code/shared/markdownLinks";
 import {
   guessThreadLinkRef,
   parseThreadLinkHref,
   type ThreadLink,
   threadLinkCandidates,
-} from "@t3tools/shared/threadLinks";
+} from "@t2code/shared/threadLinks";
 
 import { loopbackUrlForDevice } from "../browser/browserTabs.ts";
 

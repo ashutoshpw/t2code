@@ -190,10 +190,12 @@ const makeHost = (
   pool: Effect.Success<ReturnType<typeof fakePool>>,
   hostConfig: SimlockDeviceHostConfig,
   scope: Scope.Scope,
+  savedConfig: Effect.Effect<SimlockDeviceHostConfig | undefined> = Effect.succeed(hostConfig),
 ) =>
   SimlockDeviceHost.make(
     hostConfig,
     Effect.succeed({ nodePath: "node", entryPath: "/tools/agent-device.mjs" }),
+    savedConfig,
   ).pipe(
     Effect.provideService(HttpClient.HttpClient, pool.http),
     Effect.provideService(ProcessRunner.ProcessRunner, pool.runner),

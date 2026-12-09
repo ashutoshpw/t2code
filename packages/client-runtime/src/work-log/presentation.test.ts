@@ -5,6 +5,7 @@ import * as DateTime from "effect/DateTime";
 import { compactT2McpToolOutput } from "@t2code/shared/toolOutput";
 
 import {
+  liveThoughtLine,
   resolveViewedImageAsset,
   resolveWorkEntryToolPresentation,
   summarizeToolGroup,

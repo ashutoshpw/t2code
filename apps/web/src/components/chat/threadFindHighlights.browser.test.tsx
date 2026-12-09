@@ -33,7 +33,6 @@ describe("collectThreadFindRanges", () => {
       collectThreadFindRanges(container, "first needle").map((match) => match.range.toString()),
     ).toEqual(["first\r\nneedle"]);
   });
-
 });
 
 function Highlights(props: Parameters<typeof useThreadFindHighlights>[0]) {

@@ -139,6 +139,7 @@ describe("mobile slash commands", () => {
       query: "pl",
       atMessageStart: true,
       hasThread: true,
+      allowInteractionMode: false,
       selectedProviderStatus: {
         driver: ProviderDriverKind.make("antigravity"),
         slashCommands: [{ name: "plan", description: "Plan with Antigravity" }],
@@ -154,8 +155,9 @@ describe("mobile slash commands", () => {
         draftMessage: "/pl",
         trigger: { rangeStart: 0, rangeEnd: 3 },
         item,
+        allowInteractionMode: false,
       }),
-    ).toEqual({ text: "/plan ", cursor: 6 });
+    ).toEqual({ text: "/plan ", cursor: 6, interactionMode: null });
   });
 
   it("offers T2's /clear in place of the provider's, only at the message start", () => {
@@ -231,6 +233,7 @@ describe("mobile model mentions", () => {
     const [instanceId = "", model = ""] = key.split(":");
     return {
       key,
+      slug: model,
       label: "GPT-6.1",
       subtitle: "",
       providerKey: instanceId,
@@ -271,7 +274,6 @@ describe("mobile model mentions", () => {
   ] as const)("does not suggest a preserved selection whose provider is %s", (_, providers) => {
     expect(buildComposerModelItems([option("traex:gpt-6.1")], "gpt", providers)).toEqual([]);
   });
-
 
   it.each([
     ["missing", []],

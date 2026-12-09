@@ -298,7 +298,7 @@ export class DeviceService extends Context.Service<
       idle: Effect.Effect<boolean>,
     ) => Effect.Effect<boolean, DeviceError>;
   }
->()("@t2code/cli/device/DeviceService") {}
+>()("t2/device/DeviceService") {}
 
 interface ServiceState {
   readonly state: DeviceServiceState;

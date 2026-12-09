@@ -201,7 +201,7 @@ export function serverConfigForCwd<C extends T2ServerConfig | null | undefined>(
 
 /** A saved selection can name a model by an alias, such as Antigravity's default. */
 function findSelectedModel(
-  provider: T3ServerConfig["providers"][number] | undefined,
+  provider: T2ServerConfig["providers"][number] | undefined,
   model: string,
 ) {
   return (
@@ -349,7 +349,7 @@ export function withStoredThreadModelOptions(
 
 // A config is replaced, never changed, when the server pushes one. Thread screens, drafts and
 // settings each rebuild options for every model it offers, hundreds with some providers.
-const modelOptionsCache = new WeakMap<T3ServerConfig, Map<string, ReadonlyArray<ModelOption>>>();
+const modelOptionsCache = new WeakMap<T2ServerConfig, Map<string, ReadonlyArray<ModelOption>>>();
 
 export function buildModelOptions(
   config: T2ServerConfig | null | undefined,
@@ -393,7 +393,7 @@ export function buildModelOptions(
 }
 
 function computeModelOptions(
-  config: T3ServerConfig | null | undefined,
+  config: T2ServerConfig | null | undefined,
   fallbackModelSelection: ModelSelection | null,
   providerInstanceId: ModelSelection["instanceId"] | undefined,
   projectId: ProjectId | null,

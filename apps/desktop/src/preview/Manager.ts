@@ -203,7 +203,7 @@ const buildPreviewPictureInPictureDataUrl = (): string => {
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 };
 
-const fitPictureInPictureContentSize = (
+export const fitPictureInPictureContentSize = (
   current: ReadonlyArray<number>,
   aspectRatio: number,
 ): readonly [width: number, height: number] => {
@@ -537,7 +537,10 @@ const isPreviewRefreshShortcut = (input: Electron.Input, platform: NodeJS.Platfo
   !input.shift &&
   !input.alt;
 
-const isPreviewEditingShortcut = (input: Electron.Input, platform: NodeJS.Platform): boolean => {
+export const isPreviewEditingShortcut = (
+  input: Electron.Input,
+  platform: NodeJS.Platform,
+): boolean => {
   const isMac = platform === "darwin";
   if (isMac ? !input.meta || input.control : !input.control || input.meta) return false;
 

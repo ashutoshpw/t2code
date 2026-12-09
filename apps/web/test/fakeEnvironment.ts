@@ -7,17 +7,20 @@ import {
   EventId,
   ExecutionEnvironmentDescriptor,
   MessageId,
+  NodeId,
   OrchestrationV2DispatchCommandError,
   ORCHESTRATION_PROTOCOL_VERSION,
   ORCHESTRATION_V2_WS_METHODS,
   ProjectId,
   ProviderInstanceId,
   RunId,
+  RuntimeRequestId,
   ServerConfig,
   ThreadId,
   TurnItemId,
   WS_METHODS,
   WsRpcGroup,
+  type AssetCreateUrlResult,
   type VcsStatusStreamEvent,
   type ModelSelection,
   type OrchestrationProjectShell,
@@ -285,6 +288,47 @@ export function threadWithHistory(
   return { id, title: `Thread ${name}`, modelSelection, runs, items };
 }
 
+/** A thread whose latest turn asks the user one question, with nothing answered yet. */
+export function threadWithQuestion(name: string, question: string): FakeThread {
+  const thread = threadWithHistory(name, 1);
+  const requestId = RuntimeRequestId.make(`${name}-request`);
+  return {
+    ...thread,
+    items: [
+      ...thread.items,
+      {
+        ...base(thread.id, RunId.make(`${name}-run-0`), `${name}-question`, 2),
+        type: "user_input_request",
+        requestId,
+        responseMode: "message",
+        questions: [
+          {
+            id: "choice",
+            header: "Choice",
+            question,
+            required: true,
+            allowCustomAnswer: false,
+            options: [{ label: "Continue", value: "continue", description: "Resume work" }],
+          },
+        ],
+      },
+    ],
+    runtimeRequests: [
+      {
+        id: requestId,
+        nodeId: NodeId.make(`${name}-node`),
+        providerTurnId: null,
+        nativeRequestRef: null,
+        kind: "user_input",
+        status: "pending",
+        responseCapability: { type: "message" },
+        createdAt: AT,
+        resolvedAt: null,
+      },
+    ],
+  };
+}
+
 const parentOf = (thread: FakeThread) => thread.sideChatOf ?? thread.providerSubagentOf;
 
 function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
@@ -434,13 +478,24 @@ const publishSnapshots = () => {
   }
 };
 const configSubscribers = new Set<Queue.Queue<ReturnType<typeof configSnapshot>>>();
+let pendingAssetUrls: Array<Deferred.Deferred<AssetCreateUrlResult>> = [];
+let configGate: Deferred.Deferred<void> | null = null;
+const awaitConfig = Effect.suspend(() =>
+  configGate === null ? Effect.void : Deferred.await(configGate),
+);
 const subscribeConfig = () =>
-  subscribe([configSnapshot()], (queue) => {
-    configSubscribers.add(queue);
-    return () => {
-      configSubscribers.delete(queue);
-    };
-  });
+  Stream.unwrap(
+    awaitConfig.pipe(
+      Effect.as(
+        subscribe([configSnapshot()], (queue) => {
+          configSubscribers.add(queue);
+          return () => {
+            configSubscribers.delete(queue);
+          };
+        }),
+      ),
+    ),
+  );
 let vcsStatusSubscriber: Queue.Queue<VcsStatusStreamEvent> | null = null;
 
 const subscribe = <A>(first: ReadonlyArray<A>, register?: (queue: Queue.Queue<A>) => () => void) =>
@@ -483,6 +538,13 @@ const handlers: Record<string, (input: never) => unknown> = {
       }
       const reply = Deferred.makeUnsafe<never, OrchestrationV2DispatchCommandError>();
       pendingDispatches.push({ command, reply });
+      return Deferred.await(reply);
+    }),
+  // Held like any other unanswered call, until `answerAssetUrls`.
+  [WS_METHODS.assetsCreateUrl]: () =>
+    Effect.suspend(() => {
+      const reply = Deferred.makeUnsafe<AssetCreateUrlResult>();
+      pendingAssetUrls.push(reply);
       return Deferred.await(reply);
     }),
   [WS_METHODS.subscribeTerminalMetadata]: () =>
@@ -612,6 +674,7 @@ export function installFakeEnvironment(
     readonly providers?: ReadonlyArray<unknown>;
     readonly settings?: Record<string, unknown>;
     readonly scratchWorkspaceRoot?: string;
+    readonly holdConfig?: boolean;
   },
 ): Disposable {
   threads = fixtures;
@@ -653,6 +716,7 @@ export function installFakeEnvironment(
     if (/^\/(api|oauth|\.well-known)\//.test(url.pathname)) return json({}, 404);
     return realFetch(input, init);
   };
+  configGate = options?.holdConfig === true ? Deferred.makeUnsafe<void>() : null;
   releaseFirstDiscovery();
   return {
     [Symbol.dispose]: () => {
@@ -663,10 +727,34 @@ export function installFakeEnvironment(
       acceptCommands = false;
       projects = [project];
       holdCommand = () => false;
+      configGate = null;
       pendingDispatches = [];
+      pendingAssetUrls = [];
       publishSnapshots();
     },
   };
+}
+
+export async function releaseConfig(): Promise<void> {
+  const gate = configGate;
+  if (gate === null) throw new Error("No held config");
+  configGate = null;
+  await Effect.runPromise(Deferred.succeed(gate, undefined));
+}
+
+export function hasPendingAssetUrl(): boolean {
+  return pendingAssetUrls.length > 0;
+}
+
+/** Answers every held asset URL request, as a server that still has the file. */
+export async function answerAssetUrls(): Promise<void> {
+  const replies = pendingAssetUrls;
+  pendingAssetUrls = [];
+  for (const reply of replies) {
+    await Effect.runPromise(
+      Deferred.succeed(reply, { relativeUrl: "/api/assets/fake", expiresAt: 4_102_444_800_000 }),
+    );
+  }
 }
 
 /** Answers the oldest unanswered command with the server's rejection. */

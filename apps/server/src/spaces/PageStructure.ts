@@ -253,13 +253,11 @@ export const plan = Effect.fn("SpacesStructure.plan")(function* (
   const destination = recoveryDestination;
   if (!recovery) {
     if (source?.trash_batch_id !== null && source !== undefined) {
-      if (
-        !(
-          source.root_order === null &&
-          destination?.kind === "root" &&
-          destination.spaceId === source.space_id
-        )
-      )
+      if (!(
+        source.root_order === null &&
+        destination?.kind === "root" &&
+        destination.spaceId === source.space_id
+      ))
         yield* PageStore.assertActive(source);
     }
     if (input.target.kind === "blocks")

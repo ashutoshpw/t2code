@@ -17,11 +17,14 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import {
+  DEFAULT_HANDOFF_TOKEN_CAP,
   contextUsageForHandoff,
   handoffBudget,
+  handoffByteCap,
   handoffCoverage,
   historyCost,
   historyResponseItems,
+  limitCommandOutput,
   selectHistory,
   historicalMessage,
 } from "@t2code/provider-core/server/handoffBudget";
@@ -244,7 +247,6 @@ describe("handoff budget", () => {
       assert.include(ids, TurnItemId.make("c6-1"));
     });
   });
-
 
   it("points history recovery at the omitted items instead of a read from the thread's start", () => {
     const omitted = message("item:omitted", "assistant", "o".repeat(4_000));
@@ -793,7 +795,6 @@ describe("handoff delivery", () => {
     }),
   );
 
-
   it.effect("fails before delivery when even the coverage marker cannot fit", () =>
     Effect.gen(function* () {
       let calls = 0;
@@ -838,5 +839,4 @@ describe("handoff delivery", () => {
       assert.notMatch(result.context, /(?:^|\s)\/(?:goal|swarm|teamwork)\b/u);
     }),
   );
-
 });

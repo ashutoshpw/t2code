@@ -86,10 +86,10 @@ const gitHubMedia = sourceControlDefinitions.mediaUrl(
 
 /** Only GitHub's driver, as with TanStack Source's feature flag off (the default). */
 export const gitHubMediaDriver = (respond: (url: string) => Response, upstreamMillis = () => 0) =>
-  Layer.succeed(BuiltInDrivers.SourceControlDrivers, [
-    {
-      driver: { kind: gitHubMedia.kind, definition: gitHubMedia },
-      instance: fakeSourceControlDriverInstance(gitHubMedia.kind, {
+  Layer.succeed(
+    BuiltInDrivers.SourceControlDrivers,
+    BuiltInDrivers.fromInstances([
+      fakeSourceControlDriverInstance(gitHubMedia.kind, {
         pullRequests: null,
         fetchMedia: (request) =>
           TestClock.adjust(upstreamMillis()).pipe(
@@ -103,8 +103,8 @@ export const gitHubMediaDriver = (respond: (url: string) => Response, upstreamMi
             ),
           ),
       }),
-    },
-  ]);
+    ]),
+  );
 
 export const layerTest = Layer.mergeAll(
   Layer.unwrap(

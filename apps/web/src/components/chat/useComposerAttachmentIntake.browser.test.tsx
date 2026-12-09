@@ -3,6 +3,7 @@ import {
   EnvironmentId,
   ProjectId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
+  PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
   RuntimeRequestId,
   ThreadId,
 } from "@t2code/contracts";
@@ -29,11 +30,15 @@ import { questionAttachmentDraftId } from "../../questionAttachments";
 import { type ComposerPromptEditorHandle } from "../ComposerPromptEditorTiptap";
 import { ConfirmDialogHost } from "../ConfirmDialogHost";
 import { readComposerImageBytes } from "./composerAttachmentFiles";
+import { MAX_COMPRESSIBLE_SOURCE_BYTES } from "../../lib/imageCompression";
 import {
   getPreparingComposerImages,
   useSubmitAfterPreparingImages,
 } from "./preparingComposerImages";
-import { useComposerAttachmentIntake } from "./useComposerAttachmentIntake";
+import {
+  type LocalFilePathFallbackEntry,
+  useComposerAttachmentIntake,
+} from "./useComposerAttachmentIntake";
 
 const compression = vi.hoisted(() => ({ prepare: vi.fn() }));
 vi.mock("../../lib/imageCompression", async (importOriginal) => ({
@@ -316,6 +321,12 @@ it("prepares a repeated paste without a tile, and still keeps a different image"
   await act(() => different);
   expect(composerImagesRef.current).toHaveLength(2);
 });
+function oversizedFile(name: string, sizeBytes: number, type = "application/x-7z-compressed") {
+  const file = new File(["x"], name, { type });
+  Object.defineProperty(file, "size", { value: sizeBytes });
+  return file;
+}
+
 it("falls back to local file paths when files exceed attachment limits", async () => {
   const target = DraftId.make("intake-local-path-fallback");
   const threadId = ThreadId.make("thread");
@@ -444,7 +455,6 @@ it("falls back to local file paths when files exceed attachment limits", async (
     `You can attach up to ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} files per message.`,
   );
 });
-
 
 // The thread row's discard runs after the composer left that thread; a draft session's discard
 // unmounts its composer afterwards.

@@ -1,20 +1,20 @@
-import { connectionStatusText } from "@t3tools/client-runtime/connection";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { connectionStatusText } from "@t2code/client-runtime/connection";
+import { errorDisplayMessage } from "@t2code/client-runtime/errors";
 import {
   canCreateProjectInEnvironment,
   findExistingAddProject,
   type OfferedSourceControlProviders,
-} from "@t3tools/client-runtime/operations/projects";
-import { appSignInTargetForRemote } from "@t3tools/client-runtime/source-control-clients";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { orderPinnedEnvironmentsFirst } from "@t3tools/client-runtime/state/presentation";
+} from "@t2code/client-runtime/operations/projects";
+import { appSignInTargetForRemote } from "@t2code/client-runtime/source-control-clients";
+import { sourceControlClients } from "@t2code/client-runtime/source-control-clients";
+import { orderPinnedEnvironmentsFirst } from "@t2code/client-runtime/state/presentation";
 import {
   type AtomCommandResult,
   runAtomCommand,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
+} from "@t2code/client-runtime/state/runtime";
+import type { EnvironmentConnectionPhase } from "@t2code/client-runtime/connection";
+import type { EnvironmentId, ProjectId } from "@t2code/contracts";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import type { StackNavigationProp } from "nitro-ui-navigation";

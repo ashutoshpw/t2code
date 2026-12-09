@@ -9,6 +9,7 @@ import {
 } from "react";
 import {
   ArchiveIcon,
+  CalendarClockIcon,
   FlaskConicalIcon,
   BotIcon,
   PlugIcon,

@@ -9,8 +9,10 @@ import {
   VcsProcessTimeoutError,
 } from "@t2code/contracts";
 import * as HostProcess from "@t2code/shared/HostProcess";
+import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -612,8 +614,6 @@ it.effect("preserves an owned named project folder when interrupted after commit
     );
   }),
 );
-
-
 
 it.effect("says Git is not installed when a named project cannot start Git", () =>
   withScratch(

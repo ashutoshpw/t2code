@@ -25,7 +25,9 @@ import {
   AVAILABLE_CONNECTION_STATE,
   PrimaryConnectionTarget,
   type PreparedConnection,
+  type SupervisorConnectionState,
 } from "../connection/model.ts";
+import * as ConnectionWakeups from "../connection/wakeups.ts";
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import * as Persistence from "../platform/persistence.ts";
 import * as RpcSession from "../rpc/session.ts";
@@ -461,7 +463,6 @@ describe("environment shell synchronization", () => {
       expect(yield* Fiber.join(statuses)).toEqual(["live", "cached", "synchronizing", "cached"]);
     }),
   );
-
 
   it.effect("skips rewriting cached shell rows after an unchanged resume", () =>
     Effect.gen(function* () {
@@ -1276,6 +1277,11 @@ describe("environment shell cold start", () => {
     environment: { serverVersion: "1.0.0" },
   };
   const FAMILY_FLAGS = { omitIdleSubagents: true, omitOlderSettled: true };
+  const SHELL_WIRE_FLAGS = {
+    compactShell: true,
+    compactIds: true,
+    acceptShellDeltas: true,
+  };
 
   const makeColdStart = Effect.fn("test.makeColdStartShell")(function* (
     origin: Persistence.ShellCacheOrigin | undefined,
@@ -1287,9 +1293,11 @@ describe("environment shell cold start", () => {
       readonly holdLoads?: boolean | "uninterruptible";
       readonly snapshotSequence?: number;
       readonly emptyCache?: boolean;
+      readonly cachedSequence?: number;
     },
   ) {
     yield* TestClock.setTime(NOW);
+    const cachedSequence = early?.cachedSequence ?? CACHED_SEQUENCE;
     const subscriptions = yield* Queue.unbounded<{
       readonly input: unknown;
       readonly events: Queue.Queue<OrchestrationV2ShellStreamItem>;
@@ -1342,7 +1350,7 @@ describe("environment shell cold start", () => {
           ? Effect.succeedNone
           : Effect.succeedSome({
               ...v2ShellSnapshot,
-              snapshotSequence: CACHED_SEQUENCE,
+              snapshotSequence: cachedSequence,
               ...(origin === undefined ? {} : { origin }),
             }),
       saveShell: (_environmentId, snapshot, origin?: Persistence.ShellCacheOrigin) =>
@@ -3134,11 +3142,4 @@ describe("environment shell cold start", () => {
         yield* h.liveAt(12_000);
       }),
   );
-
-
-
-
-
-
-
 });

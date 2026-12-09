@@ -262,7 +262,7 @@ export class AgentSessionScanner extends Context.Service<
       options?: AgentSessionRecentThreadsOptions,
     ) => Stream.Stream<AgentSessionRecentThread, AgentSessionScanError>;
   }
->()("@t2code/cli/project/AgentSessionScanner") {}
+>()("t2/project/AgentSessionScanner") {}
 
 type AgentSessionSource = AgentSessionProjectCandidate["sources"][number];
 

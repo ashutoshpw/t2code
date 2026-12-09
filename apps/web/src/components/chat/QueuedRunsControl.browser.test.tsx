@@ -5,6 +5,7 @@ import {
   EnvironmentId,
   MessageId,
   OrchestrationV2DispatchCommandError,
+  RunId,
   ThreadId,
 } from "@t2code/contracts";
 import { serializeAssistantCitation } from "@t2code/shared/assistantCitations";
@@ -501,8 +502,6 @@ it("shows a queued code fragment with its first line's indentation", async () =>
   await expect.element(bubble).toBeVisible();
   expect(bubble.element().textContent).toBe(fragment);
 });
-
-
 
 it("tells the user why Send now was rejected", async () => {
   setup();

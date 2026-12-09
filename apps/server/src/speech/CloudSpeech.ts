@@ -320,7 +320,7 @@ export class CloudSpeech extends Context.Service<
       model?: string | undefined,
     ) => Effect.Effect<string, CloudSpeechError | SpeechInvalidAudioError | ServerSettingsError>;
   }
->()("@t2code/cli/speech/CloudSpeech") {}
+>()("t2/speech/CloudSpeech") {}
 
 export const layer = Layer.effect(
   CloudSpeech,

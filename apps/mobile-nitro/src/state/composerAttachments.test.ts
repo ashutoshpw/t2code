@@ -1,4 +1,4 @@
-import { AuthOrchestrationOperateScope, EnvironmentId } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, EnvironmentId } from "@t2code/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { Atom, AtomRegistry } from "effect/reactivity";
@@ -11,8 +11,8 @@ const { registry, phaseAtom, configAtom, runAttachmentUploadCycle } = vi.hoisted
   runAttachmentUploadCycle: vi.fn(),
 }));
 
-vi.mock("app-t3uikit", () => ({ T3UIKit: vi.fn() }));
-vi.mock("../platform/native.ts", () => ({ randomUUID: () => "id", t3Platform: () => ({}) }));
+vi.mock("app-t2uikit", () => ({ T2UIKit: vi.fn() }));
+vi.mock("../platform/native.ts", () => ({ randomUUID: () => "id", t2Platform: () => ({}) }));
 vi.mock("../ui/uikit.ts", () => ({ showAlert: async () => {} }));
 vi.mock("../i18n/messages.ts", () => ({ m: String }));
 vi.mock("../connection/runtime.ts", () => ({ connectionAtomRuntime: {} }));
@@ -34,8 +34,8 @@ vi.mock("./server.ts", () => ({
   serverEnvironment: { configValueAtom: () => configAtom.current },
   sessionHasScope: () => true,
 }));
-vi.mock("@t3tools/client-runtime/state/attachments", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@t3tools/client-runtime/state/attachments")>()),
+vi.mock("@t2code/client-runtime/state/attachments", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@t2code/client-runtime/state/attachments")>()),
   createAttachmentEnvironmentAtoms: () => ({}),
   runAttachmentUploadCycle,
 }));

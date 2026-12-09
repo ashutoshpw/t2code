@@ -50,7 +50,7 @@ export const CUSTOM_THEMES_STORAGE_KEY = "t2code:themes:v1";
 export const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t2code:theme-follow-system";
 export const THEME_APPEARANCE_MODE_STORAGE_KEY = "t2code:theme-appearance-mode";
 export const THEME_HALVES_STORAGE_KEY = "t2code:theme-halves:v1";
-const ENVIRONMENT_THEMES_STORAGE_KEY = "t2code:environment-themes:v1";
+export const ENVIRONMENT_THEMES_STORAGE_KEY = "t2code:environment-themes:v1";
 
 const LEGACY_T2_CHAT_DARK_THEME_ID = "t3-chat-dark";
 
@@ -789,7 +789,7 @@ const CONTEXT_CHIP_CONTRAST = 5;
 const CONTEXT_CHIP_MESSAGE_VARIABLE = "--context-chip-message";
 const CONTEXT_CHIP_INVALID_VARIABLE = "--context-chip-invalid";
 
-function contextChipVariables(colors: ThemeColors): Readonly<Record<string, string>> {
+export function contextChipVariables(colors: ThemeColors): Readonly<Record<string, string>> {
   // CSS paints surfaces from their unrounded OKLCH, so measure them unrounded.
   const parsedCanvas = parseThemeColor(colors.canvas);
   const canvas = parsedCanvas ? themeOklchToRgb(parsedCanvas.color, false) : THEME_WHITE_FOREGROUND;
@@ -1080,7 +1080,7 @@ function standardMutedThemeText(
   return readableThemeText(background, foreground, 1, target);
 }
 
-function getDefaultThemeColors(appearance: ThemeAppearance): ThemeColors {
+export function getDefaultThemeColors(appearance: ThemeAppearance): ThemeColors {
   return appearance === "dark" ? T2_CHAT_THEME.variants!.dark! : T2_CHAT_THEME.colors;
 }
 

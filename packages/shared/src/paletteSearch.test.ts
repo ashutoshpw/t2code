@@ -4,6 +4,7 @@ import {
   findSearchTokenRanges,
   foldSearchQuery,
   pickedQuery,
+  projectSearchPathTerm,
   rankMessageMatches,
   rankSearchGroups,
   rankSearchItems,
@@ -587,7 +588,6 @@ describe("scoreThreadSearch beyond Latin text and titles", () => {
     expect(search("my cafe", thread("My cafe\u0301"))?.quality).toBe(1.5);
     expect(search("pi docs", thread("Add API docs", { projectTitle: "pi" }))?.quality).toBe(0.875);
   });
-
 });
 
 describe("scoreThreadSearch with heavy use and loose input", () => {
@@ -716,7 +716,6 @@ describe("rankMessageMatches", () => {
     ).toEqual(["user-asked", "agent-chatty"]);
   });
 
-
   it("ranks a thread that keeps using the word above a passing mention of equal quality", () => {
     // The real case: 21 hits seven weeks back against one this week, opened today.
     const subjects = new Map([
@@ -783,7 +782,6 @@ describe("lifecycle, automated-thread demotion, and project path helpers", () =>
     expect(projectSearchPathTerm("/work/acme/clients/api")).toBe("work/acme/clients/api");
   });
 });
-
 
 describe("rankSearchGroups", () => {
   it("orders groups by their best match and keeps the given order on ties", () => {
@@ -925,7 +923,6 @@ describe("findSearchTokenRanges", () => {
   it("keeps a word's trailing decomposed accent inside its highlight", () => {
     expect(findSearchTokenRanges("Le Cafe\u0301 ouvert", "cafe")).toEqual([{ start: 3, end: 8 }]);
   });
-
 
   it("highlights a three-letter token only where it starts a word", () => {
     expect(findSearchTokenRanges("drafts, enableFTS", "fts")).toEqual([{ start: 14, end: 17 }]);
@@ -1183,7 +1180,7 @@ describe("scoreMessageMatch", () => {
       expect(scoreMessageMatch(text, query), `${query} in ${text}`).toEqual(expected);
     }
     expect(findSearchTokenRanges("Cafe\u0301teria, cafe\u0301", '"cafe"')).toEqual([
-      { start: 12, end: 16 },
+      { start: 12, end: 17 },
     ]);
     expect(findSearchTokenRanges("Cafe\u1ab0\u1ab1Tools", '"cafe\u1ab0"')).toEqual([
       { start: 0, end: 5 },

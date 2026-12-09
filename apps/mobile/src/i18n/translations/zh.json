@@ -1,6 +1,4 @@
 {
-  "20bcb51b72f81d18": "仍要加载",
-  "ff043b6f11a3c75e": "此文件太大，无法预览。",
   "1cddd78588e82fc5": "聊天",
   "b6bcd5a674924f68": "PR",
   "fa6d4078ba835d1f": "issue",
@@ -85,9 +83,10 @@
   "988da29897defaed": "请重试。",
   "29a31520331dd309": "部分图片无法读取。",
   "97275f1e88685cc7": "无法附加粘贴的文本",
-  "6c268814a463830b": "无法附加照片或视频",
   "150c59747cd2f473": "无法附加文件",
+  "6c268814a463830b": "无法附加照片或视频",
   "669bcd01847bdf30": "无法打开照片图库。",
+  "b3e9819921187846": "无法打开相机。",
   "4e711a1f314ce9de": "无法打开文件选择器。",
   "dc7e5a6180d4c3c2": ["无法读取“", ["name"], "”。"],
   "ae8491fba28c9fc7": "此处不支持视频附件。",
@@ -131,6 +130,13 @@
   "231ebd12f91c2ba1": "立即重试",
   "10da7d087cc8511f": "关闭",
   "90affb45e8855742": ["在 ", ["host"], " 上打开"],
+  "ee904ce2d9eb12e8": "无法加载此图片。",
+  "0b069aa27d11360d": "重试",
+  "e5d6452f7cc33d19": "保存图片",
+  "206e7ded56e57bd0": "已保存到照片",
+  "5d9ec13a4496fad2": "无法保存图片",
+  "36ee1471ef22fd23": "Allow T2 Code to add photos in Settings.",
+  "2d73953823ca7484": [["position"], "/", ["total"]],
   "222febaf80bd2401": "已过时",
   "8f29268b15b0a3c9": "失败",
   "23690dc2752c51ab": "完成",
@@ -262,8 +268,13 @@
   "82bcca755b3375da": "那里的预览隧道已关闭，因此其本地服务器只能在串流浏览器中打开。",
   "02149a5e94cf92b9": "此设备无法打开 localhost 页面",
   "01e9eeba94f16e47": [["reason"], " 你仍可以为此标签页使用流式浏览器。"],
+  "f2c1b0a122d51e7e": ["Update T2 Code on ", ["environment"]],
   "75468727bc97f171": ["未连接到 ", ["environment"]],
   "ef0966762e0bc8a2": ["无法访问 ", ["host"]],
+  "04951b2b6c214428": [
+    ["environment"],
+    " runs a version of T2 Code that can't open its localhost pages on this device. Update it there, then try again."
+  ],
   "e0024a2eaf9b5531": [
     ["environment"],
     " 上的 localhost 页面通过其连接加载。重新连接后请再试一次。"
@@ -316,23 +327,43 @@
       }
     ]
   ],
-  "264a434905bff2fe": [
+  "ab82c733cc4edb6a": [
     ["device"],
-    " 已通过 ",
+    " connected through ",
     ["product"],
-    " 连接。如果不是你本人，请在每台电脑的 T3 Code 中前往 设置 → 访问权限 将其移除。"
+    ". If this was not you, remove it in Settings → Access in T2 Code on that computer."
   ],
-  "6d9f3fb9c7f97392": [
+  "e995bb238eee63c8": [
     [
       "count",
       "plural",
       {
-        "other": [["count"], " 台设备"]
+        "one": [["count"], " device"],
+        "other": [["count"], " devices"]
       }
     ],
-    "已通过 ",
+    " connected through ",
     ["product"],
-    " 连接。如果不是你本人，请在每台电脑的 T3 Code 中前往 设置 → 访问权限 将其移除。"
+    ". If this was not you, remove them in Settings → Access in T2 Code on that computer."
+  ],
+  "6aab7a09a1c42f83": [
+    ["device"],
+    " connected through ",
+    ["product"],
+    ". If this was not you, remove it in Settings → Access in T2 Code on each computer."
+  ],
+  "17b123f96ab70579": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " device"],
+        "other": [["count"], " devices"]
+      }
+    ],
+    " connected through ",
+    ["product"],
+    ". If this was not you, remove them in Settings → Access in T2 Code on each computer."
   ],
   "1b724aa461039271": "拒绝",
   "24cb27df6ff1c9fc": "批准",
@@ -404,11 +435,14 @@
   "e415d3fa370ee1ca": "在浏览器中打开",
   "67e986f069cdaa44": "在 Safari 中打开",
   "6a46665bf291e113": "分享",
-  "aaa8d2ef5b9ce1ab": "保存视频",
-  "e5d6452f7cc33d19": "保存图片",
   "803b8be95bc84f86": ["已保存到", ["folder"]],
   "adf5b34fa8c2558e": "无法保存视频",
-  "5d9ec13a4496fad2": "无法保存图片",
+  "3ddbe29369a0f958": "视频过大，无法作为文件分享",
+  "83eb023509d8d7e6": "超过 50 MB 的视频无法直接分享。请改为保存到照片，或分享临时链接（接收者必须能够访问此服务器）。",
+  "9c628cb3fde9da73": "超过 50 MB 的视频无法直接分享。请改为保存到设备，或分享临时链接（接收者必须能够访问此服务器）。",
+  "fac006738a9bb6b1": "分享链接",
+  "155b5572ac312150": "无法分享文件",
+  "aaa8d2ef5b9ce1ab": "保存视频",
   "02a856cd05be1a3a": "分享",
   "a2abf7c762846f68": "图片",
   "0b303b3ba7026e1f": "文件",
@@ -432,15 +466,20 @@
   "54b1dcb4f1e09e57": "正在加载 PDF...",
   "78f92f77b25e0470": "无法加载 PDF",
   "64419c6b039ed4f0": "无法加载 PDF。",
+  "3d7f0127e2fee356": "正在保存…",
+  "c8e72948aaef7156": "已保存",
+  "d7607321ec3bd1a8": "保存",
+  "4a9289e77a1b2b26": "正在打开分享面板…",
   "0510d67033913b3f": "无法浏览此 ZIP",
   "af8f2a96e9672196": [["error"], " 保存 ZIP 后在其他应用中打开。"],
   "7fcd2323ff2d0db8": "它可能不完整或已损坏。保存 ZIP 后在其他应用中打开。",
-  "c93f1b3dfbe58a92": "文件过大，无法在此浏览",
+  "ff043b6f11a3c75e": "此文件太大，无法预览。",
   "b401dc3c2f7e61bb": "无法下载此 ZIP",
   "8c18fd07bd45995d": "请检查与此环境的连接后重试。",
   "da7046455e7d4ecb": "正在打开 ZIP...",
   "ea130b171ebcb8cd": "下载已取消",
   "bde787813659d239": "ZIP 未下载。请重试以列出其文件。",
+  "20bcb51b72f81d18": "仍要加载",
   "fecb660d5f347ef9": "保存 ZIP",
   "1b3dad9b33723237": [
     [
@@ -465,6 +504,7 @@
     ]
   ],
   "dacf5e91681c0bf1": "返回",
+  "c93f1b3dfbe58a92": "文件过大，无法在此浏览",
   "e484739922d1e141": ["预览上限为 ", ["size"], "。保存文件后在其他应用中打开。"],
   "e37a0d0f47315ac9": [
     [
@@ -534,6 +574,7 @@
   "51bac5d7ec223674": "所有环境",
   "e5680bbaf9f83c44": "项目",
   "b80b9f86f2172c46": "所有项目",
+  "48be2e3b88eaa9d1": "选择",
   "265b5694c307f960": "正在搜索会话消息…",
   "0a92a01bc45dbf9e": ["正在消息中查找“", ["query"], "”。"],
   "4fb8f22ba6bb3b31": "搜索失败",
@@ -547,6 +588,8 @@
   "2451a27fb2dd15e8": "暂无会话",
   "d9f2653c30769c69": "创建任务以开始新的编码会话。",
   "8b479a8cc85ec5d8": "搜索会话",
+  "3d7bbc303ccd2dd1": "更多操作",
+  "eef86042b35e9374": "选择会话",
   "151bdbc3fd1566aa": "添加环境",
   "48fd5559566d388a": "关闭通知",
   "0f504cbe523e5f00": "直到恢复正常",
@@ -564,6 +607,10 @@
   "20de429f218cecde": [["name"], " 负载过高"],
   "cc68f10e6c5a1150": "系统释放内存时智能体会反复等待，因此可能停止响应。停止占用最多的智能体可以帮助其余智能体。",
   "86bfd4007360f1b2": "磁盘满后智能体会失败。请删除不再需要的工作树。",
+  "01b4c3288408c6ce": [
+    ["free"],
+    " left where T2 Code keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
+  ],
   "79c1175191d93fb9": "大部分时间工作都在等待空闲的 CPU，因此智能体和构建运行缓慢。",
   "a6932d527b6e3772": "大部分时间工作都在等待磁盘读写，因此智能体运行缓慢。",
   "8331636ba4228be0": [["agent"], "（共享）"],
@@ -613,6 +660,7 @@
       }
     ]
   ],
+  "a23adc330fb9a3a3": "收起",
   "9b51a3499fc09585": "自定义…",
   "9f6b439458af058c": "正在连接",
   "6709f3d2bb833134": "正在重新连接",
@@ -634,6 +682,8 @@
   "ac0e7f48d9a9bd7e": "稍后处理",
   "b457763e63509c34": ["选择 ", ["title"], " 的稍后处理时间"],
   "ec4f6e28432c3506": "推迟至",
+  "e881e0167d419c25": [["title"], "（已选择）"],
+  "d94129ffe0e9924e": [["title"], "（未选择）"],
   "d49a2e7210b8429e": "归档",
   "b824dc7196e552ef": ["归档 ", ["title"]],
   "9a51a5f0242574c1": "唤醒",
@@ -657,6 +707,29 @@
   "9d28d58651b90271": "标为未读",
   "be9c6f9e4e9bd781": "转换为项目",
   "b4ed06cfd051c3f4": "唤醒会话",
+  "4155b76a259950e4": ["搞定 (", ["count"], ")"],
+  "6b3182e820b112bf": ["恢复会话 (", ["count"], ")"],
+  "9880288bddc83b5a": ["归档 (", ["count"], ")"],
+  "09c559484f1464e3": ["稍后处理 (", ["count"], ")"],
+  "28fac855eaafbc19": ["唤醒 (", ["count"], ")"],
+  "cf2eb95127c7b368": ["置顶 (", ["count"], ")"],
+  "b94750dcbef2bb4d": ["取消置顶 (", ["count"], ")"],
+  "d5c00487eb087c4c": ["重新生成标题 (", ["count"], ")"],
+  "d16419640330f989": "重新生成标题",
+  "0dd9c50df357f591": ["标为未读 (", ["count"], ")"],
+  "fc5b2a4b55f5fcc0": ["删除 (", ["count"], ")"],
+  "8738fbeb3a1cf5db": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已选择 ", ["count"], " 项"]
+      }
+    ]
+  ],
+  "6f083128b9828423": "取消全选",
+  "9dd213c5175c8eca": "全选",
+  "80573729671bc914": "取消选择",
   "3bcac46e6636e88c": [["count"], " 个核心"],
   "a2412ead2d9184c9": "无法归档会话",
   "aaf8d3347f250eb2": "无法删除会话",
@@ -669,9 +742,9 @@
   "e45dcf348dd8213e": "此连接无法修改会话。",
   "00fd39155f15d018": "此环境的服务器尚不支持“搞定”。请更新服务器后再使用。",
   "1bc98082547bea7b": "此会话正在工作。请先中断它，然后重试。",
+  "d1d4186f433d5161": "无法恢复稍后处理状态",
   "62665fcc9d0035d5": "无法撤销取消置顶",
   "462b43405ff77a6b": "无法撤销“搞定”",
-  "d1d4186f433d5161": "无法恢复稍后处理状态",
   "94a3b12ed12fc440": "无法将该会话设为稍后处理。",
   "094a9abda77d1989": "无法撤销会话操作",
   "c81f48a1488d2e78": "删除会话？",
@@ -715,6 +788,116 @@
   "97be0bc26acbaf9b": "无法移动会话",
   "81e765a9d8205e0d": "此环境的服务器不支持对这些会话重新排序。请更新服务器以调整顺序。",
   "a43197fc01c3931b": "无法移动该会话。",
+  "f47d10ffa0b3695e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["无法将 ", ["count"], " 个会话标为已搞定"]
+      }
+    ]
+  ],
+  "039627a71a320b43": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["无法恢复 ", ["count"], " 个会话"]
+      }
+    ]
+  ],
+  "0d201fedf15c35be": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["无法将 ", ["count"], " 个会话设为稍后处理"]
+      }
+    ]
+  ],
+  "767a48d6d8f93ee5": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["无法唤醒 ", ["count"], " 个会话"]
+      }
+    ]
+  ],
+  "589c51f650ba0b4d": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["无法置顶 ", ["count"], " 个会话"]
+      }
+    ]
+  ],
+  "0ed2ab439be022b6": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["无法取消置顶 ", ["count"], " 个会话"]
+      }
+    ]
+  ],
+  "a7d31a790bc73175": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["无法重新生成 ", ["count"], " 个标题"]
+      }
+    ]
+  ],
+  "892bb98d33e1ccf2": "无法将该会话标为未读。",
+  "4c0c891c91aca1dd": "无法将会话标为未读",
+  "a34a4a636f193311": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["无法将 ", ["count"], " 个会话标为未读"]
+      }
+    ]
+  ],
+  "34967004640915a5": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["无法归档 ", ["count"], " 个会话"]
+      }
+    ]
+  ],
+  "67b15904fced4288": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["删除 ", ["count"], " 个会话？"]
+      }
+    ]
+  ],
+  "46d17a7af9b7dd41": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["这 ", ["count"], " 个会话将被永久删除，包括其终端历史记录。"]
+      }
+    ]
+  ],
+  "5fb8231d1d42c797": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["无法删除 ", ["count"], " 个会话"]
+      }
+    ]
+  ],
   "2c48d0c6ee3cc9ec": "现在",
   "be0b1613de92e6ea": [["count"], " 分钟"],
   "2623428ac6566efa": [["count"], " 小时"],
@@ -723,6 +906,33 @@
   "b4ccae094c938f64": "已搞定的会话",
   "a8fc51f0b2663813": "设为稍后处理的会话",
   "01d4c303ea0528cd": "已取消置顶的会话",
+  "2e7823c3a1ea0564": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已搞定 ", ["count"], " 个会话"]
+      }
+    ]
+  ],
+  "665b0fefb5dad10b": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已将 ", ["count"], " 个会话设为稍后处理"]
+      }
+    ]
+  ],
+  "30592e2c1fb19357": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已取消置顶 ", ["count"], " 个会话"]
+      }
+    ]
+  ],
   "c9d86f68f5e2e61f": "撤销",
   "dd633616606eb095": "搜索标签",
   "fc859072a76ba3d6": "搜索人员",
@@ -739,7 +949,6 @@
   "a08dc15d5a75f0af": "标题",
   "9c14882e16c9eef8": "使用 Markdown 编写…",
   "08e6731c7e71f01a": "你无法编辑此 issue。",
-  "3d7f0127e2fee356": "正在保存…",
   "f014b8c4f111a8d0": "无法更改标签",
   "ceb04aa7bec4922a": "更改标签需要此跟踪器的分类权限。",
   "bc34dd4771eb7472": "无法更改受理人",
@@ -800,6 +1009,7 @@
   "06f372b474ad4cc7": "环境离线",
   "d499607681259951": "重新连接以加载 issue。",
   "9d4dd7d1d3c2c1bf": "issue 不可用",
+  "a336002f298c4dfa": "Update the environment's T2 Code server to browse issues.",
   "a20baba0c6f9c47f": "连接环境",
   "6302509a41c43566": "请在设置中添加环境以浏览其 issue。",
   "ee07a37a7d4fa36f": "下一页加载失败。",
@@ -839,9 +1049,8 @@
   "12f9d264060c664a": "In messages",
   "97d101d919c70e1e": "Searching messages…",
   "6e8122bde65de7f1": "搜索命令、项目和会话…",
-  "80cd3498537b75c5": "Command palette",
   "a480b18658a30b68": "打开链接",
-  "fac006738a9bb6b1": "分享链接",
+  "f0f10661820bdfea": "已复制",
   "1d6d1bc6b624d711": "复制为 Markdown",
   "83d282f3430621a8": "复制图片 URL",
   "63be85f17b77b3ff": "复制图片 URL",
@@ -880,6 +1089,8 @@
   "63017a5a1c6eb4e8": "离线",
   "55393098bd856131": ["下次重新连接时间：", ["time"]],
   "25182e5ca205e3b4": "立即重新连接",
+  "ef49c6f22f633457": "已置顶",
+  "aeb972e11dbabcdc": "其他环境",
   "d485924edc843cf7": "无法在没有项目的情况下开始",
   "e899c19bd86a5f78": "无法创建用于无项目会话的文件夹。",
   "985e9f1dac7c604e": "搜索项目",
@@ -903,7 +1114,6 @@
   "93d59b8f1587be26": "此项目未跟踪任何仓库",
   "327bba2f0381e93b": "选择此会话要处理的仓库。",
   "d8a076d180a42eeb": "每个仓库都会在会话分支上获得各自的工作树。",
-  "9dd213c5175c8eca": "全选",
   "7a06c344a44a1337": "取消全选",
   "92be104537cb5f65": "正在启动会话…",
   "7787148f1b8bc2dd": "请等待项目克隆完成。",
@@ -1414,12 +1624,10 @@
   "1aa5cbd1d8ce8285": "合并选项",
   "17f5121169a348db": "重试查询堆叠",
   "33bc2aeaf6694cf8": "堆叠",
-  "2d73953823ca7484": [["position"], "/", ["total"]],
   "aef142f9fb3c59c7": ["第 ", ["position"], "/", ["total"], " 个 · 已保存"],
   "2966a0d97a92dcbe": "当前",
   "0c3d9c3a59106e4d": ["基准：", ["base"], "。打开某一层进行审查，或通过该层合并堆叠。"],
   "aab252b6f21fd9e3": "编辑",
-  "a23adc330fb9a3a3": "收起",
   "c269e209043238c5": "显示更多",
   "9ff8fea51677383d": "检查已完成",
   "157fff4c984665e4": "检查失败",
@@ -2052,7 +2260,6 @@
   "e2b627ac127b8f23": ["服务器返回了状态码 ", ["status"], "。"],
   "f1717c61ed32a017": "无法加载页面。",
   "c6b699978e3dfc11": "无法加载法律文档",
-  "0b069aa27d11360d": "重试",
   "ca49803f0ea85df9": "连接诊断",
   "529a904149d3529b": [
     "When the app connects to a computer through ",
@@ -2066,7 +2273,6 @@
   "551565c1486bab13": "过去 7 天内没有在启动时导致应用崩溃的问题。",
   "21909c9df33e218b": "操作",
   "45ec6d84fb794278": "Paste or share the report into a GitHub issue. It contains the app version, the JavaScript error message, and the component stack. Error messages can quote values from the app, so read it over before sharing.",
-  "f0f10661820bdfea": "已复制",
   "b2f86b4d505ef0ab": "复制崩溃报告",
   "6aadf8f63ee2f29a": "Share crash report",
   "99f461386ef60b26": "Preparing report…",
@@ -2175,6 +2381,7 @@
   "4453bd64f3953ed4": ["配置文件夹，例如 ", ["path"]],
   "200b118f02777c45": "添加",
   "a7ddc2e3231f2462": "刷新环境",
+  "9af4ba48cd46a1aa": ["Sign in to your T2 account to set up ", ["product"], "."],
   "ec88a8212d95fe67": "不再显示",
   "f340e3b7ed882d90": [
     "它仍保留在你的 ",
@@ -2226,6 +2433,8 @@
   "7f5cfe1a85fac4f2": "连接此环境以进行管理。",
   "3506f333d9e42368": "此连接无权管理该环境。",
   "4b600395ccdec9fc": "连接",
+  "58781dc210c29b9b": "置顶",
+  "7e5ae6b7615b70f6": "置顶环境会优先显示在环境选择器中。",
   "3bc87e304318762a": "无法完成该操作。请重试。",
   "7f209eb6bb209579": "线路",
   "f162c234def3ab67": "已按此顺序尝试。使用来自其他网络的链接重新配对此环境即可添加路由。",
@@ -2264,14 +2473,22 @@
   "27c4ea0622dd8d08": "尚未连接任何环境。",
   "20fb17df3ae85930": "轻点 + 添加一个。",
   "30744965b7824336": "关闭",
+  "1b9aa89c3c386855": "Agents send no feedback to the T2 team.",
   "67b629d0f2dcabdb": "当我要求时",
   "0c642bfe7530bfda": "当你要求时，会先看到一份简短报告，经你批准后再发送。",
   "7649181bd2173f19": "自动",
+  "0f91e1d2ba69d8ba": "Agents also report T2 Code problems they hit on their own.",
+  "6274c9c302ffafc6": "侧边栏",
+  "305873990baf4738": "按项目文件夹对侧边栏的会话分组。置顶会话保留在顶部，“稍后处理”和“已搞定”分组显示在文件夹下方。",
+  "ccc1e5c173b087a2": "简洁侧边栏（按项目分组）",
   "7f4410b72f4ab572": ["测试版：", ["feature"]],
+  "2f50aa20dc2b1bf0": "会话分组",
+  "af6b4f3907152a1f": "将一台机器上相关的会话与其他项目和机器的会话一起归拢在会话列表中。该机器上的智能体可以读取和更改分组。请为每台机器分别开启。请在网页端或桌面端创建和编辑分组。",
   "1c1929d5704758d3": "关联环境",
   "c7bf5f50c9f01bd4": "让一台机器上的智能体在你的其他机器上工作，也让其他机器的智能体在它上面工作。请在每台机器上开启此功能。关闭时，不会通过关联启动新任务；正在运行的任务会继续完成。",
   "eaa192350a5a77de": "快速创建工作树",
-  "6bcab932555ed08c": "报告会发送给 T3 团队。你要求的报告会先以卡片形式展示给你，并附上最近几轮的概要。在卡片中打开“包含对话”即可加入报告所涉及轮次的消息正文。",
+  "4d30d416b8786b37": "On a Mac, clone new worktrees from a checkout cached in the T2 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
+  "ee0a72a4841af951": "Reports go to the T2 team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
   "e16a9dad2a2b646f": "连接一个环境以试用其测试版功能。",
   "115808deb6cce3ae": "测试版：智能体反馈",
   "0679c5c182b11ff5": ["测试版：智能体反馈 · ", ["label"]],
@@ -2337,6 +2554,7 @@
   "de336a36ed3702e1": "连接硬件键盘时应用于输入框。",
   "6fd8b0f580e69288": "Shortcuts",
   "3dd3065dbcc29dd1": "Open command palette",
+  "80cd3498537b75c5": "Command palette",
   "3c5d787d0d7f483a": "Jump to thread",
   "20651692094c6a10": "Next machine",
   "e98b74aba820f414": "按仓库分组",
@@ -2349,7 +2567,6 @@
   "2d305326dda2e5da": "系统默认",
   "dc07aa37cbf0c321": "项目分组",
   "8350874538c8d96b": "用于“设置 → 项目”。",
-  "6274c9c302ffafc6": "侧边栏",
   "b7b0662e634f2b0f": "Fold working and monitoring threads into a Working section. They return to the top of the list when they need you. While this is on, active threads are ordered by time and cannot be moved.",
   "557a6e22489fb58d": "运行中分组",
   "bd96d1be6b0a3e4e": "新会话",
@@ -2361,6 +2578,9 @@
   "4f45df35356752d3": "你的消息会立即传达给智能体，改变它正在进行的工作。",
   "c6b68b5251170cac": "智能体运行时",
   "d0d51de28c6c1199": "暂不支持长按发送以单次使用另一选项。",
+  "5963543c7c6a2c47": "触感反馈",
+  "b5db608b982cf547": "流式触感反馈",
+  "83b0225b2d79b155": "回复流式输出时振动。",
   "b752d257b98e76e8": "Git 仓库",
   "bf3283f05a785a2d": "文件夹",
   "e9e59cea46148bff": "缺失",
@@ -2547,6 +2767,7 @@
   "643ce90b70e3e880": "工作树",
   "bc8eac5a8919c85d": "维护",
   "e6535d88f90039cc": "继承",
+  "fe0f8150e4d500c4": "Use the repository's t2.json, or the current checkout.",
   "5d846b3658d199c0": "在现有工作区中开始新会话。",
   "8026905e4e0749c4": "为每个新会话提供单独的工作副本。",
   "112aa42155af0019": "执行命令和修改文件前询问。",
@@ -2557,6 +2778,7 @@
   "5289ecdc32c9f73d": "智能体完成后显示回答。",
   "edb858c509e59378": "已完成的段落",
   "4049cded13bd35e9": "每个段落或代码块完成后即显示。",
+  "a1b600b212f5ef37": "Use the repository's t2.json, or initialize recursively.",
   "4f2415e4e64f745b": "递归",
   "ce56f2b3158d3b23": "同时初始化嵌套的子模块。",
   "6da640c1bb806b85": "仅顶层",
@@ -2646,6 +2868,7 @@
   "ed2b58aa84b4ca1c": "智能体工作时保持唤醒",
   "6422aaf10e826a7a": "智能体工作时阻止计算机睡眠。合上笔记本盖子仍会使其睡眠。",
   "b35682794f0edef1": "连接",
+  "8609b414178627b4": "T2 Account",
   "d29aa6295b2ed960": "登录",
   "15368ca423bc9cd5": "退出登录",
   "d84e696bb1658803": "登录",
@@ -2711,6 +2934,10 @@
   "b20b211e83d282ce": "加入队列",
   "70e10e8240b25752": "引导当前执行",
   "29af836a9813fd87": "智能体运行时",
+  "d10ff70f121a7296": "触感",
+  "b81bb062c27f461b": "流式触感反馈",
+  "a1c25237e923958d": "振动",
+  "0a118e17be80ac33": "震动",
   "fabf341453338782": "键盘",
   "962bf4b27886035b": "Return 键",
   "2820e65c890f459c": "发送消息",
@@ -2756,6 +2983,9 @@
   "1c6dd8b2bd4bc368": "保持唤醒",
   "65be55ab7a5695a0": "实验功能",
   "6200e29a6517a89e": "测试版",
+  "d8869422c5aa73ba": "简洁侧边栏",
+  "389e6062b31e2e28": "按项目分组",
+  "d9de4536f5f3e2f0": "项目文件夹",
   "90e1ef609e516583": "关联环境",
   "ff10e831e3611536": "快速创建工作树",
   "fcac476519a8afec": "智能体反馈",
@@ -2859,6 +3089,17 @@
   "94faa9bf76c95da8": ["关联于 ", ["date"]],
   "d72c13c30407b66f": "托管隧道",
   "e05efae41456075d": "仅发布活动",
+  "f86e7e678621647e": "无法添加机器",
+  "8b883c038d6b98a6": "无法拒绝机器",
+  "c8b8bfa02ce2575d": "等待加入的机器",
+  "9a4c4e1a10272353": ["自报：", ["platform"], " ", ["arch"], "，", ["product"], " ", ["version"]],
+  "e126665a344fb619": ["来源：", ["observed"]],
+  "ae12614ead202764": ["请求于 ", ["time"]],
+  "7edc09b5a4d33940": "仅当机器显示此代码时才添加。",
+  "e302302d2510a1fc": "正在等待机器连接",
+  "b62ac288a6997417": "此请求的密钥不匹配。请拒绝它。",
+  "f574e91662aef3a8": "拒绝",
+  "01a419e11bbdf6df": "添加机器",
   "899d14ca4313cbfc": "无法注销服务器。",
   "c99e8d1021a90ea8": "无法注销服务器",
   "6f56ff5d7cff7b06": [["message"], "\n\n追踪 ID：", ["traceId"]],
@@ -3193,7 +3434,8 @@
   "334d39ccc4da3883": "安全输入值",
   "60bdf5a1798475b3": "安全输入",
   "11635de46626cc0f": "拒绝",
-  "04c01f2b2fd9f85e": "将这份报告发送给 T3 团队？",
+  "b5d00cb24c9c4cfe": "Feedback for the T2 team",
+  "b4055454cdc61842": "Send this report to the T2 team?",
   "b8cf226928423636": "只有这些内容会从你的机器发送出去。轻点“发送”前，不会发送任何内容。",
   "840a2c62208b6191": "包含对话",
   "3edaf4f782a485b3": "只有能在这台机器上运行智能体的人，才能发送或拒绝这份报告。",
@@ -3217,6 +3459,7 @@
   "a8073ccc0a20aa58": "选择一段内容以在回复中引用。",
   "3f4b0e3156bf9719": "此消息中没有可引用的文本。",
   "dd49d96a064a7fc3": "在回复中引用",
+  "56ef974c72b05473": "拍照",
   "9291d0f6e8eeb956": "照片图库",
   "bff221736dc3a885": "选择文件",
   "cfa7bb72203c70a8": "添加附件",
@@ -3353,6 +3596,14 @@
   "46537f0d9f731ba8": "无法打开登录页面。",
   "26b95e1b582381ed": "请在浏览器中批准访问。之后浏览器会打开一个可能无法加载的页面：复制该页面的地址并粘贴到这里。",
   "08ace06c89b1257e": "完成登录",
+  "da64789fe051c23a": "文件",
+  "59663bc2895bd020": "未找到会话",
+  "c7e754bdace59255": ["它可能已被删除，或不在 ", ["environment"], " 上。"],
+  "9950fe1527269349": "未添加环境",
+  "1ff116090cdf42cb": "添加后即可打开此会话。",
+  "3751256d2cd6d469": "复制完整路径",
+  "a8d56811af708de0": "复制相对路径",
+  "dc739255cb39d311": "在文件查看器中打开",
   "9fe86c1eda93d28b": ["图片不可用。", ["detail"]],
   "b0869ddd3f0cf8c2": "此连接无法读取主机文件。请使用新链接重新配对后查看。",
   "bd07c6957afd1119": "无法加载子代理的工作。",
@@ -3371,6 +3622,7 @@
   "6d49600afc9dede2": "此队列中没有等待的消息。",
   "509a461bc24d0107": "附件",
   "7ac271fd763812bc": "排队消息",
+  "6ad530e5e13f9309": "Sent by T2 Code",
   "79dc8f0e03d92a29": "编辑中",
   "a4a5a4c55a65e00d": ["排队消息 ", ["number"], " 的操作"],
   "30acc752519ca54c": "立即发送",
@@ -3605,6 +3857,7 @@
     ]
   ],
   "46215f972e430c49": "访客",
+  "31bba4f1e8eedc76": "正在同步消息…",
   "6852a074969dc277": "尚无对话",
   "6b6c65f2ed1d5b86": "让智能体检查仓库、运行命令，或继续当前会话。",
   "f3867dc4375508d8": "侧聊",
@@ -3617,14 +3870,16 @@
   "c2998382ff71411f": "对话记录会随对话保留，文件仍留在原文件夹中。",
   "e9500a8df9584e76": "当前文件夹",
   "6984eaf8ef935d1e": "移动对话",
+  "bb39394924cd6ba0": "无法加载工作内容。轻点以重试。",
   "db44555e00604086": ["已工作 ", ["duration"]],
   "946012c2d263ccd3": "正在思考",
-  "98766e54ad2d4470": "没有输出。",
   "e49f3905197ce71b": "无法加载输出。",
   "cebc83d08a9ca1ac": "输出已不可用。",
   "2a114c4f5385d50d": "正在加载输出…",
+  "98766e54ad2d4470": "没有输出。",
   "6c7a46304d5a10a9": ["已达到用量限制。请在 ", ["resetTime"], " 后重试。"],
   "1879b8ed43369156": "已达到用量上限。",
+  "8657b4fbc05cc08e": "验证 Google 账户",
   "6000c9d9d237a5f1": "请输入工作区路径",
   "0cd7bc65f49511c7": "计划已保存到工作区",
   "63dd1b5421a581ed": "无法保存计划",
@@ -3716,6 +3971,7 @@
   "9740d4ee4eb5763d": "已取消",
   "efb476970bebe324": "已中断",
   "9e54267112d61252": "其他",
+  "47405be6479f2642": "会话",
   "4c363d865e9f082e": "选择项目",
   "5d3ec9d6b326fe06": "无法开始问题排查",
   "38f9abb166d8185b": [["message"], " 请改为在那台机器的终端中运行 ", ["command"], "。"],
@@ -3978,7 +4234,6 @@
     " −",
     ["deletions"]
   ],
-  "6f083128b9828423": "取消全选",
   "cfcc3d020c77e1bb": "全选",
   "04312581589c000a": "没有可提交的已更改文件。",
   "17ba2250d62892e7": "在新分支上提交",
@@ -4160,6 +4415,11 @@
   "ece7c59acc26a52f": "正在解析增量",
   "72ff7998c0bc5796": "正在检出文件",
   "f999afca00c8768e": "已停滞",
+  "7d4423f277dd94ce": [["organization"], " manages T2 Code updates."],
+  "44e33049c77e5e69": [
+    ["organization"],
+    " manages T2 Code updates. Only stable releases can be installed."
+  ],
   "78f24f0bffc911e5": [["organization"], " 将会话权限限制为需审批。"],
   "3d01047596ba4f86": [["organization"], " 将会话权限限制为自动接受编辑。"],
   "82c17aed007413e9": [["organization"], " 将会话权限限制为自动。"],
@@ -4169,6 +4429,7 @@
   "ee9ff58cbf4e181d": "此项目的 Claude 设置关闭了自动模式。",
   "4066a6fa46581d96": "Claude 的设置关闭了自动模式。",
   "38a44e5419e8155a": [["organization"], " 的策略不允许其他设备连接。"],
+  "4316d7159c72b316": [["organization"], "'s policy does not allow T2 Connect."],
   "ce3cd163937e0408": [["organization"], " 的策略不允许使用 webhook 任务。"],
   "dd55ffa14363ed2b": [["organization"], " 的策略不允许导入浏览器 Cookie。"],
   "dd955cc248d3f3c2": [["organization"], " 的策略不允许在其他设备上打开此机器的本地服务器。"],
@@ -4180,6 +4441,7 @@
   "173fdc5b4643db9d": "此机器尚未安装。",
   "844111bf06abda7b": "需要钥匙串访问权限才能读取 Cookie。",
   "5200d1e06ba2b6af": "钥匙串中没有加密密钥。请先在该浏览器中登录一次，再重试。",
+  "4ee330f3a7576dbc": "Give T2 Code Full Disk Access in System Settings → Privacy & Security, then retry.",
   "0014fd338f658c7e": "请先退出浏览器，才能读取其 Cookie 数据库。",
   "a9c9b92f663fa340": "此平台不支持从这个浏览器导入。",
   "d8429a8868b599d8": "无法访问系统密钥环。请确认桌面密钥环正在运行且已解锁，然后重试。",
@@ -4484,6 +4746,8 @@
     ]
   ],
   "fdd298e5952bda51": "请回答问题后再编辑排队消息",
+  "efe351f7ec99eea8": "无法朗读此回复。",
+  "15dd6ee655517763": "无法继续朗读。",
   "84207cfdd492fd97": "背景说明，无代码",
   "ea21c65daf87e2cb": "请输入此视图的名称。",
   "e904762129dd1de6": ["最多使用 ", ["max"], " 个字符。"],
@@ -6416,6 +6680,9 @@
   "01072a167f10eb08": "正在压缩…",
   "cd7b04b6cf312a8e": "已在缓存过期前自动压缩",
   "29996e99c60908c9": "已在发送前压缩上下文",
+  "6425a015fb89f410": "Link this environment to T2 Connect for a public URL.",
+  "88b135a841271de2": "Only this computer can call this address. Link T2 Connect for a public URL.",
+  "567aa02d31a6e9e9": "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy. Link T2 Connect for a public URL.",
   "50bf2c8a1914d74d": "已不再注册到此服务器",
   "ff740b9a85183f7a": "作为其他工作流的一部分运行",
   "3a22d6e521b377c5": "手动启动",
@@ -6451,6 +6718,7 @@
   ],
   "f2364cf2e915fb11": "无法创建 WebSocket 授权证明。",
   "fa218ed09d743bea": "你的云端登录已变化。请重新登录以授权环境。",
+  "011cf1c929d01a1e": "Waiting for the T2 Connect sign-in to load.",
   "84d2e00915e85ac4": "无法创建环境授权证明。",
   "bb92b468263bf828": "无法加载环境授权密钥。",
   "10a08bee0ec77b65": "续期环境凭据超时。",
@@ -6459,17 +6727,42 @@
     ["host"],
     "。"
   ],
+  "4708e65d67653db7": [
+    "This client requires a newer server. Update T2 Code on ",
+    ["host"],
+    " to connect."
+  ],
   "061db4286660c980": "此设备离线",
+  "069cbe03f74e7961": "This device is still loading its T2 Connect sign-in",
   "bc1e9f13486ec3a5": [["host"], " 正在等待有人批准此设备"],
+  "b3869f1b4b89d17b": [["host"], " runs an older T2 Code"],
   "1264a8595d7f54c0": "此设备的时钟不准确",
+  "9717403a7d6a39ad": [["host"], " is not linked to your T2 Connect account"],
+  "9a98224f19ed8ee7": "T2 Connect returned an error",
   "9cb566bb725d2984": [["host"], " 的隧道仍在设置中"],
+  "4926574ffb2df200": ["T2 Connect is not turned on for ", ["host"]],
   "ec84381209552a7a": [["host"], " 的隧道离线"],
+  "61d10f8fcefe25ce": ["Tunnel works, but T2 Code on ", ["host"], " did not answer"],
+  "fb39c12575dc66fd": ["T2 Code on ", ["host"], " sent an unexpected answer"],
   "1eaee247ae41504e": ["无法解析 ", ["host"], " 的隧道地址"],
   "e10f24b8aaffb6cc": ["无法与 ", ["host"], " 的隧道建立安全连接"],
   "89afd6fd3f7e1da0": [["host"], " 的隧道拒绝了连接"],
   "b55a208cde6310e5": [["host"], " 未及时响应"],
   "0e7c41f9168ff3d4": "此设备无法准备连接",
+  "aee9aabf4fc9b0d9": "T2 Connect did not accept this device's sign-in",
+  "8144c5027e65f63f": "This device can't reach T2 Connect",
   "8f820ec6dbabefd2": ["此设备无法访问 ", ["host"], " 的隧道"],
+  "82b2f6a085d97578": ["T2 Connect could not reach ", ["host"], "'s tunnel"],
+  "e50076c22e5d9dc3": ["T2 Code on ", ["host"], " did not accept this device"],
+  "928c01bf077e1134": ["T2 Code on ", ["host"], " did not answer"],
+  "1bcbaaac21d2aa45": [
+    "On ",
+    ["host"],
+    ", check Settings > Sharing & access or run `t2 connect status`."
+  ],
+  "1e84a2cf00c403bb": "Connect this device to the internet. T2 Code reconnects on its own.",
+  "8a52e902838ca057": "Wait a moment. T2 Code retries on its own.",
+  "aceb42e27900095f": "If it keeps waiting, reload or restart T2 Code on this device.",
   "d8acbd125d2486c5": [
     "在已连接到 ",
     ["host"],
@@ -6478,15 +6771,30 @@
     " 的设备。"
   ],
   "da67210520c11ad7": ["在已连接到 ", ["host"], " 的设备上，打开“设置 > 共享与访问”，批准此设备。"],
+  "23fad643f4fcd352": ["Or run `t2 auth connect-device approve ", ["code"], "` on ", ["host"], "."],
+  "098de15f24178637": ["Update T2 Code on ", ["host"], "."],
   "1bac9f2b328d0f1a": ["请在此设备和 ", ["host"], " 上开启自动日期与时间，然后重试。"],
+  "3671c853074b46ec": "Check that this device is signed in to the same T2 Connect account as the host.",
+  "84e4c39ca8ab5355": [
+    "On ",
+    ["host"],
+    ", open Settings > Sharing & access and turn T2 Connect on."
+  ],
+  "2e0d3af783025996": "Wait a minute. T2 Code retries on its own.",
+  "2f2422f288702b36": "Wait a few minutes. T2 Code retries on its own.",
   "e3f82d69d5f4af68": "如果仍然失败，请复制诊断信息并反馈。",
+  "650cf599c75d74fc": ["Make sure ", ["host"], " is awake and T2 Code is running on it."],
   "39eb7a38b5f05efa": [
     ["host"],
     " 上的 VPN 或 Tailscale 出口节点可能会阻止隧道连接（端口 7844）。请关闭它们或允许隧道连接。"
   ],
+  "62e37c9b7ef62357": ["Open or restart T2 Code on ", ["host"], "."],
   "9bf7e48e6694d2cf": ["请确认 ", ["host"], " 未休眠且已联网。"],
+  "74bedcb1350e03a3": "Restart T2 Code on this device.",
   "a06bdd94d9a766d7": ["如果仍然失败，请从此设备移除 ", ["host"], "，然后重新添加。"],
+  "3d04c5b84d4499d1": "Sign out of T2 Connect and sign in again.",
   "e074b845dd506894": "请检查此设备的互联网连接。",
+  "37286f26ec16e881": "A VPN, firewall, or ad blocker on this device can block T2 Connect.",
   "78e71c35396e1200": "此设备上的 VPN、防火墙或 DNS 过滤器可能会阻止隧道连接。",
   "1a91e028fcc66d25": "请尝试其他网络，或添加 Tailscale 地址等直连线路。",
   "a13e24621d73dee1": [
@@ -6496,8 +6804,10 @@
     ["host"],
     " 提供的新配对链接重新配对。"
   ],
+  "8db1b062d427e4fd": ["Make sure T2 Code is running on ", ["host"], "."],
   "908211dc25baaa25": "请重试。如果仍然失败，请复制诊断信息。",
   "febd60fc49e52e52": [["host"], " 的隧道"],
+  "7fef986651c7fd4a": ["T2 Code on ", ["host"]],
   "19525502f7f9d83d": "原因",
   "142615b813f083e3": "HTTP 状态",
   "5097e97ca9105f0b": "尝试次数",
@@ -6511,6 +6821,13 @@
   "1a0b465bc6ae14a6": [["host"], " 在所有已保存的路由上均无响应。"],
   "f5ab5f07f6647836": ["连接配置 ", ["connectionId"], " 不可用。"],
   "1b71a62f4551088c": ["连接凭据 ", ["connectionId"], " 不可用。"],
+  "889f25e20456ccb9": [
+    "This address now runs a different T2 Code install (",
+    ["actual"],
+    ", not ",
+    ["expected"],
+    "). Remove this connection and add it again."
+  ],
   "6a7eefcdebd51956": "环境凭据无效。",
   "0a923bdf389555ac": "环境凭据未授予所需的访问权限。",
   "b554ce38015db36b": "环境拒绝了身份验证请求。",
@@ -6519,11 +6836,15 @@
   "c168c9fffdde7ad8": "环境无法授权此连接。",
   "306dc7a7b3d1ea18": [["host"], " 卡顿了 ", ["seconds"], " 秒"],
   "3fefb8cc98706b0e": ["其 CPU 过载（", ["cpuCount"], " 核负载 ", ["load"], "）。"],
+  "2489c900d3602687": ["T2 Code on ", ["host"], " was too busy to answer."],
   "8abbb805af80b2a5": "配对信息无效。",
   "f0d1a3ad1f6a872f": ["该地址指向另一台机器 ", ["host"], "。请将其添加为独立环境。"],
   "9e0bfb0117e752dd": "环境 URL 无效。",
   "78b74c9039fcde9a": "只能编辑已保存的 bearer 环境。",
   "3aebd53b885b54da": "已保存的 bearer 凭据不可用。",
+  "91944040850cf263": "Environment label cannot be empty.",
+  "d7cba786249737ca": ["Update T2 Code on ", ["host"], " manually; it cannot update itself."],
+  "d1ea5b8b03753107": [["host"], " did not come back on a compatible T2 Code version."],
   "967e098b5f1cd486": "可用",
   "e5178e2feb17b236": "正在连接…",
   "fc6c336587b4276a": "正在等待主机批准",
@@ -6538,6 +6859,7 @@
   "6321741d2a855181": "此环境没有已保存的连接端点。",
   "d1e6755c9ba29266": ["该地址标识为已保存的 ", ["host"], "。请在该环境的设置中将其添加为路由。"],
   "dbd54874f8c4c135": "路由顺序必须包含每条已保存的路由，且不能重复。",
+  "a9145ee7f4f8c809": "T2 Connect environments cannot be renamed here.",
   "35ae3cbd471897be": ["连接配置 ", ["connectionId"], " 不是 Bearer 连接。"],
   "da5aa1c1c5cb3638": ["连接配置 ", ["connectionId"], " 不是 SSH 连接。"],
   "05d5d32d5a866e9e": "Tailscale HTTPS",
@@ -6570,6 +6892,7 @@
   "4f334daae8d6f5fd": "此浏览器无法接收该设备的 WebRTC 画面。",
   "f1b60a28c714227b": "此浏览器无法解码 Android 画面（WebCodecs 不可用）。",
   "65dacd78e64ee408": "此浏览器无法解码该设备的画面（WebCodecs 不可用）。",
+  "ee9ae55e1b277beb": "Your DNS or firewall may be blocking T2 Connect. Try another network, such as a different Wi-Fi or mobile data.",
   "6fe2a1d2cdd2b639": "它可能负载过高、处于睡眠状态或已断网。",
   "94bf1f38fc8b649e": [["host"], " 在 60 秒内未确认该消息。"],
   "43f8b64a91308514": "Git URL",
@@ -6601,6 +6924,9 @@
   "c0f95819f7b40c4a": "中继拒绝了已验证身份的请求。",
   "d97bd3895f42af39": "中继拒绝了已过期的环境关联证明。",
   "ef1c3cc4ca798ef0": ["中继拒绝了环境关联证明（", ["reason"], "）。"],
+  "ebfb5871846ddf69": "Relay has no active link for this environment. If it was deregistered from T2 Connect, link it again on that machine.",
+  "bf349bcaf202132f": "The environment's T2 Connect tunnel is still being set up.",
+  "1d96ead89b9abcee": "This environment is linked only to publish agent activity, so it cannot accept connections. On that computer, open Settings > Sharing & access and turn T2 Connect on.",
   "0185144978496216": ["中继拒绝了环境连接请求（", ["reason"], "）。"],
   "7862e9408c2e2094": "中继拒绝了环境连接请求。",
   "a7ae4d73f8f95762": ["中继无法访问环境端点（", ["reason"], "）。"],
@@ -6608,6 +6934,15 @@
   "cb03dfc4be3fd1f0": ["中继无法关联环境（", ["reason"], "）。"],
   "b476062918884875": ["中继无法预配托管端点（", ["reason"], "）。失败阶段：", ["stage"], "。"],
   "0eb6b4d6d8d550e8": ["中继无法配置托管端点（", ["reason"], "）。"],
+  "70ba78fcbeb97e44": [
+    "Relay refused the link: this account already has its maximum of ",
+    ["maxTunnels"],
+    " managed tunnels. Unlink an environment, or link a paid T3 Chat account in your T2 Connect account settings on web or desktop. Pro raises the default limit to ",
+    ["pro"],
+    " and Premier to ",
+    ["premier"],
+    "."
+  ],
   "393dd3ea657c1ffd": [
     "中继拒绝了关联：此账户的托管隧道已达上限 ",
     ["maxTunnels"],
@@ -6615,9 +6950,16 @@
   ],
   "0711643f9d3fb731": "中继拒绝了已过期的智能体活动发布证明。",
   "57a2b2f0a8bbe64e": ["中继拒绝了智能体活动发布证明（", ["reason"], "）。"],
+  "8aa9ad39cfb09049": "中继正在限制来自此环境的智能体活动更新。",
+  "60b223a4ed49fb07": "此机器的密钥已更改。请刷新并重新核对代码。",
+  "93cd1976850fed52": ["中继拒绝了机器请求（", ["reason"], "）。"],
+  "2bd26446508bc312": "此机器请求已不存在。",
+  "c68e969fff89a16e": "此机器请求已被处理。",
+  "6fc38d4f0413a5d5": "等待此地址的机器过多。",
   "95690dfe04bff138": ["中继发生了内部错误（", ["reason"], "）。"],
   "451052f59781a678": "中继未能及时完成请求（HTTP 504）。请稍后重试。如果持续失败，请在报告问题时附上复制的追踪 ID。",
   "cd1b7f7fe4209f60": ["中继返回了意外的 HTTP ", ["status"], "。"],
+  "40b67d11e2cc22a1": "Offline for a while, so its T2 Connect tunnel was removed. Start T2 Code on that computer and update it to the latest version to reconnect.",
   "2047a3b7ca77f365": "无法加载中继 DPoP 证明密钥。",
   "9516251633488486": "中继交换 DPoP 访问 token 超时。",
   "1860144bdea16f13": "中继列出环境超时。",
@@ -6634,6 +6976,9 @@
   "aac81e62cf8cd19b": "中继查询 T3 Chat 关联超时。",
   "fd16edb8e14be650": "中继请求 T3 Chat 关联超时。",
   "3757a7e7e6614061": "中继取消 T3 Chat 关联超时。",
+  "ee5ae0984a30bebf": "加载机器请求超时。",
+  "d9496b9763a7f3b3": "添加机器超时。",
+  "54466884913fc9fd": "拒绝机器超时。",
   "3972e190f347696f": "中继 URL 必须是安全的绝对 HTTPS 源地址。",
   "ea5ada135b0ccf17": "无法通过中继交换 DPoP 访问 token。",
   "737d3906ffff5cc6": "无法交换中继 DPoP 访问 token：",
@@ -6665,9 +7010,24 @@
   "2a84feba2a5a0f50": "无法开始关联 T3 Chat：",
   "2574c185a04794cc": "无法通过中继取消 T3 Chat 关联。",
   "9aede2e3f482a399": "无法取消关联 T3 Chat 账户：",
+  "3fee85a44fb6e14e": "无法加载机器请求。",
+  "56aab9a5adf8bd92": "无法加载机器请求：",
+  "64d07c90396d11ae": "无法添加该机器。",
+  "d94081fe7365f85b": "无法添加该机器：",
+  "a91876ba6f77c9da": "无法拒绝该机器。",
+  "9d4f6d521e23b390": "无法拒绝该机器：",
   "732a89aba392f0e2": "中继授予了意外的 DPoP 访问 token 权限范围。",
   "5f452876d6f22e93": "无法创建中继 token 的 DPoP 证明。",
   "5ccb5d6ac62fb4c4": "无法创建中继请求的 DPoP 证明。",
+  "abeeee3d2753d08a": "Could not obtain the T2 Connect session token.",
+  "84101d9179627842": "Timed out obtaining the T2 Connect session token.",
+  "2cd03cfd4556850b": "The T2 Connect session token is unavailable.",
+  "b84928453230196e": "Sign in to T2 Connect before deregistering an environment.",
+  "aa4bd3ba554084f3": "Sign in to T2 Connect before linking T3 Chat.",
+  "846db72e363f682b": "Sign in to T2 Connect before unlinking T3 Chat.",
+  "363a119e02f685c4": "Sign in to T2 Connect before adding or rejecting a machine.",
+  "d876f9b881e41333": "Sign in to T2 Connect before loading relay data.",
+  "336df3013b3c3dc9": "Could not load T2 Connect data.",
   "3d04fa76db44a4c8": ["此连接需要 ", ["scope"], " 权限。"],
   "849d98121b8e81c5": [["host"], " 未连接。"],
   "0521142bfed308ba": ["远程环境端点 ", ["url"], " 返回了未声明的状态 ", ["status"], "。"],
@@ -6680,6 +7040,19 @@
   "7998b80e7bd5c098": [["host"], " 发送了此客户端无法读取的服务器配置更新。"],
   "0c2ec130fcde3ee4": [["host"], " 发送了不兼容的服务器配置。"],
   "e64a058cde21bcdc": "请将客户端和服务器更新到兼容的版本。",
+  "c12249882b023c8d": "Could not load pages.",
+  "318bdd0c95139fa4": "The library changed. Refresh to load its current location.",
+  "0682e63464aa128b": "Page locations changed. Refresh the library.",
+  "a980df9c1d8a205e": "This page window exceeds the navigation limit.",
+  "034c03e91547cb1c": "Resolve or finish loading the document before changing page placement",
+  "9221a6558bbea52b": "Wait for your changes to save, then try again.",
+  "e55e3ad7af23a70b": "There's nothing to undo.",
+  "9e2662e402c7b1d9": "Use First / Next roots in the source space to prove its original successor.",
+  "630010230e06a8f8": "Original owner and successor are proven.",
+  "e8cd43baf470d3a6": "Receipt expired or unknown. The exact operation is retained; it cannot be reissued.",
+  "311dc6aa1c57f416": "Metadata conflicted. The exact attempted intent is retained. Inspect explicitly before choosing a new intent.",
+  "eb0b79487932e4fb": "Placement conflicted. The attempted placement is retained. Reinspect explicitly to start a new intent.",
+  "33fb4a41494400a9": "Inspect a new operation and confirm its current guards.",
   "2682ac8c9cb59733": "上传失败。点按以重试。",
   "e8e07f50232cd188": "0 字节",
   "355422b3b11276a5": [["size"], " KB"],
@@ -6696,6 +7069,7 @@
     ]
   ],
   "5906e2d9c2a37c35": ["“", ["name"], "”超出了 ", ["size"], " 的附件大小限制。"],
+  "501cb919dd9fbcf4": "Could not reach that environment through T2 Connect with this account.",
   "2cab5cc58b8bf952": "尚未检查设备工具版本。",
   "faf9a54c3da0cfa0": "设备中心",
   "dd60f32ec278b01d": "智能体工具",
@@ -6714,6 +7088,7 @@
   "805d4132c9755233": "尚未检查版本。请重新连接主机并检查版本。",
   "ee8f10f9673d9aa2": "有待处理的更新。所需工具将在下次使用时自动安装。主机需要网络访问；不会回退使用旧版安装。",
   "97ecf466ac79272d": "所需工具会在需要时自动安装。检查版本不会安装或启动任何内容。",
+  "92a815a3ae6b0107": "This environment's T2 server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
   "eb6ece736b73c30b": "没有可用于授权环境请求的 DPoP 签名器。",
   "1cc3606699b32265": "无法创建环境请求授权证明。",
   "b99d23b1147d1483": "没有可用于此环境请求的中继授权服务。",
@@ -6944,16 +7319,32 @@
   "94e485621988ab44": ["路径：", ["path"]],
   "ff56417bdb195448": ["环境：", ["environment"]],
   "d4c2ae84e841347e": ["将移除 ", ["count"], " 个已分组的项目条目。"],
+  "fa4f01cca61d8c83": "Those threads and any archived threads are deleted from T2 Code. Provider sessions are kept.",
+  "063d7d28d88d20fa": "Any archived threads are deleted from T2 Code. Provider sessions are kept.",
   "bebcd316dae945d9": "仅移除项目条目，磁盘上的文件会保留。",
   "35dbd4fa0d95b57e": "此项目组中的其他条目不受影响。",
   "0e54bead1984a4c7": "此操作无法撤销。",
+  "3e58f238ae9b7447": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen T2 Code.",
   "f35ed412353e4761": "环境未响应 PR 请求。",
   "fbd8f6c6e68baa18": "环境已被移除。",
   "d08ccb18ce9f350f": "环境 HTTP 连接尚未就绪。",
   "bc5b3e98befaf0e5": ["环境 ", ["environmentId"], " 已离线。"],
   "a73d2c3ed489108b": ["环境 ", ["environmentId"], " 已被阻止。"],
   "c1600e511e771dce": ["环境 ", ["environmentId"], " 未连接。"],
+  "5cc29a892e1befb4": [
+    "Could not confirm that the server resumed on @t2code/cli@",
+    ["version"],
+    ". Reconnect to check the update outcome."
+  ],
+  "8144b7468b8b509f": [
+    "The @t2code/cli@",
+    ["version"],
+    " update ended before the server accepted the restart."
+  ],
   "a21dc78925a16ea3": "桌面应用已恢复，但未安装准备好的更新。",
+  "e5913b44045ba0f3": ["The @t2code/cli@", ["version"], " update committed."],
+  "1b35e700c54dc486": ["The @t2code/cli@", ["version"], " update rolled-back."],
+  "abf898073c92889a": ["The @t2code/cli@", ["version"], " update failed."],
   "271334d88b8554f9": "服务器更新失败。",
   "65a0c52354e19a48": [
     "此 ",
@@ -7096,6 +7487,7 @@
     ]
   ],
   "e9f7bbee69f6ff6b": [["items"], " 和 ", ["last"]],
+  "9cbfb8fc9be6b579": ["正在监视拉取请求 ", ["references"]],
   "6c9cb181dee397d3": ["等待中 · ", ["label"]],
   "d6e16bc660376879": ["运行中 · ", ["label"]],
   "82aeb2358dc16045": ["正在等待 ", ["groups"]],
@@ -7156,6 +7548,7 @@
   "86fd5e56fce46f08": "已配置的钩子",
   "983f531acc51c3c2": "为什么要问我这个？",
   "2f74dfe54d8347e3": "完全访问会跳过审批，但智能体自身设置里有一条“询问”规则匹配了这个操作，所以它仍会询问。删除或缩小这条规则即可不再提示。",
+  "ac8ccbdb65bcc899": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. T2 Code can't turn these off, so check the request and approve it if it's what you expect.",
   "1c7d050a23500052": [
     [
       "count",
@@ -7896,6 +8289,90 @@
       }
     ]
   ],
+  "ef308d7cd757d209": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Created T2 threads",
+        "declined": "Declined to create T2 threads",
+        "failed": "Failed to create T2 threads",
+        "inProgress": "Creating T2 threads",
+        "other": "Creating T2 threads",
+        "stopped": "Stopped creating T2 threads"
+      }
+    ]
+  ],
+  "eee83c27ea4f2c3e": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Started a T2 thread",
+        "declined": "Declined to start a T2 thread",
+        "failed": "Failed to start a T2 thread",
+        "inProgress": "Starting a T2 thread",
+        "other": "Starting a T2 thread",
+        "stopped": "Stopped starting a T2 thread"
+      }
+    ]
+  ],
+  "a59f01380947aa7c": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Listed T2 threads",
+        "declined": "Declined to list T2 threads",
+        "failed": "Failed to list T2 threads",
+        "inProgress": "Listing T2 threads",
+        "other": "Listing T2 threads",
+        "stopped": "Stopped listing T2 threads"
+      }
+    ]
+  ],
+  "4d6847fea802f99d": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Read a T2 thread",
+        "declined": "Declined to read a T2 thread",
+        "failed": "Failed to read a T2 thread",
+        "inProgress": "Reading a T2 thread",
+        "other": "Reading a T2 thread",
+        "stopped": "Stopped reading a T2 thread"
+      }
+    ]
+  ],
+  "6bb4e65f8070e5fc": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Sent to a T2 thread",
+        "declined": "Declined to send to a T2 thread",
+        "failed": "Failed to send to a T2 thread",
+        "inProgress": "Sending to a T2 thread",
+        "other": "Sending to a T2 thread",
+        "stopped": "Stopped sending to a T2 thread"
+      }
+    ]
+  ],
+  "1492c6086b111420": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Waited for a T2 thread",
+        "declined": "Declined to wait for a T2 thread",
+        "failed": "Failed to wait for a T2 thread",
+        "inProgress": "Waiting for a T2 thread",
+        "other": "Waiting for a T2 thread",
+        "stopped": "Stopped waiting for a T2 thread"
+      }
+    ]
+  ],
   "f4dc2a76137673b2": [
     [
       "status",
@@ -7921,6 +8398,20 @@
         "inProgress": "正在更新后台等待",
         "other": "正在更新后台等待",
         "stopped": "已停止更新后台等待"
+      }
+    ]
+  ],
+  "9a61d03806336aa8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Requested an interrupt of a T2 thread",
+        "declined": "Declined to interrupt a T2 thread",
+        "failed": "Failed to interrupt a T2 thread",
+        "inProgress": "Interrupting a T2 thread",
+        "other": "Interrupting a T2 thread",
+        "stopped": "Stopped interrupting a T2 thread"
       }
     ]
   ],
@@ -8568,6 +9059,20 @@
       }
     ]
   ],
+  "784ade029e5bdd35": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Updated T2 thread metadata",
+        "declined": "Declined to update T2 thread metadata",
+        "failed": "Failed to update T2 thread metadata",
+        "inProgress": "Updating T2 thread metadata",
+        "other": "Updating T2 thread metadata",
+        "stopped": "Stopped updating T2 thread metadata"
+      }
+    ]
+  ],
   "4324218013bcca9f": [
     [
       "status",
@@ -8705,48 +9210,6 @@
         "inProgress": "正在设置主题",
         "other": "正在设置主题",
         "stopped": "已停止设置主题"
-      }
-    ]
-  ],
-  "51963f5d0bd9ccdf": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "已列出 MCP 服务器",
-        "declined": "已拒绝列出 MCP 服务器",
-        "failed": "无法列出 MCP 服务器",
-        "inProgress": "正在列出 MCP 服务器",
-        "other": "正在列出 MCP 服务器",
-        "stopped": "已停止列出 MCP 服务器"
-      }
-    ]
-  ],
-  "e6cda34a73899236": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "已设置 MCP 服务器",
-        "declined": "已拒绝设置 MCP 服务器",
-        "failed": "无法设置 MCP 服务器",
-        "inProgress": "正在设置 MCP 服务器",
-        "other": "正在设置 MCP 服务器",
-        "stopped": "已停止设置 MCP 服务器"
-      }
-    ]
-  ],
-  "5ab61492f25b40ff": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "已移除 MCP 服务器",
-        "declined": "已拒绝移除 MCP 服务器",
-        "failed": "无法移除 MCP 服务器",
-        "inProgress": "正在移除 MCP 服务器",
-        "other": "正在移除 MCP 服务器",
-        "stopped": "已停止移除 MCP 服务器"
       }
     ]
   ],
@@ -8980,6 +9443,45 @@
   "baeb1c0595509188": "不支持的 ZIP64 目录。",
   "fd84b9005becf313": "此 ZIP64 目录过大或已损坏。",
   "cc563f6e2a0129a4": "此 ZIP 目录已损坏。",
+  "a1cbe1805b3a4080": "Sum",
+  "80a98fbe1ba4772d": "Average",
+  "1635c1a38d21a3c5": "Median",
+  "9746c86b79733769": "Minimum",
+  "6c68a9e2032f2de1": "Maximum",
+  "24b50914ffccd006": ["Count by ", ["xName"]],
+  "30136f7ca3faf239": [["functionName"], " of ", ["yName"], " by ", ["xName"]],
+  "d4e35fee6a25b623": "value",
+  "02ea3608b31d81d8": "Not calculated yet",
+  "9ce7d478c188dd79": "Uses now() or today(), so it can't be filtered or sorted",
+  "c8c871ca4370f530": "This result type can't be filtered or sorted",
+  "9c774c025c34022c": "Untitled",
+  "3fa59e29b9a1d672": "That name is already used.",
+  "c5188db71272be8d": "A property needs at least one option.",
+  "845a81c064ac327d": "A database needs at least one view.",
+  "3c00589a762f3a3f": "A database needs at least one data source.",
+  "ca0222193b9e35c1": "That view change isn't valid.",
+  "8b8da145dea3d37c": "That page isn't a row of this database.",
+  "e510f551e015bd54": "Your time zone isn't supported by this server.",
+  "caa74a3f6c34294a": "This database has reached its row limit.",
+  "b89ae9cff658d53e": "This database has reached its property limit.",
+  "57be5f34b709157a": "This database has reached its view limit.",
+  "6375d173ccba3318": "This property has reached its option limit.",
+  "2ad4cef47ccbd189": "These properties depend on each other in a loop.",
+  "e78e0b4d4efaefcc": "The database request couldn't be completed.",
+  "cfcf5917bd4a892d": "That is over a limit of this database.",
+  "9dadb469605e22ab": "This item is in the trash.",
+  "b10a5acb452e804d": "That value isn't valid.",
+  "a3ae8760f23fae7e": "Databases aren't available on this server.",
+  "0f6d03b1323bca27": "Something went wrong. Try again.",
+  "944e31a920ab7f14": "Checked",
+  "b767693af89c6105": "To-do",
+  "9f6c523d5c8281ea": "In progress",
+  "958b3266afb45674": "Complete",
+  "fec224f723646b6b": ["No ", ["propertyName"]],
+  "44e006e05711cd76": "选项",
+  "2d2ee5ad75ee9009": "Unchecked",
+  "8b0f4fd2fc72dc41": [["start"], " to ", ["end"]],
+  "5e4ba6ce03a0548c": "Group",
   "0bb31efa69b62247": "查看环境",
   "f79fceddc0490be3": "查看会话、状态、检查点和配置。",
   "d4d523fadb7d9297": "操作任务",
@@ -9011,7 +9513,9 @@
   "db5c97ba37b447fc": "查看中继",
   "ab1791be94df42b5": "查看托管中继的连接状态。",
   "c4753af3e09f2b90": "管理中继",
+  "66fdadf21163080b": "Update relay preferences or unlink T2 Connect.",
   "131302c65dab486f": "配置中继（管理员）",
+  "588e4d3ad209773a": "Set up or replace T2 Connect, including its trusted pairing credential issuer.",
   "b71c623f6b725126": "连接此环境后即可查看当前连接的权限。",
   "e15223b5e89cdd51": "此环境未接受你的连接。请重新连接后重试。",
   "599f8a0035749616": "无法验证你的权限。正在自动重试。",
@@ -9035,7 +9539,20 @@
   "b6696b946a92478c": [["name"], "（设置，标为已搞定时）"],
   "28876a1af0f91aaf": [["name"], "（设置）"],
   "88cabe9d3d76aa3c": [["name"], "（标为已搞定时）"],
+  "e195d7e4fce279ea": [
+    "This prompt is longer than ",
+    ["maxLength"],
+    " characters, so T2 Code did not open it."
+  ],
+  "f2b2feeb94cf4165": "This prompt had only hidden characters, so it may be malicious. T2 Code did not open it.",
+  "e91cc260e1008210": "This link names a pull request T2 Code cannot read.",
   "7e2a2a42f64ae9aa": "此链接不包含提示词。",
+  "b81d6bfb799cfe78": "This link names a repository T2 Code cannot read.",
+  "a6f34f508215a0ba": [
+    "After you stop, ",
+    ["environment"],
+    " sends the recording to OpenRouter. OpenRouter chooses who runs your model. T2 requests zero data retention; your OpenRouter account may allow safety retention."
+  ],
   "3dddfb8a85fbfab9": [
     "停止后，",
     ["environment"],
@@ -9079,8 +9596,15 @@
   "40c8e225eed10ca7": "更新定时任务",
   "0e50139ae52e8574": "删除定时任务",
   "426e688beafeafb5": "请求凭据",
+  "94e62486fd8d6aa2": "Create T2 threads",
+  "23b30f940391a183": "Start a T2 thread",
+  "0fc299286913f2e3": "List T2 threads",
+  "fed8b022dc9576c9": "Read a T2 thread",
+  "0a240b2d4811e2e4": "Send to a T2 thread",
+  "c8b16e6d4e2cda24": "Wait for a T2 thread",
   "6c0f36e93d8e8707": "停止工作流",
   "ad9eee7524568002": "更新后台等待",
+  "f514323da794e7c9": "Interrupt a T2 thread",
   "c2df5bdda884d8bc": "将会话移交给 Git 工作树",
   "d27ed5407327d529": "获取会话工作树状态",
   "fc504215ae399b8d": "获取预览浏览器状态",
@@ -9127,6 +9651,7 @@
   "b8f026420851a65e": "搜索会话内容",
   "5f92fd5ae0997594": "读取会话传输",
   "51dba0dc3fafe4af": "整理会话",
+  "2b18b447c9d8d61a": "Update T2 thread metadata",
   "bfe15d7f26aa7012": "列出工作区分支",
   "509b376752a0aaac": "列出预览标签页",
   "289a225a6b746ff3": "关闭预览标签页",
@@ -9137,9 +9662,6 @@
   "4dd1e2dd1d52ded5": "更新环境偏好设置",
   "ed540e076c53684e": "读取主题",
   "d2adc348f98c2ee6": "设置主题",
-  "97c5edf5963a188d": "列出 MCP 服务器",
-  "eb9a5eca00ab1289": "设置 MCP 服务器",
-  "8c543c73a3b7c3f5": "移除 MCP 服务器",
   "5d0073f8f89c6872": "启动项目会话",
   "4409a4deca3eda41": "列出项目",
   "f9e808763f69d497": "读取项目",
@@ -9244,6 +9766,7 @@
   "e16a5f04ad34bea6": "编辑定时任务",
   "fc4d22d805be5987": "账户",
   "62a91d7d9601d676": "UI 组件",
+  "06c458f3d81ae9fb": "Rename Environment",
   "2fbd421139ce3c29": "后退",
   "515074fe681f38bb": "返回主页",
   "ca91bde751481f6e": "未找到路由",
@@ -9253,6 +9776,7 @@
   "359a378d204fef31": "Dev",
   "5d4dcc8a1fbee6bf": "预览版",
   "72204cfcf2944f48": "实时编码环境的移动控制界面",
+  "f5197252f997ea46": "T2 Code, Threads",
   "fef8fba3d31d6e90": ["重试上传 ", ["name"]],
   "c487d01b5d9e8bf4": ["正在上传 ", ["name"], "，", ["percent"], "%"],
   "b7fc3c8b11777d62": ["打开 ", ["name"]],
@@ -9345,8 +9869,12 @@
   "0cb6917f63a28a8c": "长按以执行媒体操作",
   "0b013f8eee27ce52": "视频不可用",
   "9bbecec926c3b695": "重试",
+  "415e676c3e0dd740": "PDF exceeds the supported 2,000-page bound or its source changed.",
+  "553b9d9cfd326cd6": "PDF page or source is unavailable.",
+  "dc4da462c0d5e228": "The PDF could not be rendered. It may be damaged or password protected.",
   "aed763efb0a6d555": "新建会话",
   "469b1233ac1c6d4a": "无法显示 PDF。文件可能已损坏。",
+  "e8945e6ccbb5f0cc": "Loading PDF viewer…",
   "9de0dde24bbc51d1": ["服务器返回了 HTTP ", ["statusCode"], "。"],
   "15cff37c4f70a6d9": [["projectTitle"], " 网站图标"],
   "5faec3ddac1f17be": "无法显示此页面",
@@ -9359,7 +9887,6 @@
   "8d312dd412580772": "请重新连接此环境后重试。",
   "5cc512fd5cc02f57": "本地文件不可用。",
   "42c2b330d1501e1d": "附件不可用。",
-  "155b5572ac312150": "无法分享文件",
   "6c987c36a20ce867": "请重试。",
   "fd9d2ae3840573a0": "此设备无法保存和分享文件。",
   "5190febb53736f24": "无法打开分享面板。请重试。",
@@ -9423,6 +9950,7 @@
   "0ace4a65809cf492": "复制模型引用",
   "9b718218125680d9": "分享模型引用",
   "a4551afb9f8ca5db": "引用",
+  "a64fc1719e73c34e": "从这里朗读",
   "121f65863c7ba81c": "复制",
   "7e1af7e45a4afe12": "复制代码",
   "d10c9348f818220f": "图表渲染器加载失败。",
@@ -9440,6 +9968,7 @@
   ],
   "53f8c86c48b6c357": "助手引用",
   "6c2de1d96da46394": "打开引用",
+  "6d2dff5a72e45ab2": "at send",
   "08423c29da470aa7": "发送消息",
   "a0fc44bac27fef26": "搜索",
   "350ec8605ea56527": "此设备语言不支持设备端语音转写。",
@@ -9454,15 +9983,10 @@
   "0a60a223d64956ab": ["语音转写无法准备此语言。请检查 ", ["service"], " 后重试。"],
   "aa738d5fa6a52e05": "此连接无法更改附件。",
   "887ada5ce3e05577": "编辑此消息前，请先从输入框中移除附件。",
-  "47405be6479f2642": "会话",
   "3326a14ee3ac5341": "添加到对话",
-  "3751256d2cd6d469": "复制完整路径",
-  "a8d56811af708de0": "复制相对路径",
   "e3c66e03f487e479": "复制 URL",
-  "dc739255cb39d311": "在文件查看器中打开",
   "bfea4e1c08096661": "正在保存视频…",
   "185e40f146327a75": "正在保存图片…",
-  "4a9289e77a1b2b26": "正在打开分享面板…",
   "e08b80d1dd34d864": "无法加载引用。",
   "ee22957b5fbb641a": "此连接无法搜索主机文件。",
   "7ecfc36e54bf413d": "该消息已开始处理。你的编辑已放回输入框。",
@@ -9684,6 +10208,37 @@
   ],
   "d11234c744676a1e": ["显示 ", ["label"]],
   "7a1900b7ac10f58e": ["打开 ", ["label"]],
+  "a2727c6c78833ec4": "无法保留排队消息。",
+  "c10c63f28bc019af": "无法恢复排队消息。",
+  "25ea9413fd563724": "与环境配对失败。",
+  "ba2b444c4aebc6ec": "此连接无法更新会话的分支。",
+  "9ca21d8f7622f31a": "附件尚未就绪",
+  "42e35a6d1296e101": "附件过多",
+  "e8e508394f9ae7ab": "请等待上传完成，或重试失败的上传。",
+  "7f900c33fec31cf9": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["有 ", ["count"], " 个评论附件未添加。每条消息最多可包含 ", ["max"], " 个附件。"]
+      }
+    ]
+  ],
+  "b5b36c15ab6a86c1": "保存排队消息失败。",
+  "ee73f305272c8fa9": "无法保存排队消息",
+  "023ea5007bca3f66": "请等待草稿更改完成后再保存。",
+  "452f59906fb9d03b": "添加消息",
+  "84c79b5ed7054100": "排队消息未更新",
+  "d73ffe0a484114e2": ["排队消息无法移到侧聊。请移除 ", ["side"], " 或 ", ["btw"], " 以保存。"],
+  "bec1ad1f8e0c8823": "你的编辑仍在输入框中。",
+  "6523120a122f473a": "上下文过多",
+  "13e193600720c760": "侧聊未开始",
+  "41eefa9664feb838": "问一个旁支问题",
+  "a2d531704cf91055": ["在 ", ["command"], " 后输入问题，然后发送。"],
+  "52149553c01146a9": ["请先开始一个 ", ["provider"], " 会话"],
+  "bae08e8a0a01c39a": "提交反馈前请先发送一条消息。",
+  "29150f26a842d812": "Feedback",
+  "3e263f4dfe4a8d1a": "Send feedback without attachments or added context.",
   "7c2deafa0f649acf": [
     "恢复此消息前，请先从草稿中移除附件。每条消息最多可包含 ",
     ["max"],
@@ -9706,38 +10261,8 @@
   "758c8f730c4e347f": "已归档的线程无法接收消息。请取消归档该线程后再发送。",
   "464f5bbba5191b93": "部分排队消息无法加载",
   "b46a3ef705cfc770": "无法读取的记录和附件文件仍会保存。其他消息仍可发送。",
-  "a2727c6c78833ec4": "无法保留排队消息。",
-  "c10c63f28bc019af": "无法恢复排队消息。",
-  "25ea9413fd563724": "与环境配对失败。",
-  "ba2b444c4aebc6ec": "此连接无法更新会话的分支。",
-  "9ca21d8f7622f31a": "附件尚未就绪",
-  "e8e508394f9ae7ab": "请等待上传完成，或重试失败的上传。",
-  "7f900c33fec31cf9": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["有 ", ["count"], " 个评论附件未添加。每条消息最多可包含 ", ["max"], " 个附件。"]
-      }
-    ]
-  ],
-  "ee73f305272c8fa9": "无法保存排队消息",
-  "023ea5007bca3f66": "请等待草稿更改完成后再保存。",
-  "452f59906fb9d03b": "添加消息",
-  "42e35a6d1296e101": "附件过多",
-  "84c79b5ed7054100": "排队消息未更新",
-  "d73ffe0a484114e2": ["排队消息无法移到侧聊。请移除 ", ["side"], " 或 ", ["btw"], " 以保存。"],
-  "bec1ad1f8e0c8823": "你的编辑仍在输入框中。",
-  "6523120a122f473a": "上下文过多",
-  "13e193600720c760": "侧聊未开始",
-  "41eefa9664feb838": "问一个旁支问题",
-  "a2d531704cf91055": ["在 ", ["command"], " 后输入问题，然后发送。"],
-  "52149553c01146a9": ["请先开始一个 ", ["provider"], " 会话"],
-  "bae08e8a0a01c39a": "提交反馈前请先发送一条消息。",
-  "b5b36c15ab6a86c1": "保存排队消息失败。",
   "dda9fdfd76d93cca": ["已运行 ", ["elapsed"], " 秒"],
   "1e9683e8ced34c3f": "向上导航",
-  "3d7bbc303ccd2dd1": "更多操作",
   "7396d44bd1e6a2d7": "清除搜索",
   "bb48cde32e9806cb": "关闭检查器",
   "5f8a3e7eb86b1879": "关闭搜索",
@@ -9776,8 +10301,8 @@
   "25d449961765212f": "无法读取通知权限。",
   "e2609c7786505d7f": "无法请求通知权限。",
   "6a23e2b2e563f467": "智能体提醒",
-  "8483b7ab8af1d10a": "已归档会话选项",
   "28c0be74dd5fad3b": "刷新已归档的会话",
+  "8483b7ab8af1d10a": "已归档会话选项",
   "ef5fd3138f95f318": "无法加载全部归档",
   "26a8e439cedbce61": "正在加载归档...",
   "b95d1b796e53bf8f": "关闭浏览器",
@@ -9817,6 +10342,10 @@
       "t": "s"
     }
   },
+  "edd505bc4ba3e623": "Helps the T2 Code team fix connection problems. Traces hold timings, error types, an ID for this app session, and the app version, never your threads, prompts, or code. You can change this in Settings > About T2 Code > Diagnostics.",
+  "53d86c6c1d6bd54c": "仅当机器显示此代码时才添加。",
+  "ed5a32eddd489a9d": "正在等待机器连接",
+  "60886391b6fa0380": "此请求的密钥不匹配。请拒绝它。",
   "303f9e0e53a6ce33": [["environment"], " 的操作"],
   "380ac33a4ff9f22e": "正在加载环境",
   "5db99c0d6e154509": "此设备上的连接在“设置”中管理。",
@@ -9845,12 +10374,17 @@
   "4bd35765a78a3771": ["管理 ", ["environment"]],
   "35d3aee0a3844ea9": ["从此设备移除 ", ["environment"]],
   "6e83fbbb615c4c51": "长按以从此设备移除",
+  "5ad6230195833b32": ["取消置顶 ", ["environment"]],
+  "d386d27d93fd803a": ["置顶 ", ["environment"]],
   "607d719bf7cd6933": ["启用 ", ["environment"]],
   "a35685d9ad9de747": "正在加载关联的云环境。",
   "91ca3ba7b2f9d6b6": "没有其他关联的云环境。",
   "30da3cd3e5597bc9": "可以尝试",
   "561f8e3097bf9636": ["折叠 ", ["environment"], " 的详情"],
   "e3bd74271920fc48": ["展开 ", ["environment"], " 的详情"],
+  "4c5a351d46f2ddef": ["Rename ", ["environmentLabel"]],
+  "4511b9ef8154582f": "Label",
+  "85ef3a0deeaf2ece": "My MacBook",
   "e5d7d7bfda837f88": "重新连接环境",
   "c799e4f42463451c": "移除环境",
   "9eb2dbf6073def42": "保存",
@@ -9858,11 +10392,18 @@
   "ce40c21be0818962": "复制追踪 ID",
   "c084c4ddc415080e": ["复制追踪 ID ", ["traceId"]],
   "5cfe84c84ebab779": ["连接到 ", ["environment"]],
+  "a6f077327d36a290": [
+    "Create a pairing code on ",
+    ["environment"],
+    ", in its Settings → Sharing & access or with `t2 auth pairing create`, and enter it here."
+  ],
   "7faad0b047fe4aa9": "扫描二维码",
   "b39cfcc77695cca9": "或手动输入",
   "5aecefdf7630f733": "轻点以扫描",
   "230a7de3117292db": "或使用托管中继",
   "5883004554464d02": "关闭环境",
+  "3f48a92617b7e6ce": "已置顶",
+  "f505b62311ba6476": "其他环境",
   "83a931e05f64c696": ["将多台机器关联到 ", ["environment"], "…"],
   "613383a88d730855": "关联多个环境",
   "9a39c49efb0558f8": ["无法检查哪些机器已关联，因此暂时无法选择：", ["error"]],
@@ -9962,8 +10503,14 @@
   "7464b878a45eda77": "启动崩溃记录仅在商店版和 TestFlight 版本中保留。",
   "b769ecfb64585798": "崩溃报告",
   "dc7bb245682702c3": "发送崩溃报告",
+  "cfae27073d1b512c": [
+    "When the app connects to a computer through ",
+    ["product"],
+    ", it sends the T2 Code team how long each step took, any error type, an ID for this app session, and the app version. Traces never include your threads, prompts, or code."
+  ],
   "93eb8ae0bf209025": "正在读取崩溃日志…",
   "4429ccae147b2b2f": "将报告粘贴到 GitHub issue 中。报告包含应用版本、JavaScript 错误消息和组件堆栈。错误消息可能会引用应用中的值，分享前请先通读。",
+  "4f779205abfaca40": "When the app crashes or hits an error, it sends the error message, the stack trace, the app version, and the device model and OS version to the T2 Code team. Each launch also sends startup timings. Reports carry a random ID for this install.",
   "1dd993097b000338": "无法显示差异",
   "9f5803fbf9c4c9f2": "请尝试重新加载差异视图。",
   "6303d25312581389": "重试差异",
@@ -10104,6 +10651,7 @@
   "916ef61df1b2381a": "重试加载更多 issue",
   "ceb3277ddbff1866": "加载更多 issue",
   "c0a2d58ea50122a3": "跟踪器拒绝了操作。",
+  "ef1e46324a5c679b": "Open Spaces",
   "f101ed3586e8039c": "关闭命令面板",
   "fc080539514cc277": "搜索命令、项目和会话",
   "dbc0288da29ce1d4": "正在搜索消息…",
@@ -10124,6 +10672,8 @@
   "3b89afbe41e33667": "文件夹路径",
   "d9d9a3d7a0cf8739": ["PR #", ["number"]],
   "a648ff3ea5ccb1f3": "无法复制",
+  "5bcb33976c7fe2f6": ["You don't have ", ["value1"]],
+  "5af4328e261126f1": "Clone",
   "3446540566683f55": "提及用户",
   "1e69f6a7c7aabdb9": "正在搜索用户…",
   "ed3ad83cd5f9a146": "无法在托管平台上搜索用户",
@@ -10536,6 +11086,20 @@
   "f8b4193df470d2e8": "无法更新已查看的文件。",
   "67f3bf55b1e3c2b9": "无法恢复审查草稿。请重新打开此页面以重试。",
   "c0b63ef11f7acaf9": ["询问 #", ["number"]],
+  "96596a9c1cf43dcc": "无法朗读",
+  "728880184d08afe6": [["speed"], "×"],
+  "e8390228d598643b": "朗读",
+  "968670dbddfefcad": "正在准备语音",
+  "945aec5c9eb93728": "暂停朗读",
+  "a5f0bcfda41e0b8c": "继续朗读",
+  "ee5965c6551e270b": "跳到当前位置",
+  "da71f3e542e592d1": "正在准备朗读",
+  "93efe2d31392f93f": "已暂停",
+  "1651b2b4470b3502": "正在朗读",
+  "49c5e715b09877f2": ["播放速度：", ["speed"], "×"],
+  "60170ec8d73e9796": "播放速度",
+  "88e63f144acff25e": "停止朗读",
+  "912fdb97fe4427d7": "取消语音生成",
   "875071cd22e01c61": "无法粘贴图片",
   "3b7c21201052446a": "添加评论",
   "360ead52d7163dcc": "添加图片",
@@ -10590,6 +11154,17 @@
   "3d4be11b053efa4a": ["线路 ", ["position"], "/", ["count"]],
   "ebecc712208e02ad": [["address"], " · 自动发现"],
   "369d06ab8037283f": "适用于标记为“使用中”的线路。其他线路的权限可能不同，且尚未检查。",
+  "09b131a81b2a523b": "无法开始使用 OpenRouter 登录。请重试。",
+  "02157f2744ed96c4": "OpenRouter 未接受此次登录。请重新登录。",
+  "293d38ac52586556": "无法连接到 OpenRouter。请重试。",
+  "e395a22746810e5d": "此次 OpenRouter 登录已过期。请重新登录。",
+  "f4abbd30baa9742f": "OpenRouter 不接受此代码。请重新登录。",
+  "3b93e2367d454a12": "来自 OpenRouter 的代码",
+  "f7fb3d2fbe739eec": "完成",
+  "efe494823426a7f9": "重新登录",
+  "fa06965dfd9ea0d0": "使用 OpenRouter 登录",
+  "afbadb4e8f9cf280": "在 OpenRouter 上完成登录，然后回到这里。",
+  "394673f8222519ae": "或粘贴 API 密钥",
   "27466aeeff56956a": ["更新 ", ["environment"], "？"],
   "c3e3275eb18a9258": [
     "安装 ",
@@ -10604,6 +11179,88 @@
   "29ae57a173db626e": "尚无更新的版本。",
   "4e75e24839ff0af8": ["从项目中移除 ", ["name"]],
   "37e80263a4e725ab": "移除",
+  "e26f668651d90a25": "无法加载语音模型。请检查环境连接和语音服务器设置。",
+  "d36051f565e7adbe": "无法下载模型。请检查环境的连接和磁盘空间。",
+  "0a75e07822f0a9dc": "无法更改模型。请重试。",
+  "60558c23fb38674e": [
+    ["environment"],
+    " 没有 ",
+    ["company"],
+    " API 密钥。请在“语音 API 密钥”中添加。"
+  ],
+  "51193c00b6c7443c": "此环境",
+  "8bdac2b9db9ce1c8": [
+    ["environment"],
+    " 没有 ",
+    ["company"],
+    " API 密钥。请让该环境的管理员添加一个。"
+  ],
+  "06b1ecea7b15828d": ["使用 ", ["name"], " 朗读回复？"],
+  "df21c22cb39ef294": [
+    "你播放的回复会通过 ",
+    ["environment"],
+    " 发送到 ",
+    ["company"],
+    "，费用计入其 API 密钥。该密钥与听写共用。"
+  ],
+  "2c4482a559531ded": "无法移除 API 密钥。",
+  "086ef2384b10a2f5": "托管提供商会通过所选环境接收回复文本，按 API 计费，并与听写共用密钥。本地模型在该环境上运行。离开对话后播放会停止。",
+  "261386581f512a13": "语音提供商",
+  "38a217dd7e45602f": "不可用的环境",
+  "dae732e30148d98c": "关闭",
+  "16686b85fec51704": "系统语音",
+  "1b2183fa95a0b204": ["通过 ", ["environment"], " 使用 ", ["provider"]],
+  "53e6bb4bce806746": "不可用的环境",
+  "b4ce3aedbbaf7da7": "模型",
+  "0bd010593ad7eac7": "选择模型",
+  "19e2a9ff13a49122": "语音",
+  "3a00471c7a24c9ca": "默认",
+  "b971c34c2a6001c1": "语速",
+  "ba2f91d150210d07": "后台播放",
+  "06159fe223ae0433": "跳过代码块",
+  "95be9183d2878d55": "停止试听",
+  "92d17671e6a4dff8": "播放试听",
+  "31cf3be3ce7da177": "This is T2 Code. Your agent’s response is ready to read aloud.",
+  "8ed56457c94b3078": "在所选环境上运行，朗读回复时文本不会离开该环境。",
+  "635dac88b4f0e978": ["取消 ", ["name"], " 下载"],
+  "f3df412f1662e110": ["已下载 ", ["percent"], "%"],
+  "693ea2b78c273b2a": "已安装",
+  "61a3d1ef248832b0": ["下载 ", ["name"]],
+  "71c234bec79ffadf": "逐词同步",
+  "3c7e71927fd34fac": "精确跟随朗读的每个词，并从你选择的词直接开始朗读。没有它时，高亮位置为估算。该模型仅限非商业用途。",
+  "6824eba4ad58e35a": "取消下载逐词同步模型",
+  "6914a3bab90407f8": "删除逐词同步模型",
+  "b505803356e13d70": "下载逐词同步模型",
+  "c35628263e6e2ba7": "语音 API 密钥",
+  "c44bc64b55144f60": "留空则继续使用已为听写保存的密钥。",
+  "1aa522c85e766100": "朗读 API 密钥",
+  "c15ce71d3ff93003": "无法保存 API 密钥。",
+  "0f1e41a02b11074e": "移除共享 API 密钥",
+  "822380c2ff0a8309": ["移除 ", ["company"], " 密钥？"],
+  "2f23198e53411826": [
+    "在 ",
+    ["environment"],
+    " 上使用 ",
+    ["company"],
+    " 听写或朗读的所有人都将无法继续使用。"
+  ],
+  "3676d2dcea905d5c": "在环境上",
+  "b41f90384de12038": ["通过 ", ["environment"], " 使用云端"],
+  "5022f68899d7f68b": "搜索语音模型",
+  "191adbb054026bc0": "朗读声音",
+  "95392c8b9041ca83": "默认声音",
+  "97f5396b2104de65": "搜索声音",
+  "419f24b0e03a8fc0": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["显示全部 ", ["count"], " 个声音"]
+      }
+    ]
+  ],
+  "172bd168010e1783": "没有匹配的语音模型。",
+  "15cf1e5f6faf65ee": "没有匹配的声音。",
   "fb3e47fd490abb12": "清除会话搜索",
   "73c444d8a301d049": "请先打开定时任务表单。",
   "82d19e72f239570e": "没有匹配的会话",
@@ -10664,6 +11321,18 @@
     " 管理"
   ],
   "d3284a7eb4a66f1b": "在环境所在机器上更新此提供方。",
+  "a56b8bc9489da15d": "Duplicate environment name",
+  "049dd21a93aa66f5": [
+    "Another environment is already named \"",
+    ["nextLabel"],
+    "\". Use this name for both environments?"
+  ],
+  "1bcd312a6107d62c": "Use Name",
+  "e5998552f8cae195": "Could not rename environment",
+  "0c9fa533fbec7526": "The environment name was not saved.",
+  "42e1eb02d155dd16": "Environment name",
+  "811fe13df73cd6fd": "Clear the name to use the environment's machine name.",
+  "d15d4ce9981708e9": "Cancel",
   "c44d11fba59128ae": [
     "长按发送按钮可对单条消息使用另一选项。使用硬件键盘时，发送时按住 ",
     {
@@ -10742,6 +11411,8 @@
     "。"
   ],
   "b10ae6065e6c2f3f": "此平台不可用",
+  "551c7a2e98124f2a": "Pages",
+  "41f15351cf357553": "Spaces",
   "2c4a1f91841daf05": "同一会话，同一对话",
   "f6073c3a3b8a7b7a": "同一会话，全新上下文",
   "767c5d67fe1a1da5": [["label"], "，", ["value"]],
@@ -10764,6 +11435,7 @@
   "79d270b92d8840c2": "将 URL 复制到剪贴板",
   "a856c8aadc52ce1a": "此项目中没有任务。",
   "381a989d1c911bf6": ["编辑 ", ["title"]],
+  "6a2ae3bf04f64914": [["schedule"], " · ", ["outcome"]],
   "8dcb8bfee463ca18": [
     "筛选条件 ",
     {
@@ -10812,7 +11484,6 @@
   "c47dc3908b63dd1e": "换行至两行",
   "e829707b333ba513": [["item"], " 显示方式"],
   "7eb7d22f232d5a47": ["隐藏", ["item"]],
-  "51193c00b6c7443c": "此环境",
   "8fad9df87dfc16db": "搜索模型或语言",
   "840f960ceb691cbb": "关闭转写模型",
   "0a70d902051d79b2": "清除模型搜索",
@@ -10840,9 +11511,13 @@
   "1c86fec6cd534e04": ["将 ", ["item"], " 后移"],
   "7a9aecbb0df4bf6b": ["将", ["item"], "移到", ["line"]],
   "2c1b72057929c0eb": ["移除", ["item"]],
+  "16dc23b38286d7a8": "Legacy",
+  "dd0fa7cc18f73baf": "Plan Mode",
+  "1bccb0de253434b9": "Opt into retired interfaces kept for compatibility. Plan Mode restores the Build/Plan control; otherwise every task runs in Build mode.",
   "c8c52fccfab3ed12": "不活跃天数",
   "bd1801b4c1402c9f": "自动搞定默认值不一致",
   "a39859173ceced06": "将正在执行和监控的会话收起到“运行中”分组。需要你处理时，它们会回到列表顶部。开启后，活跃会话按时间排序，且无法移动。",
+  "b4b18b8b4df542ff": "Reports go to the T2 team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
   "dd96626316161779": ["下载 ", ["model"], "？"],
   "99efdf5c165f63db": [["environment"], " 将下载 ", ["size"], " 并将其用作转写模型。"],
   "75aebd806f505fd2": "无法下载模型",
@@ -10876,6 +11551,8 @@
   "ac6e291d0364e865": ["无法检查版本（", ["status"], "）。请重试。"],
   "fd5639b545281ae6": "无法检查更新。",
   "caa740edef55246a": "检查更新超时。请重试。",
+  "f5147abc4ffedb20": "Could not send",
+  "a55966a03b7fe7a3": "Sending now",
   "843add799b088347": "字号",
   "96cc94129a2d07b1": "代码",
   "6478d64cbee44450": "差异",
@@ -10943,1899 +11620,6 @@
   "349238065faa8a28": ["无法确定“", ["name"], "”的大小。"],
   "bcf3678c7b69f65d": "有一个共享项不是受支持的图片。",
   "605b0c558dad1c54": ["“", ["name"], "”不是受支持的图片类型。"],
-  "06714781700eb884": "正在查看终端输出。",
-  "a2921f05005996dc": "原生终端不可用。正在使用文本回退模式。",
-  "44cf6b259a833938": "打开终端以启动 shell。",
-  "ea129bd569aedf8f": "输入内容并按回车",
-  "6a76da9d92da023f": ["第 ", ["number"], " 行：", ["line"]],
-  "90de47fa94f44b62": "轻点第一行和最后一行以选择范围。",
-  "59d1d5892fa0fffc": "请选择更少的行以符合上下文限制。",
-  "35deec95da214069": "正在打开终端…",
-  "31a015355ca74dc7": "会话不可用",
-  "06f2a471c549be90": "此终端路由需要一个活跃的会话和工作区。",
-  "92f2abd803e5398b": "附加输出",
-  "1f0617ea7c1c6041": "附加可见输出",
-  "d8253f319a36de54": "ChatGPT token 共享已启用",
-  "38686ba99bc82e59": "ChatGPT 共享已开启",
-  "7aa72bb35c3ece19": "符合条件的用量使用你的 ChatGPT 套餐。额度设置和限制在 ChatGPT 中管理。",
-  "bb5a5ea74c0d66a4": "这个 ChatGPT 连接不支持快速和极速模式。如需使用账户支持的速度选项，请改用现有的 Codex CLI 登录。",
-  "5c0eb4217bb673bd": "正在使用 ChatGPT 套餐",
-  "6df4c22a9ae17336": "管理用量",
-  "a78c8455ab1af621": "无法提交审批决定。",
-  "9230d94c079eb365": [
-    "来自 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 的批准"
-  ],
-  "43c5fbd02c6f330a": "收起",
-  "918cd5477d0c0e9b": "显示完整消息",
-  "4be158f9c86c2b99": "没有匹配的提及。",
-  "9202658afc17a39b": "未找到技能。",
-  "4381c94345c4140e": "没有匹配的命令。",
-  "3a850760ba5ca0fb": "无结果。",
-  "eb14f029220a1981": "关闭错误",
-  "faa445c38ffaeb3f": "关闭反馈提示",
-  "916d94493a523a44": "取消编辑排队消息",
-  "b2ec7dff2dde1179": "正在编辑排队消息",
-  "3cf5edff32d8b019": "关闭用量限制",
-  "3b83ac2c1d6ca9ae": "用量限制",
-  "bf0454a93bc145ac": "请选择将来的日期和时间。",
-  "77c421d90fa5745b": "稍后处理模式",
-  "66f7a4348b77956c": "时长数值",
-  "409315b93a11c682": "时长单位",
-  "5b5b588ee3da3387": "取消自定义稍后处理",
-  "0ced932c4cb4e668": ["选择环境，", ["label"], "，离线"],
-  "bfb9a8421ee70d25": ["选择环境，", ["label"], "，已连接"],
-  "df5fdc7a4d8c2be3": [
-    "位于 ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "cd33167e7c49cac0": "此操作需要已保存的会话。",
-  "bd011a70a5d3a000": "无法拉取",
-  "bddfc683c21e1362": "只有这些内容会从你的机器发送出去。轻点“发送”前，不会发送任何内容。",
-  "bf19826f81484328": "包含对话",
-  "ddb7e6f8ce99e657": "只有能在这台机器上运行智能体的人，才能发送或拒绝这份报告。",
-  "47d48991411b7be7": "保留当前上下文",
-  "c3b53d05717c10dd": "版本控制",
-  "f857fb59247dda45": "将此会话移动到另一台机器？",
-  "6b2743e5e1d65c18": "只有能在这台机器上运行智能体的人，才能移动此会话或拒绝。",
-  "8ecb601325fea12b": ["打开 ", ["title"]],
-  "d9209e3f3cade31a": ["重新加载 ", ["title"]],
-  "12f0890f800baa7a": "页面不可用",
-  "481373fbd4042755": "只有在这里拥有访问管理权限的连接才能处理此请求。",
-  "a5df4321e1820773": "之后，此处的智能体可以在那里启动会话、发送消息并等待会话。它会显示在该机器“共享与访问”的“已授权客户端”下，可在那里撤销。",
-  "9cab5bd6475291cf": "请核对此地址",
-  "03ce9bea5f88ddbd": "此应用无法确认它是你的机器之一。你粘贴的配对码会发送到那里。",
-  "890d9af4a3637219": [
-    "此应用没有可供其他机器访问的 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 地址。请输入其 https 或 Tailscale 地址。"
-  ],
-  "b45e9badadee2740": [
-    "此环境已关联到 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "。智能体可以直接使用该关联；请在“设置 → 环境”中更改其访问权限。"
-  ],
-  "e8235ebb43ad7228": "在某台机器上创建链接：设置 → 共享与访问 → 已授权的客户端 → 创建链接，然后在此处粘贴配对码。",
-  "328711cef53afae8": [
-    "在 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 上创建链接：设置 → 共享与访问 → 已授权的客户端 → 创建链接，然后在此处粘贴配对码。"
-  ],
-  "f4df93b2da86737f": "此处的智能体在那里获得的权限同样不会超过它在此处的模式。它在那里启动的会话无法更改该环境自身的会话、项目或设置。",
-  "b82fac2740308147": [
-    [
-      "term",
-      "select",
-      {
-        "cr": ["change request ", ["number"], "，", ["title"]],
-        "mr": ["MR ", ["number"], "，", ["title"]],
-        "other": ["PR ", ["number"], "，", ["title"]]
-      }
-    ]
-  ],
-  "ea7d559887bee188": "正在等待主机状态",
-  "f6251d539d81d4bb": ["与 ", ["branch"], " 冲突"],
-  "80cef7d8c9f3f8c4": "存在冲突",
-  "521e5094ccf2b3e2": [
-    [
-      "size",
-      "plural",
-      {
-        "other": [["size"], " 层堆叠"]
-      }
-    ]
-  ],
-  "9f88f92f3dc304d1": "关注中",
-  "97210a58e2dd7845": "长按以执行操作。",
-  "d9154846aa52a7cf": [
-    [
-      "term",
-      "select",
-      {
-        "cr": "无法打开 change request",
-        "mr": "无法打开 MR",
-        "other": "无法打开 PR"
-      }
-    ]
-  ],
-  "308ad1255ec17a7e": [
-    [
-      "term",
-      "select",
-      {
-        "cr": "无法打开该 change request。",
-        "mr": "无法打开该 merge request。",
-        "other": "无法打开该 pull request。"
-      }
-    ]
-  ],
-  "5d3da5cb08b16c80": ["无法加载输出：", ["error"]],
-  "e9f53146af220eef": "连接以进行交互",
-  "46825d7858411a48": ["无法从此设备访问 ", ["label"]],
-  "0014ce0aaf1bd68a": "只读",
-  "048b8a737af895ac": "此会话中还没有内容。",
-  "d148218513d9950a": "请加入它所在的网络（例如其 Tailscale 网络），然后重试。你仍可在此继续阅读。",
-  "182f9f0359f6e72d": [["denial"], " 切换此会话的模式以继续。"],
-  "15fbf832826c8bb5": ["切换到 ", ["mode"]],
-  "191fbce0f977ee6b": "应用",
-  "bdbb9f9945e2b8cf": "退出全屏",
-  "d3a4862f72c90c1e": "无法显示此应用。",
-  "993cd6be4bbfd191": [["server"], " 应用"],
-  "e9c0acfbae2d8a4e": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 应用已全屏打开"
-  ],
-  "dfc9e11501adf0a2": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 应用已关闭"
-  ],
-  "7989f0baf0758d24": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 应用需要此环境中有更新的 ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " 服务器。请更新服务器后再使用。"
-  ],
-  "d71d9f0421ae5254": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 应用离开了其页面，已被停止"
-  ],
-  "453dc3b2f0e25df0": [
-    "无法加载 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 应用"
-  ],
-  "22061afc7cad5f74": "浏览器打开的页面地址",
-  "8aecbd38f1facf71": "请在浏览器中批准访问。之后浏览器会打开一个可能无法加载的页面：复制该页面的地址并粘贴到这里。",
-  "4740c38b2edd194d": "只读。这些子智能体无法接收消息。",
-  "5a0125dd9241cdec": "加载中…",
-  "292cccd1075abd6e": "提供方没有记录这次调用启动了哪些子智能体。",
-  "9c1ae7fa9c9b2d0d": "更早的步骤未显示。",
-  "19074843c7d134dc": "暂无记录。",
-  "49c9b8a07b7e7cf2": ["隐藏 ", ["title"], " 的连接详情"],
-  "c13537d20c3ff6a9": ["显示 ", ["title"], " 的连接详情"],
-  "dd4665158847ac53": "清除分支搜索",
-  "7428cee66ea1309a": [
-    "下次重新连接时间：",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "bfa67bf6b0dd1bdf": "正在切换分支...",
-  "2bc2042ad0d9099f": "附加的会话不可用",
-  "e0739762afd0b0ff": [
-    "“",
-    ["title"],
-    "”位于另一台机器上。请切换回其所在机器，或将其从草稿中移除。"
-  ],
-  "53224e9bbdc3dd86": [
-    "“",
-    ["title"],
-    "”位于另一台机器上。请切换回 ",
-    ["owner"],
-    "，或将其从草稿中移除。"
-  ],
-  "355c1fda8a1cc178": "无法将任务排队",
-  "5ed58f4bd714f5b2": "无法将任务保存到发件箱。",
-  "e5a6480346fec1d3": "创建工作树前请先选择基础分支。",
-  "b36dbdd5a03a16ad": "请等待共享内容导入完成。",
-  "e6c73e602ae27cbf": "打开项目选择器",
-  "55c1f1fbda09abfe": ["项目：", ["project"]],
-  "38b8880647a409b9": "切换到新工作树",
-  "7c5f3c52380bc996": "切换到当前工作副本",
-  "53d01f19a9e8e793": "选择新工作树包含的仓库",
-  "720e66619feea1db": ["新工作树中的仓库：", ["selection"]],
-  "d9c09b63603efb6d": ["基础分支：", ["branch"]],
-  "cfda2965d282afc2": ["分支：", ["branch"]],
-  "64338d507e708bef": "共享内容已不在收件箱中。你可以继续编辑此任务草稿。",
-  "c5b11890aa7f406f": "我们来做些什么？",
-  "94b99087ba8d4d56": "每个仓库从各自的默认分支开始",
-  "f684dce99bd1181e": [
-    "你的草稿已保存在此设备上。",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 没有可用的模型。请在那里安装或登录一个提供方以选择模型。"
-  ],
-  "3a3930717d8d73b4": "你的草稿已保存在此设备上。连接到一个环境以选择其首个模型。",
-  "8110118e77641eb1": "创建任务前请先添加一个环境。",
-  "bcac0eb9a240997a": "正在从已保存的环境加载项目。",
-  "ead55509946ea5e7": "为你分享的内容选择项目",
-  "993aae06fd910ae5": "为你分享的图片选择项目",
-  "220234895929e582": "为你分享的文件选择项目",
-  "2be7f1602b4bb46c": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["为你分享的 ", ["count"], " 张图片选择项目"]
-      }
-    ]
-  ],
-  "02fa63f2f6e7a6ab": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["为你分享的 ", ["count"], " 个文件选择项目"]
-      }
-    ]
-  ],
-  "1543e498e4ea156e": "开始任务",
-  "c8167d85aa7c6334": "无法更改项目",
-  "37f13f7bf80e0cb6": "无法更新共享内容的占用状态。",
-  "65981672e5826f72": "无法加载已保存的草稿。请重试。",
-  "cf13d3cec58613fb": "无项目",
-  "f2114d3e53c54952": "不使用项目开始任务",
-  "7299e21472c048ce": "没有匹配的项目",
-  "d99c1065f27bc4be": "请尝试其他项目名称或工作区路径。",
-  "3554fbab5a8480ce": "需要批准",
-  "a5060e6a344b5097": "此请求的提供方进程已不可用。请中断或重新启动运行以继续。",
-  "72eea7fa7943b0d7": "此连接无法响应批准请求。",
-  "87b0fa38f9b4a6f9": "停止",
-  "6f4adb92c63e4dd7": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["展开用户输入，", ["count"], " 个问题"]
-      }
-    ]
-  ],
-  "14e81fc5c0d311d9": "折叠用户输入",
-  "4a498d0b15b91d52": "需要用户输入",
-  "c13b0dcd28ab3056": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "other": [
-          {
-            "i": 2,
-            "v": "v"
-          },
-          " 个问题"
-        ]
-      },
-      "t": "p"
-    }
-  },
-  "a5ab121035166e53": "填写待回答的问题",
-  "545e67cafc32dc6b": "此连接无法提交答案。",
-  "24072b0c95f5549b": [
-    "正在克隆 ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "640735abeed14519": "复制计划",
-  "5775e5e751d0b204": "输入相对于会话工作区的路径。该路径下已有的文件将被替换。",
-  "a4c719dc1000e7a4": [
-    ["modelDescription"],
-    " 子智能体，",
-    ["statusLabel"],
-    "。它独立运行，无法接收消息。"
-  ],
-  "438a7cae358e3219": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · 独立运行"
-  ],
-  "3c7d6219554ab7dc": "附件过多。",
-  "7a107d22578ec4fd": [["source"], " 中的 ", ["label"], " 引用"],
-  "6de8e51516a62beb": ["正在停止工作流 ", ["label"]],
-  "008cfd4cecc13fd4": ["停止工作流 ", ["label"]],
-  "c601a451642efad7": ["正在停止智能体 ", ["label"]],
-  "30fce0881e60f363": ["停止智能体 ", ["label"]],
-  "721cb639ea5ceb9c": "由提供方管理的智能体。其工作会显示在对话记录中。",
-  "80c7d5ba3fa1bc47": "打开此智能体的会话",
-  "1d6d80b2f96bbc4e": ["以只读方式打开此代理在 ", ["label"], " 上的会话"],
-  "4c0433f2ec281a32": "此轮次中没有智能体。",
-  "9f8dd2a1ed8088ef": ["重新排序 ", ["title"]],
-  "dc00611d101531f3": "“上移”和“下移”在此分区内重新排序。其他操作会在分区之间移动。",
-  "667bf02685203ecc": "关闭整理会话",
-  "7f26d39b2e4645a9": "加载中",
-  "b655b62eded46c1a": "无法加载更早的会话，点击重试",
-  "aa485acaeb072b16": "拖动会话可调整顺序、置顶或标为已搞定。松开时保存更改。",
-  "f23bdd9e60895d3b": ["打开子智能体 ", ["label"]],
-  "c3ae82e703d6e80b": "后台没有正在运行的内容。",
-  "67fcf7c0cfe9aba4": "用量限制不可用",
-  "a4e5eb542d6e1711": "正在附加粘贴的文本",
-  "84f52e0e6608a31c": ["下次发送将保留全部 ", ["tokens"], " token 的历史"],
-  "1c9e3260a1638d53": ["下次发送会先压缩 ", ["tokens"], " token 的历史"],
-  "efecdbff3e0124d7": "先压缩",
-  "7ad36fe589384935": "保留完整历史",
-  "7761fa9716fb211b": "粘贴的文字对这条消息来说太长了",
-  "9b670a4e1fb62e4a": "请删除部分文字或附件后再粘贴。",
-  "3731005840e1f431": "停止智能体",
-  "80391d61ed9e0839": "继续会话",
-  "c19358bac32e58e8": "此连接无法控制此任务。你仍可编辑草稿。",
-  "9c285087ff3b7120": "编辑任务",
-  "2269639b96d04225": "无法启动任务",
-  "63163a401eaea6cc": "你的提示词已保留在项目草稿中。",
-  "ad38faa02e661207": "这一轮已停止，智能体仍在关闭中",
-  "2340ea100bf80a50": "这一轮已停止，但智能体进程仍在运行",
-  "411fb2e2b165a38c": [
-    [
-      "count",
-      "plural",
-      {
-        "=0": "它被其他正在工作的会话共用。停止那些会话即可释放。",
-        "other": ["它被 ", ["count"], " 个正在工作的会话共用。停止那些会话即可释放。"]
-      }
-    ]
-  ],
-  "4ae5ac137a95b084": "无法更新目标",
-  "8464aaadfb90bbfd": "停止后台工作",
-  "21e816caa15266ba": "稍后处理",
-  "c92b6506debbe40f": ["稍后处理，还剩 ", ["time"]],
-  "26eefc67379c4b39": "已搞定",
-  "a94e98bb5f6ae323": "已回到收件箱",
-  "4a837115df4980bb": "正在唤醒…",
-  "6f1c7414253a4eeb": "正在恢复会话…",
-  "172c38e93cdcebc6": "正在关闭...",
-  "f65f3bee24798a3c": "未响应停止",
-  "5274e0fdc6fa45c5": "正在停止…",
-  "382039fd6af12147": "正在强制停止…",
-  "a1af3dde46a1f1f9": "强制停止智能体",
-  "53fefcb6e5f1ac2f": "它没有响应停止。强制停止会结束本轮次并终止智能体的进程，除非有其他工作中的会话共用这些进程。",
-  "00a81a460be9ba18": ["打开来自 ", ["title"], " 的批准请求"],
-  "dbfac68a98ec122a": ["打开来自 ", ["title"], " 的问题"],
-  "3f4ff0cbfbaa6f2b": "恢复目标",
-  "38333eaa6421616f": "清除目标",
-  "b502327429c3d723": "批准反馈",
-  "95954cda3130bded": "发送审批反馈时请不要带附件或额外上下文。",
-  "3dc87739c7bec663": "无法编辑消息",
-  "2d70e3b344c65591": "无法显示对话",
-  "3931dd33281646aa": "正在启动任务…",
-  "1e4799a24780496c": "复制提示词链接",
-  "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " token"],
-  "a2195e7a986c1341": "待发送",
-  "c2cd1abeed1da46d": "上下文压缩",
-  "c37f986818531665": "编辑待发送消息",
-  "de5331276861cb54": "复制消息",
-  "afe99176d9110617": "从这条回复分叉",
-  "5280dada1f877583": "分享回复",
-  "da64789fe051c23a": "文件",
-  "bd1803359fc85c16": "无法打开附件。",
-  "61a3d1ef248832b0": ["下载 ", ["name"]],
-  "3b3e92c2b7d50036": "使用模板",
-  "e67d305ddecc3b56": ["使用 ", ["name"], " 模板"],
-  "de47f523169f904e": "选择引用来源",
-  "5d8e9eaa0b66771c": "这段文字出现了多次。请选择你选中的那一段。",
-  "24c1aec317862a40": ["第 ", ["index"], " 处，共 ", ["count"], " 处"],
-  "38b9653646d9f760": [["label"], "：", ["summary"]],
-  "852568b9d5341ccc": "轻点两下以隐藏消息。",
-  "b78b10cdc142d34b": "轻点两下以显示消息。",
-  "ea335a9d9bd63e36": ["自动化：", ["summary"]],
-  "1594d4e86e1d316e": "轻点两下以隐藏提示词。",
-  "11758500a6495dbb": "轻点两下以显示提示词。",
-  "bb39394924cd6ba0": "无法加载工作内容。轻点以重试。",
-  "513d92d3dc60aff7": "上下文不可用",
-  "1ce4bd0145cb2a26": "打开上下文",
-  "342f4795811eaf33": "复制上下文",
-  "4409a0724b5312d6": "无法复制上下文",
-  "980ec2f26bf88a09": "请尝试重新复制此上下文。",
-  "0cd2f28e806054ac": "复制技能",
-  "173bb3a942561a0e": "全新上下文",
-  "e068ab7312d3a55a": "上下文交接待处理",
-  "0eacc25529bfcee6": "正在加载跳过的活动…",
-  "b305d7ec9afe74c5": "加载跳过的活动",
-  "ded43a280aed9f20": "打开会话",
-  "5097fdc4275cdf52": "自动化",
-  "7635dd64bbbe10ec": "打开自动化",
-  "36e611becc48c0fc": "没有项目脚本",
-  "e4cc0c9d2dab4b7a": "此项目尚无已保存的脚本",
-  "ff14af278ec777a8": ["关闭来自 ", ["guestName"], " 的消息"],
-  "8f08cbfce09b2162": ["发送来自 ", ["guestName"], " 的消息"],
-  "fc276e57fc0e5c99": "无法分享链接",
-  "3e1fb0fa426dd629": "请改为复制链接。",
-  "c0a91279ab9b7a3e": "请发送给一个人。链接仅限使用一次，并在 24 小时后过期。",
-  "356ec2ce33231586": "访客看到的会话与你看到的相同，包括命令输出和代理的推理过程。他们发送的每条消息都会等待你处理。",
-  "11bb30071c8d00e4": "链接仅限使用一次，并在 24 小时后过期。",
-  "f174b5d3c91658f9": "会话会连同对话和代码一起移动，包括尚未推送的提交和未提交的更改。此副本将变为只读。",
-  "a87c05459518cd4a": "此设备上还有一条消息等待发送。请先发送或丢弃它。",
-  "7fa8a4d836b4d075": "这台机器没有已关联的机器。请在桌面端或网页端的设置中关联一台。",
-  "195408eb265c7db4": "关闭文件",
-  "895fa5806e9d7771": ["音频 · ", ["size"]],
-  "b25c8e5689b78802": "音频",
-  "86fd51626c947328": "暂停音频",
-  "8f9d7e25b9257659": "重试音频",
-  "7304ce075cc49112": "播放音频",
-  "470e06009bb38fb8": "不可用 · 轻点播放以重试",
-  "b3aaece85b792759": "Markdown 图片",
-  "280c97ea2a4db41e": "正在加载图片…",
-  "ed052a9db03205a9": [["appName"], "，会话"],
-  "5576fbfe6ee82d77": "正在加载会话…",
-  "234faf7d865dd9e7": "无法搜索会话消息",
-  "de4527462589ccca": [["project"], " 中没有会话"],
-  "660cc8dae49b790d": "无法发送排队消息",
-  "5d10a3131a8d5949": "自动化",
-  "4fb2612d7b539d95": "无法恢复队列",
-  "88fd7892a67d9bac": "在输入框中打开此消息进行编辑",
-  "b5e9dcc6e500bf20": ["立即发送，排队消息 ", ["number"]],
-  "2ef0a0cae25e2ffd": "队列已暂停",
-  "62180f6d3648fd2f": "此队列中没有等待的消息。",
-  "d506b798402041ab": "立即发送",
-  "93588122692ad0be": "正在打开会话…",
-  "9950fe1527269349": "未添加环境",
-  "1ff116090cdf42cb": "添加后即可打开此会话。",
-  "8f8642c009bcb299": [["environment"], " 已关闭"],
-  "59663bc2895bd020": "未找到会话",
-  "25d88defe97b83fd": "开启后即可打开此会话。",
-  "c7e754bdace59255": ["它可能已被删除，或不在 ", ["environment"], " 上。"],
-  "3736b4f57bef5d72": "开启",
-  "867fcf71df86d4e0": ["正在连接到 ", ["environment"]],
-  "004a7c346792b455": ["无法连接到 ", ["environment"]],
-  "b0ef7fe4b1bf4c1d": "连接成功后将打开该会话。",
-  "4f612bf1873cfdc6": "正在重试…",
-  "4e7c2a355bae7758": [["title"], " 的子智能体"],
-  "6dc6e15aee107fc5": ["来自 ", ["origin"]],
-  "41205c2f80ac7c09": "无法继续会话",
-  "d775066d1e25943a": "无法恢复草稿",
-  "d034ec1ac1e1d7ae": "已隐藏",
-  "d4c37d2d4ca7393d": "不可用",
-  "ec8d146a2c411dc1": ["显示模型：", ["provider"], "，", ["model"]],
-  "b574088365d63a31": ["隐藏模型：", ["provider"], "，", ["model"]],
-  "228a4d50a9bcd113": ["从收藏中移除：", ["provider"], "，", ["model"]],
-  "aa1e4aeb8bc13a5c": ["添加到收藏：", ["provider"], "，", ["model"]],
-  "fefa1d0b02f85541": [
-    ["provider"],
-    "，",
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 个模型"]
-      }
-    ]
-  ],
-  "de533f3b7a625f7b": "模型不可用",
-  "a7a253c5faa4cd0d": "请在网页端或桌面端设置此提供方，或选择其他模型。",
-  "eb063890f20c2cbb": "目录",
-  "a146ee1d9ef69ff7": "管理隐藏的模型",
-  "645c4ef157beeaf7": "无法刷新模型",
-  "8f650c2c0ab967fd": "推理由提示词控制",
-  "0492d000917ad57f": "你的提示词中包含“ultrathink”。删除它才能修改这个选项。",
-  "cd31d4062208981f": "所有提供方",
-  "fd0e3dabf28f6c06": "会话设置",
-  "92482884b20a2264": "取消会话设置",
-  "686ff5c5493e3e5b": "模型筛选",
-  "056a7d2d40da10d3": "仅收藏",
-  "c1899370994a56c8": "提供方",
-  "3810eda57e4cf9bb": "显示旧版模型",
-  "6981a79a41fb2188": "保存",
-  "58ca2fa0558f5710": "完成",
-  "44e006e05711cd76": "选项",
-  "7e1628e78b2e4870": "选项",
-  "33b3a991b631fde5": ["打开侧聊 ", ["title"]],
-  "fb66d39aaa1fec32": ["打开侧聊 ", ["title"], "，需要批准"],
-  "3ed6c4abd72e6b31": ["打开侧聊 ", ["title"], "，需要输入"],
-  "0393de22f4c75ab3": "侧聊",
-  "7f2677966de2725a": [["label"], " 工作流，", ["status"]],
-  "f59949f88261d67a": "折叠工作流",
-  "b176915355b94aa1": "打开当前阶段",
-  "c61cc5c2f6e0f609": [
-    ["title"],
-    " 阶段，",
-    [
-      "tone",
-      "select",
-      {
-        "completed": "已完成",
-        "failed": "失败",
-        "other": "已排队",
-        "stopped": "已停止",
-        "working": "运行中"
-      }
-    ],
-    "，已完成 ",
-    ["count"],
-    " 个"
-  ],
-  "214c1d6ba0c990d9": [
-    ["title"],
-    " 阶段，",
-    [
-      "tone",
-      "select",
-      {
-        "completed": "已完成",
-        "failed": "失败",
-        "other": "已排队",
-        "stopped": "已停止",
-        "working": "运行中"
-      }
-    ]
-  ],
-  "ad759f5617a56aad": "其会话尚不可用",
-  "2a61b633ec5035a5": "还没有智能体",
-  "0ee67c40e79362f8": "找不到工作区文件夹",
-  "2df76011417604dd": "此对话将在空文件夹中继续，对话记录会保留在这里。",
-  "9ed416604a3e6a5f": "对话记录会随对话保留，文件仍留在原文件夹中。",
-  "6837963e9a802a65": "当前文件夹",
-  "e3c5b4c1821c139f": "无法复制请求。请重试。",
-  "e2dd1df33d37f171": "已达到 ChatGPT 用量上限",
-  "10521545b6e92148": "所选项目不可用。请重新连接后重试。",
-  "d34728de093178e2": "服务器未报告此项目是否位于仓库根目录，因此无法安全地复用此工作树。请更新服务器或选择其他分支。",
-  "19884bc2089327b0": "此项目是仓库的子目录。请选择其他分支，或将仓库根目录添加为项目以复用此工作树。",
-  "3d99040e64e890ed": "显示完整的 Pi 状态",
-  "fb9c21fffbf9a7a4": ["打开智能体，", ["agents"]],
-  "da53e8b2e6b0f117": "打开此轮次的子智能体",
-  "f7868e6f4f77c279": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["打开队列，", ["count"], " 条消息"]
-      }
-    ]
-  ],
-  "ae8b77333f48483d": "打开排队消息，可立即发送、编辑或移除",
-  "17b875b68b15c9d7": "滚动到底部",
-  "0670e7f30dbecd48": "正在等待设备批准",
-  "54749e4dbf685fcb": "正在重新连接…",
-  "20973d6691a119af": "正在重试连接…",
-  "fc316c5cb7f4a88f": ["无法连接到 ", ["environmentLabel"], "：", ["connectionError"]],
-  "a30f05c0c2a88f23": ["无法连接到 ", ["environmentLabel"]],
-  "0e1985c09057bc8d": [["environmentLabel"], " 未连接"],
-  "62ded9fcbceb5b7b": [["name"], "（访客）"],
-  "e89422a28c0fd585": "共享内容已不在收件箱中。",
-  "b0a1dc7cdfcb3222": "仍在加载服务器的附件支持信息。",
-  "d8a3d4a23e206230": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["此草稿已达到附件数量上限，已跳过 ", ["count"], " 个共享文件。"]
-      }
-    ]
-  ],
-  "3156e97be5954f86": "当前工作树",
-  "f7f2709e6c390635": "无法切换机器",
-  "432b9348e3be0d06": "服务器无法准备分类。",
-  "d709f5b9ca38b7d9": "正在发送…",
-  "55122b5dbc32e6d1": "提供方发现失败。",
-  "346e42415ac6d374": "更早的输出未显示",
-  "fcbb0fb807f28ffe": "显示提供方账户",
-  "ee1504893044fff8": "最大化会话",
-  "97ef817cf428fd96": "关闭会话",
-  "d6b473a058bd2034": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 个工作中的会话"]
-      }
-    ]
-  ],
-  "ef26178bd63b5b75": "折叠工作中的会话。",
-  "59f956b4745a8a17": "展开工作中的会话。",
-  "e590a7ed65dffcee": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 个设为稍后处理的会话"]
-      }
-    ]
-  ],
-  "5ddd049321f44c54": "折叠设为稍后处理的会话。",
-  "bae3401c359f4e86": "展开设为稍后处理的会话。",
-  "9a70900ce98fb00e": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 个已搞定的会话"]
-      }
-    ]
-  ],
-  "212c7a5ff1b4dcb4": "折叠已搞定的会话。",
-  "09c38219cc596953": "展开已搞定的会话。",
-  "e7de49df44a55333": "放弃",
-  "4eee0e126aaba815": "忽略已唤醒通知",
-  "2901319785f41e37": ["丢弃 ", ["title"]],
-  "6ca37631ec036fbf": "在新任务输入框中打开草稿。向左滑动可丢弃。",
-  "2e185af8a72e4ed3": "环境重新连接后发送。打开任务进行编辑。向左滑动可删除。",
-  "acc03b4574ee55a1": "待同步",
-  "8006e6f0f5eca085": ["打开 issue ", ["key"]],
-  "aa39617918698ec0": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 个关联的 issue"]
-      }
-    ]
-  ],
-  "44cce1ae2a0c6181": "整理会话…",
-  "76381aba1fa60acd": "请尝试重新复制此会话。",
-  "3f2c947ba5cd21d9": "打开会话。向左滑动可归档。",
-  "efa198520bc8e843": "打开会话。向左滑动可执行归档和稍后处理操作。",
-  "5d62b7e79f946033": "打开会话。向左滑动可唤醒。",
-  "3f8eed427c97803b": "打开会话。向左滑动可执行唤醒和稍后处理操作。",
-  "3d487b1b50bfa8ae": "打开会话。向左滑动可恢复会话。",
-  "2dbe79234d049223": "打开会话。向左滑动可执行恢复会话和稍后处理操作。",
-  "612d4933262f05d8": "打开会话。向左滑动可将会话标为已搞定。",
-  "b24786c2d168ef2b": "打开会话。向左滑动可执行搞定和稍后处理操作。",
-  "898d04352debc06e": "打开会话",
-  "a94f4f487f873c7c": "草稿",
-  "79e1c2414afe8ab5": "重新连接后发送",
-  "b0ee53f27b5d15c8": ["在 ", ["branch"], " 分支新建会话"],
-  "e42976095384db57": [["label"], "，", ["summary"]],
-  "ae34c537dfc5679e": "由提供方管理的智能体",
-  "dcdf040dcbb09692": "重试准备工作区",
-  "63023e9894d35df8": [["summary"], "：", ["message"]],
-  "7d74a624fd65f8a2": "长按以复制。",
-  "8657b4fbc05cc08e": "验证 Google 账户",
-  "5bc8a1e94c73fec7": [["preview"], "，工具调用失败"],
-  "8c619cae0c6c6a08": [["preview"], "，已登录"],
-  "366f45c9a43941f7": "打开此智能体的会话。长按以复制。",
-  "ab6c733017464571": "打开登录。长按以复制。",
-  "27846e85774afe71": "轻点两下以隐藏完整详情。长按以复制。",
-  "cb17ac36a6e97019": "轻点两下以显示完整详情。长按以复制。",
-  "6d105eb6d0655ea7": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["轻点两下以隐藏 ", ["count"], " 个工具调用。"]
-      }
-    ]
-  ],
-  "fb555d221dba261b": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["轻点两下以显示 ", ["count"], " 个工具调用。"]
-      }
-    ]
-  ],
-  "e7588632064e0364": "已复制",
-  "83be7aade7ff6360": "已登录",
-  "ec21b232e0eacd4a": "登录",
-  "fb0dd04bced1d557": "收起",
-  "44ac2acedecb3119": "显示完整脚本",
-  "24eea689f67a94a3": "工作流已开始",
-  "bb2de4c542ba09b3": "此会话已被删除或不再可用。",
-  "9ec134e05179b9f0": "无法加载对话",
-  "26e3b5867302b070": "消息未缓存",
-  "c090d9a671e29ce6": "重新连接此环境以加载对话。",
-  "b93a0fc300745519": "无法同步消息",
-  "31bba4f1e8eedc76": "正在同步消息…",
-  "df4264a13829e7f0": "正在加载消息…",
-  "ed12ae36a17a12b7": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["再显示 ", ["count"], " 个已搞定的会话"]
-      }
-    ]
-  ],
-  "c28d4acb59f3bc45": "有待发送的排队消息",
-  "c222cb94d9e147e5": "正在重新生成标题",
-  "2dc9aa6d357cd5bd": "移除排队消息",
-  "8354df41546ca2a0": [
-    [
-      "term",
-      "select",
-      {
-        "cr": "粘贴 change request URL，或输入此会话仓库的 123 / #123。",
-        "mr": "粘贴 merge request URL，或输入此会话仓库的 123 / #123。",
-        "other": "粘贴 pull request URL，或输入此会话仓库的 123 / #123。"
-      }
-    ]
-  ],
-  "1e1ed38dd443dc18": [
-    [
-      "term",
-      "select",
-      {
-        "cr": "change request URL 或 #42",
-        "mr": "MR URL 或 #42",
-        "other": "PR URL 或 #42"
-      }
-    ]
-  ],
-  "5661986afecc9e5e": "引导 · 等待读取",
-  "270bc6ec122a3a2f": "引导消息将在正在运行的命令结束后由智能体读取",
-  "f79d0bbc0cdc88f6": "引导当前执行",
-  "ad7ed8b0d622f0f2": "引导了当前这一轮",
-  "90005ecaf617a07c": "原本在排队，随后改为引导当前这一轮",
-  "94e2249f07c5618b": "工作树设置详情",
-  "f4863adc6ba72b82": "设置脚本",
-  "573cc24c455d486e": ["后台设置仍在运行：", ["scriptName"], "。显示设置进度。"],
-  "6bbcee8617171c8e": [["label"], "。显示设置详情。"],
-  "daa8d4e15cd5e730": "取消工作树设置",
-  "7df53f0457a7d8fa": [["label"], "，", ["status"]],
-  "dccefaab6417df17": "设置脚本输出",
-  "b90e87f4b7125237": "详情",
-  "6f4b0e797341e214": "后台设置",
-  "96e3b0357ff09b65": ["请改为输入 ", ["command"], "。"],
-  "bd3eb121e41826a9": "无法加载草稿。",
-  "2fb50136186574af": "分类",
-  "ca910cc23088a216": "无法下载更新。",
-  "2c04f3c4fc32a199": "无法保存待处理状态。",
-  "e73066565ec617af": "已下载，但无法重启应用。",
-  "33ceaf55cd028504": "新版本已下载，将在你下次离开应用时自动安装。要立即安装吗？",
-  "e821adbeb7085e2f": "稍后",
-  "f6b7dae49b652100": "立即安装",
-  "6753deea17e91bf5": "ChatGPT 共享用量",
-  "6548d89073d94bb4": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "。请使用你连接的账户打开 ChatGPT。"
-  ],
-  "1f8486f9b5a75976": "无法保存用量访问设置",
-  "411d9136c9e0dae3": "显示智能体用量吗？",
-  "16d1331d666983ae": "你可以在网页版或桌面版的“设置”→“提供方”中为每个代理更改此项。",
-  "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
-  "a4620bf76d66be52": "允许",
-  "25c7d7571a5d3ccf": "不允许",
-  "ab1e5c251a7e98be": ["分段 ", ["index"], "，", ["account"], "，剩余 ", ["remaining"], "%"],
-  "10dd7f02db88e9bd": [
-    "分段 ",
-    ["index"],
-    "，",
-    ["account"],
-    "，剩余 ",
-    ["remaining"],
-    "%，窗口剩余 ",
-    ["timeLeft"],
-    "%"
-  ],
-  "94cdb67e3a37baf6": "显示账户详情",
-  "4dc2eff55b627972": [
-    "分段 ",
-    ["index"],
-    "，",
-    ["account"],
-    "，剩余 ",
-    ["remaining"],
-    "%，",
-    ["resetsIn"],
-    "，",
-    [
-      "credits",
-      "plural",
-      {
-        "other": ["已存有 ", ["credits"], " 个重置额度"]
-      }
-    ]
-  ],
-  "b25a746a5575150c": [
-    "分段 ",
-    ["index"],
-    "，",
-    ["account"],
-    "，剩余 ",
-    ["remaining"],
-    "%，",
-    ["resetsIn"]
-  ],
-  "c305b8ae86a6c84e": [
-    "分段 ",
-    ["index"],
-    "，",
-    ["account"],
-    "，剩余 ",
-    ["remaining"],
-    "%，",
-    [
-      "credits",
-      "plural",
-      {
-        "other": ["已存有 ", ["credits"], " 个重置额度"]
-      }
-    ]
-  ],
-  "d0fa717d49d42313": "隐藏账户邮箱",
-  "9028c87074e02483": "显示账户邮箱",
-  "15e5138588b1ae1d": [
-    "剩余",
-    " ",
-    {
-      "t": "Text",
-      "i": 1,
-      "c": [
-        {
-          "i": 2,
-          "v": "v"
-        },
-        "%"
-      ]
-    }
-  ],
-  "ef6f24ec951d5f6b": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 无法刷新限制。正在显示最近已知的值。"
-  ],
-  "726ece0c7139ce8a": "此账户已不再在所选环境上报告限制。",
-  "3ef5c308620f2dd2": [
-    "剩余 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "%"
-  ],
-  "1d5449700a1a967e": [
-    "重置",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "d0c561575b60fb4c": [
-    "均匀进度：此时应剩余 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "%"
-  ],
-  "f0dc6d49a7bbbd01": [
-    "恢复池的 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "%"
-  ],
-  "427c46cf712e8cb6": "重置额度",
-  "79846f578813afa9": "隐藏账户标签",
-  "405bf172f0f71621": "显示账户标签",
-  "fd121a8a212b5242": "此连接无法管理提供方账户。",
-  "808c9b0a602e6e89": "过去 24 小时",
-  "dffc5fdf9ef947ab": "过去 7 天",
-  "64b1023f84cd0e93": "过去 30 天",
-  "1517292c613e1db1": "过去 90 天",
-  "987fe73f83ddde4a": [["error"], " 正在显示已保存的总计。"],
-  "8307e928c5f662f2": "已断开连接 · 正在显示已保存的用量",
-  "9fbfd08266c021d7": "正在等待连接…",
-  "ee01a488c3181a26": "正在加载用量…",
-  "76e9afff0ee7238b": "正在更新用量…",
-  "ce252445ae0cc578": "用量已是最新",
-  "a271445be61b4592": "筛选用量环境",
-  "f1c45cccbcfd7a51": "每小时费用",
-  "68fe54fc4a6d82fb": "每小时处理的 token",
-  "49d64133cd934a93": "每天费用",
-  "0c581a229e4b9f18": "每天处理的 token",
-  "a9f93d88f46da966": ["占费用的 ", ["share"], " · ", ["tokens"], " token"],
-  "0bc681fd24f62161": [["tokens"], " token 写入缓存"],
-  "cf2ff8847f78cd79": ["无已知费率 · ", ["tokens"], " token"],
-  "6ae2efb2b48d3ff6": [
-    "在共享同一转写目录的环境间只计一次：",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "d1c32e217a2344a5": "正在扫描提供方对话记录…",
-  "49c4cd88ca4d260a": "此时间范围内没有活动。",
-  "a3edb5a4f8bb2dce": "关闭语音输入错误提示",
-  "e530f384a0d19632": "取消听写",
-  "f03e8cc5b9869a42": "完成听写",
-  "27462e1470f4846e": "正在准备语音输入",
-  "90a904efa41ed1d8": "打开麦克风设置",
-  "7b24d6356be51736": "开始听写",
-  "28e0e9951a3121ab": [["status"], "，正在听写到 ", ["destination"]],
-  "26fd3bee79115f93": "显示听写控件",
-  "c43ff42b3f7fabea": "隐藏听写控件",
-  "6cd19936ba9f9f89": "重试听写",
-  "136e886dfbe5951a": "录音器尚未就绪。请重试。",
-  "60fbd9ca94b40a70": [["title"], " 的理由"],
-  "5609160185fd6322": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "提问"
-  ],
-  "15cf3d003cde7ed7": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "需要填写理由。"
-  ],
-  "9de4e24c9273b496": "此连接可以查看运行，但无法回答。",
-  "de0fac3298075778": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    "开始"
-  ],
-  "4706e84535c91ec9": [
-    "你，",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "182751b6ee839a4a": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "回答"
-  ],
-  "9697d26849df3c8d": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "，",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
-  "f86e230035fbc5eb": "筛选 issue",
-  "34bb3200495d37ad": "筛选 PR",
-  "51e4c77f8ed218f0": [
-    [
-      "list",
-      "select",
-      {
-        "other": "无法应用 issue 视图",
-        "pullRequest": "无法应用 PR 视图"
-      }
-    ]
-  ],
-  "5e04eca857412078": "设备无法保存你的筛选条件。请重试。",
-  "faa750474945192c": [
-    [
-      "list",
-      "select",
-      {
-        "other": "无法保存 issue 视图",
-        "pullRequest": "无法保存 PR 视图"
-      }
-    ]
-  ],
-  "627b14be9aa10437": "设备无法保存你的视图。请重试。",
-  "2e6d340986340a5d": [["list"], "，切换列表"],
-  "90ad2e9842897efe": "会话",
-  "f90f0350d232b28f": "筛选会话",
-  "f1f93588e6aae8ba": "会话列表选项",
-  "ae2a38475f21d31b": "所有分区都已隐藏",
-  "2bd5ef6aa4afc5f4": "显示某个分区即可将其重新加入导航。",
-  "32dfb3ede9a2a65f": "编辑标签栏",
-  "abea4309fea8f0d0": "导航",
-  "a7d580b66c9dff55": [["product"], "，", ["title"]],
-  "d818bb7d6e141dec": "会话",
-  "266afba0a5935799": "PR",
-  "d25bb6870d32fe56": [
-    "开始于",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "4c968027a95196eb": "导览选项",
-  "cfe4a7be59986805": ["第 ", ["position"], " 站：", ["title"]],
-  "8c1c30d4693ca746": "下一小节",
-  "0bd195c272af522b": "此服务器已停用审查导览。",
-  "8752362ce9807391": "此导览已重写。返回以开始新的导览。",
-  "895ce63c150664bc": "在为当前头部重写导览之前，摘录会被隐藏。",
-  "00e01016036ec853": "本小节的笔记",
-  "8a79c29136eccfc5": "值得思考的问题",
-  "b626be04f15c5cbd": ["在完整差异中打开 ", ["path"], " 第 ", ["line"], " 行"],
-  "a28a72ca7a62c2a7": "无法开始审查导览。",
-  "74676ac4a7cd9524": "分支前缀",
-  "ea59a37d51ad7dd7": "分支命名指令",
-  "2bc57a197d6e6d26": "将说明附加到命名提示词中。",
-  "e476c7992bc7bd3e": "回收数据库空间",
-  "60edca873aeab5aa": "这些数据库仍占用历史清理后腾出的空间。在各机器上运行此命令即可回收。命令会重启后台服务。如果此环境由桌面应用托管，请先退出桌面应用。",
-  "4bc26e3e2f357d11": [["size"], " GiB"],
-  "288deff2475e5b17": ["issue 跟踪器 · ", ["environment"]],
-  "3c6e7b02cb4c62de": "提示词",
-  "640ef61ba6165793": ["重新排序 ", ["item"]],
-  "cad1b4daa85f3b10": "筛选设置的环境和项目",
-  "2cc08647bf57a097": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 个环境"]
-      }
-    ]
-  ],
-  "02696cd6db3aca1f": "所有已连接的环境",
-  "a5e29a3587e3625c": [["project"], " · 已归档"],
-  "5b447cf6a1f6c98e": "关闭法律文档",
-  "911df238f32f635f": "在外部浏览器中打开法律文档",
-  "e41992e7a0c790d7": ["无法加载 ", ["document"]],
-  "7ea577074766295f": "在浏览器中打开",
-  "84dd53f770598d36": "此项目使用环境默认值",
-  "0c6a492b49c4667c": ["管理 ", ["provider"]],
-  "bd8c6798c25a4b73": ["版本控制提供方 · ", ["environment"]],
-  "c73b6841a79e2e6d": ["添加或发布项目时提供 ", ["provider"], " 选项"],
-  "7b43c9e41d7bb5eb": "新分支名称",
-  "795d309da3ee9571": "工作树基础分支",
-  "f85f86d550f7586e": "工作树分支名称",
-  "cc6d02876c26af67": "取消提交",
-  "7842a9e016fbdf50": "你当前在默认分支上。提交时可以创建新分支。",
-  "2e463c1f880b8d56": "提交信息",
-  "9370fdce25dca815": "留空则自动生成消息。",
-  "1effc18e30eeb787": [
-    "已选择 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "/",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " · +",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    " −",
-    {
-      "i": 4,
-      "v": "v"
-    }
-  ],
-  "3cfe94b56a7f1e0a": "没有可提交的已更改文件。",
-  "615c79bda1e1db07": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 个仓库工作树"]
-      }
-    ]
-  ],
-  "7fc716a043339639": "检查轮次差异",
-  "c8bdf26aca4d8003": [
-    [
-      "term",
-      "select",
-      {
-        "cr": "通过 URL 或编号附加 change request",
-        "mr": "通过 URL 或编号附加 MR",
-        "other": "通过 URL 或编号附加 PR"
-      }
-    ]
-  ],
-  "a8820c942835b549": "从此会话中移除",
-  "91a95f78cd6ddb01": "该仓库仍由项目跟踪",
-  "7972b771c0723991": "不是 Git 仓库",
-  "807d91669205d59a": [["branch"], " · 无更改"],
-  "208c7decf40ae86b": [
-    ["branch"],
-    " · ",
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 个文件"]
-      }
-    ],
-    " · +",
-    ["insertions"],
-    " −",
-    ["deletions"]
-  ],
-  "dc702d4d869058ac": ["无法添加 ", ["name"]],
-  "649cf2b56d20bc6c": "此会话更改仓库后，仓库会显示在这里。",
-  "712008dc3d24f18f": "此会话还没有仓库工作树。",
-  "c40dd083ef2241c1": "收起",
-  "97979066245a093e": ["再显示 ", ["count"], " 个"],
-  "969c326dfa29e816": "其他仓库…",
-  "81b1680c7d256484": ["正在添加 ", ["name"], " 的工作树…"],
-  "391e76391af3a049": "将已跟踪的仓库添加到此会话",
-  "303cd42c8d9bc7e3": "添加已跟踪仓库的工作树",
-  "562eeedc0de805fe": "没有其他仓库",
-  "e290137d462c8040": "敏捷的棕色狐狸跳过了那只懒狗。",
-  "db6e935f737ae3c0": "消息、标签和标题会随此大小缩放。",
-  "742e09370bcf1022": "渲染数学公式",
-  "9ff87c5ddac074d5": "仅设置浅色外观",
-  "c27acfb3ef5aa68c": "仅设置深色外观",
-  "ac296deca15da9a3": [["theme"], " 浅色主题"],
-  "6d2b4dd6d68b94fa": [["theme"], " 深色主题"],
-  "1ab119761e56e578": "同时设置浅色和深色外观",
-  "24acaf6376f08666": [["theme"], " 主题"],
-  "fc81bc22e1922b68": [["mode"], " 外观"],
-  "8d545d54c0a9e950": "隐藏智能体执行的命令、编辑和搜索。“隐藏成功的调用”仍保留失败项；“专注模式”仅显示最终回答。审批、提问和错误始终显示。",
-  "206e7ded56e57bd0": "已保存到照片",
-  "3ddbe29369a0f958": "视频过大，无法作为文件分享",
-  "83eb023509d8d7e6": "超过 50 MB 的视频无法直接分享。请改为保存到照片，或分享临时链接（接收者必须能够访问此服务器）。",
-  "9c628cb3fde9da73": "超过 50 MB 的视频无法直接分享。请改为保存到设备，或分享临时链接（接收者必须能够访问此服务器）。",
-  "c8e72948aaef7156": "已保存",
-  "d7607321ec3bd1a8": "保存",
-  "5963543c7c6a2c47": "触感反馈",
-  "b5db608b982cf547": "流式触感反馈",
-  "83b0225b2d79b155": "回复流式输出时振动。",
-  "d10ff70f121a7296": "触感",
-  "b81bb062c27f461b": "流式触感反馈",
-  "a1c25237e923958d": "振动",
-  "0a118e17be80ac33": "震动",
-  "f86e7e678621647e": "无法添加机器",
-  "8b883c038d6b98a6": "无法拒绝机器",
-  "c8b8bfa02ce2575d": "等待加入的机器",
-  "9a4c4e1a10272353": ["自报：", ["platform"], " ", ["arch"], "，", ["product"], " ", ["version"]],
-  "e126665a344fb619": ["来源：", ["observed"]],
-  "ae12614ead202764": ["请求于 ", ["time"]],
-  "7edc09b5a4d33940": "仅当机器显示此代码时才添加。",
-  "e302302d2510a1fc": "正在等待机器连接",
-  "b62ac288a6997417": "此请求的密钥不匹配。请拒绝它。",
-  "f574e91662aef3a8": "拒绝",
-  "01a419e11bbdf6df": "添加机器",
-  "60b223a4ed49fb07": "此机器的密钥已更改。请刷新并重新核对代码。",
-  "93cd1976850fed52": ["中继拒绝了机器请求（", ["reason"], "）。"],
-  "2bd26446508bc312": "此机器请求已不存在。",
-  "c68e969fff89a16e": "此机器请求已被处理。",
-  "6fc38d4f0413a5d5": "等待此地址的机器过多。",
-  "ee5ae0984a30bebf": "加载机器请求超时。",
-  "d9496b9763a7f3b3": "添加机器超时。",
-  "54466884913fc9fd": "拒绝机器超时。",
-  "3fee85a44fb6e14e": "无法加载机器请求。",
-  "56aab9a5adf8bd92": "无法加载机器请求：",
-  "64d07c90396d11ae": "无法添加该机器。",
-  "d94081fe7365f85b": "无法添加该机器：",
-  "a91876ba6f77c9da": "无法拒绝该机器。",
-  "9d4f6d521e23b390": "无法拒绝该机器：",
-  "92ec6fee3f2afee1": "添加或拒绝机器前，请先登录 T3 Connect。",
-  "53d86c6c1d6bd54c": "仅当机器显示此代码时才添加。",
-  "ed5a32eddd489a9d": "正在等待机器连接",
-  "60886391b6fa0380": "此请求的密钥不匹配。请拒绝它。",
-  "305873990baf4738": "按项目文件夹对侧边栏的会话分组。置顶会话保留在顶部，“稍后处理”和“已搞定”分组显示在文件夹下方。",
-  "ccc1e5c173b087a2": "简洁侧边栏（按项目分组）",
-  "af6b4f3907152a1f": "将一台机器上相关的会话与其他项目和机器的会话一起归拢在会话列表中。该机器上的智能体可以读取和更改分组。请为每台机器分别开启。请在网页端或桌面端创建和编辑分组。",
-  "2f50aa20dc2b1bf0": "会话分组",
-  "d8869422c5aa73ba": "简洁侧边栏",
-  "389e6062b31e2e28": "按项目分组",
-  "d9de4536f5f3e2f0": "项目文件夹",
-  "84efc629c189806a": [["project"], "，需要你处理"],
-  "0b27c2ea7684e0ce": [["project"], "，失败"],
-  "14f5d6a341385b4b": [["project"], "，已完成"],
-  "330909a8f9f827e3": [["project"], "，运行中"],
-  "ef49c6f22f633457": "已置顶",
-  "aeb972e11dbabcdc": "其他环境",
-  "58781dc210c29b9b": "置顶",
-  "7e5ae6b7615b70f6": "置顶环境会优先显示在环境选择器中。",
-  "5ad6230195833b32": ["取消置顶 ", ["environment"]],
-  "d386d27d93fd803a": ["置顶 ", ["environment"]],
-  "3f48a92617b7e6ce": "已置顶",
-  "f505b62311ba6476": "其他环境",
-  "3b4b7b3a42fdd919": ["取消置顶 ", ["title"]],
-  "d026e4c5624bd14c": ["置顶 ", ["title"]],
-  "efe351f7ec99eea8": "无法朗读此回复。",
-  "15dd6ee655517763": "无法继续朗读。",
-  "a64fc1719e73c34e": "从这里朗读",
-  "96596a9c1cf43dcc": "无法朗读",
-  "728880184d08afe6": [["speed"], "×"],
-  "e8390228d598643b": "朗读",
-  "968670dbddfefcad": "正在准备语音",
-  "945aec5c9eb93728": "暂停朗读",
-  "a5f0bcfda41e0b8c": "继续朗读",
-  "ee5965c6551e270b": "跳到当前位置",
-  "da71f3e542e592d1": "正在准备朗读",
-  "93efe2d31392f93f": "已暂停",
-  "1651b2b4470b3502": "正在朗读",
-  "49c5e715b09877f2": ["播放速度：", ["speed"], "×"],
-  "60170ec8d73e9796": "播放速度",
-  "88e63f144acff25e": "停止朗读",
-  "912fdb97fe4427d7": "取消语音生成",
-  "09b131a81b2a523b": "无法开始使用 OpenRouter 登录。请重试。",
-  "02157f2744ed96c4": "OpenRouter 未接受此次登录。请重新登录。",
-  "293d38ac52586556": "无法连接到 OpenRouter。请重试。",
-  "e395a22746810e5d": "此次 OpenRouter 登录已过期。请重新登录。",
-  "f4abbd30baa9742f": "OpenRouter 不接受此代码。请重新登录。",
-  "3b93e2367d454a12": "来自 OpenRouter 的代码",
-  "f7fb3d2fbe739eec": "完成",
-  "efe494823426a7f9": "重新登录",
-  "fa06965dfd9ea0d0": "使用 OpenRouter 登录",
-  "afbadb4e8f9cf280": "在 OpenRouter 上完成登录，然后回到这里。",
-  "394673f8222519ae": "或粘贴 API 密钥",
-  "e26f668651d90a25": "无法加载语音模型。请检查环境连接和语音服务器设置。",
-  "d36051f565e7adbe": "无法下载模型。请检查环境的连接和磁盘空间。",
-  "0a75e07822f0a9dc": "无法更改模型。请重试。",
-  "60558c23fb38674e": [
-    ["environment"],
-    " 没有 ",
-    ["company"],
-    " API 密钥。请在“语音 API 密钥”中添加。"
-  ],
-  "8bdac2b9db9ce1c8": [
-    ["environment"],
-    " 没有 ",
-    ["company"],
-    " API 密钥。请让该环境的管理员添加一个。"
-  ],
-  "06b1ecea7b15828d": ["使用 ", ["name"], " 朗读回复？"],
-  "df21c22cb39ef294": [
-    "你播放的回复会通过 ",
-    ["environment"],
-    " 发送到 ",
-    ["company"],
-    "，费用计入其 API 密钥。该密钥与听写共用。"
-  ],
-  "2c4482a559531ded": "无法移除 API 密钥。",
-  "086ef2384b10a2f5": "托管提供商会通过所选环境接收回复文本，按 API 计费，并与听写共用密钥。本地模型在该环境上运行。离开对话后播放会停止。",
-  "261386581f512a13": "语音提供商",
-  "38a217dd7e45602f": "不可用的环境",
-  "dae732e30148d98c": "关闭",
-  "16686b85fec51704": "系统语音",
-  "1b2183fa95a0b204": ["通过 ", ["environment"], " 使用 ", ["provider"]],
-  "53e6bb4bce806746": "不可用的环境",
-  "b4ce3aedbbaf7da7": "模型",
-  "0bd010593ad7eac7": "选择模型",
-  "19e2a9ff13a49122": "语音",
-  "3a00471c7a24c9ca": "默认",
-  "b971c34c2a6001c1": "语速",
-  "ba2f91d150210d07": "后台播放",
-  "06159fe223ae0433": "跳过代码块",
-  "95be9183d2878d55": "停止试听",
-  "92d17671e6a4dff8": "播放试听",
-  "184c28e16922152d": "这里是 T3 Code。你的代理回复已可以朗读。",
-  "8ed56457c94b3078": "在所选环境上运行，朗读回复时文本不会离开该环境。",
-  "635dac88b4f0e978": ["取消 ", ["name"], " 下载"],
-  "f3df412f1662e110": ["已下载 ", ["percent"], "%"],
-  "693ea2b78c273b2a": "已安装",
-  "71c234bec79ffadf": "逐词同步",
-  "3c7e71927fd34fac": "精确跟随朗读的每个词，并从你选择的词直接开始朗读。没有它时，高亮位置为估算。该模型仅限非商业用途。",
-  "6824eba4ad58e35a": "取消下载逐词同步模型",
-  "6914a3bab90407f8": "删除逐词同步模型",
-  "b505803356e13d70": "下载逐词同步模型",
-  "c35628263e6e2ba7": "语音 API 密钥",
-  "c44bc64b55144f60": "留空则继续使用已为听写保存的密钥。",
-  "1aa522c85e766100": "朗读 API 密钥",
-  "c15ce71d3ff93003": "无法保存 API 密钥。",
-  "0f1e41a02b11074e": "移除共享 API 密钥",
-  "822380c2ff0a8309": ["移除 ", ["company"], " 密钥？"],
-  "2f23198e53411826": [
-    "在 ",
-    ["environment"],
-    " 上使用 ",
-    ["company"],
-    " 听写或朗读的所有人都将无法继续使用。"
-  ],
-  "3676d2dcea905d5c": "在环境上",
-  "b41f90384de12038": ["通过 ", ["environment"], " 使用云端"],
-  "5022f68899d7f68b": "搜索语音模型",
-  "191adbb054026bc0": "朗读声音",
-  "95392c8b9041ca83": "默认声音",
-  "97f5396b2104de65": "搜索声音",
-  "419f24b0e03a8fc0": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["显示全部 ", ["count"], " 个声音"]
-      }
-    ]
-  ],
-  "172bd168010e1783": "没有匹配的语音模型。",
-  "15cf1e5f6faf65ee": "没有匹配的声音。",
-  "2a2fa55f8a6965af": "目标内容",
-  "a49ef781dc54ea85": "复制目标",
-  "8a4854e7c82b6069": "显示目标内容和用量",
-  "48be2e3b88eaa9d1": "选择",
-  "eef86042b35e9374": "选择会话",
-  "e881e0167d419c25": [["title"], "（已选择）"],
-  "d94129ffe0e9924e": [["title"], "（未选择）"],
-  "4155b76a259950e4": ["搞定 (", ["count"], ")"],
-  "6b3182e820b112bf": ["恢复会话 (", ["count"], ")"],
-  "9880288bddc83b5a": ["归档 (", ["count"], ")"],
-  "09c559484f1464e3": ["稍后处理 (", ["count"], ")"],
-  "28fac855eaafbc19": ["唤醒 (", ["count"], ")"],
-  "cf2eb95127c7b368": ["置顶 (", ["count"], ")"],
-  "b94750dcbef2bb4d": ["取消置顶 (", ["count"], ")"],
-  "d5c00487eb087c4c": ["重新生成标题 (", ["count"], ")"],
-  "d16419640330f989": "重新生成标题",
-  "0dd9c50df357f591": ["标为未读 (", ["count"], ")"],
-  "fc5b2a4b55f5fcc0": ["删除 (", ["count"], ")"],
-  "8738fbeb3a1cf5db": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["已选择 ", ["count"], " 项"]
-      }
-    ]
-  ],
-  "80573729671bc914": "取消选择",
-  "f47d10ffa0b3695e": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["无法将 ", ["count"], " 个会话标为已搞定"]
-      }
-    ]
-  ],
-  "039627a71a320b43": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["无法恢复 ", ["count"], " 个会话"]
-      }
-    ]
-  ],
-  "0d201fedf15c35be": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["无法将 ", ["count"], " 个会话设为稍后处理"]
-      }
-    ]
-  ],
-  "767a48d6d8f93ee5": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["无法唤醒 ", ["count"], " 个会话"]
-      }
-    ]
-  ],
-  "589c51f650ba0b4d": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["无法置顶 ", ["count"], " 个会话"]
-      }
-    ]
-  ],
-  "0ed2ab439be022b6": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["无法取消置顶 ", ["count"], " 个会话"]
-      }
-    ]
-  ],
-  "a7d31a790bc73175": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["无法重新生成 ", ["count"], " 个标题"]
-      }
-    ]
-  ],
-  "892bb98d33e1ccf2": "无法将该会话标为未读。",
-  "4c0c891c91aca1dd": "无法将会话标为未读",
-  "a34a4a636f193311": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["无法将 ", ["count"], " 个会话标为未读"]
-      }
-    ]
-  ],
-  "34967004640915a5": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["无法归档 ", ["count"], " 个会话"]
-      }
-    ]
-  ],
-  "67b15904fced4288": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["删除 ", ["count"], " 个会话？"]
-      }
-    ]
-  ],
-  "46d17a7af9b7dd41": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["这 ", ["count"], " 个会话将被永久删除，包括其终端历史记录。"]
-      }
-    ]
-  ],
-  "5fb8231d1d42c797": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["无法删除 ", ["count"], " 个会话"]
-      }
-    ]
-  ],
-  "2e7823c3a1ea0564": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["已搞定 ", ["count"], " 个会话"]
-      }
-    ]
-  ],
-  "665b0fefb5dad10b": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["已将 ", ["count"], " 个会话设为稍后处理"]
-      }
-    ]
-  ],
-  "30592e2c1fb19357": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["已取消置顶 ", ["count"], " 个会话"]
-      }
-    ]
-  ],
-  "aee6ee218f9a6d73": "取消选择此会话。",
-  "7e2ae05570ad9a39": "选择此会话。",
-  "56ef974c72b05473": "拍照",
-  "b3e9819921187846": "无法打开相机。",
-  "ee904ce2d9eb12e8": "无法加载此图片。",
-  "3b4425712658dc07": "请在“设置”中允许 T3 Code 添加照片。",
-  "9cbfb8fc9be6b579": ["正在监视拉取请求 ", ["references"]],
-  "8aa9ad39cfb09049": "中继正在限制来自此环境的智能体活动更新。",
-  "7d4423f277dd94ce": [["organization"], " manages T2 Code updates."],
-  "44e33049c77e5e69": [
-    ["organization"],
-    " manages T2 Code updates. Only stable releases can be installed."
-  ],
-  "4316d7159c72b316": [["organization"], "'s policy does not allow T2 Connect."],
-  "4ee330f3a7576dbc": "Give T2 Code Full Disk Access in System Settings → Privacy & Security, then retry.",
-  "6425a015fb89f410": "Link this environment to T2 Connect for a public URL.",
-  "88b135a841271de2": "Only this computer can call this address. Link T2 Connect for a public URL.",
-  "567aa02d31a6e9e9": "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy. Link T2 Connect for a public URL.",
-  "011cf1c929d01a1e": "Waiting for the T2 Connect sign-in to load.",
-  "4708e65d67653db7": [
-    "This client requires a newer server. Update T2 Code on ",
-    ["host"],
-    " to connect."
-  ],
-  "069cbe03f74e7961": "This device is still loading its T2 Connect sign-in",
-  "b3869f1b4b89d17b": [["host"], " runs an older T2 Code"],
-  "9717403a7d6a39ad": [["host"], " is not linked to your T2 Connect account"],
-  "9a98224f19ed8ee7": "T2 Connect returned an error",
-  "4926574ffb2df200": ["T2 Connect is not turned on for ", ["host"]],
-  "61d10f8fcefe25ce": ["Tunnel works, but T2 Code on ", ["host"], " did not answer"],
-  "fb39c12575dc66fd": ["T2 Code on ", ["host"], " sent an unexpected answer"],
-  "aee9aabf4fc9b0d9": "T2 Connect did not accept this device's sign-in",
-  "8144c5027e65f63f": "This device can't reach T2 Connect",
-  "82b2f6a085d97578": ["T2 Connect could not reach ", ["host"], "'s tunnel"],
-  "e50076c22e5d9dc3": ["T2 Code on ", ["host"], " did not accept this device"],
-  "928c01bf077e1134": ["T2 Code on ", ["host"], " did not answer"],
-  "1bcbaaac21d2aa45": [
-    "On ",
-    ["host"],
-    ", check Settings > Sharing & access or run `t2 connect status`."
-  ],
-  "1e84a2cf00c403bb": "Connect this device to the internet. T2 Code reconnects on its own.",
-  "8a52e902838ca057": "Wait a moment. T2 Code retries on its own.",
-  "aceb42e27900095f": "If it keeps waiting, reload or restart T2 Code on this device.",
-  "23fad643f4fcd352": ["Or run `t2 auth connect-device approve ", ["code"], "` on ", ["host"], "."],
-  "098de15f24178637": ["Update T2 Code on ", ["host"], "."],
-  "3671c853074b46ec": "Check that this device is signed in to the same T2 Connect account as the host.",
-  "84e4c39ca8ab5355": [
-    "On ",
-    ["host"],
-    ", open Settings > Sharing & access and turn T2 Connect on."
-  ],
-  "2e0d3af783025996": "Wait a minute. T2 Code retries on its own.",
-  "2f2422f288702b36": "Wait a few minutes. T2 Code retries on its own.",
-  "650cf599c75d74fc": ["Make sure ", ["host"], " is awake and T2 Code is running on it."],
-  "62e37c9b7ef62357": ["Open or restart T2 Code on ", ["host"], "."],
-  "74bedcb1350e03a3": "Restart T2 Code on this device.",
-  "3d04c5b84d4499d1": "Sign out of T2 Connect and sign in again.",
-  "37286f26ec16e881": "A VPN, firewall, or ad blocker on this device can block T2 Connect.",
-  "8db1b062d427e4fd": ["Make sure T2 Code is running on ", ["host"], "."],
-  "7fef986651c7fd4a": ["T2 Code on ", ["host"]],
-  "889f25e20456ccb9": [
-    "This address now runs a different T2 Code install (",
-    ["actual"],
-    ", not ",
-    ["expected"],
-    "). Remove this connection and add it again."
-  ],
-  "2489c900d3602687": ["T2 Code on ", ["host"], " was too busy to answer."],
-  "d7cba786249737ca": ["Update T2 Code on ", ["host"], " manually; it cannot update itself."],
-  "d1ea5b8b03753107": [["host"], " did not come back on a compatible T2 Code version."],
-  "a9145ee7f4f8c809": "T2 Connect environments cannot be renamed here.",
-  "ee9ae55e1b277beb": "Your DNS or firewall may be blocking T2 Connect. Try another network, such as a different Wi-Fi or mobile data.",
-  "ebfb5871846ddf69": "Relay has no active link for this environment. If it was deregistered from T2 Connect, link it again on that machine.",
-  "bf349bcaf202132f": "The environment's T2 Connect tunnel is still being set up.",
-  "1d96ead89b9abcee": "This environment is linked only to publish agent activity, so it cannot accept connections. On that computer, open Settings > Sharing & access and turn T2 Connect on.",
-  "70ba78fcbeb97e44": [
-    "Relay refused the link: this account already has its maximum of ",
-    ["maxTunnels"],
-    " managed tunnels. Unlink an environment, or link a paid T3 Chat account in your T2 Connect account settings on web or desktop. Pro raises the default limit to ",
-    ["pro"],
-    " and Premier to ",
-    ["premier"],
-    "."
-  ],
-  "40b67d11e2cc22a1": "Offline for a while, so its T2 Connect tunnel was removed. Start T2 Code on that computer and update it to the latest version to reconnect.",
-  "abeeee3d2753d08a": "Could not obtain the T2 Connect session token.",
-  "84101d9179627842": "Timed out obtaining the T2 Connect session token.",
-  "2cd03cfd4556850b": "The T2 Connect session token is unavailable.",
-  "b84928453230196e": "Sign in to T2 Connect before deregistering an environment.",
-  "d876f9b881e41333": "Sign in to T2 Connect before loading relay data.",
-  "336df3013b3c3dc9": "Could not load T2 Connect data.",
-  "c12249882b023c8d": "Could not load pages.",
-  "318bdd0c95139fa4": "The library changed. Refresh to load its current location.",
-  "0682e63464aa128b": "Page locations changed. Refresh the library.",
-  "a980df9c1d8a205e": "This page window exceeds the navigation limit.",
-  "034c03e91547cb1c": "Resolve or finish loading the document before changing page placement",
-  "9221a6558bbea52b": "Wait for your changes to save, then try again.",
-  "e55e3ad7af23a70b": "There's nothing to undo.",
-  "9e2662e402c7b1d9": "Use First / Next roots in the source space to prove its original successor.",
-  "630010230e06a8f8": "Original owner and successor are proven.",
-  "e8cd43baf470d3a6": "Receipt expired or unknown. The exact operation is retained; it cannot be reissued.",
-  "311dc6aa1c57f416": "Metadata conflicted. The exact attempted intent is retained. Inspect explicitly before choosing a new intent.",
-  "eb0b79487932e4fb": "Placement conflicted. The attempted placement is retained. Reinspect explicitly to start a new intent.",
-  "33fb4a41494400a9": "Inspect a new operation and confirm its current guards.",
-  "501cb919dd9fbcf4": "Could not reach that environment through T2 Connect with this account.",
-  "92a815a3ae6b0107": "This environment's T2 server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
-  "fa4f01cca61d8c83": "Those threads and any archived threads are deleted from T2 Code. Provider sessions are kept.",
-  "063d7d28d88d20fa": "Any archived threads are deleted from T2 Code. Provider sessions are kept.",
-  "3e58f238ae9b7447": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen T2 Code.",
-  "5cc29a892e1befb4": [
-    "Could not confirm that the server resumed on @t2code/cli@",
-    ["version"],
-    ". Reconnect to check the update outcome."
-  ],
-  "8144b7468b8b509f": [
-    "The @t2code/cli@",
-    ["version"],
-    " update ended before the server accepted the restart."
-  ],
-  "e5913b44045ba0f3": ["The @t2code/cli@", ["version"], " update committed."],
-  "1b35e700c54dc486": ["The @t2code/cli@", ["version"], " update rolled-back."],
-  "abf898073c92889a": ["The @t2code/cli@", ["version"], " update failed."],
-  "ac8ccbdb65bcc899": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. T2 Code can't turn these off, so check the request and approve it if it's what you expect.",
-  "ef308d7cd757d209": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Created T2 threads",
-        "declined": "Declined to create T2 threads",
-        "failed": "Failed to create T2 threads",
-        "inProgress": "Creating T2 threads",
-        "other": "Creating T2 threads",
-        "stopped": "Stopped creating T2 threads"
-      }
-    ]
-  ],
-  "eee83c27ea4f2c3e": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Started a T2 thread",
-        "declined": "Declined to start a T2 thread",
-        "failed": "Failed to start a T2 thread",
-        "inProgress": "Starting a T2 thread",
-        "other": "Starting a T2 thread",
-        "stopped": "Stopped starting a T2 thread"
-      }
-    ]
-  ],
-  "a59f01380947aa7c": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Listed T2 threads",
-        "declined": "Declined to list T2 threads",
-        "failed": "Failed to list T2 threads",
-        "inProgress": "Listing T2 threads",
-        "other": "Listing T2 threads",
-        "stopped": "Stopped listing T2 threads"
-      }
-    ]
-  ],
-  "4d6847fea802f99d": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Read a T2 thread",
-        "declined": "Declined to read a T2 thread",
-        "failed": "Failed to read a T2 thread",
-        "inProgress": "Reading a T2 thread",
-        "other": "Reading a T2 thread",
-        "stopped": "Stopped reading a T2 thread"
-      }
-    ]
-  ],
-  "6bb4e65f8070e5fc": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Sent to a T2 thread",
-        "declined": "Declined to send to a T2 thread",
-        "failed": "Failed to send to a T2 thread",
-        "inProgress": "Sending to a T2 thread",
-        "other": "Sending to a T2 thread",
-        "stopped": "Stopped sending to a T2 thread"
-      }
-    ]
-  ],
-  "1492c6086b111420": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Waited for a T2 thread",
-        "declined": "Declined to wait for a T2 thread",
-        "failed": "Failed to wait for a T2 thread",
-        "inProgress": "Waiting for a T2 thread",
-        "other": "Waiting for a T2 thread",
-        "stopped": "Stopped waiting for a T2 thread"
-      }
-    ]
-  ],
-  "9a61d03806336aa8": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Requested an interrupt of a T2 thread",
-        "declined": "Declined to interrupt a T2 thread",
-        "failed": "Failed to interrupt a T2 thread",
-        "inProgress": "Interrupting a T2 thread",
-        "other": "Interrupting a T2 thread",
-        "stopped": "Stopped interrupting a T2 thread"
-      }
-    ]
-  ],
-  "784ade029e5bdd35": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Updated T2 thread metadata",
-        "declined": "Declined to update T2 thread metadata",
-        "failed": "Failed to update T2 thread metadata",
-        "inProgress": "Updating T2 thread metadata",
-        "other": "Updating T2 thread metadata",
-        "stopped": "Stopped updating T2 thread metadata"
-      }
-    ]
-  ],
-  "a1cbe1805b3a4080": "Sum",
-  "80a98fbe1ba4772d": "Average",
-  "1635c1a38d21a3c5": "Median",
-  "9746c86b79733769": "Minimum",
-  "6c68a9e2032f2de1": "Maximum",
-  "24b50914ffccd006": ["Count by ", ["xName"]],
-  "30136f7ca3faf239": [["functionName"], " of ", ["yName"], " by ", ["xName"]],
-  "d4e35fee6a25b623": "value",
-  "02ea3608b31d81d8": "Not calculated yet",
-  "9ce7d478c188dd79": "Uses now() or today(), so it can't be filtered or sorted",
-  "c8c871ca4370f530": "This result type can't be filtered or sorted",
-  "9c774c025c34022c": "Untitled",
-  "3fa59e29b9a1d672": "That name is already used.",
-  "c5188db71272be8d": "A property needs at least one option.",
-  "845a81c064ac327d": "A database needs at least one view.",
-  "3c00589a762f3a3f": "A database needs at least one data source.",
-  "ca0222193b9e35c1": "That view change isn't valid.",
-  "8b8da145dea3d37c": "That page isn't a row of this database.",
-  "e510f551e015bd54": "Your time zone isn't supported by this server.",
-  "caa74a3f6c34294a": "This database has reached its row limit.",
-  "b89ae9cff658d53e": "This database has reached its property limit.",
-  "57be5f34b709157a": "This database has reached its view limit.",
-  "6375d173ccba3318": "This property has reached its option limit.",
-  "2ad4cef47ccbd189": "These properties depend on each other in a loop.",
-  "e78e0b4d4efaefcc": "The database request couldn't be completed.",
-  "cfcf5917bd4a892d": "That is over a limit of this database.",
-  "9dadb469605e22ab": "This item is in the trash.",
-  "b10a5acb452e804d": "That value isn't valid.",
-  "a3ae8760f23fae7e": "Databases aren't available on this server.",
-  "0f6d03b1323bca27": "Something went wrong. Try again.",
-  "944e31a920ab7f14": "Checked",
-  "b767693af89c6105": "To-do",
-  "9f6c523d5c8281ea": "In progress",
-  "958b3266afb45674": "Complete",
-  "fec224f723646b6b": ["No ", ["propertyName"]],
-  "2d2ee5ad75ee9009": "Unchecked",
-  "8b0f4fd2fc72dc41": [["start"], " to ", ["end"]],
-  "5e4ba6ce03a0548c": "Group",
-  "66fdadf21163080b": "Update relay preferences or unlink T2 Connect.",
-  "588e4d3ad209773a": "Set up or replace T2 Connect, including its trusted pairing credential issuer.",
-  "e195d7e4fce279ea": [
-    "This prompt is longer than ",
-    ["maxLength"],
-    " characters, so T2 Code did not open it."
-  ],
-  "f2b2feeb94cf4165": "This prompt had only hidden characters, so it may be malicious. T2 Code did not open it.",
-  "e91cc260e1008210": "This link names a pull request T2 Code cannot read.",
-  "b81d6bfb799cfe78": "This link names a repository T2 Code cannot read.",
-  "a6f34f508215a0ba": [
-    "After you stop, ",
-    ["environment"],
-    " sends the recording to OpenRouter. OpenRouter chooses who runs your model. T2 requests zero data retention; your OpenRouter account may allow safety retention."
-  ],
-  "94e62486fd8d6aa2": "Create T2 threads",
-  "23b30f940391a183": "Start a T2 thread",
-  "0fc299286913f2e3": "List T2 threads",
-  "fed8b022dc9576c9": "Read a T2 thread",
-  "0a240b2d4811e2e4": "Send to a T2 thread",
-  "c8b16e6d4e2cda24": "Wait for a T2 thread",
-  "f514323da794e7c9": "Interrupt a T2 thread",
-  "2b18b447c9d8d61a": "Update T2 thread metadata",
-  "06c458f3d81ae9fb": "Rename Environment",
-  "f5197252f997ea46": "T2 Code, Threads",
-  "415e676c3e0dd740": "PDF exceeds the supported 2,000-page bound or its source changed.",
-  "553b9d9cfd326cd6": "PDF page or source is unavailable.",
-  "dc4da462c0d5e228": "The PDF could not be rendered. It may be damaged or password protected.",
-  "e8945e6ccbb5f0cc": "Loading PDF viewer…",
-  "b5d00cb24c9c4cfe": "Feedback for the T2 team",
-  "6d2dff5a72e45ab2": "at send",
-  "29150f26a842d812": "Feedback",
-  "3e263f4dfe4a8d1a": "Send feedback without attachments or added context.",
-  "f2c1b0a122d51e7e": ["Update T2 Code on ", ["environment"]],
-  "04951b2b6c214428": [
-    ["environment"],
-    " runs a version of T2 Code that can't open its localhost pages on this device. Update it there, then try again."
-  ],
-  "9af4ba48cd46a1aa": ["Sign in to your T2 account to set up ", ["product"], "."],
-  "edd505bc4ba3e623": "Helps the T2 Code team fix connection problems. Traces hold timings, error types, an ID for this app session, and the app version, never your threads, prompts, or code. You can change this in Settings > About T2 Code > Diagnostics.",
-  "ab82c733cc4edb6a": [
-    ["device"],
-    " connected through ",
-    ["product"],
-    ". If this was not you, remove it in Settings → Access in T2 Code on that computer."
-  ],
-  "e995bb238eee63c8": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " device"],
-        "other": [["count"], " devices"]
-      }
-    ],
-    " connected through ",
-    ["product"],
-    ". If this was not you, remove them in Settings → Access in T2 Code on that computer."
-  ],
-  "4c5a351d46f2ddef": ["Rename ", ["environmentLabel"]],
-  "a6f077327d36a290": [
-    "Create a pairing code on ",
-    ["environment"],
-    ", in its Settings → Sharing & access or with `t2 auth pairing create`, and enter it here."
-  ],
-  "cfae27073d1b512c": [
-    "When the app connects to a computer through ",
-    ["product"],
-    ", it sends the T2 Code team how long each step took, any error type, an ID for this app session, and the app version. Traces never include your threads, prompts, or code."
-  ],
-  "4f779205abfaca40": "When the app crashes or hits an error, it sends the error message, the stack trace, the app version, and the device model and OS version to the T2 Code team. Each launch also sends startup timings. Reports carry a random ID for this install.",
-  "01b4c3288408c6ce": [
-    ["free"],
-    " left where T2 Code keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
-  ],
-  "a336002f298c4dfa": "Update the environment's T2 Code server to browse issues.",
-  "ef1e46324a5c679b": "Open Spaces",
-  "5bcb33976c7fe2f6": ["You don't have ", ["value1"]],
-  "5af4328e261126f1": "Clone",
-  "a56b8bc9489da15d": "Duplicate environment name",
-  "049dd21a93aa66f5": [
-    "Another environment is already named \"",
-    ["nextLabel"],
-    "\". Use this name for both environments?"
-  ],
-  "1bcd312a6107d62c": "Use Name",
-  "e5998552f8cae195": "Could not rename environment",
-  "0c9fa533fbec7526": "The environment name was not saved.",
-  "42e1eb02d155dd16": "Environment name",
-  "811fe13df73cd6fd": "Clear the name to use the environment's machine name.",
-  "d15d4ce9981708e9": "Cancel",
-  "8609b414178627b4": "T2 Account",
-  "551c7a2e98124f2a": "Pages",
-  "41f15351cf357553": "Spaces",
-  "6a2ae3bf04f64914": [["schedule"], " · ", ["outcome"]],
-  "a1b600b212f5ef37": "Use the repository's t2.json, or initialize recursively.",
-  "fe0f8150e4d500c4": "Use the repository's t2.json, or the current checkout.",
-  "4d30d416b8786b37": "On a Mac, clone new worktrees from a checkout cached in the T2 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
-  "16dc23b38286d7a8": "Legacy",
-  "dd0fa7cc18f73baf": "Plan Mode",
-  "1b9aa89c3c386855": "Agents send no feedback to the T2 team.",
-  "0f91e1d2ba69d8ba": "Agents also report T2 Code problems they hit on their own.",
-  "1bccb0de253434b9": "Opt into retired interfaces kept for compatibility. Plan Mode restores the Build/Plan control; otherwise every task runs in Build mode.",
-  "b4b18b8b4df542ff": "Reports go to the T2 team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
-  "f5147abc4ffedb20": "Could not send",
-  "a55966a03b7fe7a3": "Sending now",
   "058fb27fed98b461": "Original block copied.",
   "b04f73fd61f8ebc5": "Could not copy this block.",
   "57b9b005b24f55c5": "Plain text",
@@ -13283,6 +12067,45 @@
   "9d7cb65aeb0185c0": "Current-source opening requires live read access and reference resolution.",
   "d54c0c749cfbe87d": "Current source is stale, deleted, in trash or unavailable. The reference is retained.",
   "3265a1edfdb06532": "Environment settings",
+  "06714781700eb884": "正在查看终端输出。",
+  "a2921f05005996dc": "原生终端不可用。正在使用文本回退模式。",
+  "44cf6b259a833938": "打开终端以启动 shell。",
+  "ea129bd569aedf8f": "输入内容并按回车",
+  "6a76da9d92da023f": ["第 ", ["number"], " 行：", ["line"]],
+  "90de47fa94f44b62": "轻点第一行和最后一行以选择范围。",
+  "59d1d5892fa0fffc": "请选择更少的行以符合上下文限制。",
+  "35deec95da214069": "正在打开终端…",
+  "31a015355ca74dc7": "会话不可用",
+  "06f2a471c549be90": "此终端路由需要一个活跃的会话和工作区。",
+  "92f2abd803e5398b": "附加输出",
+  "1f0617ea7c1c6041": "附加可见输出",
+  "36e611becc48c0fc": "没有项目脚本",
+  "e4cc0c9d2dab4b7a": "此项目尚无已保存的脚本",
+  "d8253f319a36de54": "ChatGPT token 共享已启用",
+  "38686ba99bc82e59": "ChatGPT 共享已开启",
+  "7aa72bb35c3ece19": "符合条件的用量使用你的 ChatGPT 套餐。额度设置和限制在 ChatGPT 中管理。",
+  "bb5a5ea74c0d66a4": "这个 ChatGPT 连接不支持快速和极速模式。如需使用账户支持的速度选项，请改用现有的 Codex CLI 登录。",
+  "5c0eb4217bb673bd": "正在使用 ChatGPT 套餐",
+  "6df4c22a9ae17336": "管理用量",
+  "a78c8455ab1af621": "无法提交审批决定。",
+  "9230d94c079eb365": [
+    "来自 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 的批准"
+  ],
+  "43c5fbd02c6f330a": "收起",
+  "918cd5477d0c0e9b": "显示完整消息",
+  "4be158f9c86c2b99": "没有匹配的提及。",
+  "9202658afc17a39b": "未找到技能。",
+  "4381c94345c4140e": "没有匹配的命令。",
+  "3a850760ba5ca0fb": "无结果。",
+  "eb14f029220a1981": "关闭错误",
+  "faa445c38ffaeb3f": "关闭反馈提示",
+  "916d94493a523a44": "取消编辑排队消息",
+  "b2ec7dff2dde1179": "正在编辑排队消息",
   "b95f66f5b4c36e28": "Search failed. Retry explicitly.",
   "003808e1ba6b0160": "Blocks",
   "de4e1152f55f77d4": "Include child pages in selection",
@@ -13301,17 +12124,1064 @@
     },
     " results in this window."
   ],
+  "3cf5edff32d8b019": "关闭用量限制",
+  "3b83ac2c1d6ca9ae": "用量限制",
+  "bf0454a93bc145ac": "请选择将来的日期和时间。",
+  "77c421d90fa5745b": "稍后处理模式",
+  "66f7a4348b77956c": "时长数值",
+  "409315b93a11c682": "时长单位",
+  "5b5b588ee3da3387": "取消自定义稍后处理",
+  "0ced932c4cb4e668": ["选择环境，", ["label"], "，离线"],
+  "bfb9a8421ee70d25": ["选择环境，", ["label"], "，已连接"],
+  "df5fdc7a4d8c2be3": [
+    "位于 ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "cd33167e7c49cac0": "此操作需要已保存的会话。",
+  "bd011a70a5d3a000": "无法拉取",
   "5d940ffe83d62c61": "Send this report to the T2 team?",
-  "6ad530e5e13f9309": "Sent by T2 Code",
+  "bddfc683c21e1362": "只有这些内容会从你的机器发送出去。轻点“发送”前，不会发送任何内容。",
+  "bf19826f81484328": "包含对话",
+  "ddb7e6f8ce99e657": "只有能在这台机器上运行智能体的人，才能发送或拒绝这份报告。",
+  "47d48991411b7be7": "保留当前上下文",
+  "c3b53d05717c10dd": "版本控制",
+  "f857fb59247dda45": "将此会话移动到另一台机器？",
+  "6b2743e5e1d65c18": "只有能在这台机器上运行智能体的人，才能移动此会话或拒绝。",
+  "8ecb601325fea12b": ["打开 ", ["title"]],
+  "d9209e3f3cade31a": ["重新加载 ", ["title"]],
+  "12f0890f800baa7a": "页面不可用",
+  "481373fbd4042755": "只有在这里拥有访问管理权限的连接才能处理此请求。",
+  "a5df4321e1820773": "之后，此处的智能体可以在那里启动会话、发送消息并等待会话。它会显示在该机器“共享与访问”的“已授权客户端”下，可在那里撤销。",
+  "9cab5bd6475291cf": "请核对此地址",
+  "03ce9bea5f88ddbd": "此应用无法确认它是你的机器之一。你粘贴的配对码会发送到那里。",
+  "890d9af4a3637219": [
+    "此应用没有可供其他机器访问的 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 地址。请输入其 https 或 Tailscale 地址。"
+  ],
+  "b45e9badadee2740": [
+    "此环境已关联到 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "。智能体可以直接使用该关联；请在“设置 → 环境”中更改其访问权限。"
+  ],
+  "e8235ebb43ad7228": "在某台机器上创建链接：设置 → 共享与访问 → 已授权的客户端 → 创建链接，然后在此处粘贴配对码。",
+  "328711cef53afae8": [
+    "在 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 上创建链接：设置 → 共享与访问 → 已授权的客户端 → 创建链接，然后在此处粘贴配对码。"
+  ],
+  "f4df93b2da86737f": "此处的智能体在那里获得的权限同样不会超过它在此处的模式。它在那里启动的会话无法更改该环境自身的会话、项目或设置。",
+  "b82fac2740308147": [
+    [
+      "term",
+      "select",
+      {
+        "cr": ["change request ", ["number"], "，", ["title"]],
+        "mr": ["MR ", ["number"], "，", ["title"]],
+        "other": ["PR ", ["number"], "，", ["title"]]
+      }
+    ]
+  ],
+  "ea7d559887bee188": "正在等待主机状态",
+  "f6251d539d81d4bb": ["与 ", ["branch"], " 冲突"],
+  "80cef7d8c9f3f8c4": "存在冲突",
+  "521e5094ccf2b3e2": [
+    [
+      "size",
+      "plural",
+      {
+        "other": [["size"], " 层堆叠"]
+      }
+    ]
+  ],
+  "9f88f92f3dc304d1": "关注中",
+  "97210a58e2dd7845": "长按以执行操作。",
+  "d9154846aa52a7cf": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "无法打开 change request",
+        "mr": "无法打开 MR",
+        "other": "无法打开 PR"
+      }
+    ]
+  ],
+  "308ad1255ec17a7e": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "无法打开该 change request。",
+        "mr": "无法打开该 merge request。",
+        "other": "无法打开该 pull request。"
+      }
+    ]
+  ],
+  "5d3da5cb08b16c80": ["无法加载输出：", ["error"]],
+  "e9f53146af220eef": "连接以进行交互",
+  "46825d7858411a48": ["无法从此设备访问 ", ["label"]],
+  "0014ce0aaf1bd68a": "只读",
+  "048b8a737af895ac": "此会话中还没有内容。",
+  "d148218513d9950a": "请加入它所在的网络（例如其 Tailscale 网络），然后重试。你仍可在此继续阅读。",
+  "182f9f0359f6e72d": [["denial"], " 切换此会话的模式以继续。"],
+  "15fbf832826c8bb5": ["切换到 ", ["mode"]],
+  "191fbce0f977ee6b": "应用",
+  "bdbb9f9945e2b8cf": "退出全屏",
+  "d3a4862f72c90c1e": "无法显示此应用。",
+  "993cd6be4bbfd191": [["server"], " 应用"],
+  "e9c0acfbae2d8a4e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 应用已全屏打开"
+  ],
+  "dfc9e11501adf0a2": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 应用已关闭"
+  ],
+  "7989f0baf0758d24": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 应用需要此环境中有更新的 ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " 服务器。请更新服务器后再使用。"
+  ],
+  "d71d9f0421ae5254": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 应用离开了其页面，已被停止"
+  ],
+  "453dc3b2f0e25df0": [
+    "无法加载 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 应用"
+  ],
+  "22061afc7cad5f74": "浏览器打开的页面地址",
+  "8aecbd38f1facf71": "请在浏览器中批准访问。之后浏览器会打开一个可能无法加载的页面：复制该页面的地址并粘贴到这里。",
+  "4740c38b2edd194d": "只读。这些子智能体无法接收消息。",
+  "5a0125dd9241cdec": "加载中…",
+  "292cccd1075abd6e": "提供方没有记录这次调用启动了哪些子智能体。",
+  "9c1ae7fa9c9b2d0d": "更早的步骤未显示。",
+  "19074843c7d134dc": "暂无记录。",
+  "3b4b7b3a42fdd919": ["取消置顶 ", ["title"]],
+  "d026e4c5624bd14c": ["置顶 ", ["title"]],
+  "49c9b8a07b7e7cf2": ["隐藏 ", ["title"], " 的连接详情"],
+  "c13537d20c3ff6a9": ["显示 ", ["title"], " 的连接详情"],
+  "dd4665158847ac53": "清除分支搜索",
+  "7428cee66ea1309a": [
+    "下次重新连接时间：",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "bfa67bf6b0dd1bdf": "正在切换分支...",
+  "2bc2042ad0d9099f": "附加的会话不可用",
+  "e0739762afd0b0ff": [
+    "“",
+    ["title"],
+    "”位于另一台机器上。请切换回其所在机器，或将其从草稿中移除。"
+  ],
+  "53224e9bbdc3dd86": [
+    "“",
+    ["title"],
+    "”位于另一台机器上。请切换回 ",
+    ["owner"],
+    "，或将其从草稿中移除。"
+  ],
+  "355c1fda8a1cc178": "无法将任务排队",
+  "5ed58f4bd714f5b2": "无法将任务保存到发件箱。",
+  "e5a6480346fec1d3": "创建工作树前请先选择基础分支。",
+  "b36dbdd5a03a16ad": "请等待共享内容导入完成。",
+  "e6c73e602ae27cbf": "打开项目选择器",
+  "55c1f1fbda09abfe": ["项目：", ["project"]],
+  "38b8880647a409b9": "切换到新工作树",
+  "7c5f3c52380bc996": "切换到当前工作副本",
+  "53d01f19a9e8e793": "选择新工作树包含的仓库",
+  "720e66619feea1db": ["新工作树中的仓库：", ["selection"]],
+  "d9c09b63603efb6d": ["基础分支：", ["branch"]],
+  "cfda2965d282afc2": ["分支：", ["branch"]],
+  "64338d507e708bef": "共享内容已不在收件箱中。你可以继续编辑此任务草稿。",
+  "c5b11890aa7f406f": "我们来做些什么？",
+  "94b99087ba8d4d56": "每个仓库从各自的默认分支开始",
+  "f684dce99bd1181e": [
+    "你的草稿已保存在此设备上。",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 没有可用的模型。请在那里安装或登录一个提供方以选择模型。"
+  ],
+  "3a3930717d8d73b4": "你的草稿已保存在此设备上。连接到一个环境以选择其首个模型。",
+  "8110118e77641eb1": "创建任务前请先添加一个环境。",
+  "bcac0eb9a240997a": "正在从已保存的环境加载项目。",
+  "ead55509946ea5e7": "为你分享的内容选择项目",
+  "993aae06fd910ae5": "为你分享的图片选择项目",
+  "220234895929e582": "为你分享的文件选择项目",
+  "2be7f1602b4bb46c": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["为你分享的 ", ["count"], " 张图片选择项目"]
+      }
+    ]
+  ],
+  "02fa63f2f6e7a6ab": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["为你分享的 ", ["count"], " 个文件选择项目"]
+      }
+    ]
+  ],
+  "1543e498e4ea156e": "开始任务",
+  "c8167d85aa7c6334": "无法更改项目",
+  "37f13f7bf80e0cb6": "无法更新共享内容的占用状态。",
+  "65981672e5826f72": "无法加载已保存的草稿。请重试。",
+  "cf13d3cec58613fb": "无项目",
+  "f2114d3e53c54952": "不使用项目开始任务",
+  "7299e21472c048ce": "没有匹配的项目",
+  "d99c1065f27bc4be": "请尝试其他项目名称或工作区路径。",
+  "3554fbab5a8480ce": "需要批准",
+  "a5060e6a344b5097": "此请求的提供方进程已不可用。请中断或重新启动运行以继续。",
+  "72eea7fa7943b0d7": "此连接无法响应批准请求。",
+  "87b0fa38f9b4a6f9": "停止",
+  "6f4adb92c63e4dd7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["展开用户输入，", ["count"], " 个问题"]
+      }
+    ]
+  ],
+  "14e81fc5c0d311d9": "折叠用户输入",
+  "4a498d0b15b91d52": "需要用户输入",
+  "c13b0dcd28ab3056": {
+    "t": "Plural",
+    "i": 1,
+    "d": {
+      "b": {
+        "other": [
+          {
+            "i": 2,
+            "v": "v"
+          },
+          " 个问题"
+        ]
+      },
+      "t": "p"
+    }
+  },
+  "a5ab121035166e53": "填写待回答的问题",
+  "545e67cafc32dc6b": "此连接无法提交答案。",
+  "24072b0c95f5549b": [
+    "正在克隆 ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "640735abeed14519": "复制计划",
+  "5775e5e751d0b204": "输入相对于会话工作区的路径。该路径下已有的文件将被替换。",
+  "a4c719dc1000e7a4": [
+    ["modelDescription"],
+    " 子智能体，",
+    ["statusLabel"],
+    "。它独立运行，无法接收消息。"
+  ],
+  "438a7cae358e3219": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · 独立运行"
+  ],
+  "3c7d6219554ab7dc": "附件过多。",
+  "7a107d22578ec4fd": [["source"], " 中的 ", ["label"], " 引用"],
+  "6de8e51516a62beb": ["正在停止工作流 ", ["label"]],
+  "008cfd4cecc13fd4": ["停止工作流 ", ["label"]],
+  "c601a451642efad7": ["正在停止智能体 ", ["label"]],
+  "30fce0881e60f363": ["停止智能体 ", ["label"]],
+  "721cb639ea5ceb9c": "由提供方管理的智能体。其工作会显示在对话记录中。",
+  "80c7d5ba3fa1bc47": "打开此智能体的会话",
+  "1d6d80b2f96bbc4e": ["以只读方式打开此代理在 ", ["label"], " 上的会话"],
+  "4c0433f2ec281a32": "此轮次中没有智能体。",
+  "9f8dd2a1ed8088ef": ["重新排序 ", ["title"]],
+  "dc00611d101531f3": "“上移”和“下移”在此分区内重新排序。其他操作会在分区之间移动。",
+  "667bf02685203ecc": "关闭整理会话",
+  "7f26d39b2e4645a9": "加载中",
+  "b655b62eded46c1a": "无法加载更早的会话，点击重试",
+  "aa485acaeb072b16": "拖动会话可调整顺序、置顶或标为已搞定。松开时保存更改。",
+  "f23bdd9e60895d3b": ["打开子智能体 ", ["label"]],
+  "c3ae82e703d6e80b": "后台没有正在运行的内容。",
+  "67fcf7c0cfe9aba4": "用量限制不可用",
+  "a4e5eb542d6e1711": "正在附加粘贴的文本",
+  "84f52e0e6608a31c": ["下次发送将保留全部 ", ["tokens"], " token 的历史"],
+  "1c9e3260a1638d53": ["下次发送会先压缩 ", ["tokens"], " token 的历史"],
+  "efecdbff3e0124d7": "先压缩",
+  "7ad36fe589384935": "保留完整历史",
+  "7761fa9716fb211b": "粘贴的文字对这条消息来说太长了",
+  "9b670a4e1fb62e4a": "请删除部分文字或附件后再粘贴。",
+  "3731005840e1f431": "停止智能体",
+  "80391d61ed9e0839": "继续会话",
+  "c19358bac32e58e8": "此连接无法控制此任务。你仍可编辑草稿。",
+  "9c285087ff3b7120": "编辑任务",
+  "2269639b96d04225": "无法启动任务",
+  "63163a401eaea6cc": "你的提示词已保留在项目草稿中。",
+  "ad38faa02e661207": "这一轮已停止，智能体仍在关闭中",
+  "2340ea100bf80a50": "这一轮已停止，但智能体进程仍在运行",
+  "411fb2e2b165a38c": [
+    [
+      "count",
+      "plural",
+      {
+        "=0": "它被其他正在工作的会话共用。停止那些会话即可释放。",
+        "other": ["它被 ", ["count"], " 个正在工作的会话共用。停止那些会话即可释放。"]
+      }
+    ]
+  ],
+  "4ae5ac137a95b084": "无法更新目标",
+  "8464aaadfb90bbfd": "停止后台工作",
+  "21e816caa15266ba": "稍后处理",
+  "c92b6506debbe40f": ["稍后处理，还剩 ", ["time"]],
+  "26eefc67379c4b39": "已搞定",
+  "a94e98bb5f6ae323": "已回到收件箱",
+  "4a837115df4980bb": "正在唤醒…",
+  "6f1c7414253a4eeb": "正在恢复会话…",
+  "172c38e93cdcebc6": "正在关闭...",
+  "f65f3bee24798a3c": "未响应停止",
+  "5274e0fdc6fa45c5": "正在停止…",
+  "382039fd6af12147": "正在强制停止…",
+  "a1af3dde46a1f1f9": "强制停止智能体",
+  "53fefcb6e5f1ac2f": "它没有响应停止。强制停止会结束本轮次并终止智能体的进程，除非有其他工作中的会话共用这些进程。",
+  "00a81a460be9ba18": ["打开来自 ", ["title"], " 的批准请求"],
+  "dbfac68a98ec122a": ["打开来自 ", ["title"], " 的问题"],
+  "3f4ff0cbfbaa6f2b": "恢复目标",
+  "38333eaa6421616f": "清除目标",
+  "b502327429c3d723": "批准反馈",
+  "95954cda3130bded": "发送审批反馈时请不要带附件或额外上下文。",
+  "3dc87739c7bec663": "无法编辑消息",
+  "2d70e3b344c65591": "无法显示对话",
+  "3931dd33281646aa": "正在启动任务…",
+  "1e4799a24780496c": "复制提示词链接",
+  "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " token"],
+  "a2195e7a986c1341": "待发送",
+  "c2cd1abeed1da46d": "上下文压缩",
+  "c37f986818531665": "编辑待发送消息",
+  "de5331276861cb54": "复制消息",
+  "afe99176d9110617": "从这条回复分叉",
+  "5280dada1f877583": "分享回复",
+  "bd1803359fc85c16": "无法打开附件。",
+  "3b3e92c2b7d50036": "使用模板",
+  "e67d305ddecc3b56": ["使用 ", ["name"], " 模板"],
+  "de47f523169f904e": "选择引用来源",
+  "5d8e9eaa0b66771c": "这段文字出现了多次。请选择你选中的那一段。",
+  "24c1aec317862a40": ["第 ", ["index"], " 处，共 ", ["count"], " 处"],
+  "38b9653646d9f760": [["label"], "：", ["summary"]],
+  "852568b9d5341ccc": "轻点两下以隐藏消息。",
+  "b78b10cdc142d34b": "轻点两下以显示消息。",
+  "ea335a9d9bd63e36": ["自动化：", ["summary"]],
+  "1594d4e86e1d316e": "轻点两下以隐藏提示词。",
+  "11758500a6495dbb": "轻点两下以显示提示词。",
   "0cba6185a7a5d0ac": " (unavailable)",
+  "513d92d3dc60aff7": "上下文不可用",
+  "1ce4bd0145cb2a26": "打开上下文",
+  "342f4795811eaf33": "复制上下文",
+  "4409a0724b5312d6": "无法复制上下文",
+  "980ec2f26bf88a09": "请尝试重新复制此上下文。",
+  "0cd2f28e806054ac": "复制技能",
+  "173bb3a942561a0e": "全新上下文",
+  "e068ab7312d3a55a": "上下文交接待处理",
+  "0eacc25529bfcee6": "正在加载跳过的活动…",
+  "b305d7ec9afe74c5": "加载跳过的活动",
+  "ded43a280aed9f20": "打开会话",
+  "5097fdc4275cdf52": "自动化",
+  "7635dd64bbbe10ec": "打开自动化",
+  "2a2fa55f8a6965af": "目标内容",
+  "a49ef781dc54ea85": "复制目标",
+  "ff14af278ec777a8": ["关闭来自 ", ["guestName"], " 的消息"],
+  "8f08cbfce09b2162": ["发送来自 ", ["guestName"], " 的消息"],
+  "fc276e57fc0e5c99": "无法分享链接",
+  "3e1fb0fa426dd629": "请改为复制链接。",
+  "c0a91279ab9b7a3e": "请发送给一个人。链接仅限使用一次，并在 24 小时后过期。",
+  "356ec2ce33231586": "访客看到的会话与你看到的相同，包括命令输出和代理的推理过程。他们发送的每条消息都会等待你处理。",
+  "11bb30071c8d00e4": "链接仅限使用一次，并在 24 小时后过期。",
+  "f174b5d3c91658f9": "会话会连同对话和代码一起移动，包括尚未推送的提交和未提交的更改。此副本将变为只读。",
+  "a87c05459518cd4a": "此设备上还有一条消息等待发送。请先发送或丢弃它。",
+  "7fa8a4d836b4d075": "这台机器没有已关联的机器。请在桌面端或网页端的设置中关联一台。",
+  "195408eb265c7db4": "关闭文件",
+  "895fa5806e9d7771": ["音频 · ", ["size"]],
+  "b25c8e5689b78802": "音频",
+  "86fd51626c947328": "暂停音频",
+  "8f9d7e25b9257659": "重试音频",
+  "7304ce075cc49112": "播放音频",
+  "470e06009bb38fb8": "不可用 · 轻点播放以重试",
+  "b3aaece85b792759": "Markdown 图片",
+  "280c97ea2a4db41e": "正在加载图片…",
+  "ed052a9db03205a9": [["appName"], "，会话"],
+  "5576fbfe6ee82d77": "正在加载会话…",
+  "234faf7d865dd9e7": "无法搜索会话消息",
+  "de4527462589ccca": [["project"], " 中没有会话"],
+  "660cc8dae49b790d": "无法发送排队消息",
+  "5d10a3131a8d5949": "自动化",
+  "4fb2612d7b539d95": "无法恢复队列",
+  "88fd7892a67d9bac": "在输入框中打开此消息进行编辑",
+  "b5e9dcc6e500bf20": ["立即发送，排队消息 ", ["number"]],
+  "2ef0a0cae25e2ffd": "队列已暂停",
+  "62180f6d3648fd2f": "此队列中没有等待的消息。",
+  "d506b798402041ab": "立即发送",
+  "93588122692ad0be": "正在打开会话…",
+  "8f8642c009bcb299": [["environment"], " 已关闭"],
+  "25d88defe97b83fd": "开启后即可打开此会话。",
+  "3736b4f57bef5d72": "开启",
+  "867fcf71df86d4e0": ["正在连接到 ", ["environment"]],
+  "004a7c346792b455": ["无法连接到 ", ["environment"]],
+  "b0ef7fe4b1bf4c1d": "连接成功后将打开该会话。",
+  "4f612bf1873cfdc6": "正在重试…",
+  "4e7c2a355bae7758": [["title"], " 的子智能体"],
+  "6dc6e15aee107fc5": ["来自 ", ["origin"]],
+  "41205c2f80ac7c09": "无法继续会话",
+  "d775066d1e25943a": "无法恢复草稿",
+  "d034ec1ac1e1d7ae": "已隐藏",
+  "d4c37d2d4ca7393d": "不可用",
+  "ec8d146a2c411dc1": ["显示模型：", ["provider"], "，", ["model"]],
+  "b574088365d63a31": ["隐藏模型：", ["provider"], "，", ["model"]],
+  "228a4d50a9bcd113": ["从收藏中移除：", ["provider"], "，", ["model"]],
+  "aa1e4aeb8bc13a5c": ["添加到收藏：", ["provider"], "，", ["model"]],
+  "fefa1d0b02f85541": [
+    ["provider"],
+    "，",
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个模型"]
+      }
+    ]
+  ],
+  "de533f3b7a625f7b": "模型不可用",
+  "a7a253c5faa4cd0d": "请在网页端或桌面端设置此提供方，或选择其他模型。",
+  "eb063890f20c2cbb": "目录",
+  "a146ee1d9ef69ff7": "管理隐藏的模型",
+  "645c4ef157beeaf7": "无法刷新模型",
+  "8f650c2c0ab967fd": "推理由提示词控制",
+  "0492d000917ad57f": "你的提示词中包含“ultrathink”。删除它才能修改这个选项。",
+  "cd31d4062208981f": "所有提供方",
+  "fd0e3dabf28f6c06": "会话设置",
+  "92482884b20a2264": "取消会话设置",
+  "686ff5c5493e3e5b": "模型筛选",
+  "056a7d2d40da10d3": "仅收藏",
+  "c1899370994a56c8": "提供方",
+  "3810eda57e4cf9bb": "显示旧版模型",
+  "6981a79a41fb2188": "保存",
+  "58ca2fa0558f5710": "完成",
+  "7e1628e78b2e4870": "选项",
+  "33b3a991b631fde5": ["打开侧聊 ", ["title"]],
+  "fb66d39aaa1fec32": ["打开侧聊 ", ["title"], "，需要批准"],
+  "3ed6c4abd72e6b31": ["打开侧聊 ", ["title"], "，需要输入"],
+  "0393de22f4c75ab3": "侧聊",
+  "7f2677966de2725a": [["label"], " 工作流，", ["status"]],
+  "f59949f88261d67a": "折叠工作流",
+  "b176915355b94aa1": "打开当前阶段",
+  "c61cc5c2f6e0f609": [
+    ["title"],
+    " 阶段，",
+    [
+      "tone",
+      "select",
+      {
+        "completed": "已完成",
+        "failed": "失败",
+        "other": "已排队",
+        "stopped": "已停止",
+        "working": "运行中"
+      }
+    ],
+    "，已完成 ",
+    ["count"],
+    " 个"
+  ],
+  "214c1d6ba0c990d9": [
+    ["title"],
+    " 阶段，",
+    [
+      "tone",
+      "select",
+      {
+        "completed": "已完成",
+        "failed": "失败",
+        "other": "已排队",
+        "stopped": "已停止",
+        "working": "运行中"
+      }
+    ]
+  ],
+  "ad759f5617a56aad": "其会话尚不可用",
+  "2a61b633ec5035a5": "还没有智能体",
+  "0ee67c40e79362f8": "找不到工作区文件夹",
+  "2df76011417604dd": "此对话将在空文件夹中继续，对话记录会保留在这里。",
+  "9ed416604a3e6a5f": "对话记录会随对话保留，文件仍留在原文件夹中。",
+  "6837963e9a802a65": "当前文件夹",
+  "e3c5b4c1821c139f": "无法复制请求。请重试。",
+  "e2dd1df33d37f171": "已达到 ChatGPT 用量上限",
+  "10521545b6e92148": "所选项目不可用。请重新连接后重试。",
+  "d34728de093178e2": "服务器未报告此项目是否位于仓库根目录，因此无法安全地复用此工作树。请更新服务器或选择其他分支。",
+  "19884bc2089327b0": "此项目是仓库的子目录。请选择其他分支，或将仓库根目录添加为项目以复用此工作树。",
   "b43ed152123f19ae": "Switch to plan mode",
   "ecba6274d5774fc3": "Switch to default mode",
+  "3d99040e64e890ed": "显示完整的 Pi 状态",
+  "fb9c21fffbf9a7a4": ["打开智能体，", ["agents"]],
+  "da53e8b2e6b0f117": "打开此轮次的子智能体",
+  "f7868e6f4f77c279": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["打开队列，", ["count"], " 条消息"]
+      }
+    ]
+  ],
+  "ae8b77333f48483d": "打开排队消息，可立即发送、编辑或移除",
+  "17b875b68b15c9d7": "滚动到底部",
+  "8a4854e7c82b6069": "显示目标内容和用量",
+  "0670e7f30dbecd48": "正在等待设备批准",
+  "54749e4dbf685fcb": "正在重新连接…",
+  "20973d6691a119af": "正在重试连接…",
+  "fc316c5cb7f4a88f": ["无法连接到 ", ["environmentLabel"], "：", ["connectionError"]],
+  "a30f05c0c2a88f23": ["无法连接到 ", ["environmentLabel"]],
+  "0e1985c09057bc8d": [["environmentLabel"], " 未连接"],
+  "62ded9fcbceb5b7b": [["name"], "（访客）"],
+  "e89422a28c0fd585": "共享内容已不在收件箱中。",
+  "b0a1dc7cdfcb3222": "仍在加载服务器的附件支持信息。",
+  "d8a3d4a23e206230": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["此草稿已达到附件数量上限，已跳过 ", ["count"], " 个共享文件。"]
+      }
+    ]
+  ],
+  "3156e97be5954f86": "当前工作树",
+  "f7f2709e6c390635": "无法切换机器",
+  "432b9348e3be0d06": "服务器无法准备分类。",
+  "d709f5b9ca38b7d9": "正在发送…",
+  "55122b5dbc32e6d1": "提供方发现失败。",
+  "346e42415ac6d374": "更早的输出未显示",
+  "fcbb0fb807f28ffe": "显示提供方账户",
+  "ee1504893044fff8": "最大化会话",
+  "97ef817cf428fd96": "关闭会话",
+  "d6b473a058bd2034": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个工作中的会话"]
+      }
+    ]
+  ],
+  "ef26178bd63b5b75": "折叠工作中的会话。",
+  "59f956b4745a8a17": "展开工作中的会话。",
+  "e590a7ed65dffcee": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个设为稍后处理的会话"]
+      }
+    ]
+  ],
+  "5ddd049321f44c54": "折叠设为稍后处理的会话。",
+  "bae3401c359f4e86": "展开设为稍后处理的会话。",
+  "9a70900ce98fb00e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个已搞定的会话"]
+      }
+    ]
+  ],
+  "212c7a5ff1b4dcb4": "折叠已搞定的会话。",
+  "09c38219cc596953": "展开已搞定的会话。",
+  "e7de49df44a55333": "放弃",
+  "4eee0e126aaba815": "忽略已唤醒通知",
+  "84efc629c189806a": [["project"], "，需要你处理"],
+  "0b27c2ea7684e0ce": [["project"], "，失败"],
+  "14f5d6a341385b4b": [["project"], "，已完成"],
+  "330909a8f9f827e3": [["project"], "，运行中"],
+  "2901319785f41e37": ["丢弃 ", ["title"]],
+  "6ca37631ec036fbf": "在新任务输入框中打开草稿。向左滑动可丢弃。",
+  "2e185af8a72e4ed3": "环境重新连接后发送。打开任务进行编辑。向左滑动可删除。",
+  "acc03b4574ee55a1": "待同步",
+  "8006e6f0f5eca085": ["打开 issue ", ["key"]],
+  "aa39617918698ec0": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个关联的 issue"]
+      }
+    ]
+  ],
+  "44cce1ae2a0c6181": "整理会话…",
+  "76381aba1fa60acd": "请尝试重新复制此会话。",
+  "3f2c947ba5cd21d9": "打开会话。向左滑动可归档。",
+  "efa198520bc8e843": "打开会话。向左滑动可执行归档和稍后处理操作。",
+  "5d62b7e79f946033": "打开会话。向左滑动可唤醒。",
+  "3f8eed427c97803b": "打开会话。向左滑动可执行唤醒和稍后处理操作。",
+  "3d487b1b50bfa8ae": "打开会话。向左滑动可恢复会话。",
+  "2dbe79234d049223": "打开会话。向左滑动可执行恢复会话和稍后处理操作。",
+  "612d4933262f05d8": "打开会话。向左滑动可将会话标为已搞定。",
+  "b24786c2d168ef2b": "打开会话。向左滑动可执行搞定和稍后处理操作。",
+  "898d04352debc06e": "打开会话",
+  "aee6ee218f9a6d73": "取消选择此会话。",
+  "7e2ae05570ad9a39": "选择此会话。",
+  "a94f4f487f873c7c": "草稿",
+  "79e1c2414afe8ab5": "重新连接后发送",
+  "b0ee53f27b5d15c8": ["在 ", ["branch"], " 分支新建会话"],
+  "e42976095384db57": [["label"], "，", ["summary"]],
+  "ae34c537dfc5679e": "由提供方管理的智能体",
+  "dcdf040dcbb09692": "重试准备工作区",
+  "63023e9894d35df8": [["summary"], "：", ["message"]],
+  "7d74a624fd65f8a2": "长按以复制。",
+  "5bc8a1e94c73fec7": [["preview"], "，工具调用失败"],
+  "8c619cae0c6c6a08": [["preview"], "，已登录"],
+  "366f45c9a43941f7": "打开此智能体的会话。长按以复制。",
+  "ab6c733017464571": "打开登录。长按以复制。",
+  "27846e85774afe71": "轻点两下以隐藏完整详情。长按以复制。",
+  "cb17ac36a6e97019": "轻点两下以显示完整详情。长按以复制。",
+  "6d105eb6d0655ea7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["轻点两下以隐藏 ", ["count"], " 个工具调用。"]
+      }
+    ]
+  ],
+  "fb555d221dba261b": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["轻点两下以显示 ", ["count"], " 个工具调用。"]
+      }
+    ]
+  ],
+  "e7588632064e0364": "已复制",
+  "83be7aade7ff6360": "已登录",
+  "ec21b232e0eacd4a": "登录",
+  "fb0dd04bced1d557": "收起",
+  "44ac2acedecb3119": "显示完整脚本",
+  "24eea689f67a94a3": "工作流已开始",
+  "bb2de4c542ba09b3": "此会话已被删除或不再可用。",
+  "9ec134e05179b9f0": "无法加载对话",
+  "26e3b5867302b070": "消息未缓存",
+  "c090d9a671e29ce6": "重新连接此环境以加载对话。",
+  "b93a0fc300745519": "无法同步消息",
+  "df4264a13829e7f0": "正在加载消息…",
+  "ed12ae36a17a12b7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["再显示 ", ["count"], " 个已搞定的会话"]
+      }
+    ]
+  ],
+  "c28d4acb59f3bc45": "有待发送的排队消息",
+  "c222cb94d9e147e5": "正在重新生成标题",
+  "2dc9aa6d357cd5bd": "移除排队消息",
   "eac26b9319c627b8": "Page…",
   "ad65081d4e899f9e": "Search Spaces pages",
   "670f073ffbe65748": "Block…",
   "d9c16dcff850c1c4": "Search Spaces blocks",
+  "8354df41546ca2a0": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "粘贴 change request URL，或输入此会话仓库的 123 / #123。",
+        "mr": "粘贴 merge request URL，或输入此会话仓库的 123 / #123。",
+        "other": "粘贴 pull request URL，或输入此会话仓库的 123 / #123。"
+      }
+    ]
+  ],
+  "1e1ed38dd443dc18": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "change request URL 或 #42",
+        "mr": "MR URL 或 #42",
+        "other": "PR URL 或 #42"
+      }
+    ]
+  ],
+  "5661986afecc9e5e": "引导 · 等待读取",
+  "270bc6ec122a3a2f": "引导消息将在正在运行的命令结束后由智能体读取",
+  "f79d0bbc0cdc88f6": "引导当前执行",
+  "ad7ed8b0d622f0f2": "引导了当前这一轮",
+  "90005ecaf617a07c": "原本在排队，随后改为引导当前这一轮",
+  "94e2249f07c5618b": "工作树设置详情",
+  "f4863adc6ba72b82": "设置脚本",
+  "573cc24c455d486e": ["后台设置仍在运行：", ["scriptName"], "。显示设置进度。"],
+  "6bbcee8617171c8e": [["label"], "。显示设置详情。"],
+  "daa8d4e15cd5e730": "取消工作树设置",
+  "7df53f0457a7d8fa": [["label"], "，", ["status"]],
+  "dccefaab6417df17": "设置脚本输出",
+  "b90e87f4b7125237": "详情",
+  "6f4b0e797341e214": "后台设置",
+  "96e3b0357ff09b65": ["请改为输入 ", ["command"], "。"],
+  "bd3eb121e41826a9": "无法加载草稿。",
+  "2fb50136186574af": "分类",
+  "ca910cc23088a216": "无法下载更新。",
+  "2c04f3c4fc32a199": "无法保存待处理状态。",
+  "e73066565ec617af": "已下载，但无法重启应用。",
+  "33ceaf55cd028504": "新版本已下载，将在你下次离开应用时自动安装。要立即安装吗？",
+  "e821adbeb7085e2f": "稍后",
+  "f6b7dae49b652100": "立即安装",
+  "6753deea17e91bf5": "ChatGPT 共享用量",
+  "6548d89073d94bb4": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "。请使用你连接的账户打开 ChatGPT。"
+  ],
+  "1f8486f9b5a75976": "无法保存用量访问设置",
+  "411d9136c9e0dae3": "显示智能体用量吗？",
   "5cdc706c7e396633": "T2 Code reads these from each agent, system-wide. Pick which agents to allow.",
+  "16d1331d666983ae": "你可以在网页版或桌面版的“设置”→“提供方”中为每个代理更改此项。",
+  "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
+  "a4620bf76d66be52": "允许",
+  "25c7d7571a5d3ccf": "不允许",
+  "ab1e5c251a7e98be": ["分段 ", ["index"], "，", ["account"], "，剩余 ", ["remaining"], "%"],
+  "10dd7f02db88e9bd": [
+    "分段 ",
+    ["index"],
+    "，",
+    ["account"],
+    "，剩余 ",
+    ["remaining"],
+    "%，窗口剩余 ",
+    ["timeLeft"],
+    "%"
+  ],
+  "94cdb67e3a37baf6": "显示账户详情",
+  "4dc2eff55b627972": [
+    "分段 ",
+    ["index"],
+    "，",
+    ["account"],
+    "，剩余 ",
+    ["remaining"],
+    "%，",
+    ["resetsIn"],
+    "，",
+    [
+      "credits",
+      "plural",
+      {
+        "other": ["已存有 ", ["credits"], " 个重置额度"]
+      }
+    ]
+  ],
+  "b25a746a5575150c": [
+    "分段 ",
+    ["index"],
+    "，",
+    ["account"],
+    "，剩余 ",
+    ["remaining"],
+    "%，",
+    ["resetsIn"]
+  ],
+  "c305b8ae86a6c84e": [
+    "分段 ",
+    ["index"],
+    "，",
+    ["account"],
+    "，剩余 ",
+    ["remaining"],
+    "%，",
+    [
+      "credits",
+      "plural",
+      {
+        "other": ["已存有 ", ["credits"], " 个重置额度"]
+      }
+    ]
+  ],
+  "d0fa717d49d42313": "隐藏账户邮箱",
+  "9028c87074e02483": "显示账户邮箱",
+  "15e5138588b1ae1d": [
+    "剩余",
+    " ",
+    {
+      "t": "Text",
+      "i": 1,
+      "c": [
+        {
+          "i": 2,
+          "v": "v"
+        },
+        "%"
+      ]
+    }
+  ],
+  "ef6f24ec951d5f6b": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 无法刷新限制。正在显示最近已知的值。"
+  ],
+  "726ece0c7139ce8a": "此账户已不再在所选环境上报告限制。",
+  "3ef5c308620f2dd2": [
+    "剩余 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "%"
+  ],
+  "1d5449700a1a967e": [
+    "重置",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "d0c561575b60fb4c": [
+    "均匀进度：此时应剩余 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "%"
+  ],
+  "f0dc6d49a7bbbd01": [
+    "恢复池的 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "%"
+  ],
+  "427c46cf712e8cb6": "重置额度",
+  "79846f578813afa9": "隐藏账户标签",
+  "405bf172f0f71621": "显示账户标签",
+  "fd121a8a212b5242": "此连接无法管理提供方账户。",
+  "808c9b0a602e6e89": "过去 24 小时",
+  "dffc5fdf9ef947ab": "过去 7 天",
+  "64b1023f84cd0e93": "过去 30 天",
+  "1517292c613e1db1": "过去 90 天",
+  "987fe73f83ddde4a": [["error"], " 正在显示已保存的总计。"],
+  "8307e928c5f662f2": "已断开连接 · 正在显示已保存的用量",
+  "9fbfd08266c021d7": "正在等待连接…",
+  "ee01a488c3181a26": "正在加载用量…",
+  "76e9afff0ee7238b": "正在更新用量…",
+  "ce252445ae0cc578": "用量已是最新",
+  "a271445be61b4592": "筛选用量环境",
+  "f1c45cccbcfd7a51": "每小时费用",
+  "68fe54fc4a6d82fb": "每小时处理的 token",
+  "49d64133cd934a93": "每天费用",
+  "0c581a229e4b9f18": "每天处理的 token",
+  "a9f93d88f46da966": ["占费用的 ", ["share"], " · ", ["tokens"], " token"],
+  "0bc681fd24f62161": [["tokens"], " token 写入缓存"],
+  "cf2ff8847f78cd79": ["无已知费率 · ", ["tokens"], " token"],
+  "6ae2efb2b48d3ff6": [
+    "在共享同一转写目录的环境间只计一次：",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "d1c32e217a2344a5": "正在扫描提供方对话记录…",
+  "49c4cd88ca4d260a": "此时间范围内没有活动。",
+  "a3edb5a4f8bb2dce": "关闭语音输入错误提示",
+  "e530f384a0d19632": "取消听写",
+  "f03e8cc5b9869a42": "完成听写",
+  "27462e1470f4846e": "正在准备语音输入",
+  "90a904efa41ed1d8": "打开麦克风设置",
+  "7b24d6356be51736": "开始听写",
+  "28e0e9951a3121ab": [["status"], "，正在听写到 ", ["destination"]],
+  "26fd3bee79115f93": "显示听写控件",
+  "c43ff42b3f7fabea": "隐藏听写控件",
+  "6cd19936ba9f9f89": "重试听写",
+  "136e886dfbe5951a": "录音器尚未就绪。请重试。",
   "f7fcbb96d5bf5a7b": "Update T2 Code to transcribe on an environment.",
+  "60fbd9ca94b40a70": [["title"], " 的理由"],
+  "5609160185fd6322": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "提问"
+  ],
+  "15cf3d003cde7ed7": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "需要填写理由。"
+  ],
+  "9de4e24c9273b496": "此连接可以查看运行，但无法回答。",
+  "de0fac3298075778": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "开始"
+  ],
+  "4706e84535c91ec9": [
+    "你，",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "182751b6ee839a4a": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "回答"
+  ],
+  "9697d26849df3c8d": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "，",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "f86e230035fbc5eb": "筛选 issue",
+  "34bb3200495d37ad": "筛选 PR",
+  "51e4c77f8ed218f0": [
+    [
+      "list",
+      "select",
+      {
+        "other": "无法应用 issue 视图",
+        "pullRequest": "无法应用 PR 视图"
+      }
+    ]
+  ],
+  "5e04eca857412078": "设备无法保存你的筛选条件。请重试。",
+  "faa750474945192c": [
+    [
+      "list",
+      "select",
+      {
+        "other": "无法保存 issue 视图",
+        "pullRequest": "无法保存 PR 视图"
+      }
+    ]
+  ],
+  "627b14be9aa10437": "设备无法保存你的视图。请重试。",
+  "2e6d340986340a5d": [["list"], "，切换列表"],
+  "90ad2e9842897efe": "会话",
+  "f90f0350d232b28f": "筛选会话",
+  "f1f93588e6aae8ba": "会话列表选项",
+  "ae2a38475f21d31b": "所有分区都已隐藏",
+  "2bd5ef6aa4afc5f4": "显示某个分区即可将其重新加入导航。",
+  "32dfb3ede9a2a65f": "编辑标签栏",
+  "abea4309fea8f0d0": "导航",
+  "a7d580b66c9dff55": [["product"], "，", ["title"]],
+  "d818bb7d6e141dec": "会话",
+  "266afba0a5935799": "PR",
+  "d25bb6870d32fe56": [
+    "开始于",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "4c968027a95196eb": "导览选项",
+  "cfe4a7be59986805": ["第 ", ["position"], " 站：", ["title"]],
+  "8c1c30d4693ca746": "下一小节",
+  "0bd195c272af522b": "此服务器已停用审查导览。",
+  "8752362ce9807391": "此导览已重写。返回以开始新的导览。",
+  "895ce63c150664bc": "在为当前头部重写导览之前，摘录会被隐藏。",
+  "00e01016036ec853": "本小节的笔记",
+  "8a79c29136eccfc5": "值得思考的问题",
+  "b626be04f15c5cbd": ["在完整差异中打开 ", ["path"], " 第 ", ["line"], " 行"],
+  "a28a72ca7a62c2a7": "无法开始审查导览。",
+  "74676ac4a7cd9524": "分支前缀",
+  "ea59a37d51ad7dd7": "分支命名指令",
+  "2bc57a197d6e6d26": "将说明附加到命名提示词中。",
+  "e476c7992bc7bd3e": "回收数据库空间",
+  "60edca873aeab5aa": "这些数据库仍占用历史清理后腾出的空间。在各机器上运行此命令即可回收。命令会重启后台服务。如果此环境由桌面应用托管，请先退出桌面应用。",
+  "4bc26e3e2f357d11": [["size"], " GiB"],
+  "288deff2475e5b17": ["issue 跟踪器 · ", ["environment"]],
+  "3c6e7b02cb4c62de": "提示词",
+  "640ef61ba6165793": ["重新排序 ", ["item"]],
+  "cad1b4daa85f3b10": "筛选设置的环境和项目",
+  "2cc08647bf57a097": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个环境"]
+      }
+    ]
+  ],
+  "02696cd6db3aca1f": "所有已连接的环境",
+  "a5e29a3587e3625c": [["project"], " · 已归档"],
+  "5b447cf6a1f6c98e": "关闭法律文档",
+  "911df238f32f635f": "在外部浏览器中打开法律文档",
+  "e41992e7a0c790d7": ["无法加载 ", ["document"]],
+  "7ea577074766295f": "在浏览器中打开",
+  "84dd53f770598d36": "此项目使用环境默认值",
+  "0c6a492b49c4667c": ["管理 ", ["provider"]],
+  "bd8c6798c25a4b73": ["版本控制提供方 · ", ["environment"]],
+  "c73b6841a79e2e6d": ["添加或发布项目时提供 ", ["provider"], " 选项"],
   "30f6db03422ec848": "Comment",
   "e6e624bd1ca20a98": "Delete this comment?",
   "11fe2e3bfd1fd2d4": "Deleting the first comment deletes the whole thread.",
@@ -13383,5 +13253,96 @@
   "218c9acaf5b76fe4": "No value",
   "833bc2982ece951d": "Change filters, sorting and layout on desktop.",
   "d8e676b7139ea055": [["value1"], ". Change views on desktop."],
-  "87938fbab5f050b3": ["Show more in ", ["text"]]
+  "87938fbab5f050b3": ["Show more in ", ["text"]],
+  "7b43c9e41d7bb5eb": "新分支名称",
+  "795d309da3ee9571": "工作树基础分支",
+  "f85f86d550f7586e": "工作树分支名称",
+  "cc6d02876c26af67": "取消提交",
+  "7842a9e016fbdf50": "你当前在默认分支上。提交时可以创建新分支。",
+  "2e463c1f880b8d56": "提交信息",
+  "9370fdce25dca815": "留空则自动生成消息。",
+  "1effc18e30eeb787": [
+    "已选择 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "/",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · +",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " −",
+    {
+      "i": 4,
+      "v": "v"
+    }
+  ],
+  "3cfe94b56a7f1e0a": "没有可提交的已更改文件。",
+  "615c79bda1e1db07": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个仓库工作树"]
+      }
+    ]
+  ],
+  "7fc716a043339639": "检查轮次差异",
+  "c8bdf26aca4d8003": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "通过 URL 或编号附加 change request",
+        "mr": "通过 URL 或编号附加 MR",
+        "other": "通过 URL 或编号附加 PR"
+      }
+    ]
+  ],
+  "a8820c942835b549": "从此会话中移除",
+  "91a95f78cd6ddb01": "该仓库仍由项目跟踪",
+  "7972b771c0723991": "不是 Git 仓库",
+  "807d91669205d59a": [["branch"], " · 无更改"],
+  "208c7decf40ae86b": [
+    ["branch"],
+    " · ",
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个文件"]
+      }
+    ],
+    " · +",
+    ["insertions"],
+    " −",
+    ["deletions"]
+  ],
+  "dc702d4d869058ac": ["无法添加 ", ["name"]],
+  "649cf2b56d20bc6c": "此会话更改仓库后，仓库会显示在这里。",
+  "712008dc3d24f18f": "此会话还没有仓库工作树。",
+  "c40dd083ef2241c1": "收起",
+  "97979066245a093e": ["再显示 ", ["count"], " 个"],
+  "969c326dfa29e816": "其他仓库…",
+  "81b1680c7d256484": ["正在添加 ", ["name"], " 的工作树…"],
+  "391e76391af3a049": "将已跟踪的仓库添加到此会话",
+  "303cd42c8d9bc7e3": "添加已跟踪仓库的工作树",
+  "562eeedc0de805fe": "没有其他仓库",
+  "e290137d462c8040": "敏捷的棕色狐狸跳过了那只懒狗。",
+  "db6e935f737ae3c0": "消息、标签和标题会随此大小缩放。",
+  "742e09370bcf1022": "渲染数学公式",
+  "9ff87c5ddac074d5": "仅设置浅色外观",
+  "c27acfb3ef5aa68c": "仅设置深色外观",
+  "ac296deca15da9a3": [["theme"], " 浅色主题"],
+  "6d2b4dd6d68b94fa": [["theme"], " 深色主题"],
+  "1ab119761e56e578": "同时设置浅色和深色外观",
+  "24acaf6376f08666": [["theme"], " 主题"],
+  "fc81bc22e1922b68": [["mode"], " 外观"],
+  "8d545d54c0a9e950": "隐藏智能体执行的命令、编辑和搜索。“隐藏成功的调用”仍保留失败项；“专注模式”仅显示最终回答。审批、提问和错误始终显示。"
 }

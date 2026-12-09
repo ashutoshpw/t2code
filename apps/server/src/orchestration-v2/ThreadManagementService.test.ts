@@ -774,8 +774,6 @@ it.effect("a run's delegated work follows its task results into later runs, not 
   }),
 );
 
-
-
 it.effect(
   "a turn that ended without its result is waited past, and a later turn answers for it",
   () =>

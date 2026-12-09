@@ -6,6 +6,7 @@ import {
   type WorkflowStep,
 } from "@t2code/contracts";
 import { describe, expect, it } from "vite-plus/test";
+import { mFallback } from "gt-i18n";
 
 import {
   allWorkflowRunNodes,
@@ -723,15 +724,15 @@ describe("workflow references", () => {
 
 describe("workflowStepTime", () => {
   it("keeps one shape down the column", () => {
-    expect(workflowStepTime(9)).toBe("0.1s");
-    expect(workflowStepTime(342)).toBe("0.3s");
-    expect(workflowStepTime(9_700)).toBe("9.7s");
-    expect(workflowStepTime(9_949)).toBe("9.9s");
-    expect(workflowStepTime(9_950)).toBe("10s");
-    expect(workflowStepTime(4_000)).toBe("4s");
-    expect(workflowStepTime(12_400)).toBe("12s");
-    expect(workflowStepTime(59_499)).toBe("59s");
-    expect(workflowStepTime(59_500)).toBe("1m 0s");
+    expect(workflowStepTime(9, mFallback, "en")).toBe("0.1s");
+    expect(workflowStepTime(342, mFallback, "en")).toBe("0.3s");
+    expect(workflowStepTime(9_700, mFallback, "en")).toBe("9.7s");
+    expect(workflowStepTime(9_949, mFallback, "en")).toBe("9.9s");
+    expect(workflowStepTime(9_950, mFallback, "en")).toBe("10s");
+    expect(workflowStepTime(4_000, mFallback, "en")).toBe("4s");
+    expect(workflowStepTime(12_400, mFallback, "en")).toBe("12s");
+    expect(workflowStepTime(59_499, mFallback, "en")).toBe("59s");
+    expect(workflowStepTime(59_500, mFallback, "en")).toBe("1m 0s");
   });
 });
 

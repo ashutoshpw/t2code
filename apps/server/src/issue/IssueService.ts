@@ -237,7 +237,7 @@ export class IssueService extends Context.Service<
       IssueError
     >;
   }
->()("@t2code/cli/issue/IssueService") {}
+>()("t2/issue/IssueService") {}
 
 const make = Effect.gen(function* () {
   const registry = yield* IssueTrackerRegistry.IssueTrackerRegistry;

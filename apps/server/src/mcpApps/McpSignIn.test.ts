@@ -8,8 +8,8 @@ import {
   ProviderSessionId,
   ProviderThreadId,
   ThreadId,
-} from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@t2code/contracts";
+import * as HostProcess from "@t2code/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -30,9 +30,9 @@ const input = { threadId, providerThreadId, server: McpServerName.make("logs") }
 
 const harness = (options: {
   readonly enabled: boolean;
-  /** T3's discovery finds no OAuth sign-in for the server. */
+  /** T2's discovery finds no OAuth sign-in for the server. */
   readonly t3CantSignIn?: boolean;
-  /** T3 refused where the server sends its sign-in. */
+  /** T2 refused where the server sends its sign-in. */
   readonly untrusted?: boolean;
   /** Settings no longer have the server the route was recorded for. */
   readonly removed?: boolean;
@@ -155,7 +155,7 @@ const harness = (options: {
 
 const callbackUrl = "http://127.0.0.1:4000/callback?code=c";
 
-it.effect("signs a gateway server in through T3, then reopens the idle agent through it", () =>
+it.effect("signs a gateway server in through T2, then reopens the idle agent through it", () =>
   Effect.gen(function* () {
     // Routed when the session started, or added after it and so not routed yet.
     for (const unrouted of [false, true]) {
@@ -171,7 +171,7 @@ it.effect("signs a gateway server in through T3, then reopens the idle agent thr
   }),
 );
 
-it.effect("keeps the agent's own sign-in when Labs is off or T3 can't sign the server in", () =>
+it.effect("keeps the agent's own sign-in when Labs is off or T2 can't sign the server in", () =>
   Effect.gen(function* () {
     for (const options of [{ enabled: false }, { enabled: true, t3CantSignIn: true }]) {
       const { calls, signIn } = harness(options);
@@ -188,7 +188,7 @@ it.effect("keeps the agent's own sign-in when Labs is off or T3 can't sign the s
 
 it.effect("finishes a sign-in only with the owner that started it", () =>
   Effect.gen(function* () {
-    // Without a T3 start, a pasted address goes to the agent, never to T3's OAuth.
+    // Without a T2 start, a pasted address goes to the agent, never to T2's OAuth.
     const unstarted = harness({ enabled: true });
     yield* (yield* unstarted.signIn).complete({ ...input, callbackUrl });
     assert.deepStrictEqual(unstarted.calls.t3Completed, []);
@@ -196,7 +196,7 @@ it.effect("finishes a sign-in only with the owner that started it", () =>
   }),
 );
 
-it.effect("never falls back to the agent when T3 refused to trust the sign-in server", () =>
+it.effect("never falls back to the agent when T2 refused to trust the sign-in server", () =>
   Effect.gen(function* () {
     const { calls, signIn } = harness({ enabled: true, untrusted: true });
     const error = yield* Effect.flip((yield* signIn).start(input));
@@ -207,7 +207,7 @@ it.effect("never falls back to the agent when T3 refused to trust the sign-in se
 
 it.effect("checks the server against current settings, and spares a session already routed", () =>
   Effect.gen(function* () {
-    // Removed since the route was recorded: T3 no longer signs it in; the agent's own card does.
+    // Removed since the route was recorded: T2 no longer signs it in; the agent's own card does.
     const removed = harness({ enabled: true, removed: true });
     const started = yield* (yield* removed.signIn).start(input);
     assert.strictEqual(started.authorizationUrl, "https://agent.example/authorize");
@@ -252,7 +252,7 @@ const toolsHarness = (
     >["projectSettingsOverrides"];
   } = {},
 ) => {
-  // `old` is switched off in settings but still holds T3's sign-in.
+  // `old` is switched off in settings but still holds T2's sign-in.
   // Grants by server name and configured client, as the real store matches them.
   const grantOf = (server: ResolvedMcpServer) =>
     `${server.name}\n${server.transport.type === "http" ? (server.transport.oauth?.clientId ?? "") : ""}`;
@@ -394,7 +394,7 @@ it.effect("lists the environment's servers for the gateway without a secret", ()
   }),
 );
 
-it.effect("signs a server in and out from Settings, and only while T3 can serve it", () =>
+it.effect("signs a server in and out from Settings, and only while T2 can serve it", () =>
   Effect.gen(function* () {
     const { calls, signIn } = toolsHarness(true);
     const service = yield* signIn;
@@ -482,17 +482,17 @@ it.effect("lists a server's saved address, never one its variables expanded", ()
           enabled: true,
           transport: {
             type: "http",
-            url: "https://keyed.example/mcp?key=${T3_TEST_MCP_KEY}",
+            url: "https://keyed.example/mcp?key=${T2_TEST_MCP_KEY}",
             headers: [],
           },
         },
       },
     }).signIn;
     const listed = yield* service.gatewayServers.pipe(
-      Effect.provideService(HostProcess.Environment, { T3_TEST_MCP_KEY: "key-secret" }),
+      Effect.provideService(HostProcess.Environment, { T2_TEST_MCP_KEY: "key-secret" }),
     );
     const keyed = listed.servers.find((server) => server.name === "keyed");
-    assert.strictEqual(keyed?.summary, "https://keyed.example/mcp?key=${T3_TEST_MCP_KEY}");
+    assert.strictEqual(keyed?.summary, "https://keyed.example/mcp?key=${T2_TEST_MCP_KEY}");
     assert.notInclude(JSON.stringify(listed), "key-secret");
   }),
 );
@@ -531,7 +531,7 @@ it.effect(
             mcpServers: {
               shared: {
                 enabled: true,
-                transport: { type: "http", url: "${T3_TEST_SHARED_URL}", headers: [] },
+                transport: { type: "http", url: "${T2_TEST_SHARED_URL}", headers: [] },
               },
             },
           },
@@ -545,7 +545,7 @@ it.effect(
         yield* service.saveServer({ threadId: undefined, name, config: shared });
         const listed = (yield* service.gatewayServers).servers.find((s) => s.name === "shared");
         assert.strictEqual(listed?.signIn, "signed-in");
-      }).pipe(Effect.provideService(HostProcess.Environment, { T3_TEST_SHARED_URL: url }));
+      }).pipe(Effect.provideService(HostProcess.Environment, { T2_TEST_SHARED_URL: url }));
     }),
 );
 
@@ -563,12 +563,12 @@ it.effect("keeps the sign-in when a server's address is saved as the variable na
         name,
         config: {
           enabled: true,
-          transport: { type: "http", url: "${T3_TEST_NAMED_URL}", headers: [] },
+          transport: { type: "http", url: "${T2_TEST_NAMED_URL}", headers: [] },
         },
       });
       const listed = (yield* service.gatewayServers).servers.find((s) => s.name === "named");
       assert.strictEqual(listed?.signIn, "signed-in");
-    }).pipe(Effect.provideService(HostProcess.Environment, { T3_TEST_NAMED_URL: url }));
+    }).pipe(Effect.provideService(HostProcess.Environment, { T2_TEST_NAMED_URL: url }));
   }),
 );
 

@@ -35,7 +35,7 @@ export class TriageService extends Context.Service<
       input: ServerPrepareTriageInput,
     ) => Effect.Effect<ServerPrepareTriageResult, ServerPrepareTriageError>;
   }
->()("@t2code/cli/triage/TriageService") {}
+>()("t2/triage/TriageService") {}
 
 const describeClient = (client: AuthClientPresentationMetadata) =>
   [

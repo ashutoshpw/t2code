@@ -267,8 +267,6 @@ it("searches skill chip labels inside table cells as the chat renders them", () 
   ).toEqual(["Design", "Use Design"]);
 });
 
-
-
 it("indexes nested disclosure summaries and bodies in rendered order", () => {
   expect(
     assistantSegments(

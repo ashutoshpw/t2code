@@ -342,7 +342,7 @@ export function useComposerStash(input: {
         promptRef.current = restored.prompt;
         setComposerCursor(collapseExpandedComposerCursor(restored.prompt, restored.prompt.length));
         setComposerTrigger(null);
-        setIsStashMenuOpen(false);
+        closeStashMenu();
         toastManager.add({
           type: restored.expiredFiles.length ? "warning" : "info",
           title: m(msg("Recovery prompt copied to the composer")),
