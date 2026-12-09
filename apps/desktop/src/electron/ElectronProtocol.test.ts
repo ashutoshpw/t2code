@@ -128,7 +128,7 @@ describe("ElectronProtocol", () => {
           handler = next;
         });
         yield* (yield* ElectronProtocol.ElectronProtocol).registerDesktopProtocol({
-          scheme: "t3code",
+          scheme: "t2code",
           assetDirectory: directory,
           custom: frontend.current,
           clerkFrontendApiHostname: undefined,
@@ -171,7 +171,7 @@ describe("ElectronProtocol", () => {
         const frontend = yield* DesktopCustomFrontend.DesktopCustomFrontend;
         const settings = yield* DesktopAppSettings.DesktopAppSettings;
         yield* protocol.registerDesktopProtocol({
-          scheme: "t3code",
+          scheme: "t2code",
           custom: frontend.current,
           assetDirectory: directory,
           clerkFrontendApiHostname: undefined,
@@ -339,6 +339,7 @@ describe("ElectronProtocol", () => {
           const protocol = yield* ElectronProtocol.ElectronProtocol;
           yield* protocol.registerDesktopProtocol({
             scheme: "t2code-dev",
+            custom: () => undefined,
             targetOrigin: new URL("http://127.0.0.1:5733/"),
             clerkFrontendApiHostname: undefined,
           });
@@ -371,6 +372,7 @@ describe("ElectronProtocol", () => {
           const protocol = yield* ElectronProtocol.ElectronProtocol;
           yield* protocol.registerDesktopProtocol({
             scheme: "t2code",
+            custom: () => undefined,
             targetOrigin: new URL("http://127.0.0.1:3772/"),
             clerkFrontendApiHostname: undefined,
           });
@@ -398,6 +400,7 @@ describe("ElectronProtocol", () => {
           const protocol = yield* ElectronProtocol.ElectronProtocol;
           yield* protocol.registerDesktopProtocol({
             scheme: "t2code-dev",
+            custom: () => undefined,
             targetOrigin: new URL("http://127.0.0.1:5733/"),
             clerkFrontendApiHostname: undefined,
           });
@@ -431,6 +434,7 @@ describe("ElectronProtocol", () => {
           const protocol = yield* ElectronProtocol.ElectronProtocol;
           yield* protocol.registerDesktopProtocol({
             scheme: "t2code-dev",
+            custom: () => undefined,
             targetOrigin: new URL("http://127.0.0.1:5733/"),
             clerkFrontendApiHostname: undefined,
           });
@@ -469,6 +473,7 @@ describe("ElectronProtocol", () => {
       const error = yield* Effect.scoped(
         protocol.registerDesktopProtocol({
           scheme: "t2code-dev",
+          custom: () => undefined,
           targetOrigin: new URL("http://127.0.0.1:3772/"),
           clerkFrontendApiHostname: undefined,
         }),
@@ -493,6 +498,7 @@ describe("ElectronProtocol", () => {
         Effect.scoped(
           protocol.registerDesktopProtocol({
             scheme: "t2code",
+            custom: () => undefined,
             targetOrigin: new URL("http://127.0.0.1:3772/"),
             clerkFrontendApiHostname: undefined,
           }),
@@ -513,6 +519,7 @@ describe("ElectronProtocol", () => {
   it("keeps executable sources host-restricted while allowing runtime network resources", () => {
     const policy = ElectronProtocol.makeDesktopContentSecurityPolicy({
       scheme: "t2code",
+      custom: () => undefined,
       targetOrigin: new URL("http://127.0.0.1:3772/"),
       clerkFrontendApiHostname: "clerk.t2.codes",
     });

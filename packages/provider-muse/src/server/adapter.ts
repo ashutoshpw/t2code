@@ -42,7 +42,7 @@ import * as Stream from "effect/Stream";
 import * as ProviderHost from "@t2code/provider-core/server/ProviderHost";
 import * as McpProviderSession from "@t2code/provider-core/server/mcpSession";
 import * as McpProviderSessions from "@t2code/provider-core/server/McpProviderSessions";
-import { T3_CODE_BROWSER_TOOL_INSTRUCTIONS } from "@t2code/provider-core/server/orchestrationInstructions";
+import { T2_CODE_BROWSER_TOOL_INSTRUCTIONS } from "@t2code/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@t2code/provider-core/server/runtimeInstructions";
 import { museModelCapabilities, resolveMuseReasoningEffort } from "./modelCatalog.ts";
 import {
@@ -2141,7 +2141,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
                         reasoningEffort: effort,
                         runtimePolicy: turnInput.runtimePolicy,
                       }) +
-                      (hasBrowserTools ? `\n${T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()}\n` : ""),
+                      (hasBrowserTools ? `\n${T2_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()}\n` : ""),
                   },
                   ...parts,
                 ],

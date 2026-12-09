@@ -1307,13 +1307,13 @@ const threadConfigureCommand = Command.make("configure", {
         Effect.fn("cli.thread.configure")(function* (tools) {
           if (modelSelection !== undefined) {
             yield* tools.call(
-              "t3_thread_configure",
+              "t2_thread_configure",
               { threadId, modelSelection },
               ThreadConfigured,
             );
           }
           const configuration = yield* tools.call(
-            "t3_thread_configure",
+            "t2_thread_configure",
             { threadId },
             ThreadConfiguration,
           );

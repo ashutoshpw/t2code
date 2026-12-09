@@ -46,6 +46,7 @@ import {
 import { USAGE_LIMITS_COMMAND } from "@t2code/shared/usageLimits";
 import {
   detectComposerTrigger,
+  isTriggerAtPromptStart,
   replaceTextRange,
   serializeComposerFileLink,
   type ComposerTrigger,
@@ -58,6 +59,7 @@ import {
 import {
   providerSkillInstructions,
   dedupeProviderSkillsByName,
+  dedupeSlashMenuItems,
   getProviderSkillsForSlashMenu,
   getProviderSlashCommandsForSlashMenu,
   isProviderSkillUserInvocable,
@@ -337,7 +339,7 @@ export function useComposerCommandMenu({
       const commandItems = buildComposerSlashCommandItems(
         {
           query: q,
-          atMessageStart: trigger.rangeStart === 0,
+          atMessageStart: isTriggerAtPromptStart(draftMessage, trigger),
           hasThread,
           hasCompactableConversation,
           offersUsageLimits,
@@ -351,7 +353,6 @@ export function useComposerCommandMenu({
                   resolveProviderSlashCommandsForCwd(selectedProviderStatus, projectCwd),
                   visibleSkills,
                   selectedProviderStatus.driver,
-                  true,
                 ),
               }
             : null,
@@ -373,7 +374,7 @@ export function useComposerCommandMenu({
           description: skill.shortDescription ?? skill.description ?? "",
         }));
 
-      return [...commandItems, ...skillItems];
+      return dedupeSlashMenuItems([...commandItems, ...skillItems]);
     }
 
     if (trigger.kind === "skill") {

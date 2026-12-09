@@ -661,6 +661,7 @@ describe("PreviewManager", () => {
                 installSessionHandlers: () => {},
                 attachGuest: () => () => {},
               }),
+              Layer.mock(ElectronDialog.ElectronDialog)({}),
               Layer.mock(DesktopRendererHistory.DesktopRendererHistory)({}),
               Layer.succeed(HostProcess.Platform, "linux"),
             ),
