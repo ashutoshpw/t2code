@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { EnvironmentId, McpServerName, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, McpServerName, ProviderInstanceId, ThreadId } from "@t2code/contracts";
 
 import { acpMcpContext, acpUnnamedTextEndsInsideCode } from "./adapter.ts";
 
 describe("acpMcpContext", () => {
   it("reaches gateway-routed servers over the stdio bridge when the agent takes no HTTP", () => {
-    const endpoint = "http://127.0.0.1:3773/mcp";
+    const endpoint = "http://127.0.0.1:3772/mcp";
     const context = acpMcpContext(
       {
         environmentId: EnvironmentId.make("environment"),
@@ -40,8 +40,8 @@ describe("acpMcpContext", () => {
     expect(bridged).toMatchObject({
       command: "/usr/bin/t3",
       env: expect.arrayContaining([
-        { name: "T3_ACP_MCP_ENDPOINT", value: `${endpoint}/up/notes` },
-        { name: "T3_ACP_MCP_AUTHORIZATION", value: "Bearer session" },
+        { name: "T2_ACP_MCP_ENDPOINT", value: `${endpoint}/up/notes` },
+        { name: "T2_ACP_MCP_AUTHORIZATION", value: "Bearer session" },
       ]),
     });
     // An agent that takes HTTP gets the gateway address directly.

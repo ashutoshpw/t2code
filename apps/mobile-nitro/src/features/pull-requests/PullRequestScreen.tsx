@@ -3,19 +3,18 @@ import {
   DEFAULT_ACTIVITY_FILTER,
   filterPullRequestActivity,
   type ActivityFilter,
-} from "@t3tools/client-runtime/pull-request-activity-filter";
+} from "@t2code/client-runtime/pull-request-activity-filter";
 import {
   pullRequestChecksRefreshIntervalMs,
   resolvePullRequestDetailChecks,
-} from "@t3tools/client-runtime/pull-request-checks";
+} from "@t2code/client-runtime/pull-request-checks";
 import {
   maintainerEditsChoiceInForce,
   type MaintainerEditsChoice,
-} from "@t3tools/client-runtime/pull-request-editing";
-import { reviewGuideState, stopFilePaths } from "@t3tools/client-runtime/review-guide-tour";
-import { pullRequestReferenceHostTarget } from "@t3tools/client-runtime/change-request-links";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+} from "@t2code/client-runtime/pull-request-editing";
+import { reviewGuideState, stopFilePaths } from "@t2code/client-runtime/review-guide-tour";
+import { sourceControlClients } from "@t2code/client-runtime/source-control-clients";
+import { runAtomCommand } from "@t2code/client-runtime/state/runtime";
 import type {
   PullRequestActivity,
   PullRequestComment,
@@ -26,7 +25,7 @@ import type {
   PullRequestReviewGuideStop,
   PullRequestStack,
   PullRequestSummary,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import {
   createContext,
@@ -68,7 +67,6 @@ import {
   pullRequests,
 } from "../../state/forge.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
-import { projectAtomOrNone } from "../../state/threads.ts";
 import { fileIconName, Icon } from "../../ui/Icon.tsx";
 import { type MenuItem, NavigationBar } from "../../ui/NavigationBar.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
@@ -652,14 +650,6 @@ export function PullRequestScreen() {
     ],
   );
   const identity: PullRequestHeaderIdentity | null = pr ?? summary;
-  const project = useAtomValue(projectAtomOrNone(params.environmentId, params.projectId));
-  // A PR opened from a link may have no summary, so a failed load would leave nothing to link to.
-  const routeLink = pullRequestReferenceHostTarget(params, project?.repositoryIdentity);
-  const link =
-    identity ??
-    (routeLink.provider && routeLink.url
-      ? { provider: routeLink.provider, url: routeLink.url }
-      : null);
   const activity = AsyncResult.getOrElse(activityResult, () => null);
   const permissions = usePullRequestPermissions(params.environmentId, pr);
   const connected = permissions.connected;
@@ -986,7 +976,7 @@ export function PullRequestScreen() {
       ? ("reopen" as const)
       : null;
   const showsDeleteBranch = pr !== null && canPerformPullRequestAction(pr, "delete-branch");
-  const definition = sourceControlClients.get(link?.provider);
+  const definition = sourceControlClients.get(identity?.provider);
   const menuItems: MenuItem[] = [
     ...(permissions.verdicts.length > 0
       ? [
@@ -1042,25 +1032,25 @@ export function PullRequestScreen() {
           },
         ]
       : []),
-    ...(link
+    ...(identity
       ? [
           {
             id: "open-on-provider",
             title: m(msg`Open on ${{ provider: definition.label }}`),
             icon: "arrow.up.right",
-            onPress: () => openUrl(link.url),
+            onPress: () => openUrl(identity.url),
           },
           {
             id: "copy-link",
             title: m(msg("Copy link")),
             icon: "link",
-            onPress: () => copyText(link.url),
+            onPress: () => copyText(identity.url),
           },
           {
             id: "share",
             title: m(msg("Share…")),
             icon: "square.and.arrow.up",
-            onPress: () => shareUrl(link.url),
+            onPress: () => shareUrl(identity.url),
           },
         ]
       : []),
@@ -1200,7 +1190,7 @@ export function PullRequestScreen() {
               {
                 key: "files",
                 title: m(msg("Files changed")),
-                render: () => <PullRequestFilesScreen inspector={{ params }} />,
+                render: () => <PullRequestFilesScreen inspector={params} />,
               },
             ],
           },

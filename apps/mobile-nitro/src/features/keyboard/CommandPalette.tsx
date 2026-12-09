@@ -1,8 +1,8 @@
-import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
-import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
-import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
+import { canShareWithGuest } from "@t2code/client-runtime/state/guest-share";
+import { threadRuntimeCanArchive } from "@t2code/client-runtime/state/models";
+import { threadCanStartHandoff } from "@t2code/client-runtime/state/peerLinks";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { runAtomCommand } from "@t2code/client-runtime/state/runtime";
 import {
   claimThreadOpen,
   filterSearchableThreads,
@@ -10,12 +10,12 @@ import {
   threadSearchSubject,
   type EnvironmentThreadSearchMatch,
   type ShownOrder,
-} from "@t3tools/client-runtime/state/thread-search";
+} from "@t2code/client-runtime/state/thread-search";
 import {
   type EnvironmentId,
   type ScopedThreadRef,
   THREAD_JUMP_KEYBINDING_COMMANDS,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import {
   foldSearchQuery,
   PALETTE_MESSAGE_LIMIT,
@@ -23,10 +23,9 @@ import {
   projectSearchPathTerm,
   rankMessageMatches,
   threadRecentUse,
-} from "@t3tools/shared/paletteSearch";
-import { searchMatchHintLabel } from "@t3tools/shared/paletteSearchCopy";
-import { POP_DIRECTIONAL_ISOLATE, textDirectionIsolate } from "@t3tools/shared/textDirection";
-import { T3UIKit } from "app-t3uikit";
+} from "@t2code/shared/paletteSearch";
+import { searchMatchHintLabel } from "@t2code/shared/paletteSearchCopy";
+import { T2UIKit } from "app-t2uikit";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import {
@@ -61,7 +60,6 @@ import {
 } from "../../navigation/rootNavigation.ts";
 import { environmentPresentations } from "../../state/environments.ts";
 import { beginNewChat, newChatDraftAtom, selectNewChatProject } from "../../state/newChat.ts";
-import { preferencesAtom, savePreferences } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
 import { useThreadSearch } from "../../state/threadList.ts";
@@ -110,7 +108,6 @@ const ACTION_ICONS: Readonly<Record<string, string>> = {
   addProject: "folder.badge.plus",
   settings: "gearshape",
   appearance: "paintbrush",
-  toggleBoringSidebar: "folder",
   threadRows: "text.alignleft",
   environments: "desktopcomputer",
   scheduledTasks: "clock",
@@ -292,9 +289,6 @@ function CommandPaletteContent() {
   const projects = useAtomValue(environmentProjects.projectsAtom);
   const threads = useAtomValue(environmentThreadShells.visibleThreadShellsAtom);
   const draft = useAtomValue(newChatDraftAtom);
-  const boringSidebarEnabled = useAtomValue(preferencesAtom, (prefs) =>
-    prefs.labsWarningAccepted ? prefs.boringSidebarEnabled : null,
-  );
 
   const selection = useAtomValue(selectionAtom);
   const inputRef = useRef<TextInputRef | null>(null);
@@ -478,23 +472,6 @@ function CommandPaletteContent() {
       });
     }
 
-    if (boringSidebarEnabled !== null) {
-      actions.push({
-        key: "toggleBoringSidebar",
-        kind: "action",
-        title: boringSidebarEnabled
-          ? m(msg("Turn off boring sidebar"))
-          : m(msg("Turn on boring sidebar")),
-        searchTerms: [
-          "toggle boring sidebar",
-          "group by project",
-          "project folders",
-          m(msg("Boring sidebar (group by project)")),
-        ],
-        run: () => void savePreferences({ boringSidebarEnabled: !boringSidebarEnabled }),
-      });
-    }
-
     if (canTriage && triageEnvironmentId !== null) {
       const label = labelByEnvironmentId.get(triageEnvironmentId);
       actions.push({
@@ -601,11 +578,7 @@ function CommandPaletteContent() {
         key: scopedKey(thread.environmentId, thread.id),
         kind: "thread",
         title: thread.title || m(msg("Untitled thread")),
-        // First-strong isolates keep right-to-left names from reordering across the dot.
-        detail: [project?.title, environment]
-          .filter(Boolean)
-          .map((label) => `\u2068${label}\u2069`)
-          .join(" · "),
+        detail: [project?.title, environment].filter(Boolean).join(" · "),
         searchTerms: [],
         threadSearch: threadSearchSubject(
           thread,
@@ -633,7 +606,6 @@ function CommandPaletteContent() {
   }, [
     activeThread,
     activeThreadRef,
-    boringSidebarEnabled,
     canMoveWorkspace,
     shareWithGuestAllowed,
     canTriage,
@@ -799,7 +771,7 @@ function CommandPaletteContent() {
         const detail = match
           ? match.snippet
           : item.matchHint
-            ? `${searchMatchHintLabel(item.matchHint.field, m)}: ${textDirectionIsolate(item.matchHint.text)}${item.matchHint.text}${POP_DIRECTIONAL_ISOLATE}`
+            ? `${searchMatchHintLabel(item.matchHint.field, m)}: ${item.matchHint.text}`
             : (item.detail ?? null);
         rows.push({
           type: "item",
@@ -879,8 +851,8 @@ function CommandPaletteContent() {
 
 const NO_THREAD_SHELL = Atom.make(null);
 
-let nativeUIKit: T3UIKit | undefined;
-const uikit = () => (nativeUIKit ??= new T3UIKit());
+let nativeUIKit: T2UIKit | undefined;
+const uikit = () => (nativeUIKit ??= new T2UIKit());
 let paletteController: ViewController | undefined;
 
 export function registerCommandPaletteCommandRunner(

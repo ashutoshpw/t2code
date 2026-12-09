@@ -1,10 +1,14 @@
 import * as NodeCryptoLayer from "@effect/platform-node/NodeCrypto";
 import { describe, expect, it } from "@effect/vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as RelayDb from "../db.ts";
+import { makePgliteRelayDb } from "../persistence/pgliteTestDb.ts";
 import { relayEnvironmentCredentials } from "../persistence/schema.ts";
 import * as EnvironmentCredentials from "./EnvironmentCredentials.ts";
 
@@ -226,8 +230,6 @@ describe("EnvironmentCredentials", () => {
       ]);
     }),
   );
-
-
 
   it.effect("revokes active credentials for an environment public key", () => {
     const updateValues: Array<Record<string, unknown>> = [];

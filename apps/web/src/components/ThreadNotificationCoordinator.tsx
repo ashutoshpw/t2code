@@ -37,7 +37,7 @@ import { resolveBackgroundThreadRequest } from "./backgroundThreadAnnouncement";
 import {
   resolveThreadListStatus,
   type ThreadListStatus,
-} from "@t3tools/client-runtime/state/thread-status";
+} from "@t2code/client-runtime/state/thread-status";
 import {
   createThreadNotificationGate,
   isSnoozedForNotification,
@@ -46,7 +46,7 @@ import {
 } from "./ThreadNotificationCoordinator.logic";
 import { isThreadPoppedOut, isThreadPopoutFocused, revealThreadPopout } from "../threadPopoutStore";
 import { toastManager } from "./ui/toast";
-import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
+import { selectProjectGroupingSettings } from "@t2code/client-runtime/state/project-grouping";
 import {
   buildSidebarProjectSnapshots,
   resolveSidebarProjectScope,

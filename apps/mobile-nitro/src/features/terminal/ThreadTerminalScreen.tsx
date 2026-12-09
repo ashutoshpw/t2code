@@ -1,13 +1,6 @@
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
-import {
-  createTerminalPasteSession,
-  hostPlatformFromOs,
-  resolveModifiedTerminalInput,
-  type HostPlatform,
-  type PendingModifier,
-} from "@t3tools/client-runtime/mobile-terminal-input";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { KnownTerminalSession } from "@t3tools/client-runtime/state/terminal";
+import { runAtomCommand } from "@t2code/client-runtime/state/runtime";
+import type { KnownTerminalSession } from "@t2code/client-runtime/state/terminal";
 import {
   AuthTerminalOperateScope,
   AuthTerminalReadScope,
@@ -16,7 +9,7 @@ import {
   sessionGrantsScope,
   type TerminalWriteInput,
   type ThreadId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import { useMemo, useRef, useState } from "react";
@@ -24,7 +17,7 @@ import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navi
 import { Text, View } from "nitro-ui-renderer";
 
 import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
-import { randomUUID, t3Platform } from "../../platform/native.ts";
+import { randomUUID, t2Platform } from "../../platform/native.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { environmentCatalog, environmentPresentations } from "../../state/environments.ts";
 import {
@@ -54,6 +47,12 @@ import { alert, confirm } from "../../ui/uikit.ts";
 import { useAppearanceTypography } from "../../ui/fonts.ts";
 import { useTheme } from "../../ui/theme.ts";
 import {
+  hostPlatformFromOs,
+  type HostPlatform,
+  type PendingModifier,
+  resolveModifiedTerminalInput,
+} from "./terminalInput.ts";
+import {
   type PendingTerminalLaunch,
   takePendingTerminalLaunch,
   useInitialTerminalLaunchLocation,
@@ -67,6 +66,7 @@ import {
   resolveTerminalSessionLabel,
   type TerminalMenuSession,
 } from "./terminalMenu.ts";
+import { createTerminalPasteSession } from "./terminalPaste.ts";
 import { getMobileTerminalTheme } from "./terminalTheme.ts";
 import { cacheTerminalGridSize, getCachedTerminalGridSize } from "./terminalUiState.ts";
 import {
@@ -453,7 +453,7 @@ function ThreadTerminal(props: {
         );
       },
     });
-  const readClipboard = async () => (await t3Platform().pastedText()) ?? "";
+  const readClipboard = async () => (await t2Platform().pastedText()) ?? "";
 
   const writeModifiedInput = (data: string) => {
     if (pendingModifier === null) {

@@ -47,7 +47,7 @@ import {
   pullRequestAgentPrompt,
   pullRequestComposerContext,
   type PullRequestAgentTask,
-} from "@t3tools/client-runtime/pull-request-agent-tasks";
+} from "@t2code/client-runtime/pull-request-agent-tasks";
 import { m } from "../../i18n/messages";
 
 type LinkedThread = PullRequestLinkedThreadsResult["threads"][number];

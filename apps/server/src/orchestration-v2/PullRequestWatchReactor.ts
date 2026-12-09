@@ -12,9 +12,8 @@ import {
   type ThreadId,
   type ThreadPullRequestWatch,
 } from "@t2code/contracts";
-import { resolveT3McpToolId } from "@t2code/shared/t3McpToolPresentation";
+import { resolveT2McpToolId } from "@t2code/shared/t2McpToolPresentation";
 import { commandIndicatesFailure, compactDynamicToolOutput } from "@t2code/shared/toolOutput";
-import { commandIndicatesFailure } from "@t2code/shared/toolOutput";
 import {
   changeRequestsClosedBy,
   isChangeRequestCloseCommand,
@@ -65,7 +64,7 @@ const changeRequestsMergedByTool = (
   toolName: string | null,
   input: unknown,
 ): ReadonlySet<number> | "any" | undefined => {
-  if (resolveT3McpToolId(toolName) !== "pull_request_merge") return undefined;
+  if (resolveT2McpToolId(toolName) !== "pull_request_merge") return undefined;
   const fields = Predicate.isObject(input)
     ? Predicate.isObject(input.args)
       ? input.args
@@ -265,7 +264,7 @@ export class PullRequestWatchReactor extends Context.Service<
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
     readonly sweep: Effect.Effect<void>;
   }
->()("@t2code/cli/orchestration-v2/PullRequestWatchReactor") {}
+>()("t2/orchestration-v2/PullRequestWatchReactor") {}
 
 export class PullRequestWatchSource extends Context.Service<
   PullRequestWatchSource,
@@ -273,7 +272,7 @@ export class PullRequestWatchSource extends Context.Service<
     PullRequestService.PullRequestService["Service"],
     "detail" | "activity" | "threadComments" | "watchFingerprint" | "invalidate" | "changes"
   >
->()("t3/orchestration-v2/PullRequestWatchReactor/PullRequestWatchSource") {}
+>()("t2/orchestration-v2/PullRequestWatchReactor/PullRequestWatchSource") {}
 
 /** @public */
 export const makeWithSource = Effect.fn("PullRequestWatchReactor.makeWithSource")(function* (

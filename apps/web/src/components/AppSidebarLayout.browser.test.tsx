@@ -1,7 +1,11 @@
 import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import "~/index.css";
+
 import { render } from "../../test/render";
+import { SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "./ui/sidebar";
+import { __setClientSettingsForTests } from "../hooks/useSettings";
 
 vi.mock(import("../state/server"), async (original) => {
   const actual = await original();
@@ -93,5 +97,4 @@ describe("sidebar toggle shortcut", () => {
       document.documentElement.style.fontSize = previousFontSize;
     }
   });
-
 });

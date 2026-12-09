@@ -204,6 +204,7 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
   const installSteps = options.installSteps ?? [];
   const layerInstallation = Layer.mock(AntigravityInstallation.AntigravityInstallation)({
     managedDirectory: root,
+    supported: true,
     state: SubscriptionRef.get(installState),
     changes:
       installSteps.length > 0
@@ -972,6 +973,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
           Effect.provide(
             Layer.mock(AntigravityInstallation.AntigravityInstallation)({
               managedDirectory: config.stateDir,
+              supported: true,
               state: Effect.succeed(noManagedRuntime),
               changes: Stream.make(noManagedRuntime),
               invalidateUpdateCheck: Effect.void,

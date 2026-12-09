@@ -1,9 +1,9 @@
-import type { HomeProjectScope } from "@t3tools/client-runtime/state/home-project-scopes";
-import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
+import type { HomeProjectScope } from "@t2code/client-runtime/state/home-project-scopes";
+import { groupIconFallbacks } from "@t2code/client-runtime/state/project-grouping";
 import {
   THREAD_LIST_SETTLED_PAGE_COUNT,
   type ProjectFolderDot,
-} from "@t3tools/client-runtime/state/thread-list";
+} from "@t2code/client-runtime/state/thread-list";
 import { msg, plural, part } from "gt-i18n";
 import { Text, View } from "nitro-ui-renderer";
 

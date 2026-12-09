@@ -1,4 +1,4 @@
-import { EnvironmentId, type ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, type ScopedThreadRef, ThreadId } from "@t2code/contracts";
 import { describe, expect, it } from "@effect/vitest";
 
 import { messageLinkTarget, threadLinkRef } from "./messageLinks.ts";
@@ -32,8 +32,8 @@ describe("messageLinkTarget", () => {
   it("routes each kind of link a message can hold", () => {
     expect(
       [
-        "t3-thread://v2/env-there/thread-1",
-        "https://app.t3.codes/threads/env-there/thread-1",
+        "t2-thread://v2/env-there/thread-1",
+        "https://app.t2.codes/threads/env-there/thread-1",
         "https://github.com/pingdotgg/t3code/pull/49508",
         "//example.com/docs",
         "http://localhost:3000/page",
@@ -41,20 +41,16 @@ describe("messageLinkTarget", () => {
         "mailto:hello@example.com",
         "/repo/src/http.ts:42",
         "src/http.ts",
-        "t3-settings://general",
-        "/workflows?env=env-there&run=run-1",
-        "/workflows?env=%20&run=run-1",
+        "t2-settings://general",
       ].map((href) => {
         const target = messageLinkTarget(href);
         return target.kind === "thread"
           ? `thread ${target.link.environmentId} ${target.link.threadId}`
           : target.kind === "file"
             ? `file ${target.path} ${target.line}`
-            : target.kind === "workflowRun"
-              ? `workflowRun ${target.run.environmentId} ${target.run.runId}`
-              : target.kind === "none"
-                ? "none"
-                : `${target.kind} ${target.url}`;
+            : target.kind === "none"
+              ? "none"
+              : `${target.kind} ${target.url}`;
       }),
     ).toEqual([
       "thread env-there thread-1",
@@ -66,8 +62,6 @@ describe("messageLinkTarget", () => {
       "external mailto:hello@example.com",
       "file /repo/src/http.ts 42",
       "file src/http.ts undefined",
-      "none",
-      "workflowRun env-there run-1",
       "none",
     ]);
   });

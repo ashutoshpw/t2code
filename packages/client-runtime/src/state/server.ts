@@ -391,7 +391,7 @@ export function matchesServerUpdateReadyEvent(
  * that comes back as any other process ends the wait, so validation can reject a missing
  * or foreign outcome instead of timing out.
  */
-function matchesServerUpdateResumeEvent(
+export function matchesServerUpdateResumeEvent(
   result: ServerSelfUpdateResult,
   event: ServerLifecycleStreamReadyEvent,
   acceptedAt?: string,
@@ -460,7 +460,7 @@ export function nudgeReconnectDuringUpdateRestart(input: {
   );
 }
 
-function waitForNextEnvironmentReconnect<E>(
+export function waitForNextEnvironmentReconnect<E>(
   stateChanges: Stream.Stream<{ readonly phase: string }, E>,
 ): Effect.Effect<void, E> {
   return stateChanges.pipe(
@@ -471,33 +471,33 @@ function waitForNextEnvironmentReconnect<E>(
   );
 }
 
-const runDesktopCommitWithReconnectObserver = Effect.fn("runDesktopCommitWithReconnectObserver")(
-  function* <EState, ECommit>(
-    stateChanges: Stream.Stream<{ readonly phase: string }, EState>,
-    commit: Effect.Effect<void, ECommit>,
-  ) {
-    const armed = yield* Deferred.make<void>();
-    const reconnected = yield* Deferred.make<void>();
-    const observer = yield* stateChanges.pipe(
-      Stream.tap(() => Deferred.succeed(armed, undefined)),
-      waitForNextEnvironmentReconnect,
-      Effect.andThen(Deferred.succeed(reconnected, undefined)),
-      Effect.forkChild,
-    );
-    yield* Deferred.await(armed);
-    const commitExit = yield* commit.pipe(Effect.exit);
-    if (Exit.isSuccess(commitExit)) {
-      yield* Fiber.interrupt(observer);
-      return;
-    }
-    if (!isLegacyUpdateHandoffLoss(commitExit.cause)) {
-      yield* Fiber.interrupt(observer);
-      return yield* Effect.failCause(commitExit.cause);
-    }
-    yield* Deferred.await(reconnected).pipe(Effect.timeout(SERVER_UPDATE_RESUME_TIMEOUT));
+export const runDesktopCommitWithReconnectObserver = Effect.fn(
+  "runDesktopCommitWithReconnectObserver",
+)(function* <EState, ECommit>(
+  stateChanges: Stream.Stream<{ readonly phase: string }, EState>,
+  commit: Effect.Effect<void, ECommit>,
+) {
+  const armed = yield* Deferred.make<void>();
+  const reconnected = yield* Deferred.make<void>();
+  const observer = yield* stateChanges.pipe(
+    Stream.tap(() => Deferred.succeed(armed, undefined)),
+    waitForNextEnvironmentReconnect,
+    Effect.andThen(Deferred.succeed(reconnected, undefined)),
+    Effect.forkChild,
+  );
+  yield* Deferred.await(armed);
+  const commitExit = yield* commit.pipe(Effect.exit);
+  if (Exit.isSuccess(commitExit)) {
+    yield* Fiber.interrupt(observer);
+    return;
+  }
+  if (!isLegacyUpdateHandoffLoss(commitExit.cause)) {
+    yield* Fiber.interrupt(observer);
     return yield* Effect.failCause(commitExit.cause);
-  },
-);
+  }
+  yield* Deferred.await(reconnected).pipe(Effect.timeout(SERVER_UPDATE_RESUME_TIMEOUT));
+  return yield* Effect.failCause(commitExit.cause);
+});
 
 export const waitForDesktopUpdateTarget = Effect.fn("waitForDesktopUpdateTarget")(function* <
   EReady,
@@ -525,7 +525,7 @@ export const waitForDesktopUpdateTarget = Effect.fn("waitForDesktopUpdateTarget"
   });
 });
 
-function serverUpdateStateForProgressEvent(
+export function serverUpdateStateForProgressEvent(
   fromVersion: string,
   targetVersion: string,
   event: ServerSelfUpdateProgressEvent,
@@ -546,7 +546,7 @@ function serverUpdateStateForProgressEvent(
   };
 }
 
-function serverUpdateStateForServerVersion(
+export function serverUpdateStateForServerVersion(
   state: ServerUpdateState,
   serverVersion: string | null,
 ): ServerUpdateState {
@@ -1032,6 +1032,23 @@ export function resolveServerWelcomeState(
   state: EnvironmentServerWelcomeState,
 ): ServerLifecycleWelcomePayload | null {
   return state.currentSession === state.welcomeSession ? state.welcome : null;
+}
+
+export function applyServerWelcomeEvent(
+  current: EnvironmentServerWelcomeState,
+  session: RpcSession,
+  event: {
+    readonly type: "welcome" | "ready" | "legacyThreadMigration";
+    readonly payload: unknown;
+  },
+): EnvironmentServerWelcomeState {
+  return event.type === "welcome" && current.currentSession === session
+    ? {
+        ...current,
+        welcomeSession: session,
+        welcome: event.payload as ServerLifecycleWelcomePayload,
+      }
+    : current;
 }
 
 export const makeEnvironmentServerWelcomeState = Effect.fn("EnvironmentServerLifecycleState.make")(

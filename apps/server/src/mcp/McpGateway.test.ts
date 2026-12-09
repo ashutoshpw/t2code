@@ -14,8 +14,8 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+} from "@t2code/contracts";
+import * as IdAllocator from "@t2code/provider-core/server/IdAllocator";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -355,7 +355,7 @@ const setup = Effect.gen(function* () {
       providerInstanceId: claude,
       threadId: threadA,
       credentialId: "credential-a",
-      endpoint: "http://127.0.0.1:3773/mcp",
+      endpoint: "http://127.0.0.1:3772/mcp",
       authorizationHeader: "Bearer session-a",
       tools: agentTools(servers, []),
     });
@@ -414,7 +414,7 @@ it.live("points every agent at the gateway while Labs is on", () =>
       const routed = tools.servers.find((server) => server.name === "logs");
       assert.deepStrictEqual(routed?.transport, {
         type: "http",
-        url: "http://127.0.0.1:3773/mcp/up/logs",
+        url: "http://127.0.0.1:3772/mcp/up/logs",
         headers: [{ name: "Authorization", value: "Bearer session-a", sensitive: true }],
       });
       // Provider config never sees the upstream's address, token, client secret or headers.
@@ -422,7 +422,7 @@ it.live("points every agent at the gateway while Labs is on", () =>
       for (const secret of ["first", "client-secret", upstream.base, "X-Team"]) {
         assert.notInclude(config, secret);
       }
-      // Servers T3 holds no sign-in for keep their own; stdio servers stay direct.
+      // Servers T2 holds no sign-in for keep their own; stdio servers stay direct.
       const docs = tools.servers.find((server) => server.name === "docs")?.transport;
       assert.strictEqual(docs?.type === "http" ? docs.url : undefined, `${upstream.base}/mcp`);
       assert.strictEqual(
@@ -430,13 +430,13 @@ it.live("points every agent at the gateway while Labs is on", () =>
         "stdio",
       );
     }
-    // A server T3 hasn't signed in to keeps its client, but never the secret from settings.
+    // A server T2 hasn't signed in to keeps its client, but never the secret from settings.
     const unrouted = yield* gateway.route({
       enabled: true,
       providerInstanceId: claude,
       threadId: threadB,
       credentialId: "credential-b",
-      endpoint: "http://127.0.0.1:3773/mcp",
+      endpoint: "http://127.0.0.1:3772/mcp",
       authorizationHeader: "Bearer session-b",
       tools: agentTools(
         [
@@ -454,13 +454,13 @@ it.live("points every agent at the gateway while Labs is on", () =>
       ),
     });
     assert.notInclude(JSON.stringify(unrouted), "mail-secret");
-    // Nor one T3 can't relay at all, such as plain HTTP off this machine.
+    // Nor one T2 can't relay at all, such as plain HTTP off this machine.
     const unrelayable = yield* gateway.route({
       enabled: true,
       providerInstanceId: claude,
       threadId: threadB,
       credentialId: "credential-b",
-      endpoint: "http://127.0.0.1:3773/mcp",
+      endpoint: "http://127.0.0.1:3772/mcp",
       authorizationHeader: "Bearer session-b",
       tools: agentTools(
         [
@@ -483,7 +483,7 @@ it.live("points every agent at the gateway while Labs is on", () =>
   }).pipe(Effect.scoped),
 );
 
-it.live("relays a routed session to its upstream with T3's token added only there", () =>
+it.live("relays a routed session to its upstream with T2's token added only there", () =>
   Effect.gen(function* () {
     const { route, services, upstream, servers } = yield* setup;
     yield* route();
@@ -668,7 +668,7 @@ it.live("never follows an upstream redirect with the token", () =>
       providerInstanceId: claude,
       threadId: threadA,
       credentialId: "credential-a",
-      endpoint: "http://127.0.0.1:3773/mcp",
+      endpoint: "http://127.0.0.1:3772/mcp",
       authorizationHeader: "Bearer session-a",
       tools: agentTools([moved], []),
     });
@@ -740,7 +740,7 @@ it.live("asks for a sign-in when a routed grant is lost, and recovers without a 
       mcpSignIn: { server: "logs" },
     });
 
-    // Signing in again through T3 serves the same routed session on its next request.
+    // Signing in again through T2 serves the same routed session on its next request.
     upstream.refused.clear();
     yield* signIn(logs).pipe(Effect.provide(services));
     const recovered = yield* call(handler, "/mcp/up/logs", { bearer: "session-a" });

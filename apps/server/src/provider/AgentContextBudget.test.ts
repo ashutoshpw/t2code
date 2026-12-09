@@ -1,4 +1,4 @@
-import { SourceControlDrivers } from "../sourceControl/builtInDrivers.ts";
+import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
 import { WorkspacePreviewRevisions } from "../assets/WorkspacePreviewRevisions.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -23,6 +23,8 @@ import { GitWorkflowService } from "../git/GitWorkflowService.ts";
 import { HostResources } from "../resourceTelemetry/HostResources.ts";
 import { TaskFolders } from "../workspace/TaskFolders.ts";
 import { SpacesService } from "../spaces/SpacesService.ts";
+import { McpSignIn } from "../mcpApps/McpSignIn.ts";
+import { WorkspaceFolders } from "../workspace/WorkspaceFolders.ts";
 import { WorkspacePaths } from "../workspace/WorkspacePaths.ts";
 import { ProjectFaviconResolver } from "../project/ProjectFaviconResolver.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
@@ -74,7 +76,7 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(SpacesService)({}),
   Layer.mock(WorkspacePaths)({}),
   Layer.mock(WorkspacePreviewRevisions)({}),
-  Layer.succeed(SourceControlDrivers, []),
+  Layer.succeed(BuiltInDrivers.SourceControlDrivers, BuiltInDrivers.fromInstances([])),
   Layer.mock(ProjectFaviconResolver)({}),
   Layer.mock(DeviceService)({}),
   Layer.mock(DocumentText)({}),
@@ -85,6 +87,8 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(TaskFolders)({}),
   Layer.mock(IssueService)({}),
   Layer.mock(ManagedProjectFolders)({ namedProjectsRoot: "" }),
+  Layer.mock(McpSignIn)({}),
+  Layer.mock(WorkspaceFolders)({}),
   Layer.mock(McpProviderSessions)({}),
   ThreadViewers.layer,
   Layer.mock(OrchestratorV2)({}),

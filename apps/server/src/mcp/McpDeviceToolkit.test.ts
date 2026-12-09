@@ -733,7 +733,6 @@ describe("device targeting across hosts", () => {
     }),
   );
 
-
   it.effect("says a device closed during device_open was closed, not that its host is down", () =>
     run(
       [],

@@ -82,11 +82,11 @@ export const LINK_EXPIRES_AT_HEADER = "t2-link-expires-at";
 export const SENDER_THREAD_HEADER = "t2-sender-thread";
 
 /**
- * `T3-Link-Label: <URI-encoded name>`: a linked environment's current name. The
+ * `T2-Link-Label: <URI-encoded name>`: a linked environment's current name. The
  * session keeps the name it had when it paired, so a rename reaches here this way.
  * Read only from a linked client.
  */
-export const LINK_LABEL_HEADER = "t3-link-label";
+export const LINK_LABEL_HEADER = "t2-link-label";
 
 export interface ClientModes {
   readonly runtimeMode: RuntimeMode;
@@ -203,7 +203,7 @@ export const threadLinkFor = (
 export class McpInvocationContext extends Context.Service<
   McpInvocationContext,
   McpInvocationScope
->()("@t2code/cli/mcp/McpInvocationContext") {}
+>()("t2/mcp/McpInvocationContext") {}
 
 export const pendingUploadOwner = (scope: McpInvocationScope): string =>
   scope.thread?.threadId ?? scope.requestNamespace;

@@ -80,7 +80,7 @@ export function kiroAutopilotValue(policy: {
 
 type KiroAcpRuntimeSettings = Pick<KiroSettings, "binaryPath">;
 
-function buildKiroAcpSpawnInput(
+export function buildKiroAcpSpawnInput(
   settings: KiroAcpRuntimeSettings | null | undefined,
   cwd: string,
   environment?: NodeJS.ProcessEnv,

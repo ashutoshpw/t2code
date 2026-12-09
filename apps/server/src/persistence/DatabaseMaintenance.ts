@@ -207,7 +207,7 @@ export class DatabaseMaintenance extends Context.Service<
       | LegacyDatabaseHasUnmigratedRecordsError
     >;
   }
->()("@t2code/cli/persistence/DatabaseMaintenance") {}
+>()("t2/persistence/DatabaseMaintenance") {}
 
 const isDomainError = Schema.is(
   Schema.Union([

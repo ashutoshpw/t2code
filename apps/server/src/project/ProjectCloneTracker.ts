@@ -14,7 +14,6 @@ import {
   PROJECT_CLONE_ERROR_MAX_LENGTH,
   SourceControlRepositoryError,
 } from "@t2code/contracts";
-import { splitsSurrogatePair } from "@t2code/shared/assistantCitations";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -53,7 +52,7 @@ export class ProjectCloneTracker extends Context.Service<
     readonly get: (projectId: ProjectId) => Effect.Effect<ProjectCloneSnapshot | null>;
     readonly stream: Stream.Stream<ReadonlyArray<ProjectCloneSnapshot>>;
   }
->()("@t2code/cli/project/ProjectCloneTracker") {}
+>()("t2/project/ProjectCloneTracker") {}
 
 export interface ProjectCloneHooks {
   /** Fails with `ProjectConflictError` when another project already owns the destination. */

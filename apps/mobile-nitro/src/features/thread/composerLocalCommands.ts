@@ -1,21 +1,18 @@
 import { useAtomValue } from "@effect/atom-react";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import {
-  type AtomCommandResult,
   isAtomCommandInterrupted,
   isAtomCommandOutcomeUnknown,
   runAtomCommand,
-  squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
+} from "@t2code/client-runtime/state/runtime";
+import { deriveThreadTitleSeed } from "@t2code/client-runtime/operations";
 import {
   type CodexFeedbackSubmission,
   submitCodexFeedback,
-} from "@t3tools/client-runtime/state/threads";
+} from "@t2code/client-runtime/state/threads";
 import {
   makeUnconfirmedSideChatForks,
   sideChatHasStarted,
-} from "@t3tools/client-runtime/unconfirmed-side-chat-fork";
+} from "@t2code/client-runtime/unconfirmed-side-chat-fork";
 import {
   type ChatAttachment,
   CommandId,
@@ -25,16 +22,16 @@ import {
   type RuntimeMode,
   type ScopedThreadRef,
   ThreadId,
-} from "@t3tools/contracts";
-import { stripAttachmentOnlyBootstrapPrompt } from "@t3tools/shared/composerContextReferences";
-import { orchestrationV2WorktreePending } from "@t3tools/shared/orchestrationV2ThreadError";
-import { hasProviderUsageLimits } from "@t3tools/shared/usageLimits";
+} from "@t2code/contracts";
+import { stripAttachmentOnlyBootstrapPrompt } from "@t2code/shared/composerContextReferences";
+import { orchestrationV2WorktreePending } from "@t2code/shared/orchestrationV2ThreadError";
+import { hasProviderUsageLimits } from "@t2code/shared/usageLimits";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
 
 import { useThreadPicks } from "../modelPicker/ModelPicker.tsx";
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
-import { randomUUID, t3Platform } from "../../platform/native.ts";
+import { randomUUID, t2Platform } from "../../platform/native.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import {
   environmentThreadDetails,
@@ -79,7 +76,7 @@ export function useComposerLocalCommands(threadRef: ScopedThreadRef, hasThread: 
         : shell === null || config === null
           ? m(msg("Side chats are not ready yet. Try again in a moment."))
           : config.environment.capabilities.sideChats !== true
-            ? m(msg`Update this environment's ${{ product: "T3 Code" }} server to use side chats.`)
+            ? m(msg`Update this environment's ${{ product: "T2 Code" }} server to use side chats.`)
             : worktreePending
               ? m(msg("Available once the thread's worktree is set up."))
               : null;
@@ -122,19 +119,10 @@ function waitForThreadShell(ref: ScopedThreadRef): Promise<boolean> {
 }
 
 const unconfirmedForks = makeUnconfirmedSideChatForks(() => ({
-  getItem: (key) => t3Platform().getSecureItem(key) ?? null,
-  setItem: (key, value) => t3Platform().setSecureItem(key, value),
-  removeItem: (key) => t3Platform().removeSecureItem(key),
+  getItem: (key) => t2Platform().getSecureItem(key) ?? null,
+  setItem: (key, value) => t2Platform().setSecureItem(key, value),
+  removeItem: (key) => t2Platform().removeSecureItem(key),
 }));
-
-// An interrupted command squashes to Effect's own wording, so it keeps the fallback.
-function failureMessage(
-  failure: Extract<AtomCommandResult<unknown, unknown>, { readonly _tag: "Failure" }>,
-  fallback: string,
-): string {
-  if (isAtomCommandInterrupted(failure)) return fallback;
-  return errorDisplayMessage(squashAtomCommandFailure(failure), mNow) ?? fallback;
-}
 
 /**
  * apps/mobile's useStartSideChat: forks `source` into a side chat and sends `prompt` there with the
@@ -186,9 +174,7 @@ export async function startSideChat(
   if (fork._tag === "Failure") {
     return {
       _tag: "Failed",
-      message: isAtomCommandInterrupted(fork)
-        ? null
-        : failureMessage(fork, mNow(msg("Could not start a side chat."))),
+      message: isAtomCommandInterrupted(fork) ? null : mNow(msg("Could not start a side chat.")),
     };
   }
   const targetRef = { environmentId, threadId: targetThreadId };
@@ -236,7 +222,7 @@ export async function startSideChat(
       discard();
       return {
         _tag: "Failed",
-        message: failureMessage(mode, mNow(msg("Could not set the side chat's permission mode."))),
+        message: mNow(msg("Could not set the side chat's permission mode.")),
       };
     }
   }
@@ -258,7 +244,10 @@ export async function startSideChat(
         titleSeed: deriveThreadTitleSeed(
           {
             text: stripAttachmentOnlyBootstrapPrompt(input.prompt),
-            attachments: input.attachments,
+            attachments: input.attachments.map((attachment) => ({
+              type: attachment.type,
+              name: attachment.name,
+            })),
           },
           mNow,
         ),
@@ -272,10 +261,7 @@ export async function startSideChat(
   );
   if (turn._tag === "Failure") {
     discard();
-    return {
-      _tag: "Failed",
-      message: failureMessage(turn, mNow(msg("Could not send the side chat message."))),
-    };
+    return { _tag: "Failed", message: mNow(msg("Could not send the side chat message.")) };
   }
   return { _tag: "Started", ref: targetRef };
 }

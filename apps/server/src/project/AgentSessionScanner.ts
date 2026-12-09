@@ -38,7 +38,6 @@ import { repositoryPathFromRemoteUrl } from "@t2code/source-control-core/server/
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
-import { CLAUDE_COMPACTION_TITLE } from "../orchestration-v2/Adapters/claudePreparedCompaction.ts";
 import * as ProviderSessionRuntime from "../persistence/ProviderSessionRuntime.ts";
 import { resolveCodexHomeLayout } from "../provider/Drivers/CodexHomeLayout.ts";
 import { mergeProviderInstanceEnvironment } from "@t2code/provider-core/server/instanceEnvironment";
@@ -270,7 +269,7 @@ export class AgentSessionScanner extends Context.Service<
       options?: AgentSessionRecentThreadsOptions,
     ) => Stream.Stream<AgentSessionRecentThread, AgentSessionScanError>;
   }
->()("@t2code/cli/project/AgentSessionScanner") {}
+>()("t2/project/AgentSessionScanner") {}
 
 type AgentSessionSource = AgentSessionProjectCandidate["sources"][number];
 
@@ -545,24 +544,13 @@ function claudeTitle(title: string | undefined): string | undefined {
 // envelope; title them after the prompt inside it.
 const WAKE_ENVELOPE = /^\s*<wake(?:\s[^>]*)?>([\s\S]*?)(?:<\/wake>|$)/;
 
-// Claude records injected reminders, IDE context (the open file or selection)
-// and Claude Desktop project context as user text ahead of the real request.
-// Skip these leading blocks when deriving a title; imported messages keep them,
-// since a user can quote a reminder too.
+// Claude records injected reminders and Claude Desktop project context as user
+// text ahead of the real request. Skip these leading blocks when deriving a
+// title; imported messages keep them, since a user can quote a reminder too.
 const CLAUDE_TITLE_PREAMBLE =
-  /^(?:\s*(?:<(system-reminder|ide_opened_file|ide_selection)>[\s\S]*?<\/\1>|<project id="chan_[^"\s]+" type="project">(?:[\s\S]*?<\/project>|$)))+/;
-
-// Pi stores `/skill:name request` as the skill file in a `<skill>` block, then the request.
-// Same pattern as Pi's own parseSkillBlock.
-const PI_SKILL_BLOCK =
-  /^<skill name="([^"]+)" location="[^"]+">\n[\s\S]*?\n<\/skill>(?:\n\n([\s\S]+))?$/;
+  /^(?:\s*(?:<system-reminder>[\s\S]*?<\/system-reminder>|<project id="chan_[^"\s]+" type="project">(?:[\s\S]*?<\/project>|$)))+/;
 
 const titleGraphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-
-function piRequestText(text: string): string {
-  const skill = PI_SKILL_BLOCK.exec(text);
-  return skill ? skill[2]?.trim() || `/skill:${skill[1]}` : text;
-}
 
 function deriveTitle(source: AgentSessionSource, text: string): string | undefined {
   const request = (
@@ -570,7 +558,7 @@ function deriveTitle(source: AgentSessionSource, text: string): string | undefin
       ? text.replace(CODEX_TITLE_PREAMBLE, "")
       : source === "claudeAgent"
         ? text.replace(CLAUDE_TITLE_PREAMBLE, "")
-        : piRequestText(text)
+        : text
   ).replace(WAKE_ENVELOPE, "$1");
   const line = request.trim().split("\n")[0] ?? "";
   if (line.length <= 100) return line.trim() || undefined;
@@ -638,8 +626,6 @@ function parseAgentSessionRecords(
   claudeFields: ClaudeFields,
   droppedMessageCount: number,
 ): AgentSessionThread | "empty" | null {
-  if (input.source === "claudeAgent" && claudeFields.customTitle === CLAUDE_COMPACTION_TITLE)
-    return "empty";
   const fallbackTimestamp = DateTime.formatIso(DateTime.makeUnsafe(input.lastActiveAtMs));
   // Claude filenames are session IDs. Codex rollout filenames include extra
   // timestamp text, so only transcript metadata can provide a resumable ID.
@@ -885,12 +871,9 @@ function parseAgentSessionRecords(
   };
 }
 
-const nonBlankCwd = (value: unknown): string | null =>
-  typeof value === "string" && value.trim().length > 0 ? value : null;
-
 function extractDecodedCwd(record: DecodedTranscriptRecord): string | null {
-  // A recorded working directory is a literal path, not a pasted form value.
-  return nonBlankCwd(record.cwd) ?? nonBlankCwd(record.payload?.cwd);
+  const cwd = record.cwd?.trim() || record.payload?.cwd?.trim();
+  return cwd && cwd.length > 0 ? cwd : null;
 }
 
 function shouldRetainDecodedRecord(
@@ -971,7 +954,9 @@ function extractCwd(parsed: unknown, source: AgentSessionSource): string | null 
 
   const record = parsed as Record<string, unknown>;
   if (source === "pi") {
-    return record.type === "session" ? nonBlankCwd(record.cwd) : null;
+    return record.type === "session" && typeof record.cwd === "string"
+      ? record.cwd.trim() || null
+      : null;
   }
   if (typeof record.cwd === "string" && record.cwd.trim().length > 0) {
     return record.cwd;
@@ -1047,16 +1032,16 @@ export const make = Effect.gen(function* () {
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const projectStore = yield* ProjectStore.ProjectStoreV2;
   const runtimes = yield* ProviderSessionRuntime.ProviderSessionRuntimeRepository;
-  const configuredT3Dirs = {
+  const configuredT2Dirs = {
     baseDir: path.resolve(serverConfig.baseDir),
     worktreesDir: path.resolve(serverConfig.worktreesDir),
   };
   // Resolved candidates are compared with T2's folders as resolved too, so a symlinked base still matches.
   const realPathOf = (directory: string) =>
     fileSystem.realPath(directory).pipe(Effect.orElseSucceed(() => directory));
-  const realT3Dirs = {
-    baseDir: yield* realPathOf(configuredT3Dirs.baseDir),
-    worktreesDir: yield* realPathOf(configuredT3Dirs.worktreesDir),
+  const realT2Dirs = {
+    baseDir: yield* realPathOf(configuredT2Dirs.baseDir),
+    worktreesDir: yield* realPathOf(configuredT2Dirs.worktreesDir),
   };
   const platform = yield* HostProcess.Platform;
   const isWindows = platform === "win32";
@@ -1081,12 +1066,12 @@ export const make = Effect.gen(function* () {
         normalizeForWorktreeMatch(ancestor, foldWorktreeCase),
       ),
     );
-  const isT3OwnedPath = (candidatePath: string, t2Dirs = configuredT3Dirs) =>
+  const isT2OwnedPath = (candidatePath: string, t2Dirs = configuredT2Dirs) =>
     normalizeForWorktreeMatch(candidatePath, foldWorktreeCase).startsWith(
       normalizeForWorktreeMatch(t2Dirs.baseDir, foldWorktreeCase),
     ) || isT2ManagedWorktree(candidatePath, t2Dirs.worktreesDir, foldWorktreeCase);
-  const isExcludedProjectPath = (candidatePath: string, t2Dirs = configuredT3Dirs) =>
-    isScratchPath(candidatePath) || isT3OwnedPath(candidatePath, t2Dirs);
+  const isExcludedProjectPath = (candidatePath: string, t2Dirs = configuredT2Dirs) =>
+    isScratchPath(candidatePath) || isT2OwnedPath(candidatePath, t2Dirs);
 
   const listDirectory = (directory: string) =>
     fileSystem.readDirectory(directory).pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []));
@@ -1147,7 +1132,7 @@ export const make = Effect.gen(function* () {
       .realPath(directory)
       .pipe(Effect.orElseSucceed(() => directory));
     // Symlinks can disguise excluded worktree paths; re-check their targets.
-    return isExcludedProjectPath(realPath, realT3Dirs) ? Option.none() : stats;
+    return isExcludedProjectPath(realPath, realT2Dirs) ? Option.none() : stats;
   });
 
   // Paths whose own read outlived the deadline, mapped to when they may be read
@@ -1776,10 +1761,10 @@ export const make = Effect.gen(function* () {
     projectRoots: ReadonlyArray<string> | undefined,
   ) {
     if (projectRoots === undefined) return cwd;
-    const resolved = path.resolve(expandHomePath(cwd, homeDir));
-    if (!isScratchPath(resolved) || isT3OwnedPath(resolved)) return cwd;
+    const resolved = path.resolve(expandHomePath(cwd.trim(), homeDir));
+    if (!isScratchPath(resolved) || isT2OwnedPath(resolved)) return cwd;
     const realCwd = yield* realPathOf(resolved);
-    return isT3OwnedPath(realCwd, realT3Dirs) ? cwd : projectRoots[0]!;
+    return isT2OwnedPath(realCwd, realT2Dirs) ? cwd : projectRoots[0]!;
   });
 
   const discoverCodexTranscripts = Effect.fn("AgentSessionScanner.discoverCodexTranscripts")(
@@ -2045,12 +2030,10 @@ export const make = Effect.gen(function* () {
             instance.environment,
             hostEnvironment,
           ).pipe(Effect.provideService(HostProcess.HomeDirectory, homeDir));
-          homePath = yield* resolvePiSessionsDir(
+          homePath = resolvePiSessionsDir(
             environment,
             piHome(environment, homeDir, platform),
-          ).pipe(
-            Effect.provideService(Path.Path, path),
-            Effect.provideService(FileSystem.FileSystem, fileSystem),
+            path,
           );
         } else if (source === "claudeAgent") {
           const config = decodeClaudeSettings(instance.config ?? {});
@@ -2172,13 +2155,13 @@ export const make = Effect.gen(function* () {
     >();
     const directoryProjects = yield* resolveDirectoryProjects(
       raw.flatMap((candidate) => {
-        const expanded = expandHomePath(candidate.cwd, homeDir);
+        const expanded = expandHomePath(candidate.cwd.trim(), homeDir);
         return path.isAbsolute(expanded) ? [path.resolve(expanded)] : [];
       }),
     );
 
     for (const candidate of raw) {
-      const expanded = expandHomePath(candidate.cwd, homeDir);
+      const expanded = expandHomePath(candidate.cwd.trim(), homeDir);
       if (!path.isAbsolute(expanded)) continue;
       const project = directoryProjects.get(path.resolve(expanded));
       if (project === undefined || project === null) continue;
@@ -2194,7 +2177,6 @@ export const make = Effect.gen(function* () {
         });
         continue;
       }
-      if (existing.path !== existing.path.trim()) existing.path = project.path;
       if (!existing.sources.includes(candidate.source)) {
         existing.sources.push(candidate.source);
       }
@@ -2222,14 +2204,9 @@ export const make = Effect.gen(function* () {
 
     const candidates: Array<AgentSessionProjectCandidate> = [];
     for (const [key, entry] of merged.entries()) {
-      // Project roots trim edge whitespace on the wire, so only an identity match can
-      // associate an otherwise unrepresentable path with an existing project.
-      const storedPath = entry.path === entry.path.trim();
       const importedProject =
-        (storedPath
-          ? importedProjectsByRoot.get(normalizeProjectPathForComparison(entry.path))
-          : undefined) ?? importedProjectsByRoot.get(key);
-      if (!storedPath && importedProject === undefined) continue;
+        importedProjectsByRoot.get(normalizeProjectPathForComparison(entry.path)) ??
+        importedProjectsByRoot.get(key);
       const candidatePath = importedProject?.workspaceRoot ?? entry.path;
       candidates.push({
         path: candidatePath,
@@ -2267,7 +2244,7 @@ export const make = Effect.gen(function* () {
   ) {
     const root = path.resolve(expandHomePath(workspaceRoot, homeDir));
     const realRoot = yield* fileSystem.realPath(root).pipe(Effect.orElseSucceed(() => root));
-    if (isExcludedProjectPath(root) || isExcludedProjectPath(realRoot, realT3Dirs)) {
+    if (isExcludedProjectPath(root) || isExcludedProjectPath(realRoot, realT2Dirs)) {
       return Stream.empty;
     }
     const rootIdentity = yield* directoryIdentity(root);
@@ -2282,7 +2259,7 @@ export const make = Effect.gen(function* () {
 
     // The scan counts a linked worktree's sessions toward its main checkout, so import them with it.
     const candidateDirectories = candidates.flatMap((candidate) => {
-      const expanded = expandHomePath(candidate.cwd, homeDir);
+      const expanded = expandHomePath(candidate.cwd.trim(), homeDir);
       return path.isAbsolute(expanded) ? [path.resolve(expanded)] : [];
     });
     const directoryProjects = yield* resolveDirectoryProjects(candidateDirectories);
@@ -2339,7 +2316,7 @@ export const make = Effect.gen(function* () {
       readonly transcript: RawCandidate["transcripts"][number] & { readonly mtimeMs: number };
     }> = [];
     for (const candidate of candidates) {
-      const expanded = expandHomePath(candidate.cwd, homeDir);
+      const expanded = expandHomePath(candidate.cwd.trim(), homeDir);
       if (!path.isAbsolute(expanded)) continue;
       const resolved = path.resolve(expanded);
       if (!(yield* belongsToRoot(resolved))) continue;
@@ -2507,7 +2484,7 @@ export const make = Effect.gen(function* () {
             return Option.some<AgentSessionRecentThread>({ _tag: "Skipped" });
           }
           const expandedCwd = expandHomePath(
-            yield* projectCwd(snapshot.cwd.value, transcript.projectRoots),
+            (yield* projectCwd(snapshot.cwd.value, transcript.projectRoots)).trim(),
             homeDir,
           );
           if (!path.isAbsolute(expandedCwd) || !(yield* belongsToRoot(path.resolve(expandedCwd)))) {

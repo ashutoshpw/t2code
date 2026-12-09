@@ -902,11 +902,7 @@ describe("releaseManagedTunnelOnShutdown", () => {
 
       return Effect.gen(function* () {
         const link = yield* CloudLink.CloudLink;
-        expect(
-          yield* link.startManagedTunnelIfOriginConfirmed("http://127.0.0.1:3772", {
-            requireConfirmedOrigin: false,
-          }),
-        ).toBe(true);
+        expect(yield* link.startManagedTunnelIfOriginConfirmed("http://127.0.0.1:3772")).toBe(true);
         expect(applyConfigCalls).toEqual([config]);
         expect(requests).toEqual([]);
       }).pipe(provideReleaseHarness({ store, applyConfigCalls, requests }));

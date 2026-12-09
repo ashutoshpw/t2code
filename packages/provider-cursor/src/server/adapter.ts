@@ -733,7 +733,7 @@ function nestedLsDirectory(rawNode: unknown): CursorLsDirectoryNode {
   };
 }
 
-function nestedToolCallFromEnvelope(
+export function nestedToolCallFromEnvelope(
   envelope: Record<string, unknown>,
 ): { readonly callId: string; readonly toolCall: ToolCall } | undefined {
   const callId = typeof envelope.toolCallId === "string" ? envelope.toolCallId : undefined;

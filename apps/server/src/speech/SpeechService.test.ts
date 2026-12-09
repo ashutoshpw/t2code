@@ -429,7 +429,6 @@ it.effect("transcribes with an installed model while another model downloads", (
   }).pipe(Effect.provide(layer)),
 );
 
-
 it.effect("reports cancellation even after the speech weights are installed", () =>
   Effect.gen(function* () {
     const speech = yield* SpeechService.SpeechService;

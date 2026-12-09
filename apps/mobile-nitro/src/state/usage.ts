@@ -1,19 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  refreshUsage,
-  usageSummaryInput,
-  withoutUsageProviders,
-} from "@t3tools/client-runtime/state/usage";
-import { resolveUsageAccess } from "@t3tools/client-runtime/state/usage-access";
+import { refreshUsage, usageSummaryInput } from "@t2code/client-runtime/state/usage";
+import { resolveUsageAccess } from "@t2code/client-runtime/state/usage-access";
 import {
   AuthDiagnosticsReadScope,
   USAGE_CONTRACT_VERSION,
   type EnvironmentId,
-  type UsageProviderKind,
   type UsageSummary,
   type UsageSummaryInput,
-} from "@t3tools/contracts";
-import { mergeUsage, type EnvironmentUsage, type MergedUsage } from "@t3tools/shared/usageMerge";
+} from "@t2code/contracts";
+import { mergeUsage, type EnvironmentUsage, type MergedUsage } from "@t2code/shared/usageMerge";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { mFallback, msg } from "gt-i18n";
 import { useMemo } from "react";
@@ -89,7 +84,6 @@ export interface UsageView {
 export function useUsage(
   input: UsageSummaryInput,
   selectedEnvironmentIds: ReadonlySet<EnvironmentId> | null,
-  hiddenProviders: ReadonlySet<UsageProviderKind>,
 ): UsageView {
   const windowKey = JSON.stringify({
     sinceDay: input.sinceDay,
@@ -112,13 +106,10 @@ export function useUsage(
   );
   const selectedEnvironments = useMemo(
     () =>
-      withoutUsageProviders(
-        selectedEnvironmentIds === null
-          ? environments
-          : environments.filter(({ environmentId }) => selectedEnvironmentIds.has(environmentId)),
-        hiddenProviders,
-      ),
-    [environments, selectedEnvironmentIds, hiddenProviders],
+      selectedEnvironmentIds === null
+        ? environments
+        : environments.filter(({ environmentId }) => selectedEnvironmentIds.has(environmentId)),
+    [environments, selectedEnvironmentIds],
   );
   const merged = useMemo(() => {
     const answered: EnvironmentUsage[] = selectedEnvironments.flatMap((environment) =>

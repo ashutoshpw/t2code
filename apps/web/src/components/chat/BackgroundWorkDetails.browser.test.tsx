@@ -7,7 +7,10 @@ import {
   ThreadId,
   TurnItemId,
 } from "@t2code/contracts";
+import type { CommandOutputView } from "@t2code/client-runtime/state/command-output";
+import { EMPTY_TERMINAL_OUTPUT } from "@t2code/shared/terminalOutput";
 import * as DateTime from "effect/DateTime";
+import { AsyncResult, Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 vi.mock(import("./CommandOutputPanel"), () => ({
@@ -18,6 +21,25 @@ vi.mock(import("./CommandOutputPanel"), () => ({
 import { render } from "../../../test/render";
 import { backgroundWorkNowItem } from "./ThreadActivityBanners";
 import { ThreadNow } from "./ThreadNow";
+
+const commandOutput = (text: string) =>
+  Atom.make(
+    AsyncResult.success<CommandOutputView, never>({
+      output: { ...EMPTY_TERMINAL_OUTPUT, text },
+      running: true,
+    }),
+  );
+let commandOutputAtom = commandOutput("");
+vi.mock(import("../../state/orchestration"), async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    orchestrationEnvironment: {
+      ...actual.orchestrationEnvironment,
+      v2: { ...actual.orchestrationEnvironment.v2, commandOutput: () => commandOutputAtom },
+    },
+  };
+});
 
 it("opens full command details for short labels and keeps pending tasks current", async () => {
   const command = "python3 audit.py -j 6\n> scratch/audit.log 2>&1";
@@ -261,4 +283,3 @@ it("offers Details for a task the line already shows only when the line is cut o
   await screen.getByRole("button", { name: "Details", exact: true }).click();
   await expect.element(page.getByText("Command output stream")).toBeVisible();
 });
-

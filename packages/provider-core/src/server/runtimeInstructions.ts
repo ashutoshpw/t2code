@@ -3,7 +3,7 @@ import type { AgentFeedbackMode } from "@t2code/contracts";
 import type { ProviderAdapterV2RuntimePolicy } from "./ProviderAdapter.ts";
 
 /** None while agent feedback is off, so users who never opt in pay no context for it. */
-const AGENT_FEEDBACK_INSTRUCTIONS = {
+export const AGENT_FEEDBACK_INSTRUCTIONS = {
   off: "",
   "on-request": "Use `t2_feedback` only when the user asks you to send T2 feedback.",
   auto: "`t2_feedback` reports are wanted and cheap. Send one, then continue, when a T2 tool or `t2` command fails or gives a wrong result, the user corrects how you use T2 Code, or a T2 capability you looked for is missing. Once per problem; also when the user asks. Only about T2 Code, never the user's code or other tools.",

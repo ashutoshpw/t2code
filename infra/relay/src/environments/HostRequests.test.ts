@@ -2,8 +2,8 @@
 import * as NodeCrypto from "node:crypto";
 import * as EffectNodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, it } from "@effect/vitest";
-import { hostKeyThumbprint } from "@t3tools/shared/hostRequest";
-import { RELAY_HOST_REQUEST_TYP, RELAY_LINK_PROOF_TYP } from "@t3tools/shared/relayJwt";
+import { hostKeyThumbprint } from "@t2code/shared/hostRequest";
+import { RELAY_HOST_REQUEST_TYP, RELAY_LINK_PROOF_TYP } from "@t2code/shared/relayJwt";
 import * as DateTime from "effect/DateTime";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -41,7 +41,7 @@ const config = RelayConfiguration.RelayConfiguration.of({
     teamId: "team-id",
     keyId: "key-id",
     privateKey: Redacted.make("private-key"),
-    bundleId: "com.t3tools.t3code.dev",
+    bundleId: "com.ashutoshpw.t2code.dev",
   },
   apnsDeliveryJobSigningSecret: Redacted.make("job-secret"),
   clerkSecretKey: Redacted.make("clerk-secret"),
@@ -64,7 +64,7 @@ const signed = (keys: Keys, typ: string, extra: object) =>
   Effect.map(DateTime.now, (now) => {
     const iat = Math.floor(now.epochMilliseconds / 1_000);
     const base = {
-      iss: `t3-env:${ENV}`,
+      iss: `t2-env:${ENV}`,
       aud: RELAY,
       sub: ENV,
       jti: NodeCrypto.randomUUID(),
@@ -98,11 +98,11 @@ const linkProof = (challenge: string, keys = hostKeys) =>
       capabilities: { repositoryIdentity: true },
     },
     endpoint: {
-      httpBaseUrl: "http://127.0.0.1:3773",
-      wsBaseUrl: "ws://127.0.0.1:3773",
+      httpBaseUrl: "http://127.0.0.1:3772",
+      wsBaseUrl: "ws://127.0.0.1:3772",
       providerKind: "cloudflare_tunnel",
     },
-    origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+    origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
     scopes: ["agent_activity_notifications", "managed_tunnels"],
   });
 

@@ -1,4 +1,3 @@
-import { threadKey } from "@t2code/client-runtime/state/entities";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@t2code/contracts";
 import type { Thread } from "../types";
@@ -680,26 +679,21 @@ describe("buildThreadActionItems", () => {
     ]);
   });
 
-  it("reuses a thread's search subject across builds", () => {
-    const threads = [makeThread({ title: "Upgrade to pnpm 12" })];
-    const build = () =>
-      buildThreadActionItems({
-        threads,
-        projectByKey: new Map(),
-        icon: null,
-        runThread: async () => undefined,
-      })[0]?.threadSearch;
-
-    expect(build()).toBe(build());
-  });
-
   it("hides subagent threads and delegated tasks but keeps forks", () => {
     const parentId = ThreadId.make("parent");
     const delegatedId = ThreadId.make("delegated");
     const items = buildThreadActionItems({
       threads: [
         makeThread({ id: parentId, title: "Parent" }),
-        makeThread({ id: delegatedId, title: "Delegated task" }),
+        makeThread({
+          id: delegatedId,
+          title: "Delegated task",
+          delegatedFrom: {
+            environmentId: LOCAL_ENVIRONMENT_ID,
+            threadId: parentId,
+            title: "Parent",
+          },
+        }),
         makeThread({
           id: ThreadId.make("subagent"),
           title: "Subagent",
@@ -719,9 +713,6 @@ describe("buildThreadActionItems", () => {
           },
         }),
       ],
-      delegatedUnderParent: new Set([
-        threadKey({ environmentId: LOCAL_ENVIRONMENT_ID, threadId: delegatedId }),
-      ]),
       projectByKey: new Map(),
       icon: null,
       runThread: async () => undefined,
