@@ -985,7 +985,8 @@ describe("sidebar thread card layout", () => {
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+    // The fork ships the working shelf off by default; this layout only exists on it.
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarWorkingShelfEnabled: true });
     const proj = project("t2code");
     const workingWithSubagents = makeThreadFixture({
       environmentId: proj.environmentId,

@@ -96,6 +96,10 @@ vi.mock("./server", async () => {
     environmentServerConfigsAtom: Atom.make(new Map([["secondary", state.config]])),
   };
 });
+
+// Cuts the orchestration -> connection runtime -> expo import chain out of the test graph.
+vi.mock("./orchestration", () => ({ orchestrationEnvironment: {} }));
+
 vi.mock("./threads", async () => {
   const { Atom, AsyncResult } = await import("effect/reactivity");
   const Effect = await import("effect/Effect");
