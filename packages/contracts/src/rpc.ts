@@ -599,6 +599,7 @@ export const WS_METHODS = {
   spacesCommentsResolve: "spaces.comments.resolve",
   spacesCommentsReopen: "spaces.comments.reopen",
   spacesCommentsDispatch: "spaces.comments.dispatch",
+  spacesAgentAsk: "spaces.agent.ask",
   spacesDatabasesList: "spaces.databases.list",
   spacesDatabasesGet: "spaces.databases.get",
   spacesDatabasesQuery: "spaces.databases.query",
@@ -3198,6 +3199,12 @@ export const WsSpacesCommentsDispatchRpc = Rpc.make(WS_METHODS.spacesCommentsDis
   error: Schema.Union([Spaces.SpaceServiceError, EnvironmentAuthorizationError]),
 });
 
+export const WsSpacesAgentAskRpc = Rpc.make(WS_METHODS.spacesAgentAsk, {
+  payload: Spaces.SpaceAgentAskInput,
+  success: Spaces.SpaceAgentAskResult,
+  error: Schema.Union([Spaces.SpaceServiceError, EnvironmentAuthorizationError]),
+});
+
 const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
   payload: GuestShareCreateInput,
   success: GuestShareCreateResult,
@@ -3322,6 +3329,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsSpacesCommentsResolveRpc,
   WsSpacesCommentsReopenRpc,
   WsSpacesCommentsDispatchRpc,
+  WsSpacesAgentAskRpc,
   WsSpacesDatabasesListRpc,
   WsSpacesDatabasesGetRpc,
   WsSpacesDatabasesQueryRpc,
