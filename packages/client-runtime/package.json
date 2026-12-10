@@ -804,6 +804,10 @@
       "types": "./src/spaces/index.ts",
       "default": "./src/spaces/index.ts"
     },
+    "./spaces-markdown": {
+      "types": "./src/spaces/markdownIndex.ts",
+      "default": "./src/spaces/markdownIndex.ts"
+    },
     "./state/spaces": {
       "types": "./src/state/spaces.ts",
       "default": "./src/state/spaces.ts"
