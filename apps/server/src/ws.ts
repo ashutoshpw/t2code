@@ -293,6 +293,7 @@ import * as SpaceFormLinkService from "./spaces/FormLinkService.ts";
 import * as SpacePageShareService from "./spaces/PageShareService.ts";
 import * as SpacesRpc from "./spaces/Rpc.ts";
 import * as CommentDispatchService from "./spaces/CommentDispatchService.ts";
+import * as SpaceAgentService from "./spaces/agent/SpaceAgentService.ts";
 import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as RemoteOpenTargets from "./environment/RemoteOpenTargets.ts";
 import * as DefectReporter from "./observability/DefectReporter.ts";
@@ -2166,6 +2167,7 @@ export const layerWsRpc = (
       const pageShares = yield* SpacePageShareService.SpacePageShareService;
       const formLinks = yield* SpaceFormLinkService.SpaceFormLinkService;
       const commentDispatch = yield* CommentDispatchService.CommentDispatchService;
+      const spaceAgent = yield* SpaceAgentService.SpaceAgentService;
       const pullRequests = yield* PullRequestService.PullRequestService;
       const issues = yield* IssueService.IssueService;
       const threadIssues = yield* ThreadIssueService.ThreadIssueService;
@@ -3318,6 +3320,7 @@ export const layerWsRpc = (
         [WS_METHODS.spacesFormLinksStop]: (input) => formLinks.stop(input).pipe(Effect.as({})),
         [WS_METHODS.spacesFormLinksGet]: (input) => formLinks.get(input),
         [WS_METHODS.spacesCommentsDispatch]: (input) => commentDispatch.dispatch(input),
+        [WS_METHODS.spacesAgentAsk]: (input) => spaceAgent.ask(input),
         [WS_METHODS.guestShareCreate]: (input) =>
           Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
             Effect.andThen(guestShares.create(input)),
