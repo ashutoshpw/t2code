@@ -145,6 +145,7 @@ import * as GuestShareService from "./guest/GuestShareService.ts";
 import * as PageSharingMock from "./spaces/PageSharing.testkit.ts";
 import * as CommentDispatchService from "./spaces/CommentDispatchService.ts";
 import * as SpaceAgentService from "./spaces/agent/SpaceAgentService.ts";
+import * as SpaceBookmarkService from "./spaces/bookmarks/SpaceBookmarkService.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
@@ -1825,6 +1826,7 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   PageSharingMock.layer,
   Layer.mock(CommentDispatchService.CommentDispatchService)({}),
   Layer.mock(SpaceAgentService.SpaceAgentService)({}),
+  Layer.mock(SpaceBookmarkService.SpaceBookmarkService)({}),
   Layer.mock(ServerLifecycleEvents.ServerLifecycleEvents)({}),
   Layer.mock(ServerRuntimeStartup.ServerRuntimeStartup)({}),
   Layer.mock(ServerSelfUpdate.ServerSelfUpdate)({}),
