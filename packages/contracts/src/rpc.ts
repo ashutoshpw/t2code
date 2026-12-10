@@ -557,6 +557,7 @@ export const WS_METHODS = {
   spacesPagesUpdate: "spaces.pages.update",
   spacesPagesDuplicate: "spaces.pages.duplicate",
   spacesPagesRevisions: "spaces.pages.revisions",
+  spacesPageSessionsList: "spaces.pageSessions.list",
   spacesTemplatesSet: "spaces.templates.set",
   spacesTemplatesList: "spaces.templates.list",
   spacesBlocksRead: "spaces.blocks.read",
@@ -972,6 +973,12 @@ export const WsSpacesPagesDuplicateRpc = Rpc.make(WS_METHODS.spacesPagesDuplicat
 export const WsSpacesPagesRevisionsRpc = Rpc.make(WS_METHODS.spacesPagesRevisions, {
   payload: Spaces.SpacePageRevisionsInput,
   success: Spaces.SpacePageRevisionsResult,
+  error: Schema.Union([Spaces.SpaceServiceError, EnvironmentAuthorizationError]),
+});
+
+export const WsSpacesPageSessionsListRpc = Rpc.make(WS_METHODS.spacesPageSessionsList, {
+  payload: Spaces.SpacePageSessionsInput,
+  success: Spaces.SpacePageSessionsResult,
   error: Schema.Union([Spaces.SpaceServiceError, EnvironmentAuthorizationError]),
 });
 
@@ -3265,6 +3272,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsSpacesPagesUpdateRpc,
   WsSpacesPagesDuplicateRpc,
   WsSpacesPagesRevisionsRpc,
+  WsSpacesPageSessionsListRpc,
   WsSpacesTemplatesSetRpc,
   WsSpacesTemplatesListRpc,
   WsSpacesBlocksReadRpc,
