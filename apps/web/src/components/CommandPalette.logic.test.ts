@@ -6,6 +6,7 @@ import {
   buildProjectActionItems,
   buildThreadActionItems,
   filterCommandPaletteGroups,
+  mergeSpacePageGroups,
   reduceCommandPaletteUiState,
   resolveAddProjectEntry,
   createCommandPaletteSearchState,
@@ -142,6 +143,19 @@ describe("buildThreadActionItems", () => {
     ]);
     expect(labels("up")).toEqual(["Actions", "Threads"]);
     expect(labels("pnpm up")).toEqual(["Threads"]);
+  });
+
+  it("reuses a thread's search subject across builds", () => {
+    const threads = [makeThread({ title: "Upgrade to pnpm 12" })];
+    const build = () =>
+      buildThreadActionItems({
+        threads,
+        projectByKey: new Map(),
+        icon: null,
+        runThread: async () => undefined,
+      })[0]?.threadSearch;
+
+    expect(build()).toBe(build());
   });
 
   it("hides subagent threads and delegated tasks but keeps forks", () => {
@@ -377,5 +391,20 @@ describe("command palette search return", () => {
     state = reduceCommandPaletteSearchState(state, { type: "back" });
     expect(state.query).toBe(">new thread");
     expect(state.views).toHaveLength(0);
+  });
+});
+
+describe("mergeSpacePageGroups", () => {
+  const commands = { value: "actions", label: "Actions", items: [] };
+  const pages = { value: "space-pages-search", label: "Pages", items: [] };
+
+  it("lists pages after what the palette already shows", () => {
+    expect(mergeSpacePageGroups([commands], [pages], "plan")).toEqual([commands, pages]);
+    expect(mergeSpacePageGroups([commands], [pages], "")).toEqual([commands, pages]);
+  });
+
+  it("keeps a command filter to commands and leaves groups alone without pages", () => {
+    expect(mergeSpacePageGroups([commands], [pages], ">plan")).toEqual([commands]);
+    expect(mergeSpacePageGroups([commands], [], "plan")).toEqual([commands]);
   });
 });

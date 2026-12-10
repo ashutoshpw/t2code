@@ -238,6 +238,8 @@ import {
   type CommandPaletteSubmenuItem,
   type CommandPaletteView,
   filterCommandPaletteGroups,
+  mergeSpacePageGroups,
+  SPACE_PAGES_GROUP,
   buildNestedSearchItems,
   filterPinnedBrowseEntries,
   getCommandPaletteInputPlaceholder,
@@ -282,6 +284,7 @@ import {
   useCommandPaletteThreadItems,
 } from "./CommandPaletteThreadItems";
 import { useCommandPaletteSettingsItems } from "./CommandPaletteSettingsItems";
+import { useCommandPaletteSpacePageGroups } from "./CommandPaletteSpacePageItems";
 import { useCommandPaletteThemeItems } from "./CommandPaletteThemeItems";
 import {
   PORT_FORWARD_GROUP_PREFIX,
@@ -348,9 +351,13 @@ function openIntentView(
         addonIcon: <PaletteIcon className={ADDON_ICON_CLASS} />,
         groups: [{ value: "themes", label: resolve(msg("Change theme")), items: [] }],
       };
+    case "space-pages":
+      return {
+        addonIcon: <BookOpenIcon className={ADDON_ICON_CLASS} />,
+        groups: [{ value: SPACE_PAGES_GROUP, label: "", items: [] }],
+      };
     case "search":
     case "change-workspace-folder":
-    case "space-pages":
     case undefined:
       return null;
   }
@@ -1211,6 +1218,21 @@ function OpenCommandPaletteDialog(props: {
     threadSearchQuery,
     hasInteractedWithResults:
       threadSearchQuery.length > 0 && interactedSearchQuery === threadSearchQuery,
+  });
+  const isLinkedThreadSearch =
+    linkedThreadSearch?.linkedThreads !== undefined && deferredQuery === linkedThreadSearch.query;
+  const isSpacePagesView = currentView?.groups[0]?.value === SPACE_PAGES_GROUP;
+  const spacePages = useCommandPaletteSpacePageGroups({
+    query: deferredQuery,
+    scope: isSpacePagesView
+      ? "pages"
+      : currentView === null &&
+          !isBrowsing &&
+          !isActionsOnly &&
+          !isLinkedThreadSearch &&
+          workspaceFolder === null
+        ? "root"
+        : "off",
   });
   // Recent means used recently: written in or opened, whichever is later. The
   // open thread would always lead that list, so it is left out.
@@ -2301,9 +2323,7 @@ function OpenCommandPaletteDialog(props: {
                   ? changeAppearanceItem.groups
                   : (currentView?.groups ?? rootGroups);
 
-  const isLinkedThreadSearch =
-    linkedThreadSearch?.linkedThreads !== undefined && deferredQuery === linkedThreadSearch.query;
-  const searchedGroups = filterCommandPaletteGroups(
+  const filteredByQuery = filterCommandPaletteGroups(
     {
       activeGroups,
       query: deferredQuery,
@@ -2347,6 +2367,9 @@ function OpenCommandPaletteDialog(props: {
     },
     messages,
   );
+  const searchedGroups = isSpacePagesView
+    ? spacePages.groups
+    : mergeSpacePageGroups(filteredByQuery, spacePages.groups, deferredQuery);
   // Jump shortcuts number the project rows as shown, so a pin cannot move a number to another row.
   const filteredGroups = searchedGroups.map((group) => {
     if (group.value !== NEW_THREAD_IN_GROUP) return group;
@@ -3150,8 +3173,10 @@ function OpenCommandPaletteDialog(props: {
       ? gt`Choose a workspace folder`
       : newProjectFlow !== null
         ? gt`Project name`
-        : (remoteProjectInputPlaceholder(addProjectCloneFlow, messages) ??
-          getCommandPaletteInputPlaceholder(paletteMode, messages));
+        : isSpacePagesView
+          ? gt`Search pages…`
+          : (remoteProjectInputPlaceholder(addProjectCloneFlow, messages) ??
+            getCommandPaletteInputPlaceholder(paletteMode, messages));
   const isSubmenu = paletteMode === "submenu" || paletteMode === "submenu-browse";
   const hasHighlightedBrowseItem = highlightedItemValue?.startsWith("browse:") ?? false;
   const canWriteSourceControl = useEnvironmentScope(
@@ -3837,11 +3862,13 @@ function OpenCommandPaletteDialog(props: {
                   ? {
                       emptyStateMessage: gt`Press Enter to create this folder and add it as a project.`,
                     }
-                  : isThreadSearchPending
-                    ? { emptyStateMessage: gt`Searching thread messages…` }
-                    : isThreadSearchFailed
-                      ? { emptyStateMessage: gt`Couldn't search thread messages.` }
-                      : {})}
+                  : spacePages.pending && displayedGroups.length === 0
+                    ? { emptyStateMessage: gt`Searching pages…` }
+                    : isThreadSearchPending
+                      ? { emptyStateMessage: gt`Searching thread messages…` }
+                      : isThreadSearchFailed
+                        ? { emptyStateMessage: gt`Couldn't search thread messages.` }
+                        : {})}
         />
       </CommandPaletteThreadQueryContext>
     </CommandPaletteContent>
