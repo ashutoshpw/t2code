@@ -1245,6 +1245,7 @@ const ServerWsRpcGroup = WsRpcGroup.omit(
   WS_METHODS.spacesBlocksApply,
   WS_METHODS.spacesBlocksReadSubtree,
   WS_METHODS.spacesBlocksUnsync,
+  WS_METHODS.spacesBlocksAppend,
   WS_METHODS.spacesReceiptsGet,
   WS_METHODS.spacesAssetsUploadCreate,
   WS_METHODS.spacesAssetsUploadGet,
