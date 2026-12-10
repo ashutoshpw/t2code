@@ -191,6 +191,7 @@ import * as HeapSnapshot from "./observability/HeapSnapshot.ts";
 import * as EventLoopMonitor from "./observability/EventLoopMonitor.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as SpacePageShareHttp from "./spaces/pageShareHttp.ts";
+import * as SpaceFormLinkService from "./spaces/FormLinkService.ts";
 import * as SpacePageShareService from "./spaces/PageShareService.ts";
 import * as CommentDispatchService from "./spaces/CommentDispatchService.ts";
 import * as SpacesService from "./spaces/SpacesService.ts";
@@ -798,6 +799,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   layerThreadPullRequestWorker,
   KeepAwake.layer,
   SpacePageShareService.layer.pipe(Layer.provide(layerSpaces)),
+  SpaceFormLinkService.layer.pipe(Layer.provide(layerSpaces)),
   Layer.effectDiscard(
     Effect.gen(function* () {
       const service = yield* CommentDispatchService.CommentDispatchService;
