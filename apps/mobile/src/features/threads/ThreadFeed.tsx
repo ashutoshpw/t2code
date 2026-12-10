@@ -114,6 +114,7 @@ import {
 } from "@t2code/shared/composerContextReferences";
 import { composerFileLinksToPlainText } from "@t2code/shared/composerInlineTokens";
 import { ComposerContextSheet } from "../../components/ComposerContextSheet";
+import { SpacesSaveToPageButton } from "../spaces/SpacesSaveToPageButton";
 import { composerContextEntry, spaceContextEntry } from "../../lib/composerSpaceContext";
 import { writeComposerContextClipboard } from "../../lib/composerContextClipboard";
 import type { CodexArtifactTemplate } from "@t2code/shared/codexArtifactTemplates";
@@ -2877,6 +2878,13 @@ function renderFeedEntry(
             />
             <AssistantShareButton
               text={renderedText}
+              iconColor={iconSubtleColor}
+              buttonSize={props.replyActionSize.button}
+              iconSize={props.replyActionSize.icon}
+            />
+            <SpacesSaveToPageButton
+              environmentId={props.environmentId}
+              markdown={renderedText}
               iconColor={iconSubtleColor}
               buttonSize={props.replyActionSize.button}
               iconSize={props.replyActionSize.icon}
