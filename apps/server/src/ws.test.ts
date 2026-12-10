@@ -146,6 +146,7 @@ import * as GuestShareService from "./guest/GuestShareService.ts";
 import * as PageSharingMock from "./spaces/PageSharing.testkit.ts";
 import * as CommentDispatchService from "./spaces/CommentDispatchService.ts";
 import * as SpaceAgentService from "./spaces/agent/SpaceAgentService.ts";
+import * as SpaceBookmarkService from "./spaces/bookmarks/SpaceBookmarkService.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
@@ -1746,7 +1747,6 @@ it.effect("shell snapshots omit idle children and older settled threads only on 
   }).pipe(Effect.scoped, Effect.provide(ReplayTestLayer)),
 );
 
-
 // Build the production RPC layer; unrelated capabilities fail if this test calls them.
 const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(BuiltInDrivers.SourceControlDrivers)({ kinds: [], loaded: () => [] }),
@@ -1827,6 +1827,7 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   PageSharingMock.layer,
   Layer.mock(CommentDispatchService.CommentDispatchService)({}),
   Layer.mock(SpaceAgentService.SpaceAgentService)({}),
+  Layer.mock(SpaceBookmarkService.SpaceBookmarkService)({}),
   Layer.mock(ServerLifecycleEvents.ServerLifecycleEvents)({}),
   Layer.mock(ServerRuntimeStartup.ServerRuntimeStartup)({}),
   Layer.mock(ServerSelfUpdate.ServerSelfUpdate)({}),
@@ -1868,7 +1869,7 @@ const layerConfigSources = Layer.mergeAll(
       ServerConfigModule.layerTest(process.cwd(), { prefix: "t2-config-subscription-test-" }),
     ),
   ),
-  Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+  Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, FetchHttpClient.layer)),
 );
 
 it.live.each([
@@ -5453,6 +5454,11 @@ const makeOmittableShellWireCaller = Effect.fn("test.makeOmittableShellWireCalle
   const sql = yield* SqlClient.SqlClient;
   const applicationEvents = yield* OrchestrationEventStore.OrchestrationEventStore;
   const scopes = [AuthOrchestrationReadScope];
+  const projectionError = (cause: unknown) =>
+    new Orchestrator.OrchestratorProjectionError({
+      threadId: ThreadId.make("thread:shell"),
+      cause,
+    });
   const services = Layer.mergeAll(
     layerUnusedConfigRpcServices,
     Layer.fresh(layerConfigSources),
@@ -5466,16 +5472,18 @@ const makeOmittableShellWireCaller = Effect.fn("test.makeOmittableShellWireCalle
     Layer.mock(ServerEnvironment.ServerEnvironment)({}),
     Layer.mock(EnvironmentAuth.EnvironmentAuth)({}),
     Layer.mock(ThreadManagement.ThreadManagementService)({
-      readShellSnapshot: (options) => {
-        const projectionError = (cause: unknown) =>
-          new Orchestrator.OrchestratorProjectionError({
-            threadId: ThreadId.make("thread:shell"),
-            cause,
-          });
-        return projections
+      readShellSnapshot: (options) =>
+        projections
           .readShellSnapshot(options)
-          .pipe(Effect.mapError(projectionError), Effect.map(Effect.mapError(projectionError)));
-      },
+          .pipe(Effect.mapError(projectionError), Effect.map(Effect.mapError(projectionError))),
+    }),
+    Layer.mock(TaskFolders.TaskFolders)({
+      worktreeThreadIds: (worktreePath) =>
+        projections.getThreadWorktreePaths({ includeArchived: true }).pipe(
+          Effect.orDie,
+          Effect.flatMap((bindings) => TaskFolders.findWorktreeThreadIds(bindings, worktreePath)),
+          Effect.provide(NodeServices.layer),
+        ),
     }),
     Layer.succeed(OrchestrationEventStore.OrchestrationEventStore, applicationEvents),
     Layer.succeed(SqlClient.SqlClient, sql),
@@ -5678,6 +5686,34 @@ it.effect("getWorktreeThreadIds returns both active and archived threads owning 
     );
     assert.deepEqual(archivedOnlyResult.threadIds, [archivedOnlyOwnerId]);
   }).pipe(Effect.provide(Layer.fresh(layerOmittableShellTest)), Effect.scoped),
+);
+
+it.effect("getWorktreeThreadIds finds a thread that stores a symlink alias of the worktree", () =>
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const tmp = yield* fileSystem.makeTempDirectoryScoped();
+    const worktree = `${tmp}/feature`;
+    const alias = `${tmp}/feature-alias`;
+    yield* fileSystem.makeDirectory(worktree);
+    yield* fileSystem.symlink(worktree, alias);
+    const aliasOwnerId = ThreadId.make("thread:worktree-alias-owner");
+    yield* seedOmittableShellThread({
+      id: aliasOwnerId,
+      projectId: ProjectId.make("project:worktree-alias"),
+      instanceId: ProviderInstanceId.make("codex-worktree-alias-instance"),
+      worktreePath: alias,
+      archived: true,
+    });
+
+    const call = yield* makeOmittableShellWireCaller();
+    const result = yield* decodeWireWorktreeThreadIds(
+      yield* call(ORCHESTRATION_V2_WS_METHODS.getWorktreeThreadIds, { worktreePath: worktree }),
+    );
+    assert.deepEqual(result.threadIds, [aliasOwnerId]);
+  }).pipe(
+    Effect.provide(Layer.mergeAll(Layer.fresh(layerOmittableShellTest), NodeServices.layer)),
+    Effect.scoped,
+  ),
 );
 
 const serverConfigEventJsonCodec = Schema.toCodecJson(ServerConfigStreamEvent);

@@ -29,6 +29,7 @@ import {
   WsRpcGroup,
   WsSpacesCommentsDispatchRpc,
   WsSpacesAgentAskRpc,
+  WsSpacesBookmarksPreviewRpc,
   WsSpacesSharesCreateRpc,
   WsSpacesSharesGetRpc,
   WsSpacesSharesSetResponsesRpc,
@@ -1415,6 +1416,7 @@ it.effect("gates page share links: managing needs operate scope and viewing need
       WsSpacesFormLinksStopRpc,
       WsSpacesCommentsDispatchRpc,
       WsSpacesAgentAskRpc,
+      WsSpacesBookmarksPreviewRpc,
     ).middleware(RpcScopeAuthorization);
     const clientWith = (
       scope: typeof AuthOrchestrationReadScope | typeof AuthOrchestrationOperateScope,
@@ -1432,6 +1434,7 @@ it.effect("gates page share links: managing needs operate scope and viewing need
               "spaces.formLinks.stop": handler as never,
               "spaces.comments.dispatch": handler as never,
               "spaces.agent.ask": handler as never,
+              "spaces.bookmarks.preview": handler as never,
             }),
             RpcAuthorization.layer([scope]),
           ),
@@ -1483,6 +1486,11 @@ it.effect("gates page share links: managing needs operate scope and viewing need
       _tag: "EnvironmentAuthorizationError",
       requiredPermission: AuthOrchestrationOperateScope,
     });
+    const previewInput = { environmentId: "env", url: "https://example.com/" } as never;
+    expect(yield* denied(reader[WS_METHODS.spacesBookmarksPreview](previewInput))).toMatchObject({
+      _tag: "EnvironmentAuthorizationError",
+      requiredPermission: AuthOrchestrationOperateScope,
+    });
     const operator = yield* clientWith(AuthOrchestrationOperateScope);
     expect(yield* denied(operator[WS_METHODS.spacesSharesGet](input))).toMatchObject({
       _tag: "EnvironmentAuthorizationError",
@@ -1502,6 +1510,7 @@ it.effect("gates page share links: managing needs operate scope and viewing need
     yield* operator[WS_METHODS.spacesFormLinksStop](formInput);
     yield* operator[WS_METHODS.spacesCommentsDispatch](dispatchInput);
     yield* operator[WS_METHODS.spacesAgentAsk](askInput);
-    expect(handled).toBe(9);
+    yield* operator[WS_METHODS.spacesBookmarksPreview](previewInput);
+    expect(handled).toBe(10);
   }).pipe(Effect.scoped),
 );
