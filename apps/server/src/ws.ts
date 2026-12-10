@@ -1227,6 +1227,7 @@ const ServerWsRpcGroup = WsRpcGroup.omit(
   WS_METHODS.spacesRecentsList,
 
   WS_METHODS.spacesPagesGet,
+  WS_METHODS.spacesPagesRevisions,
   WS_METHODS.spacesPagesCreate,
   WS_METHODS.spacesPagesUpdate,
   WS_METHODS.spacesPagesDuplicate,
