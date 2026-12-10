@@ -20,6 +20,7 @@ import { AppSidebarLayout } from "../components/AppSidebarLayout";
 import { CommandPalette } from "../components/CommandPalette";
 import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components/LazyRootDialogs";
 import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
+import { SpaceAskAgentDialogHost } from "../spaces/agent/SpaceAskAgentDialog";
 import { SpacePageShareDialogHost } from "../spaces/SpacePageShareDialog";
 import { SpaceCommentsPanelHost } from "../spaces/comments/SpaceCommentsPanel";
 import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
@@ -221,6 +222,7 @@ function RootRouteBranch() {
       <ThreadHandoffDialogHost />
       <ThreadWorkspaceDialogHost />
       <SpacePageShareDialogHost />
+      <SpaceAskAgentDialogHost />
       <SpaceCommentsPanelHost />
       <ProjectCloneToastCoordinator />
       <ConnectDeviceApprovalCoordinator />
