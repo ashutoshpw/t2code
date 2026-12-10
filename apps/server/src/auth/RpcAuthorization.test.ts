@@ -31,6 +31,9 @@ import {
   WsSpacesSharesCreateRpc,
   WsSpacesSharesGetRpc,
   WsSpacesSharesSetResponsesRpc,
+  WsSpacesFormLinksCreateRpc,
+  WsSpacesFormLinksGetRpc,
+  WsSpacesFormLinksStopRpc,
   WsSpacesSharesStopRpc,
 } from "@t2code/contracts";
 import { describe, expect, it } from "@effect/vitest";
@@ -1384,6 +1387,9 @@ it.effect("gates page share links: managing needs operate scope and viewing need
       WsSpacesSharesStopRpc,
       WsSpacesSharesGetRpc,
       WsSpacesSharesSetResponsesRpc,
+      WsSpacesFormLinksCreateRpc,
+      WsSpacesFormLinksGetRpc,
+      WsSpacesFormLinksStopRpc,
       WsSpacesCommentsDispatchRpc,
     ).middleware(RpcScopeAuthorization);
     const clientWith = (
@@ -1397,6 +1403,9 @@ it.effect("gates page share links: managing needs operate scope and viewing need
               "spaces.shares.stop": handler as never,
               "spaces.shares.get": handler as never,
               "spaces.shares.setResponses": handler as never,
+              "spaces.formLinks.create": handler as never,
+              "spaces.formLinks.get": handler as never,
+              "spaces.formLinks.stop": handler as never,
               "spaces.comments.dispatch": handler as never,
             }),
             RpcAuthorization.layer([scope]),
@@ -1404,6 +1413,11 @@ it.effect("gates page share links: managing needs operate scope and viewing need
         ),
       );
     const input = { pageId: C.SpacePageId.make("page"), acceptResponses: true };
+    const formInput = {
+      pageId: C.SpacePageId.make("page"),
+      blockId: C.SpaceBlockId.make("block"),
+      viewId: C.SpaceViewId.make("view"),
+    };
     const denied = <A, E>(call: Effect.Effect<A, E>) =>
       call.pipe(Effect.match({ onFailure: (error) => error, onSuccess: () => null }));
 
@@ -1419,6 +1433,8 @@ it.effect("gates page share links: managing needs operate scope and viewing need
       reader[WS_METHODS.spacesSharesCreate](input),
       reader[WS_METHODS.spacesSharesStop](input),
       reader[WS_METHODS.spacesSharesSetResponses](input),
+      reader[WS_METHODS.spacesFormLinksCreate](formInput),
+      reader[WS_METHODS.spacesFormLinksStop](formInput),
     ]) {
       expect(yield* denied(call)).toMatchObject({
         _tag: "EnvironmentAuthorizationError",
@@ -1434,12 +1450,19 @@ it.effect("gates page share links: managing needs operate scope and viewing need
       _tag: "EnvironmentAuthorizationError",
       requiredPermission: AuthOrchestrationReadScope,
     });
+    expect(yield* denied(operator[WS_METHODS.spacesFormLinksGet](formInput))).toMatchObject({
+      _tag: "EnvironmentAuthorizationError",
+      requiredPermission: AuthOrchestrationReadScope,
+    });
     expect(handled).toBe(0);
     yield* reader[WS_METHODS.spacesSharesGet](input);
+    yield* reader[WS_METHODS.spacesFormLinksGet](formInput);
     yield* operator[WS_METHODS.spacesSharesCreate](input);
     yield* operator[WS_METHODS.spacesSharesStop](input);
     yield* operator[WS_METHODS.spacesSharesSetResponses](input);
+    yield* operator[WS_METHODS.spacesFormLinksCreate](formInput);
+    yield* operator[WS_METHODS.spacesFormLinksStop](formInput);
     yield* operator[WS_METHODS.spacesCommentsDispatch](dispatchInput);
-    expect(handled).toBe(5);
+    expect(handled).toBe(8);
   }).pipe(Effect.scoped),
 );
