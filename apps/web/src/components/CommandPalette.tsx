@@ -348,6 +348,7 @@ function openIntentView(
       };
     case "search":
     case "change-workspace-folder":
+    case "space-pages":
     case undefined:
       return null;
   }
