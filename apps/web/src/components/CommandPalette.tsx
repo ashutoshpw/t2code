@@ -298,6 +298,8 @@ import { ProjectFilePicker } from "./files/ProjectFilePicker";
 import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
 import { openSpaceCommentsPanel } from "../spaces/comments/spaceCommentsPanelState";
 import { openSpacePageShareDialog } from "../spaces/spacePageShareDialogState";
+import { openSpaceAskAgent } from "../spaces/agent/askAgentState";
+import { useSpacesFeatures } from "../spaces/pageActions";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
@@ -586,6 +588,8 @@ function OpenCommandPaletteDialog(props: {
           }
         : null,
   });
+  const openPageAsksAgents =
+    useSpacesFeatures(openSpacePage?.environmentId ?? null).agentAsk === true;
   const desktopLocalBootstraps = useDesktopLocalBootstraps();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const settingsSearchItems = useCommandPaletteSettingsItems(deferredQuery.trim().length > 0);
@@ -2065,6 +2069,22 @@ function OpenCommandPaletteDialog(props: {
       icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         openSpaceCommentsPanel(openSpacePage);
+      },
+    });
+  if (
+    spacesSupported &&
+    openSpacePage !== null &&
+    openPageAsksAgents &&
+    pathname.startsWith("/spaces/")
+  )
+    actionItems.push({
+      kind: "action",
+      value: "action:ask-agent-about-space-page",
+      title: gt`Ask agent about this page`,
+      searchTerms: ["ask", "agent", "ai", "improve", "rewrite", "summarize", "spaces", "page"],
+      icon: <BotIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openSpaceAskAgent(openSpacePage);
       },
     });
   if (spacesSupported)
