@@ -192,6 +192,7 @@ import * as SpacePageShareHttp from "./spaces/pageShareHttp.ts";
 import * as SpaceFormLinkService from "./spaces/FormLinkService.ts";
 import * as SpacePageShareService from "./spaces/PageShareService.ts";
 import * as CommentDispatchService from "./spaces/CommentDispatchService.ts";
+import * as SpaceAgentService from "./spaces/agent/SpaceAgentService.ts";
 import * as SpacesService from "./spaces/SpacesService.ts";
 import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as RemoteOpenTargets from "./environment/RemoteOpenTargets.ts";
@@ -802,6 +803,12 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
       yield* service.start();
     }),
   ).pipe(Layer.provideMerge(CommentDispatchService.layer), Layer.provide(layerSpaces)),
+  Layer.effectDiscard(
+    Effect.gen(function* () {
+      const service = yield* SpaceAgentService.SpaceAgentService;
+      yield* service.start();
+    }),
+  ).pipe(Layer.provideMerge(SpaceAgentService.layer), Layer.provide(layerSpaces)),
   DelegatedTaskAnalytics.layer,
   Layer.effectDiscard(
     Effect.gen(function* () {
