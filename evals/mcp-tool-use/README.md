@@ -37,6 +37,10 @@ Check that the case builds with `--dry-run --case <id>`. Then run it on the text
 
 `cases/spaces-databases.ndjson` checks the `t2_spaces_databases_*` tools: reading the schema before writing a row and passing option ids, filtering on the server instead of paging, renaming a column with one schema operation, a control that edits page text with the block tools, and cases for formula properties (writing one from a description, fixing one from the error detail, filtering by one), a two-way relation with a rollup. The sources are the Spaces databases spec's stage e eval list.
 
+## Spaces pages cases
+
+`cases/spaces-pages.ndjson` checks `t2_spaces_pages_duplicate`: one duplicate call with `includeSubpages` set to what the user asked for, never a hand-built copy, and two controls (a blank new page, copying a few blocks of text) that must not use it. Source: Spaces round 3, B2.
+
 ## Device manager cases
 
 `cases/device-manager.ndjson` ports nine mechanisms from the [device-routing investigation described in #25661](https://github.com/pingdotgg/t3code/pull/25661) and adds seven cases from t3dotgg’s 2026-10-26 fleet device investigation, and two from [#36192](https://github.com/pingdotgg/t3code/issues/36192). All prompts, files, hosts and prior turns are authored Acme data; the fleet cases cite finding ids without carrying source transcripts or identifiers.
