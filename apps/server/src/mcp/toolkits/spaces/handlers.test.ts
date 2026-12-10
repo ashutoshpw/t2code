@@ -612,6 +612,14 @@ it.layer(Layer.merge(NodeServices.layer, NodePlatformCrypto.layer))(
               guards: inspect.guards,
             }),
           );
+          value(
+            yield* send("t2_spaces_pages_duplicate", {
+              ...admission,
+              mutationId: "sdk-duplicate",
+              pageId: page.id,
+              includeSubpages: true,
+            }),
+          );
           const destination = { kind: "root", spaceId: page.spaceId, beforePageId: null };
           const moving = value(
             yield* send("t2_spaces_structure_inspect", {
