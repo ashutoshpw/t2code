@@ -265,6 +265,14 @@ import {
   SpacePageShareStopInput,
   SpacePageShareStopResult,
 } from "./spacePageShare.ts";
+import {
+  SpaceFormLinkCreateInput,
+  SpaceFormLinkCreateResult,
+  SpaceFormLinkGetInput,
+  SpaceFormLinkGetResult,
+  SpaceFormLinkStopInput,
+  SpaceFormLinkStopResult,
+} from "./spaceFormLink.ts";
 import { PullRequestReviewGuideResult } from "./pullRequestReviewGuide.ts";
 import {
   PullRequestActionInput,
@@ -578,6 +586,9 @@ export const WS_METHODS = {
   spacesSharesStop: "spaces.shares.stop",
   spacesSharesGet: "spaces.shares.get",
   spacesSharesSetResponses: "spaces.shares.setResponses",
+  spacesFormLinksCreate: "spaces.formLinks.create",
+  spacesFormLinksGet: "spaces.formLinks.get",
+  spacesFormLinksStop: "spaces.formLinks.stop",
   spacesCommentsList: "spaces.comments.list",
   spacesCommentsCreate: "spaces.comments.create",
   spacesCommentsReply: "spaces.comments.reply",
@@ -3107,6 +3118,24 @@ export const WsSpacesSharesSetResponsesRpc = Rpc.make(WS_METHODS.spacesSharesSet
   error: Schema.Union([SpacePageShareError, EnvironmentAuthorizationError]),
 });
 
+export const WsSpacesFormLinksCreateRpc = Rpc.make(WS_METHODS.spacesFormLinksCreate, {
+  payload: SpaceFormLinkCreateInput,
+  success: SpaceFormLinkCreateResult,
+  error: Schema.Union([SpacePageShareError, EnvironmentAuthorizationError]),
+});
+
+export const WsSpacesFormLinksGetRpc = Rpc.make(WS_METHODS.spacesFormLinksGet, {
+  payload: SpaceFormLinkGetInput,
+  success: SpaceFormLinkGetResult,
+  error: Schema.Union([SpacePageShareError, EnvironmentAuthorizationError]),
+});
+
+export const WsSpacesFormLinksStopRpc = Rpc.make(WS_METHODS.spacesFormLinksStop, {
+  payload: SpaceFormLinkStopInput,
+  success: SpaceFormLinkStopResult,
+  error: Schema.Union([SpacePageShareError, EnvironmentAuthorizationError]),
+});
+
 export const WsSpacesCommentsListRpc = Rpc.make(WS_METHODS.spacesCommentsList, {
   payload: Spaces.SpaceCommentsListInput,
   success: Spaces.SpaceCommentsListResult,
@@ -3266,6 +3295,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsSpacesSharesStopRpc,
   WsSpacesSharesGetRpc,
   WsSpacesSharesSetResponsesRpc,
+  WsSpacesFormLinksCreateRpc,
+  WsSpacesFormLinksGetRpc,
+  WsSpacesFormLinksStopRpc,
   WsSpacesCommentsListRpc,
   WsSpacesCommentsCreateRpc,
   WsSpacesCommentsReplyRpc,
