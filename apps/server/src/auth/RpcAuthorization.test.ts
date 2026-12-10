@@ -28,6 +28,7 @@ import {
   WS_METHODS,
   WsRpcGroup,
   WsSpacesCommentsDispatchRpc,
+  WsSpacesAgentAskRpc,
   WsSpacesSharesCreateRpc,
   WsSpacesSharesGetRpc,
   WsSpacesSharesSetResponsesRpc,
@@ -1409,6 +1410,7 @@ it.effect("gates page share links: managing needs operate scope and viewing need
       WsSpacesFormLinksGetRpc,
       WsSpacesFormLinksStopRpc,
       WsSpacesCommentsDispatchRpc,
+      WsSpacesAgentAskRpc,
     ).middleware(RpcScopeAuthorization);
     const clientWith = (
       scope: typeof AuthOrchestrationReadScope | typeof AuthOrchestrationOperateScope,
@@ -1425,6 +1427,7 @@ it.effect("gates page share links: managing needs operate scope and viewing need
               "spaces.formLinks.get": handler as never,
               "spaces.formLinks.stop": handler as never,
               "spaces.comments.dispatch": handler as never,
+              "spaces.agent.ask": handler as never,
             }),
             RpcAuthorization.layer([scope]),
           ),
@@ -1447,6 +1450,15 @@ it.effect("gates page share links: managing needs operate scope and viewing need
       target: { kind: "thread", threadId: "thread" },
       creationSource: "web",
     } as never;
+    const askInput = {
+      environmentId: "env",
+      requestId: "request",
+      pageId: "page",
+      prompt: "tighten this",
+      mode: "edit",
+      target: { kind: "thread", threadId: "thread" },
+      creationSource: "web",
+    } as never;
     for (const call of [
       reader[WS_METHODS.spacesSharesCreate](input),
       reader[WS_METHODS.spacesSharesStop](input),
@@ -1460,6 +1472,10 @@ it.effect("gates page share links: managing needs operate scope and viewing need
       });
     }
     expect(yield* denied(reader[WS_METHODS.spacesCommentsDispatch](dispatchInput))).toMatchObject({
+      _tag: "EnvironmentAuthorizationError",
+      requiredPermission: AuthOrchestrationOperateScope,
+    });
+    expect(yield* denied(reader[WS_METHODS.spacesAgentAsk](askInput))).toMatchObject({
       _tag: "EnvironmentAuthorizationError",
       requiredPermission: AuthOrchestrationOperateScope,
     });
@@ -1481,6 +1497,7 @@ it.effect("gates page share links: managing needs operate scope and viewing need
     yield* operator[WS_METHODS.spacesFormLinksCreate](formInput);
     yield* operator[WS_METHODS.spacesFormLinksStop](formInput);
     yield* operator[WS_METHODS.spacesCommentsDispatch](dispatchInput);
-    expect(handled).toBe(8);
+    yield* operator[WS_METHODS.spacesAgentAsk](askInput);
+    expect(handled).toBe(9);
   }).pipe(Effect.scoped),
 );
