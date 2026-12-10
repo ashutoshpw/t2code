@@ -925,7 +925,7 @@ export const WsSpacesPagesListRpc = Rpc.make(WS_METHODS.spacesPagesList, {
 });
 
 export const WsSpacesPagesListAllRpc = Rpc.make(WS_METHODS.spacesPagesListAll, {
-  payload: Spaces.SpaceListInput,
+  payload: Spaces.SpaceAllPagesInput,
   success: Spaces.SpaceAllPagesResult,
   error: Schema.Union([Spaces.SpaceServiceError, EnvironmentAuthorizationError]),
 });
