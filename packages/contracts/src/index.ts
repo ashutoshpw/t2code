@@ -46,6 +46,7 @@ export * from "./guestShare.ts";
 export * from "./spacePageShare.ts";
 export * from "./spacePageShareDatabase.ts";
 export * from "./spacePageShareForm.ts";
+export * from "./spaceFormLink.ts";
 export * from "./guestStream.ts";
 export * from "./applicationEvent.ts";
 export * from "./orchestratorMcp.ts";
