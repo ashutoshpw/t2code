@@ -63,6 +63,7 @@ ready media; they cannot create or change documents, reserve uploads or finalize
 them. Editing requires a client allowed to write. If another editor changes the
 same revision, inspect the returned conflict and current content before choosing a
 new change. An uncertain write should be checked by its receipt before retrying.
+Edits an outside client makes are shown as edited by that client's name on the page.
 
 For an image, PDF or video, ask the agent to prepare a staged upload, then POST the
 original bytes to the returned relative URL on that environment's HTTP address.
