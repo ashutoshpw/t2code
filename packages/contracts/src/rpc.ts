@@ -601,6 +601,7 @@ export const WS_METHODS = {
   spacesCommentsReopen: "spaces.comments.reopen",
   spacesCommentsDispatch: "spaces.comments.dispatch",
   spacesAgentAsk: "spaces.agent.ask",
+  spacesAgentRunRow: "spaces.agent.runRow",
   spacesBookmarksPreview: "spaces.bookmarks.preview",
   spacesDatabasesList: "spaces.databases.list",
   spacesDatabasesGet: "spaces.databases.get",
@@ -608,6 +609,7 @@ export const WS_METHODS = {
   spacesDatabasesSubscribeChanges: "spaces.databases.subscribeChanges",
   spacesPagesSubscribeChanges: "spaces.pages.subscribeChanges",
   spacesDatabasesRowsGet: "spaces.databases.rows.get",
+  spacesDatabasesRowsAgentRuns: "spaces.databases.rows.agentRuns",
   spacesDatabasesCreate: "spaces.databases.create",
   spacesDatabasesUpdate: "spaces.databases.update",
   spacesDatabasesDataSourcesCreate: "spaces.databases.dataSources.create",
@@ -1174,6 +1176,12 @@ export const WsSpacesPagesSubscribeChangesRpc = Rpc.make(WS_METHODS.spacesPagesS
 export const WsSpacesDatabasesRowsGetRpc = Rpc.make(WS_METHODS.spacesDatabasesRowsGet, {
   payload: Spaces.SpaceDatabaseRowGetInput,
   success: Spaces.SpaceDatabaseRowGetResult,
+  error: Schema.Union([Spaces.SpaceServiceError, EnvironmentAuthorizationError]),
+});
+
+export const WsSpacesDatabasesRowsAgentRunsRpc = Rpc.make(WS_METHODS.spacesDatabasesRowsAgentRuns, {
+  payload: Spaces.SpaceRowAgentRunsInput,
+  success: Spaces.SpaceRowAgentRunsResult,
   error: Schema.Union([Spaces.SpaceServiceError, EnvironmentAuthorizationError]),
 });
 
@@ -3224,6 +3232,12 @@ export const WsSpacesAgentAskRpc = Rpc.make(WS_METHODS.spacesAgentAsk, {
   error: Schema.Union([Spaces.SpaceServiceError, EnvironmentAuthorizationError]),
 });
 
+export const WsSpacesAgentRunRowRpc = Rpc.make(WS_METHODS.spacesAgentRunRow, {
+  payload: Spaces.SpaceRowAgentRunInput,
+  success: Spaces.SpaceRowAgentRunResult,
+  error: Schema.Union([Spaces.SpaceServiceError, EnvironmentAuthorizationError]),
+});
+
 export const WsSpacesBookmarksPreviewRpc = Rpc.make(WS_METHODS.spacesBookmarksPreview, {
   payload: Spaces.SpaceBookmarkPreviewInput,
   success: Spaces.SpaceBookmarkPreviewResult,
@@ -3358,6 +3372,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsSpacesCommentsReopenRpc,
   WsSpacesCommentsDispatchRpc,
   WsSpacesAgentAskRpc,
+  WsSpacesAgentRunRowRpc,
   WsSpacesBookmarksPreviewRpc,
   WsSpacesDatabasesListRpc,
   WsSpacesDatabasesGetRpc,
@@ -3365,6 +3380,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsSpacesDatabasesSubscribeChangesRpc,
   WsSpacesPagesSubscribeChangesRpc,
   WsSpacesDatabasesRowsGetRpc,
+  WsSpacesDatabasesRowsAgentRunsRpc,
   WsSpacesDatabasesCreateRpc,
   WsSpacesDatabasesUpdateRpc,
   WsSpacesDatabasesDataSourcesCreateRpc,

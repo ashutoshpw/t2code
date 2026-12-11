@@ -4,7 +4,6 @@ import {
   OrchestrationDispatchCommandError,
 } from "@t2code/contracts";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest inside the pure provider mapping.
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
 import * as FeatureFlags from "@t2code/shared/FeatureFlags";
 import * as HostProcess from "@t2code/shared/HostProcess";
@@ -1268,6 +1267,7 @@ const ServerWsRpcGroup = WsRpcGroup.omit(
   WS_METHODS.spacesDatabasesGet,
   WS_METHODS.spacesDatabasesQuery,
   WS_METHODS.spacesDatabasesRowsGet,
+  WS_METHODS.spacesDatabasesRowsAgentRuns,
   WS_METHODS.spacesDatabasesCreate,
   WS_METHODS.spacesDatabasesUpdate,
   WS_METHODS.spacesDatabasesDataSourcesCreate,
@@ -3327,6 +3327,7 @@ export const layerWsRpc = (
         [WS_METHODS.spacesFormLinksGet]: (input) => formLinks.get(input),
         [WS_METHODS.spacesCommentsDispatch]: (input) => commentDispatch.dispatch(input),
         [WS_METHODS.spacesAgentAsk]: (input) => spaceAgent.ask(input),
+        [WS_METHODS.spacesAgentRunRow]: (input) => spaceAgent.runRow(input),
         [WS_METHODS.spacesBookmarksPreview]: (input) => spaceBookmarks.preview(input),
         [WS_METHODS.guestShareCreate]: (input) =>
           Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
