@@ -333,6 +333,8 @@ export function cellPlainText(
     case "formula":
     case "rollup":
       return computedText(value, known, context);
+    case "agent_button":
+      return "";
   }
 }
 
