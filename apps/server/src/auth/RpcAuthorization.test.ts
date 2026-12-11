@@ -29,6 +29,8 @@ import {
   WsRpcGroup,
   WsSpacesCommentsDispatchRpc,
   WsSpacesAgentAskRpc,
+  WsSpacesAgentRunRowRpc,
+  WsSpacesDatabasesRowsAgentRunsRpc,
   WsSpacesBookmarksPreviewRpc,
   WsSpacesSharesCreateRpc,
   WsSpacesSharesGetRpc,
@@ -994,6 +996,7 @@ it.effect("denies every Spaces mutation with read-only grants before its handler
       WS_METHODS.spacesDatabasesSubscribeChanges,
       WS_METHODS.spacesPagesSubscribeChanges,
       WS_METHODS.spacesDatabasesRowsGet,
+      WS_METHODS.spacesDatabasesRowsAgentRuns,
       WS_METHODS.spacesCommentsList,
     );
     const client = yield* RpcTest.makeClient(group).pipe(
@@ -1331,6 +1334,7 @@ it.effect("keeps Spaces reads behind read scope even for operate-only clients", 
             "spaces.databases.get": deniedHandler,
             "spaces.databases.query": deniedHandler,
             "spaces.databases.rows.get": deniedHandler,
+            "spaces.databases.rows.agentRuns": deniedHandler,
             "spaces.databases.subscribeChanges": () =>
               Stream.fromEffect(Effect.sync(() => void handled++)).pipe(Stream.drain),
             "spaces.pages.subscribeChanges": () =>
@@ -1352,6 +1356,10 @@ it.effect("keeps Spaces reads behind read scope even for operate-only clients", 
       client[WS_METHODS.spacesList]({ environmentId }),
       client[WS_METHODS.spacesCommentsList]({ environmentId, pageId, status: "open" }),
       client[WS_METHODS.spacesDatabasesList]({ environmentId }),
+      client[WS_METHODS.spacesDatabasesRowsAgentRuns]({
+        environmentId,
+        dataSourceId: C.SpaceDataSourceId.make("source"),
+      }),
       client[WS_METHODS.spacesDatabasesGet]({
         environmentId,
         databaseId: C.SpaceDatabaseId.make("database"),
@@ -1442,6 +1450,8 @@ it.effect("gates page share links: managing needs operate scope and viewing need
       WsSpacesFormLinksStopRpc,
       WsSpacesCommentsDispatchRpc,
       WsSpacesAgentAskRpc,
+      WsSpacesAgentRunRowRpc,
+      WsSpacesDatabasesRowsAgentRunsRpc,
       WsSpacesBookmarksPreviewRpc,
     ).middleware(RpcScopeAuthorization);
     const clientWith = (
@@ -1460,6 +1470,8 @@ it.effect("gates page share links: managing needs operate scope and viewing need
               "spaces.formLinks.stop": handler as never,
               "spaces.comments.dispatch": handler as never,
               "spaces.agent.ask": handler as never,
+              "spaces.agent.runRow": handler as never,
+              "spaces.databases.rows.agentRuns": handler as never,
               "spaces.bookmarks.preview": handler as never,
             }),
             RpcAuthorization.layer([scope]),
@@ -1512,6 +1524,20 @@ it.effect("gates page share links: managing needs operate scope and viewing need
       _tag: "EnvironmentAuthorizationError",
       requiredPermission: AuthOrchestrationOperateScope,
     });
+    const runRowInput = {
+      environmentId: "env",
+      requestId: "request",
+      dataSourceId: "source",
+      pageId: "page",
+      propertyId: "property",
+      target: { kind: "thread", threadId: "thread" },
+      creationSource: "web",
+    } as never;
+    const runsInput = { environmentId: "env", dataSourceId: "source" } as never;
+    expect(yield* denied(reader[WS_METHODS.spacesAgentRunRow](runRowInput))).toMatchObject({
+      _tag: "EnvironmentAuthorizationError",
+      requiredPermission: AuthOrchestrationOperateScope,
+    });
     const previewInput = { environmentId: "env", url: "https://example.com/" } as never;
     expect(yield* denied(reader[WS_METHODS.spacesBookmarksPreview](previewInput))).toMatchObject({
       _tag: "EnvironmentAuthorizationError",
@@ -1526,7 +1552,14 @@ it.effect("gates page share links: managing needs operate scope and viewing need
       _tag: "EnvironmentAuthorizationError",
       requiredPermission: AuthOrchestrationReadScope,
     });
+    expect(
+      yield* denied(operator[WS_METHODS.spacesDatabasesRowsAgentRuns](runsInput)),
+    ).toMatchObject({
+      _tag: "EnvironmentAuthorizationError",
+      requiredPermission: AuthOrchestrationReadScope,
+    });
     expect(handled).toBe(0);
+    yield* reader[WS_METHODS.spacesDatabasesRowsAgentRuns](runsInput);
     yield* reader[WS_METHODS.spacesSharesGet](input);
     yield* reader[WS_METHODS.spacesFormLinksGet](formInput);
     yield* operator[WS_METHODS.spacesSharesCreate](input);
@@ -1536,7 +1569,8 @@ it.effect("gates page share links: managing needs operate scope and viewing need
     yield* operator[WS_METHODS.spacesFormLinksStop](formInput);
     yield* operator[WS_METHODS.spacesCommentsDispatch](dispatchInput);
     yield* operator[WS_METHODS.spacesAgentAsk](askInput);
+    yield* operator[WS_METHODS.spacesAgentRunRow](runRowInput);
     yield* operator[WS_METHODS.spacesBookmarksPreview](previewInput);
-    expect(handled).toBe(10);
+    expect(handled).toBe(12);
   }).pipe(Effect.scoped),
 );
