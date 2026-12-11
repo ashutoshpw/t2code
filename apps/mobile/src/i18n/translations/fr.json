@@ -74,6 +74,11 @@
   "d203713c8ff65b1e": "PR",
   "307416b42698c471": "Tickets",
   "9549028c19657d3b": "Workflow",
+  "875130258f1dc96e": [
+    "Impossible d’envoyer « ",
+    ["name"],
+    " ». Vérifiez la connexion et réessayez."
+  ],
   "f080d6e3b4b5fd44": ["Retirez des pièces jointes pour n’en garder que ", ["max"], " au maximum."],
   "35325225704f953e": "Réessayez ou supprimez la pièce jointe en échec",
   "3b7e9f240a52a34f": "Ce serveur ne prend pas en charge l’envoi d’images.",
@@ -104,6 +109,7 @@
   "a2a632e48a4cb54c": "Ce projet n’est pas encore chargé.",
   "8ad88d03b55218b9": "Aucun modèle n’est disponible dans cet environnement.",
   "adfbaeb670de7c00": "Les brouillons sont conservés dans cette session, mais n’ont pas pu être enregistrés sur cet appareil.",
+  "170a65c89426fe11": "Impossible de démarrer le fil",
   "fc1c573f44c6329b": "Le fil n’a pas pu être démarré.",
   "09c44e6aaef78c23": "Impossible d’extraire la pull request.",
   "370aa14a5261f671": "Le worktree de la PR contient des modifications locales et n’a pas pu être mis à jour vers la tête de la PR. Résolvez-les avant de réessayer.",
@@ -656,7 +662,6 @@
   "4aaff4a18bbcecf1": "Supprimer",
   "05c448e34ad034e3": "Impossible de supprimer la tâche en attente",
   "83a3930d77ed6c30": "La tâche est en cours d’envoi.",
-  "170a65c89426fe11": "Impossible de démarrer le fil",
   "ee0820e62d23424b": "Sera envoyé quand son environnement se reconnectera.",
   "0664e8245ff87941": ["Sera envoyé quand ", ["environment"], " se reconnectera."],
   "70989c70aca57392": "Non envoyées",
@@ -726,20 +731,20 @@
   "a7795d3f8e482c38": ["Rouvrir ", ["title"]],
   "768276567a03861e": "Clore",
   "aad5a5d9845ece1b": ["Clore ", ["title"]],
-  "ab1555e69ea98628": "Nouveau fil sur une branche",
-  "646a8bc95b317f8c": "Copier le fil",
-  "90b4f7b247511d54": "Copier l’ID du fil",
-  "37217296b2d03faf": "Déplacer vers un projet…",
+  "675a7f43fe2f3eea": "Renommer",
   "08a29ac62ed7b44d": "Désépingler",
   "a0e3354bdf2fe7d5": "Épingler",
   "662e3aee2fab6995": "Comportement de la clôture automatique",
   "b342eb56e62beedd": "Suivre les paramètres",
   "14d96e3d6fdce978": "Jamais",
-  "675a7f43fe2f3eea": "Renommer",
+  "9d28d58651b90271": "Marquer comme non lu",
   "3c857a9759c68dc6": "Régénération…",
   "a63790d180d14271": "Régénérer le titre",
-  "9d28d58651b90271": "Marquer comme non lu",
+  "37217296b2d03faf": "Déplacer vers un projet…",
   "be9c6f9e4e9bd781": "Transformer en projet",
+  "ab1555e69ea98628": "Nouveau fil sur une branche",
+  "646a8bc95b317f8c": "Copier le fil",
+  "90b4f7b247511d54": "Copier l’ID du fil",
   "b4ed06cfd051c3f4": "Réveiller le fil",
   "4155b76a259950e4": ["Clore (", ["count"], ")"],
   "6b3182e820b112bf": ["Rouvrir (", ["count"], ")"],
@@ -2633,8 +2638,6 @@
   "7f4410b72f4ab572": ["Bêta : ", ["feature"]],
   "2f50aa20dc2b1bf0": "Groupes de fils",
   "af6b4f3907152a1f": "Garde ensemble dans la liste des fils les fils liés d'une machine, avec des fils d'autres projets et machines. Ses agents peuvent lire et modifier les groupes. Activez-le pour chaque machine. Créez et modifiez les groupes sur le Web ou sur ordinateur.",
-  "1c1929d5704758d3": "Environnements associés",
-  "c7bf5f50c9f01bd4": "Permet aux agents d’une machine de travailler sur vos autres machines, et aux leurs de travailler sur celle-ci. Activez l’option sur chaque machine. Tant qu’elle est désactivée, rien de nouveau ne démarre via une association ; les tâches en cours se terminent.",
   "eaa192350a5a77de": "Checkout rapide des worktrees",
   "4d30d416b8786b37": "On a Mac, clone new worktrees from a checkout cached in the T2 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "ee0a72a4841af951": "Reports go to the T2 team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
@@ -2932,6 +2935,8 @@
   "098016eeb5240d42": "Modèle de clé de regroupement",
   "5984e018661f9cab": "Fenêtre de regroupement (secondes, 10–3600)",
   "b98c377bedb0388e": "Le regroupement exécute la dernière charge utile quand la fenêtre ouverte par la première livraison se ferme. Les clés vides s’exécutent normalement.",
+  "c582e63ceef6b938": "Script de contrôle (facultatif)",
+  "88ce790ab2ad728f": "S'exécute avant chaque exécution planifiée. L'agent ne démarre que si le script se termine avec 0.",
   "c1f15438a2629bc7": "Activée",
   "732147fca729ea83": "Créer la tâche",
   "bfea440b9c1f4c9d": "Enregistrer les modifications",
@@ -3234,6 +3239,7 @@
   "776b57ff6b80a04d": "Rechercher dans les paramètres",
   "a2e7c3bdcb180f43": ["Aucun paramètre ne correspond à « ", ["query"], " »."],
   "92d06a062c5b5236": "Ajouter un environnement",
+  "caba0d2991f8a230": "Avancé",
   "fe315230bfb476ef": "Modèles de transcription",
   "5dcbe777fa8e5518": "Fournisseurs cloud",
   "0fbd3d602ac34d33": "Fournisseur",
@@ -3429,7 +3435,13 @@
   "a30f97d7f85ecb99": "Selected",
   "de8c535b20542f32": "Oublier",
   "c067130b3f0daf9d": ["Oublier ", ["title"]],
-  "4c038f36c3acf7ca": ["Méthode sur ", ["environment"]],
+  "44efb3045fac788d": "Annuler le téléchargement",
+  "9915f362476c5c3d": ["Prêt sur ", ["environment"]],
+  "44393bcb4395f090": ["Recommandé pour ", ["language"], " · ", ["size"]],
+  "fe5ad1d5661bd858": "Télécharger",
+  "fafccd7fbcb05edd": ["Télécharger ", ["size"], " et l’utiliser pour la transcription ?"],
+  "f48e45a740513248": ["L’audio est envoyé via ", ["environment"], " avec sa clé d’API."],
+  "245c4473a9c5c88f": "Modèles",
   "7fd64dbb5d3ef423": "Fournisseur cloud",
   "bd9f90b23eb90dc2": "Utiliser votre propre clé d’API",
   "f524249a7d244eac": "Transcrire sur",
@@ -3439,6 +3451,9 @@
   "cf7b299d62d7e728": "Plus appairé",
   "98bc1a76b6820fb6": "On-device transcription is not available on this device. Choose a connected environment above to transcribe with a local server model or a cloud provider.",
   "c02995cbae1365a0": "Dictation on this device needs iOS 26 or later, a supported device, and a supported language. Choose a connected environment above to transcribe on a server or cloud provider.",
+  "bc80ec6e30170e5f": "Transcription sur l’appareil",
+  "5d91deb6e6c5cb88": "Prêt",
+  "b4239818d2052662": "Non disponible sur cet appareil",
   "52b49895273b823e": "Accès au microphone",
   "73e8f5b4ef64f915": "Autorisez l’accès au microphone pour enregistrer et voir vos microphones.",
   "1af77ca9175754fc": [
@@ -3447,7 +3462,9 @@
     " dans les Réglages pour utiliser la saisie vocale."
   ],
   "71ed2e273170fb9a": "Autoriser l’accès au microphone",
-  "8826d571202a4a94": "Ordre de préférence",
+  "e88db7d860006478": "Modèles, fournisseurs cloud et micros",
+  "514df1d43762b1f4": "Choisissez un environnement sous Transcrire sur pour gérer ses modèles et son fournisseur cloud.",
+  "5e35e364facce359": "Micros",
   "62f9788402a6a6eb": "Voice input uses the first connected microphone in this list. Tap a row to reorder it. A wired or Bluetooth microphone is added by name when detected or used; swipe left on a named microphone to forget it.",
   "4e85a11ace639888": "Detect connected microphones",
   "9eb02ae37e08e478": [
@@ -3475,7 +3492,6 @@
   "6584426816280685": "Environnement non connecté",
   "70db8b135e278033": "Impossible de charger les clés · Réessayer",
   "6c91097864a2f81e": "Vérification des clés d’API…",
-  "f48e45a740513248": ["L’audio est envoyé via ", ["environment"], " avec sa clé d’API."],
   "e4b437458f47d6e7": "Mettez à jour l’environnement pour utiliser ce fournisseur",
   "48f6766374016e4a": [["model"], " · Touchez pour changer de modèle ou de clé"],
   "1923e86125bf5ba8": [["model"], " · Touchez pour changer de modèle"],
@@ -3535,9 +3551,6 @@
   "3c6e3d936701c4ca": [["model"], " (utilisé)"],
   "703685bb1916cc7e": "Vérification…",
   "ec53e7669c2028c5": ["Téléchargement : ", ["percent"], " %"],
-  "fe5ad1d5661bd858": "Télécharger",
-  "fafccd7fbcb05edd": ["Télécharger ", ["size"], " et l’utiliser pour la transcription ?"],
-  "44efb3045fac788d": "Annuler le téléchargement",
   "ebaeeffa8f5c215f": "Utiliser ce modèle",
   "1fb72ef67210fc7b": "Saisissez un nom pour ce compte.",
   "a51bc05af73b61af": [
@@ -3745,6 +3758,7 @@
   "13f7bdd4cffdd47c": "Modèle indisponible. Ouvrez les paramètres du modèle.",
   "d718fdf33b5ef28a": "Votre prochain message démarre une nouvelle session. L’agent ne verra pas les messages précédents de ce fil.",
   "4fd2650e76e97386": "Transcription",
+  "771962ef67527f6f": "Espace pour utiliser",
   "59d08d0655f9c685": "Cette connexion ne peut pas contrôler cette tâche. Vous pouvez toujours modifier votre brouillon.",
   "0fd616f271df36e3": "ouverte",
   "d373676784a91203": "fermée",
@@ -3823,6 +3837,11 @@
     ". L’agent peut utiliser ce lien tel quel ; modifiez son accès dans Paramètres → Environnements."
   ],
   "d2a1bf41151c3ed6": "Collez le code",
+  "ed38905fcb789a13": [
+    "Votre session sur ",
+    ["targetName"],
+    " ne peut pas créer de codes d’appairage."
+  ],
   "3fe4e2693d596ef8": "Créez un lien sur une machine : Paramètres → Partage et accès → Clients autorisés → Créer un lien, puis collez son code ici.",
   "5ae70b7170d030dc": [
     "Créez un lien sur ",
@@ -3833,6 +3852,8 @@
   "39b198b273068df8": "Association…",
   "27c5912abdd81aef": "Utiliser ce lien",
   "b99a1372e730f8ce": "Associer",
+  "3736b4f57bef5d72": "Activer",
+  "1ea17acfdb86b419": "Utiliser plutôt un code d’appairage",
   "f5416717675d12c3": "Associé",
   "5d012fd36123ffc3": "Affichage de ce qui a été lu auparavant.",
   "91dd9851247de1ac": "cet environnement",
@@ -3869,6 +3890,7 @@
   "46537f0d9f731ba8": "Impossible d’ouvrir la page de connexion.",
   "26b95e1b582381ed": "Autorisez l’accès dans votre navigateur. Il ouvre ensuite une page qui peut ne pas se charger : copiez l’adresse de cette page et collez-la ici.",
   "08ace06c89b1257e": "Terminer la connexion",
+  "688280f8a1e75025": "Désactiver",
   "702686f194689cec": "Ne plus demander",
   "da64789fe051c23a": "Fichier",
   "59663bc2895bd020": "Fil introuvable",
@@ -3946,13 +3968,17 @@
   "3e6dabf84db3ba18": "Envoyer les réponses",
   "fab1b6c87b210073": "Ignorer sans répondre",
   "c6fddc4b4b84daae": "Cette connexion ne peut pas envoyer de réponses.",
-  "2cbc00fbd0a5f4eb": "Arrêter le workflow ?",
-  "db2eeccf47a34fa3": "Arrêter l’agent ?",
-  "70bba14fec24ad1c": ["Tous les agents en cours dans ", ["label"], " s’arrêtent."],
-  "fac83bd7643624dd": ["Arrêter ", ["label"], " ?"],
-  "dbdf2bf688ab29ef": "Arrêter",
-  "82da957e7e4f0b27": "Impossible d’arrêter le workflow",
-  "00dc6c25d399e444": "Impossible d’arrêter l’agent",
+  "d842d00ea0b81447": "Branche",
+  "7a101aceb8045610": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " en cours"],
+        "other": [["count"], " en cours"]
+      }
+    ]
+  ],
   "20102b1884591f73": "Pas encore d’agent",
   "c0ba1ec68e4e3faf": "Commande",
   "56a4f42d7088ad75": "Surveillance",
@@ -4107,6 +4133,9 @@
     ]
   ],
   "62f99ca5873199c0": [["open"], " ouvertes · ", ["linked"], " associées"],
+  "db2eeccf47a34fa3": "Arrêter l’agent ?",
+  "fac83bd7643624dd": ["Arrêter ", ["label"], " ?"],
+  "dbdf2bf688ab29ef": "Arrêter",
   "e24e37b097fc521a": ["Ouvrir dans ", ["editor"]],
   "6e1ce29c65b7790b": [
     [
@@ -4261,6 +4290,10 @@
   "9e54267112d61252": "Autres",
   "47405be6479f2642": "Fil",
   "4c363d865e9f082e": "Choisir un projet",
+  "2cbc00fbd0a5f4eb": "Arrêter le workflow ?",
+  "70bba14fec24ad1c": ["Tous les agents en cours dans ", ["label"], " s’arrêtent."],
+  "82da957e7e4f0b27": "Impossible d’arrêter le workflow",
+  "00dc6c25d399e444": "Impossible d’arrêter l’agent",
   "5d3ec9d6b326fe06": "Impossible de lancer le tri",
   "38f9abb166d8185b": [
     ["message"],
@@ -4975,6 +5008,14 @@
   "8e4409d2062d8f3d": "Impossible d’obtenir un code d’appairage là-bas",
   "123b603bb41f3798": "Association impossible",
   "778771cda9fabf61": "une machine",
+  "0f383e3376d7de0b": ["Vérification de l’accès sur ", ["target"], "…"],
+  "375a5129f8602c27": [["target"], " est désactivé dans cette app."],
+  "99cddd640ca89e9f": "Activez-le pour associer sans code d’appairage.",
+  "36f90da0385c22bf": ["Connexion à ", ["target"], "…"],
+  "a225a064cdcfc41a": [["target"], " n’a pas encore approuvé cet appareil."],
+  "9a0dec0467a9d35e": ["Impossible de se connecter à ", ["target"], "."],
+  "9f1a31217e8fa005": [["target"], " is not online in T2 Code."],
+  "eeae7890791ddc1c": "Start T2 Code there, then reconnect to link without a pairing code.",
   "3286abe604774ebb": "En attente d’une réponse dans le fil d’origine",
   "c2214771bde36125": "Machine associée",
   "2cf067643b7be5e5": [["target"], " associé"],
@@ -7934,10 +7975,10 @@
   "ae2e6b2251728da0": "Cette page ou ce bloc n’existe plus.",
   "4e079d711b826b58": "Cette demande est trop longue ou invalide.",
   "8a86013386cd239a": "Ce serveur ne peut pas interroger les agents sur les pages.",
+  "e750e547631247ca": "Restaurez d’abord la page depuis la corbeille.",
   "cec6cba64ca283d1": "La page a changé. Examinez de nouveau les modifications.",
   "b5b0b45723acf1bf": "Trop de blocs à modifier en une seule fois. Utilisez plutôt l’historique des versions.",
   "e6dea568f4afd53f": "Cette modification n’est plus conservée dans l’historique des versions.",
-  "e750e547631247ca": "Restaurez d’abord la page depuis la corbeille.",
   "e4cc8ee7caa9bda7": "Impossible de modifier la page. Réessayez.",
   "8d2344a8b79aa342": "La page a changé. Rouvrez la version.",
   "f13b4d0bee94cf33": "Cette version modifie trop de blocs pour être restaurée en une seule fois.",
@@ -8360,7 +8401,6 @@
   "6b5f4968cdc321b8": [["count"], " arrêté(s)"],
   "b0ae5317e8dcfc58": [["count"], " inactif(s)"],
   "c9e7bc311a041f09": "Projet",
-  "d842d00ea0b81447": "Branche",
   "b92ed6e2a1ff7185": "Worktree",
   "4e224d52b9ff3685": "Espace de travail",
   "63288c286cbe98fd": [
@@ -8476,8 +8516,9 @@
   "b194c0c461e28712": ["Commentaires envoyés à OpenAI.\n\nID du fil : `", ["feedbackId"], "`"],
   "a1dbcb6bfbe48af8": ["Impossible d’envoyer les commentaires à OpenAI.\n\n", ["errorMessage"]],
   "7c3356f5c9b20257": "<1 min",
+  "41c31c6ea26aba37": "Organiser",
+  "cdba86ce40c29852": "Transférer",
   "99176868269d7231": "Plus",
-  "d45dc451f6f567a2": "Organiser",
   "9d8419ae066f8832": "Réordonner",
   "912fa18b4e5bb780": "Rouvrir",
   "1fd83569bffef27c": "Annuler le report",
@@ -8729,7 +8770,6 @@
   "8596c2ed86e11334": "Réponse du flux vocal non valide.",
   "f821e2d5a7b9f13b": "La connexion vocale s’est fermée. Veuillez enregistrer à nouveau.",
   "08a665e9d68c0120": "Impossible de se connecter à la transcription en direct.",
-  "83d4b58f3b272668": "Les enregistrements vocaux sont limités à cinq minutes.",
   "e5dd1bc7e06d05c5": "Impossible d’envoyer l’audio du microphone.",
   "2aa7bc5b038bc9b2": "Impossible de terminer la transcription en direct.",
   "35bce3e0c031e2f9": "Échec du compactage du contexte",
@@ -10527,6 +10567,7 @@
   "69643c4709fff61e": [["hours"], " h ", ["minutes"], " min ", ["seconds"], " s"],
   "49be54dbb30869ff": [["hours"], " h ", ["seconds"], " s"],
   "a0617ef433010e57": "PR",
+  "c58b93a7d1fc5b54": "Ticket",
   "bbb46141e6b2842e": "ID ou lien",
   "b6696b946a92478c": [["name"], " (configuration, à la clôture)"],
   "28876a1af0f91aaf": [["name"], " (configuration)"],
@@ -12685,6 +12726,7 @@
   "a5bbe09b0c89d86c": "Le regroupement exécute la dernière charge utile quand la fenêtre ouverte par la première livraison se ferme. Les clés vides s’exécutent normalement.",
   "0e2233fb297f7c07": "Les intervalles doivent être d’au moins 1 minute. Modifiez cet intervalle avant d’enregistrer.",
   "5910fee0e62286fd": "Cette tâche s’exécutait auparavant plus d’une fois par minute. L’enregistrement nécessite un intervalle d’au moins 1 minute.",
+  "b751a2090c6d9411": "S'exécute avant chaque exécution planifiée. L'agent ne démarre que si le script se termine avec 0.",
   "831c6136a8c83755": "L’heure suit le fuseau horaire de l’environnement, qui peut différer de celui de votre téléphone.",
   "377aa4ea24aa0c3b": "Enregistrez la tâche pour obtenir son URL de webhook.",
   "b10990191d5d5b76": "Vérification de signature configurée sur bureau/web.",
@@ -12737,6 +12779,7 @@
   ],
   "8555dc2bbbcff497": "La dictée sur cet appareil nécessite Android 12 ou une version ultérieure et des services vocaux Google compatibles avec votre langue. La saisie vocale de votre clavier est distincte.",
   "f643b88554b29310": "La dictée sur cet appareil nécessite iOS 26 ou une version ultérieure, un appareil compatible et une langue prise en charge. La dictée de votre clavier est distincte.",
+  "19263db00cd9f2e1": "Modèles, fournisseurs cloud, micros et lecture à voix haute",
   "e24e7413a7f190ff": "La saisie vocale utilise le premier microphone connecté de cette liste. Un microphone filaire ou Bluetooth est ajouté par son nom la première fois que vous dictez avec lui ; d’ici là, il est classé dans Autre. Balayez vers la gauche sur un microphone nommé pour l’oublier. Android peut quand même utiliser un autre microphone si le microphone préféré ne peut pas être sélectionné.",
   "a8d3f1c412a28aa6": "La saisie vocale utilise le premier microphone connecté de cette liste. Un microphone filaire ou Bluetooth est ajouté par son nom la première fois que vous dictez avec lui ; d’ici là, il est classé dans Autre. Balayez vers la gauche sur un microphone nommé pour l’oublier.",
   "149b7764c5cbf7b3": [["title"], ", ", ["kind"], ", ", ["position"], " sur ", ["count"]],
@@ -12767,6 +12810,7 @@
   "43585b71a2f6edd2": "Vérification du téléchargement…",
   "97e8846a95676d83": [["percent"], " % téléchargé · Touchez pour annuler"],
   "ad4b2266be8e33a7": ["Progression du téléchargement de ", ["model"]],
+  "488fc9e2bd5323f0": ["Télécharger ", ["model"]],
   "9a31254219130c6a": [
     {
       "i": 1,
@@ -12794,6 +12838,7 @@
   "caa740edef55246a": "La recherche de mises à jour a expiré. Réessayez.",
   "f5147abc4ffedb20": "Could not send",
   "a55966a03b7fe7a3": "Sending now",
+  "a9030c9eba6d00fd": "associer une machine",
   "843add799b088347": "taille de police",
   "96cc94129a2d07b1": "code",
   "6478d64cbee44450": "diffs",
@@ -12828,7 +12873,6 @@
   "4fa5f8de74277060": "comportement des fils",
   "71f9ecae9e2b676f": "co-auteurs",
   "b97458947ebf9019": "cloner dans des dossiers par hôte",
-  "a9030c9eba6d00fd": "associer une machine",
   "1760c55a7a195c2c": "cache de clonage",
   "e35396ecf826c594": "Impossible d’importer le contenu partagé",
   "e081de9587c0d7b0": "Le contenu partagé n’a pas pu être enregistré.",
@@ -12965,6 +13009,7 @@
   "acfa86e109945993": "Poser seulement la question",
   "e3ab2e2511c53475": "Sending",
   "b49050ab2461b353": "Interroger l’agent",
+  "ae4ea6adee0a9045": "Valeur par défaut du projet",
   "2a3265cd92b4bb6d": ["Lié depuis ", ["count"], " pages"],
   "a7c35c829a9ade69": [
     [
@@ -13722,6 +13767,7 @@
     }
   ],
   "22061afc7cad5f74": "Adresse de la page ouverte par votre navigateur",
+  "01a321991949b3e3": ["Turn off ", ["server"], " for agents in T2 Code"],
   "8aecbd38f1facf71": "Autorisez l’accès dans votre navigateur. Il ouvre ensuite une page qui peut ne pas se charger : copiez l’adresse de cette page et collez-la ici.",
   "4740c38b2edd194d": "Lecture seule. Ces sous-agents ne peuvent pas recevoir de messages.",
   "5a0125dd9241cdec": "Chargement…",
@@ -13881,10 +13927,6 @@
   ],
   "3c7d6219554ab7dc": "Trop de pièces jointes.",
   "7a107d22578ec4fd": ["Référence de ", ["label"], " dans ", ["source"]],
-  "6de8e51516a62beb": ["Arrêt du workflow ", ["label"]],
-  "008cfd4cecc13fd4": ["Arrêter le workflow ", ["label"]],
-  "c601a451642efad7": ["Arrêt de l’agent ", ["label"]],
-  "30fce0881e60f363": ["Arrêter l’agent ", ["label"]],
   "721cb639ea5ceb9c": "Agent géré par le fournisseur. Son travail apparaît dans la transcription.",
   "80c7d5ba3fa1bc47": "Ouvre le fil de cet agent",
   "1d6d80b2f96bbc4e": ["Ouvre une vue en lecture seule du fil de cet agent sur ", ["label"]],
@@ -14017,7 +14059,6 @@
   "93588122692ad0be": "Ouverture du fil…",
   "8f8642c009bcb299": [["environment"], " est désactivé"],
   "25d88defe97b83fd": "Activez-le pour ouvrir ce fil.",
-  "3736b4f57bef5d72": "Activer",
   "867fcf71df86d4e0": ["Connexion à ", ["environment"]],
   "004a7c346792b455": ["Impossible de joindre ", ["environment"]],
   "b0ef7fe4b1bf4c1d": "Le fil s’ouvrira dès la connexion.",
@@ -14250,6 +14291,7 @@
   "7d74a624fd65f8a2": "Appuyez longuement pour copier.",
   "5bc8a1e94c73fec7": [["preview"], ", échec de l’appel d’outil"],
   "8c619cae0c6c6a08": [["preview"], ", connecté"],
+  "a10f79215faceff5": [["preview"], ", désactivé"],
   "366f45c9a43941f7": "Ouvre le fil de cet agent. Appuyez longuement pour copier.",
   "ab6c733017464571": "Ouvre la connexion. Appuyez longuement pour copier.",
   "27846e85774afe71": "Touchez deux fois pour masquer tous les détails. Appuyez longuement pour copier.",
@@ -14276,6 +14318,7 @@
   ],
   "e7588632064e0364": "Copié",
   "83be7aade7ff6360": "Connecté",
+  "2f534072153fe558": "Désactivé",
   "ec21b232e0eacd4a": "Se connecter",
   "fb0dd04bced1d557": "Afficher moins",
   "44ac2acedecb3119": "Afficher le script complet",
@@ -14325,6 +14368,10 @@
       }
     ]
   ],
+  "6de8e51516a62beb": ["Arrêt du workflow ", ["label"]],
+  "008cfd4cecc13fd4": ["Arrêter le workflow ", ["label"]],
+  "c601a451642efad7": ["Arrêt de l’agent ", ["label"]],
+  "30fce0881e60f363": ["Arrêter l’agent ", ["label"]],
   "5661986afecc9e5e": "Réorientation · en attente de lecture",
   "270bc6ec122a3a2f": "Réorientation en attente : l’agent la lira une fois la commande en cours terminée",
   "f79d0bbc0cdc88f6": "Réorientation",
@@ -14640,6 +14687,7 @@
   "e530f384a0d19632": "Annuler la dictée",
   "f03e8cc5b9869a42": "Terminer la dictée",
   "27462e1470f4846e": "Préparation de la saisie vocale",
+  "af3f008d527296eb": "Arrêter la saisie vocale",
   "90a904efa41ed1d8": "Ouvrir les paramètres du microphone",
   "7b24d6356be51736": "Démarrer la dictée",
   "28e0e9951a3121ab": [["status"], ", dictée dans ", ["destination"]],
@@ -14957,483 +15005,5 @@
   "1ab119761e56e578": "Définit les apparences claire et sombre",
   "24acaf6376f08666": ["Thème ", ["theme"]],
   "fc81bc22e1922b68": ["Apparence ", ["mode"]],
-  "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours.",
-  "db457aeeb32629cc": "No agents in this turn.",
-  "2c0262f6931c8c4d": ["T2 Code sur ", ["host"], " n’a pas reçu la connexion de cet appareil"],
-  "96b19540d3b0d48b": "T2 Connect a rejeté la preuve de connexion de cet appareil",
-  "133b5b6c6db541b9": [
-    "T2 Code sur ",
-    ["host"],
-    " a rejeté la preuve de connexion de cet appareil"
-  ],
-  "f121312ffb55e385": [
-    "La session de cet appareil sur ",
-    ["host"],
-    " a expiré. Réessayez, ou déconnectez-vous de T2 Connect puis reconnectez-vous."
-  ],
-  "2e7dc4607c528a79": "Réessayez. Si l’échec persiste, déconnectez-vous de T2 Connect puis reconnectez-vous.",
-  "cfce15ec99663778": [
-    "La connexion de cet appareil à ",
-    ["host"],
-    " n’accorde pas l’accès requis. Réessayez, ou déconnectez-vous de T2 Connect puis reconnectez-vous."
-  ],
-  "a424fe10a4cfed9d": [
-    "T2 Code sur ",
-    ["host"],
-    " n’a pas accepté la connexion de cet appareil. Réessayez, ou déconnectez-vous de T2 Connect puis reconnectez-vous."
-  ],
-  "a00650204a67f954": "Seule une adresse trouvée par T2 Connect peut être associée directement.",
-  "19ec7f443ee94399": "Mettez à jour T2 Code sur cet environnement pour l’associer directement.",
-  "4d46008614db6682": "Connectez-vous à cet environnement via T2 Connect avant de l’associer directement.",
-  "392aee0f679754d8": "Vous vous êtes déconnecté de T2 Connect pendant l’association.",
-  "58e50732a57c3e94": "Supprimé lorsque vous vous déconnectez de T2 Connect ou changez de compte.",
-  "c1d2d725cc63205d": [
-    "Le parcours fonctionne jusqu’à ",
-    ["size"],
-    ". Enregistrez le ZIP pour l’ouvrir dans une autre app."
-  ],
-  "3525064e6cf55976": ["La mémoire ralentit les agents sur ", ["count"], " machines"],
-  "847ec2ad5b53f900": "La mémoire ralentit les agents",
-  "4da3405f90f44f9a": ["La mémoire ralentit les agents sur ", ["name"]],
-  "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
-  "0a1c9427cbd01f9d": "Petite question sur la barre latérale",
-  "c614c08c639817dd": "Fils d’exemple",
-  "909dbf92f5234c01": "Maintenez un élément pour le faire glisser vers une autre ligne, ou vers Masqué pour le masquer. Touchez le titre, Branche ou Environnement pour changer son affichage.",
-  "d2332b6459392f0d": [
-    "Utilise ",
-    ["usage"],
-    " alors que la mémoire ralentit les agents. L’arrêter aide les autres."
-  ],
-  "a3bf51268bc1a6eb": "Historique de conversations",
-  "11d80d67a8861a8c": "Bêta",
-  "da0dc475b7661db3": "La personnalisation des onglets devient disponible à partir de six sections, Paramètres compris.",
-  "9391c14f43d2300f": "En attente de synchronisation",
-  "875130258f1dc96e": [
-    "Impossible d’envoyer « ",
-    ["name"],
-    " ». Vérifiez la connexion et réessayez."
-  ],
-  "dfeb121b3d5b58c6": ["Mettez à jour T2 Code sur ", ["environment"]],
-  "af5b12bdf2165f3d": [
-    ["environment"],
-    " exécute une version de T2 Code qui ne peut pas ouvrir ses pages localhost sur cet appareil. Mettez-la à jour là-bas, puis réessayez."
-  ],
-  "dc169b011b0738a6": [
-    ["device"],
-    " s’est connecté via ",
-    ["product"],
-    ". Si ce n’était pas vous, supprimez-le dans Paramètres → Accès de T2 Code sur cet ordinateur."
-  ],
-  "c8b9648b261cadc6": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " appareil s’est connecté"],
-        "other": [["count"], " appareils se sont connectés"]
-      }
-    ],
-    " via ",
-    ["product"],
-    ". Si ce n’était pas vous, supprimez-les dans Paramètres → Accès de T2 Code sur cet ordinateur."
-  ],
-  "264a434905bff2fe": [
-    ["device"],
-    " s’est connecté via ",
-    ["product"],
-    ". Si ce n’était pas vous, supprimez-le dans Paramètres → Accès de T2 Code sur chaque ordinateur."
-  ],
-  "6d9f3fb9c7f97392": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " appareil s’est connecté"],
-        "other": [["count"], " appareils se sont connectés"]
-      }
-    ],
-    " via ",
-    ["product"],
-    ". Si ce n’était pas vous, supprimez-les dans Paramètres → Accès de T2 Code sur chaque ordinateur."
-  ],
-  "54088d2b7b56b87b": [
-    "Il reste ",
-    ["free"],
-    " là où T2 Code conserve ses données et ses worktrees. Les agents échouent une fois l’espace plein. Supprimez les worktrees dont vous n’avez plus besoin."
-  ],
-  "129754340233135d": "Mettez à jour le serveur T2 Code de l’environnement pour parcourir les tickets.",
-  "b7a9f45c51f95881": ["Connectez-vous à votre compte T2 pour configurer ", ["product"], "."],
-  "a0027242afc82925": "Les agents n'envoient aucun retour à l'équipe T2.",
-  "1c3550ca6f3e631a": "Les agents signalent aussi spontanément les problèmes qu'ils rencontrent dans T2 Code.",
-  "852caba091be79ab": "Sur Mac, clone les nouveaux worktrees depuis une copie en cache dans le dossier T2 home au lieu d’écrire chaque fichier. Utilise le checkout Git normal quand ce n’est pas possible. La désactivation supprime le cache.",
-  "6bcab932555ed08c": "Les rapports sont envoyés à l'équipe T2. Un rapport demandé vous est d'abord présenté dans une carte, avec un résumé des derniers tours. Activez « Inclure la conversation » dans cette carte pour ajouter les messages des tours concernés par le rapport.",
-  "750644884d474a34": "Utilise le t2.json du dépôt, ou le checkout actuel.",
-  "daf7725a67ee91fe": "Utilise le t2.json du dépôt, ou initialise de façon récursive.",
-  "e629567149ce1724": "Compte T2",
-  "caba0d2991f8a230": "Avancé",
-  "9915f362476c5c3d": ["Prêt sur ", ["environment"]],
-  "44393bcb4395f090": ["Recommandé pour ", ["language"], " · ", ["size"]],
-  "245c4473a9c5c88f": "Modèles",
-  "bc80ec6e30170e5f": "Transcription sur l’appareil",
-  "5d91deb6e6c5cb88": "Prêt",
-  "b4239818d2052662": "Non disponible sur cet appareil",
-  "e88db7d860006478": "Modèles, fournisseurs cloud et micros",
-  "514df1d43762b1f4": "Choisissez un environnement sous Transcrire sur pour gérer ses modèles et son fournisseur cloud.",
-  "5e35e364facce359": "Micros",
-  "19263db00cd9f2e1": "Modèles, fournisseurs cloud, micros et lecture à voix haute",
-  "488fc9e2bd5323f0": ["Télécharger ", ["model"]],
-  "40a7e6fe2f6fce24": "Retour pour l'équipe T2",
-  "04c01f2b2fd9f85e": "Envoyer ce rapport à l'équipe T2 ?",
-  "771962ef67527f6f": "Espace pour utiliser",
-  "688280f8a1e75025": "Désactiver",
-  "6a8ce5846e51d3bd": ["Désactiver ", ["server"], " pour les agents dans T2 Code"],
-  "2f534072153fe558": "Désactivé",
-  "a10f79215faceff5": [["preview"], ", désactivé"],
-  "202218c66cf95127": "Envoyé par T2 Code",
-  "1c0b60942485e277": [["organization"], " gère les mises à jour de T2 Code."],
-  "3790963245580be2": [
-    ["organization"],
-    " gère les mises à jour de T2 Code. Seules les versions stables peuvent être installées."
-  ],
-  "9f63780fba436eaf": ["La politique de ", ["organization"], " n’autorise pas T2 Connect."],
-  "5ca851d41763ed6e": "Accordez à T2 Code l’accès complet au disque dans Réglages Système → Confidentialité et sécurité, puis réessayez.",
-  "b4dc01021faf4127": "Associez cet environnement à T2 Connect pour obtenir une URL publique.",
-  "c197c95f5ed66584": "Seul cet ordinateur peut appeler cette adresse. Associez T2 Connect pour obtenir une URL publique.",
-  "656bc2938fa43ab7": "Fonctionne partout où l’adresse de cet environnement est joignable, par exemple via Tailscale ou votre propre proxy. Associez T2 Connect pour obtenir une URL publique.",
-  "b333695edbedd54d": "En attente du chargement de la connexion T2 Connect.",
-  "c74f5d4944999841": [
-    "Ce client nécessite un serveur plus récent. Mettez à jour T2 Code sur ",
-    ["host"],
-    " pour vous connecter."
-  ],
-  "7ada273df5553bca": "Cet appareil charge encore sa connexion T2 Connect",
-  "48914c27b7c236c1": [["host"], " utilise une ancienne version de T2 Code"],
-  "7f1fbbeca06af652": [["host"], " n’est pas associé à votre compte T2 Connect"],
-  "a74cb03733de05dd": "T2 Connect a renvoyé une erreur",
-  "57dea97fc7fb406f": ["T2 Connect n’est pas activé sur ", ["host"]],
-  "ff7dd3aab2eb7853": ["Le tunnel fonctionne, mais T2 Code sur ", ["host"], " n’a pas répondu"],
-  "d5e292bd317ce0f5": ["T2 Code sur ", ["host"], " a envoyé une réponse inattendue"],
-  "232d79ff914c910d": "T2 Connect n’a pas accepté la connexion de cet appareil",
-  "c987a6d0235cc6c4": "Cet appareil ne parvient pas à joindre T2 Connect",
-  "5ec39810fe974f5c": ["T2 Connect n’a pas pu joindre le tunnel de ", ["host"]],
-  "51ae508ed80acee6": ["T2 Code sur ", ["host"], " n’a pas accepté cet appareil"],
-  "0bdc021cb93821d7": ["T2 Code sur ", ["host"], " n’a pas répondu"],
-  "bb54c41bcdcd711b": [
-    "Sur ",
-    ["host"],
-    ", vérifiez Paramètres > Partage et accès ou exécutez `t2 connect status`."
-  ],
-  "b3fb340aca1c3cf1": "Connectez cet appareil à Internet. T2 Code se reconnecte tout seul.",
-  "6c121f1343c70355": "Patientez un instant. T2 Code réessaie tout seul.",
-  "50aa3d832d08ed63": "Si l’attente se prolonge, rechargez ou redémarrez T2 Code sur cet appareil.",
-  "f3e316ff9ac84c8f": [
-    "Ou exécutez `t2 auth connect-device approve ",
-    ["code"],
-    "` sur ",
-    ["host"],
-    "."
-  ],
-  "2cdb53a074eaf3e2": ["Mettez à jour T2 Code sur ", ["host"], "."],
-  "959db46811a67482": "Vérifiez que cet appareil est connecté au même compte T2 Connect que l’hôte.",
-  "08623649139481e8": [
-    "Sur ",
-    ["host"],
-    ", ouvrez Paramètres > Partage et accès et activez T2 Connect."
-  ],
-  "5aa542d96a0586e4": "Patientez une minute. T2 Code réessaie tout seul.",
-  "da20a85d67fc4a71": "Patientez quelques minutes. T2 Code réessaie tout seul.",
-  "22c061bbf746d551": ["Vérifiez que ", ["host"], " est allumé et que T2 Code y est lancé."],
-  "3819e28f9f4791d8": ["Ouvrez ou redémarrez T2 Code sur ", ["host"], "."],
-  "66be29976146fa46": "Redémarrez T2 Code sur cet appareil.",
-  "a300aff809415eee": "Déconnectez-vous de T2 Connect, puis reconnectez-vous.",
-  "886730f4461ac81a": "Un VPN, un pare-feu ou un bloqueur de publicités sur cet appareil peut bloquer T2 Connect.",
-  "af6e26f55b8534f4": ["Vérifiez que T2 Code est lancé sur ", ["host"], "."],
-  "77cf0dd437e97fc8": ["T2 Code sur ", ["host"]],
-  "14c3786a3f156c23": [
-    "Cette adresse exécute désormais une autre installation de T2 Code (",
-    ["actual"],
-    ", et non ",
-    ["expected"],
-    "). Supprimez cette connexion et ajoutez-la à nouveau."
-  ],
-  "c8b5aa11f271a13f": ["T2 Code sur ", ["host"], " était trop occupé pour répondre."],
-  "b621c5f18bf15dbe": [
-    "Mettez à jour T2 Code sur ",
-    ["host"],
-    " manuellement ; il ne peut pas se mettre à jour seul."
-  ],
-  "eb5348123c451d7e": [["host"], " n’est pas revenu sur une version compatible de T2 Code."],
-  "d3136d981487784d": "Votre DNS ou votre pare-feu bloque peut-être T2 Connect. Essayez un autre réseau, comme un autre Wi-Fi ou les données mobiles.",
-  "f1d9007e232392b0": "Le relais n’a aucune association active pour cet environnement. S’il a été désinscrit de T2 Connect, associez-le à nouveau sur cette machine.",
-  "8589743dd6d95593": "Le tunnel T2 Connect de l’environnement est encore en cours de configuration.",
-  "7ce2293d65777d54": "Cet environnement est associé uniquement pour publier l’activité des agents ; il ne peut donc pas accepter de connexions. Sur cet ordinateur, ouvrez Paramètres > Partage et accès et activez T2 Connect.",
-  "9d908d3bc33e3492": [
-    "Le relais a refusé l’association : ce compte a déjà atteint son maximum de ",
-    ["maxTunnels"],
-    " tunnels gérés. Dissociez un environnement, ou associez un compte T2 Chat payant dans les paramètres de votre compte T2 Connect sur le web ou sur desktop. Pro relève la limite par défaut à ",
-    ["pro"],
-    " et Premier à ",
-    ["premier"],
-    "."
-  ],
-  "9aaa21da01497d8d": "Hors ligne depuis un moment, son tunnel T2 Connect a donc été supprimé. Lancez T2 Code sur cet ordinateur et mettez-le à jour vers la dernière version pour vous reconnecter.",
-  "6901989f53524711": "Impossible d’obtenir le jeton de session T2 Connect.",
-  "33a1468c910c1c59": "Délai dépassé pour l’obtention du jeton de session T2 Connect.",
-  "8d8c6560ae7c6983": "Le jeton de session T2 Connect n’est pas disponible.",
-  "5dcd1920bf4390e5": "Connectez-vous à T2 Connect avant de désinscrire un environnement.",
-  "90eecee7de5a621f": "Connectez-vous à T2 Connect avant d’associer T2 Chat.",
-  "165d0f587b040a74": "Connectez-vous à T2 Connect avant de dissocier T2 Chat.",
-  "4ab74e5b04bcbbdb": "Connectez-vous à T2 Connect avant de charger les données du relais.",
-  "f50c2c167df8c59e": "Impossible de charger les données T2 Connect.",
-  "7a852a806bf97a90": "Impossible de joindre cet environnement via T2 Connect avec ce compte.",
-  "6f99299bcc321604": "Le serveur T2 de cet environnement choisit les versions des outils d’appareil pour lui-même et ses hôtes SSH. Mettez à jour ce serveur pour recevoir des versions plus récentes ; mettre à jour uniquement votre navigateur ou l’app mobile ne met pas à jour un serveur distant.",
-  "883dcb0264d65bf1": "Ces fils et tous les fils archivés sont supprimés de T2 Code. Les sessions du fournisseur sont conservées.",
-  "f8991a490732b907": "Tous les fils archivés sont supprimés de T2 Code. Les sessions du fournisseur sont conservées.",
-  "fc2ffe5f298d89fa": "Cette session d’environnement n’est plus valide (invalid_credential). Actualisez la page ou quittez et rouvrez T2 Code.",
-  "90164b8a5bf68c9f": [
-    "Impossible de confirmer que le serveur a redémarré sur t2@",
-    ["version"],
-    ". Reconnectez-vous pour vérifier le résultat de la mise à jour."
-  ],
-  "0c081aa150cccda2": [
-    "La mise à jour t2@",
-    ["version"],
-    " s’est arrêtée avant que le serveur n’accepte le redémarrage."
-  ],
-  "a39fc2719a7760d6": ["La mise à jour t2@", ["version"], " a été validée."],
-  "94a4108f41bb9fa7": ["La mise à jour t2@", ["version"], " a été annulée."],
-  "b0e78051d0f50f7d": ["La mise à jour t2@", ["version"], " a échoué."],
-  "ec72bcb7a2beb08b": "L’accès complet ignore les approbations, mais l’agent s’arrête quand même pour quelques contrôles de sécurité qui lui sont propres et qu’aucun paramètre ne peut ignorer, comme une suppression dont il ne peut pas vérifier le chemin. T2 Code ne peut pas les désactiver ; vérifiez donc la demande et approuvez-la si elle correspond à ce que vous attendez.",
-  "f07ed192005ff2e7": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Fils T2 créés",
-        "declined": "Refus de créer des fils T2",
-        "failed": "Impossible de créer des fils T2",
-        "inProgress": "Création de fils T2",
-        "other": "Création de fils T2",
-        "stopped": "Arrêt de la création de fils T2"
-      }
-    ]
-  ],
-  "8cba2374c6af2325": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Fil T2 démarré",
-        "declined": "Refus de démarrer un fil T2",
-        "failed": "Impossible de démarrer un fil T2",
-        "inProgress": "Démarrage d’un fil T2",
-        "other": "Démarrage d’un fil T2",
-        "stopped": "Arrêt du démarrage d’un fil T2"
-      }
-    ]
-  ],
-  "7143e444132a8d5a": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Fils T2 listés",
-        "declined": "Refus de lister les fils T2",
-        "failed": "Impossible de lister les fils T2",
-        "inProgress": "Liste des fils T2",
-        "other": "Liste des fils T2",
-        "stopped": "Arrêt de la liste des fils T2"
-      }
-    ]
-  ],
-  "9361a5a94ab1a281": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Fil T2 lu",
-        "declined": "Refus de lire un fil T2",
-        "failed": "Impossible de lire un fil T2",
-        "inProgress": "Lecture d’un fil T2",
-        "other": "Lecture d’un fil T2",
-        "stopped": "Arrêt de la lecture d’un fil T2"
-      }
-    ]
-  ],
-  "6a0a61799496d235": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Envoyé vers un fil T2",
-        "declined": "Refus d’envoyer vers un fil T2",
-        "failed": "Impossible d’envoyer vers un fil T2",
-        "inProgress": "Envoi vers un fil T2",
-        "other": "Envoi vers un fil T2",
-        "stopped": "Arrêt de l’envoi vers un fil T2"
-      }
-    ]
-  ],
-  "3632732db1ce1416": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Fil T2 attendu",
-        "declined": "Refus d’attendre un fil T2",
-        "failed": "Impossible d’attendre un fil T2",
-        "inProgress": "Attente d’un fil T2",
-        "other": "Attente d’un fil T2",
-        "stopped": "Arrêt de l’attente d’un fil T2"
-      }
-    ]
-  ],
-  "0f51af35ebc9e0b0": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Interruption d’un fil T2 demandée",
-        "declined": "Refus d’interrompre un fil T2",
-        "failed": "Impossible d’interrompre un fil T2",
-        "inProgress": "Interruption d’un fil T2",
-        "other": "Interruption d’un fil T2",
-        "stopped": "Arrêt de l’interruption d’un fil T2"
-      }
-    ]
-  ],
-  "8b317df13b514c87": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Métadonnées du fil T2 mises à jour",
-        "declined": "Refus de mettre à jour les métadonnées d’un fil T2",
-        "failed": "Impossible de mettre à jour les métadonnées d’un fil T2",
-        "inProgress": "Mise à jour des métadonnées d’un fil T2",
-        "other": "Mise à jour des métadonnées d’un fil T2",
-        "stopped": "Arrêt de la mise à jour des métadonnées d’un fil T2"
-      }
-    ]
-  ],
-  "51963f5d0bd9ccdf": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Serveurs MCP listés",
-        "declined": "Liste des serveurs MCP refusée",
-        "failed": "Impossible de lister les serveurs MCP",
-        "inProgress": "Liste des serveurs MCP en cours",
-        "other": "Liste des serveurs MCP en cours",
-        "stopped": "Liste des serveurs MCP arrêtée"
-      }
-    ]
-  ],
-  "e6cda34a73899236": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Serveur MCP configuré",
-        "declined": "Configuration d'un serveur MCP refusée",
-        "failed": "Impossible de configurer un serveur MCP",
-        "inProgress": "Configuration d'un serveur MCP",
-        "other": "Configuration d'un serveur MCP",
-        "stopped": "Configuration d'un serveur MCP arrêtée"
-      }
-    ]
-  ],
-  "5ab61492f25b40ff": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Serveur MCP retiré",
-        "declined": "Retrait d'un serveur MCP refusé",
-        "failed": "Impossible de retirer un serveur MCP",
-        "inProgress": "Retrait d'un serveur MCP",
-        "other": "Retrait d'un serveur MCP",
-        "stopped": "Retrait d'un serveur MCP arrêté"
-      }
-    ]
-  ],
-  "33b60e0f1fb5dd0a": "Modifier les préférences du relais ou dissocier T2 Connect.",
-  "e1b7c11173f4c01a": "Configurer ou remplacer T2 Connect, y compris son émetteur de confiance d’identifiants d’appairage.",
-  "c58b93a7d1fc5b54": "Ticket",
-  "1d532ae8b2574e59": [
-    "Ce prompt dépasse ",
-    ["maxLength"],
-    " caractères, T2 Code ne l’a donc pas ouvert."
-  ],
-  "6c259b0d84925fb1": "Ce prompt ne contenait que des caractères masqués, il est peut-être malveillant. T2 Code ne l’a pas ouvert.",
-  "5ce2e1997e265e92": "Ce lien désigne une pull request que T2 Code ne peut pas lire.",
-  "a1c2c8fb58478ef7": "Ce lien désigne un dépôt que T2 Code ne peut pas lire.",
-  "f6dd82054d2c8b75": [
-    "Une fois l’enregistrement arrêté, ",
-    ["environment"],
-    " l’envoie à OpenRouter. OpenRouter choisit qui exécute votre modèle. T2 demande une conservation nulle des données ; votre compte OpenRouter peut autoriser une conservation à des fins de sécurité."
-  ],
-  "65c6ae1b8c479bd9": "Créer des fils T2",
-  "0bf893cf81f4d690": "Démarrer un fil T2",
-  "991645bf3b64de7e": "Lister les fils T2",
-  "fd3ad10da61be23e": "Lire un fil T2",
-  "a4ec28193a956093": "Envoyer vers un fil T2",
-  "aff5dac41c1f2c66": "Attendre un fil T2",
-  "19b48fcc52328f1a": "Interrompre un fil T2",
-  "aabc7679b1936396": "Mettre à jour les métadonnées d’un fil T2",
-  "97c5edf5963a188d": "Lister les serveurs MCP",
-  "eb9a5eca00ab1289": "Configurer un serveur MCP",
-  "8c543c73a3b7c3f5": "Retirer un serveur MCP",
-  "4dff75c6cde64b6e": "T2 Code, Conversations",
-  "bb42e5259b4a0da4": "Aide l’équipe T2 Code à résoudre les problèmes de connexion. Les traces contiennent des durées, des types d’erreur, un identifiant de cette session de l’app et la version de l’app, jamais vos fils, prompts ni votre code. Modifiable dans Réglages > À propos de T2 Code > Diagnostic.",
-  "063bcb497a48e505": [
-    "Créez un code d’appairage sur ",
-    ["environment"],
-    ", dans ses Paramètres → Partage et accès ou avec `t2 auth pairing create`, puis saisissez-le ici."
-  ],
-  "e98d7b1583b5057c": [
-    "Quand l’app se connecte à un ordinateur via ",
-    ["product"],
-    ", elle envoie à l’équipe T2 Code la durée de chaque étape, le type d’erreur, un identifiant de cette session de l’app et la version de l’app. Les traces n’incluent jamais vos fils, prompts ni votre code."
-  ],
-  "58df920ec2681250": "Quand l’app plante ou rencontre une erreur, elle envoie à l’équipe T2 Code le message d’erreur, la trace de pile, la version de l’app, ainsi que le modèle et la version du système de l’appareil. Chaque lancement envoie aussi les temps de démarrage. Les rapports portent un ID aléatoire propre à cette installation.",
-  "3a260203f2c67208": "Les rapports sont envoyés à l'équipe T2. Un rapport demandé vous est d'abord présenté dans une carte, avec un résumé des derniers tours. Activez « Inclure la conversation » dans cette carte pour ajouter les messages des tours concernés par le rapport.",
-  "4e0710d19dfc2e7e": "Envoyer ce rapport à l'équipe T2 ?",
-  "30bc625b0f991ee2": [["label"], " (indisponible)"],
-  "b8621dc367f22530": "T2 Code lit ces données pour chaque agent, sur tout le système. Choisissez les agents à autoriser.",
-  "af3f008d527296eb": "Arrêter la saisie vocale",
-  "8aa3e3ac3bbc5255": "Mettez à jour T2 Code pour transcrire dans un environnement.",
-  "92ec6fee3f2afee1": "Connectez-vous à T2 Connect avant d'ajouter ou de refuser une machine.",
-  "184c28e16922152d": "Voici T2 Code. La réponse de votre agent est prête à être lue à voix haute.",
-  "3b4425712658dc07": "Autorisez T2 Code à ajouter des photos dans Réglages.",
-  "7a101aceb8045610": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " en cours"],
-        "other": [["count"], " en cours"]
-      }
-    ]
-  ],
-  "ed38905fcb789a13": [
-    "Votre session sur ",
-    ["targetName"],
-    " ne peut pas créer de codes d’appairage."
-  ],
-  "1ea17acfdb86b419": "Utiliser plutôt un code d’appairage",
-  "0f383e3376d7de0b": ["Vérification de l’accès sur ", ["target"], "…"],
-  "375a5129f8602c27": [["target"], " est désactivé dans cette app."],
-  "99cddd640ca89e9f": "Activez-le pour associer sans code d’appairage.",
-  "36f90da0385c22bf": ["Connexion à ", ["target"], "…"],
-  "a225a064cdcfc41a": [["target"], " n’a pas encore approuvé cet appareil."],
-  "9a0dec0467a9d35e": ["Impossible de se connecter à ", ["target"], "."],
-  "308d0f4d21435be5": [["target"], " n’est pas en ligne dans T2 Code."],
-  "8b02d3cdb4d6ac64": "Lancez T2 Code dessus, puis reconnectez-vous pour associer sans code d’appairage.",
-  "c582e63ceef6b938": "Script de contrôle (facultatif)",
-  "88ce790ab2ad728f": "S'exécute avant chaque exécution planifiée. L'agent ne démarre que si le script se termine avec 0.",
-  "b751a2090c6d9411": "S'exécute avant chaque exécution planifiée. L'agent ne démarre que si le script se termine avec 0.",
-  "41c31c6ea26aba37": "Organiser",
-  "cdba86ce40c29852": "Transférer"
+  "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours."
 }

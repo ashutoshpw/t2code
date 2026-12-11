@@ -74,6 +74,11 @@
   "d203713c8ff65b1e": "PR",
   "307416b42698c471": "Ärenden",
   "9549028c19657d3b": "Arbetsflöde",
+  "875130258f1dc96e": [
+    "Det gick inte att ladda upp ”",
+    ["name"],
+    "”. Kontrollera anslutningen och försök igen."
+  ],
   "f080d6e3b4b5fd44": ["Ta bort bilagor tills det finns högst ", ["max"], "."],
   "35325225704f953e": "Försök igen eller ta bort den misslyckade bilagan",
   "3b7e9f240a52a34f": "Servern stöder inte bilduppladdning.",
@@ -100,6 +105,7 @@
   "a2a632e48a4cb54c": "Projektet har inte lästs in än.",
   "8ad88d03b55218b9": "Ingen modell är tillgänglig i den här miljön.",
   "adfbaeb670de7c00": "Utkasten behålls i den här sessionen men kunde inte sparas på den här enheten.",
+  "170a65c89426fe11": "Kunde inte starta tråden",
   "fc1c573f44c6329b": "Tråden kunde inte startas.",
   "09c44e6aaef78c23": "Pull requesten kunde inte checkas ut.",
   "370aa14a5261f671": "PR:ens worktree har lokala ändringar och kunde inte uppdateras till PR:ens head. Lös dem innan du försöker igen.",
@@ -648,7 +654,6 @@
   "4aaff4a18bbcecf1": "Ta bort",
   "05c448e34ad034e3": "Kunde inte ta bort den väntande uppgiften",
   "83a3930d77ed6c30": "Uppgiften skickas.",
-  "170a65c89426fe11": "Kunde inte starta tråden",
   "ee0820e62d23424b": "Skickas när miljön ansluter igen.",
   "0664e8245ff87941": ["Skickas när ", ["environment"], " ansluter igen."],
   "70989c70aca57392": "Ej skickade",
@@ -718,20 +723,20 @@
   "a7795d3f8e482c38": ["Markera ", ["title"], " som ej klar"],
   "768276567a03861e": "Markera som klar",
   "aad5a5d9845ece1b": ["Markera ", ["title"], " som klar"],
-  "ab1555e69ea98628": "Ny tråd på gren",
-  "646a8bc95b317f8c": "Kopiera tråd",
-  "90b4f7b247511d54": "Kopiera tråd-id",
-  "37217296b2d03faf": "Flytta till projekt…",
+  "675a7f43fe2f3eea": "Byt namn",
   "08a29ac62ed7b44d": "Lossa",
   "a0e3354bdf2fe7d5": "Fäst",
   "662e3aee2fab6995": "Beteende för automatisk markering som klar",
   "b342eb56e62beedd": "Följ inställningarna",
   "14d96e3d6fdce978": "Aldrig",
-  "675a7f43fe2f3eea": "Byt namn",
+  "9d28d58651b90271": "Markera som oläst",
   "3c857a9759c68dc6": "Genererar om…",
   "a63790d180d14271": "Generera om titel",
-  "9d28d58651b90271": "Markera som oläst",
+  "37217296b2d03faf": "Flytta till projekt…",
   "be9c6f9e4e9bd781": "Gör om till projekt",
+  "ab1555e69ea98628": "Ny tråd på gren",
+  "646a8bc95b317f8c": "Kopiera tråd",
+  "90b4f7b247511d54": "Kopiera tråd-id",
   "b4ed06cfd051c3f4": "Väck tråd",
   "4155b76a259950e4": ["Markera som klar (", ["count"], ")"],
   "6b3182e820b112bf": ["Markera som ej klar (", ["count"], ")"],
@@ -2595,8 +2600,6 @@
   "7f4410b72f4ab572": ["Beta: ", ["feature"]],
   "2f50aa20dc2b1bf0": "Trådgrupper",
   "af6b4f3907152a1f": "Håll en dators relaterade trådar samlade i trådlistan, med trådar från andra projekt och datorer. Dess agenter kan läsa och ändra grupper. Slå på det för varje dator. Skapa och redigera grupper på webben eller datorn.",
-  "1c1929d5704758d3": "Länkade miljöer",
-  "c7bf5f50c9f01bd4": "Låt agenter på en dator arbeta på dina andra datorer, och deras på den. Aktivera det på varje dator. När det är av startar inget nytt via en länk; pågående uppgifter slutförs.",
   "eaa192350a5a77de": "Snabb utcheckning av worktree",
   "4d30d416b8786b37": "On a Mac, clone new worktrees from a checkout cached in the T2 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "ee0a72a4841af951": "Reports go to the T2 team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
@@ -2886,6 +2889,8 @@
   "098016eeb5240d42": "Mall för sammanslagningsnyckel",
   "5984e018661f9cab": "Sammanslagningsfönster (sekunder, 10–3600)",
   "b98c377bedb0388e": "Sammanslagning kör den senaste nyttolasten när fönstret från den första leveransen stängs. Tomma nycklar körs som vanligt.",
+  "c582e63ceef6b938": "Kontrollskript (valfritt)",
+  "88ce790ab2ad728f": "Körs före varje schemalagd körning. Agenten startar bara om skriptet avslutas med 0.",
   "c1f15438a2629bc7": "Aktiverad",
   "732147fca729ea83": "Skapa uppgift",
   "bfea440b9c1f4c9d": "Spara ändringar",
@@ -3184,6 +3189,7 @@
   "776b57ff6b80a04d": "Sök i inställningar",
   "a2e7c3bdcb180f43": ["Inga inställningar matchar ”", ["query"], "”."],
   "92d06a062c5b5236": "Lägg till miljö",
+  "caba0d2991f8a230": "Avancerat",
   "fe315230bfb476ef": "Transkriberingsmodeller",
   "5dcbe777fa8e5518": "Molnleverantörer",
   "0fbd3d602ac34d33": "Leverantör",
@@ -3379,7 +3385,13 @@
   "a30f97d7f85ecb99": "Selected",
   "de8c535b20542f32": "Glöm",
   "c067130b3f0daf9d": ["Glöm ", ["title"]],
-  "4c038f36c3acf7ca": ["Metod på ", ["environment"]],
+  "44efb3045fac788d": "Avbryt nedladdning",
+  "9915f362476c5c3d": ["Redo på ", ["environment"]],
+  "44393bcb4395f090": ["Rekommenderas för ", ["language"], " · ", ["size"]],
+  "fe5ad1d5661bd858": "Ladda ned",
+  "fafccd7fbcb05edd": ["Ladda ner ", ["size"], " och använda den för transkribering?"],
+  "f48e45a740513248": ["Ljudet skickas via ", ["environment"], " med dess API-nyckel."],
+  "245c4473a9c5c88f": "Modeller",
   "7fd64dbb5d3ef423": "Molnleverantör",
   "bd9f90b23eb90dc2": "Använd din egen API-nyckel",
   "f524249a7d244eac": "Transkribera på",
@@ -3389,6 +3401,9 @@
   "cf7b299d62d7e728": "Inte längre parkopplad",
   "98bc1a76b6820fb6": "On-device transcription is not available on this device. Choose a connected environment above to transcribe with a local server model or a cloud provider.",
   "c02995cbae1365a0": "Dictation on this device needs iOS 26 or later, a supported device, and a supported language. Choose a connected environment above to transcribe on a server or cloud provider.",
+  "bc80ec6e30170e5f": "Transkribering på enheten",
+  "5d91deb6e6c5cb88": "Redo",
+  "b4239818d2052662": "Inte tillgängligt på den här enheten",
   "52b49895273b823e": "Mikrofonåtkomst",
   "73e8f5b4ef64f915": "Tillåt mikrofonåtkomst för att spela in och se dina mikrofoner.",
   "1af77ca9175754fc": [
@@ -3397,7 +3412,9 @@
     " i Inställningar för att använda röstinmatning."
   ],
   "71ed2e273170fb9a": "Tillåt mikrofonåtkomst",
-  "8826d571202a4a94": "Föredragen ordning",
+  "e88db7d860006478": "Modeller, molnleverantörer och mikrofoner",
+  "514df1d43762b1f4": "Välj en miljö under Transkribera på för att hantera dess modeller och molnleverantör.",
+  "5e35e364facce359": "Mikrofoner",
   "62f9788402a6a6eb": "Voice input uses the first connected microphone in this list. Tap a row to reorder it. A wired or Bluetooth microphone is added by name when detected or used; swipe left on a named microphone to forget it.",
   "4e85a11ace639888": "Detect connected microphones",
   "9eb02ae37e08e478": [
@@ -3425,7 +3442,6 @@
   "6584426816280685": "Miljön är inte ansluten",
   "70db8b135e278033": "Kunde inte läsa in nycklar · Försök igen",
   "6c91097864a2f81e": "Kontrollerar API-nycklar…",
-  "f48e45a740513248": ["Ljudet skickas via ", ["environment"], " med dess API-nyckel."],
   "e4b437458f47d6e7": "Uppdatera miljön för att använda den här leverantören",
   "48f6766374016e4a": [["model"], " · Tryck för att byta modell eller nyckel"],
   "1923e86125bf5ba8": [["model"], " · Tryck för att byta modell"],
@@ -3485,9 +3501,6 @@
   "3c6e3d936701c4ca": [["model"], " (används)"],
   "703685bb1916cc7e": "Verifierar…",
   "ec53e7669c2028c5": ["Laddar ner ", ["percent"], " %"],
-  "fe5ad1d5661bd858": "Ladda ned",
-  "fafccd7fbcb05edd": ["Ladda ner ", ["size"], " och använda den för transkribering?"],
-  "44efb3045fac788d": "Avbryt nedladdning",
   "ebaeeffa8f5c215f": "Använd den här modellen",
   "1fb72ef67210fc7b": "Ange ett namn för kontot.",
   "a51bc05af73b61af": ["Ange ", ["provider"], "-konfigurationsmappen som kontot är inloggat med."],
@@ -3691,6 +3704,7 @@
   "13f7bdd4cffdd47c": "Modellen är inte tillgänglig. Öppna modellinställningarna.",
   "d718fdf33b5ef28a": "Ditt nästa meddelande startar en ny session. Agenten ser inte tidigare meddelanden i tråden.",
   "4fd2650e76e97386": "Transkriberar",
+  "771962ef67527f6f": "Mellanslag för att använda",
   "59d08d0655f9c685": "Den här anslutningen kan inte styra uppgiften. Du kan fortfarande redigera ditt utkast.",
   "0fd616f271df36e3": "öppen",
   "d373676784a91203": "stängd",
@@ -3769,6 +3783,7 @@
     ". Agenten kan använda den länken som den är; ändra dess åtkomst i Inställningar → Miljöer."
   ],
   "d2a1bf41151c3ed6": "Klistra in koden",
+  "ed38905fcb789a13": ["Din session på ", ["targetName"], " kan inte skapa parkopplingskoder."],
   "3fe4e2693d596ef8": "Skapa en länk på en dator: Inställningar → Delning och åtkomst → Auktoriserade klienter → Skapa länk, och klistra sedan in koden här.",
   "5ae70b7170d030dc": [
     "Skapa en länk på ",
@@ -3779,6 +3794,8 @@
   "39b198b273068df8": "Länkar…",
   "27c5912abdd81aef": "Använd den här länken",
   "b99a1372e730f8ce": "Länka",
+  "3736b4f57bef5d72": "Slå på",
+  "1ea17acfdb86b419": "Använd en parkopplingskod i stället",
   "f5416717675d12c3": "Länkad",
   "5d012fd36123ffc3": "Visar det som lästes tidigare.",
   "91dd9851247de1ac": "den här miljön",
@@ -3815,6 +3832,7 @@
   "46537f0d9f731ba8": "Kunde inte öppna inloggningssidan.",
   "26b95e1b582381ed": "Godkänn åtkomsten i webbläsaren. Den öppnar sedan en sida som kanske inte laddas: kopiera sidans adress och klistra in den här.",
   "08ace06c89b1257e": "Slutför inloggningen",
+  "688280f8a1e75025": "Stäng av",
   "702686f194689cec": "Fråga inte igen",
   "da64789fe051c23a": "Fil",
   "59663bc2895bd020": "Tråden hittades inte",
@@ -3892,13 +3910,17 @@
   "3e6dabf84db3ba18": "Skicka svar",
   "fab1b6c87b210073": "Stäng utan att svara",
   "c6fddc4b4b84daae": "Den här anslutningen kan inte skicka svar.",
-  "2cbc00fbd0a5f4eb": "Stoppa arbetsflödet?",
-  "db2eeccf47a34fa3": "Stoppa agenten?",
-  "70bba14fec24ad1c": ["Alla agenter som körs i ", ["label"], " stoppas."],
-  "fac83bd7643624dd": ["Stoppa ", ["label"], "?"],
-  "dbdf2bf688ab29ef": "Stoppa",
-  "82da957e7e4f0b27": "Kunde inte stoppa arbetsflödet",
-  "00dc6c25d399e444": "Kunde inte stoppa agenten",
+  "d842d00ea0b81447": "Gren",
+  "7a101aceb8045610": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " körs"],
+        "other": [["count"], " körs"]
+      }
+    ]
+  ],
   "20102b1884591f73": "Inga agenter än",
   "c0ba1ec68e4e3faf": "Kommando",
   "56a4f42d7088ad75": "Övervakare",
@@ -4053,6 +4075,9 @@
     ]
   ],
   "62f99ca5873199c0": [["open"], " öppna · ", ["linked"], " länkade"],
+  "db2eeccf47a34fa3": "Stoppa agenten?",
+  "fac83bd7643624dd": ["Stoppa ", ["label"], "?"],
+  "dbdf2bf688ab29ef": "Stoppa",
   "e24e37b097fc521a": ["Öppna i ", ["editor"]],
   "6e1ce29c65b7790b": [
     [
@@ -4203,6 +4228,10 @@
   "9e54267112d61252": "Övrigt",
   "47405be6479f2642": "Tråd",
   "4c363d865e9f082e": "Välj ett projekt",
+  "2cbc00fbd0a5f4eb": "Stoppa arbetsflödet?",
+  "70bba14fec24ad1c": ["Alla agenter som körs i ", ["label"], " stoppas."],
+  "82da957e7e4f0b27": "Kunde inte stoppa arbetsflödet",
+  "00dc6c25d399e444": "Kunde inte stoppa agenten",
   "5d3ec9d6b326fe06": "Kunde inte starta felsökningen",
   "38f9abb166d8185b": [
     ["message"],
@@ -4907,6 +4936,14 @@
   "8e4409d2062d8f3d": "Kunde inte hämta en parkopplingskod där",
   "123b603bb41f3798": "Kunde inte länka",
   "778771cda9fabf61": "en dator",
+  "0f383e3376d7de0b": ["Kontrollerar åtkomst på ", ["target"], "…"],
+  "375a5129f8602c27": [["target"], " är avstängd i den här appen."],
+  "99cddd640ca89e9f": "Slå på den för att länka utan parkopplingskod.",
+  "36f90da0385c22bf": ["Ansluter till ", ["target"], "…"],
+  "a225a064cdcfc41a": [["target"], " har inte godkänt den här enheten än."],
+  "9a0dec0467a9d35e": ["Kunde inte ansluta till ", ["target"], "."],
+  "9f1a31217e8fa005": [["target"], " is not online in T2 Code."],
+  "eeae7890791ddc1c": "Start T2 Code there, then reconnect to link without a pairing code.",
   "3286abe604774ebb": "Väntar på svar i den ursprungliga tråden",
   "c2214771bde36125": "Länkade en dator",
   "2cf067643b7be5e5": ["Länkade ", ["target"]],
@@ -7827,10 +7864,10 @@
   "ae2e6b2251728da0": "Den här sidan eller det här blocket finns inte längre.",
   "4e079d711b826b58": "Den begäran är för lång eller ogiltig.",
   "8a86013386cd239a": "Den här servern kan inte fråga agenter om sidor.",
+  "e750e547631247ca": "Återställ sidan från papperskorgen först.",
   "cec6cba64ca283d1": "Sidan har ändrats. Granska ändringarna igen.",
   "b5b0b45723acf1bf": "För många block att ändra på en gång. Använd versionshistoriken i stället.",
   "e6dea568f4afd53f": "Den här ändringen sparas inte längre i versionshistoriken.",
-  "e750e547631247ca": "Återställ sidan från papperskorgen först.",
   "e4cc8ee7caa9bda7": "Det gick inte att ändra sidan. Försök igen.",
   "8d2344a8b79aa342": "Sidan har ändrats. Öppna versionen igen.",
   "f13b4d0bee94cf33": "Den här versionen ändrar för många block för att återställas på en gång.",
@@ -8240,7 +8277,6 @@
   "6b5f4968cdc321b8": [["count"], " stoppade"],
   "b0ae5317e8dcfc58": [["count"], " inaktiva"],
   "c9e7bc311a041f09": "Projekt",
-  "d842d00ea0b81447": "Gren",
   "b92ed6e2a1ff7185": "Worktree",
   "4e224d52b9ff3685": "Arbetsyta",
   "63288c286cbe98fd": [
@@ -8356,8 +8392,9 @@
   "b194c0c461e28712": ["Feedback skickad till OpenAI.\n\nTråd-ID: `", ["feedbackId"], "`"],
   "a1dbcb6bfbe48af8": ["Kunde inte skicka feedback till OpenAI.\n\n", ["errorMessage"]],
   "7c3356f5c9b20257": "<1 min",
+  "41c31c6ea26aba37": "Organisera",
+  "cdba86ce40c29852": "Lämna över",
   "99176868269d7231": "Mer",
-  "d45dc451f6f567a2": "Ordna",
   "9d8419ae066f8832": "Ändra ordning",
   "912fa18b4e5bb780": "Markera som ej klar",
   "1fd83569bffef27c": "Avsluta snooze",
@@ -8605,7 +8642,6 @@
   "8596c2ed86e11334": "Ogiltigt svar från talströmmen.",
   "f821e2d5a7b9f13b": "Röstanslutningen stängdes. Spela in igen.",
   "08a665e9d68c0120": "Kunde inte ansluta till livetranskribering.",
-  "83d4b58f3b272668": "Röstinspelningar är begränsade till fem minuter.",
   "e5dd1bc7e06d05c5": "Kunde inte skicka ljud från mikrofonen.",
   "2aa7bc5b038bc9b2": "Kunde inte slutföra livetranskriberingen.",
   "35bce3e0c031e2f9": "Kontextkomprimeringen misslyckades",
@@ -10403,6 +10439,7 @@
   "69643c4709fff61e": [["hours"], " h ", ["minutes"], " min ", ["seconds"], " s"],
   "49be54dbb30869ff": [["hours"], " h ", ["seconds"], " s"],
   "a0617ef433010e57": "PR",
+  "c58b93a7d1fc5b54": "Ärende",
   "bbb46141e6b2842e": "ID eller länk",
   "b6696b946a92478c": [["name"], " (installation, när klar)"],
   "28876a1af0f91aaf": [["name"], " (installation)"],
@@ -12523,6 +12560,7 @@
   "a5bbe09b0c89d86c": "Sammanslagning kör den senaste nyttolasten när fönstret från den första leveransen stängs. Tomma nycklar körs som vanligt.",
   "0e2233fb297f7c07": "Intervall måste vara minst 1 minut. Uppdatera intervallet innan du sparar.",
   "5910fee0e62286fd": "Uppgiften kördes tidigare mer än en gång per minut. För att spara krävs ett intervall på minst 1 minut.",
+  "b751a2090c6d9411": "Körs före varje schemalagd körning. Agenten startar bara om skriptet avslutas med 0.",
   "831c6136a8c83755": "Tiden använder miljöns tidszon, som kan skilja sig från telefonens.",
   "377aa4ea24aa0c3b": "Spara uppgiften för att få dess webhook-URL.",
   "b10990191d5d5b76": "Signaturkontroll konfigurerad på skrivbordet/webben.",
@@ -12575,6 +12613,7 @@
   ],
   "8555dc2bbbcff497": "Diktering på den här enheten kräver Android 12 eller senare och Googles taltjänster med stöd för ditt språk. Tangentbordets röstinmatning är separat.",
   "f643b88554b29310": "Diktering på den här enheten kräver iOS 26 eller senare, en enhet som stöds och ett språk som stöds. Tangentbordets diktering är separat.",
+  "19263db00cd9f2e1": "Modeller, molnleverantörer, mikrofoner och uppläsning",
   "e24e7413a7f190ff": "Röstinmatning använder den första anslutna mikrofonen i listan. En trådbunden mikrofon eller Bluetooth-mikrofon läggs till med namn första gången du dikterar med den ansluten; fram till dess hamnar den under Annan. Svep åt vänster på en namngiven mikrofon för att glömma den. Android kan ändå använda en annan mikrofon om den föredragna inte kan dirigeras.",
   "a8d3f1c412a28aa6": "Röstinmatning använder den första anslutna mikrofonen i listan. En trådbunden mikrofon eller Bluetooth-mikrofon läggs till med namn första gången du dikterar med den ansluten; fram till dess hamnar den under Annan. Svep åt vänster på en namngiven mikrofon för att glömma den.",
   "149b7764c5cbf7b3": [["title"], ", ", ["kind"], ", ", ["position"], " av ", ["count"]],
@@ -12605,6 +12644,7 @@
   "43585b71a2f6edd2": "Verifierar nedladdningen…",
   "97e8846a95676d83": [["percent"], " % nedladdat · Tryck för att avbryta"],
   "ad4b2266be8e33a7": ["Nedladdningsförlopp för ", ["model"]],
+  "488fc9e2bd5323f0": ["Ladda ned ", ["model"]],
   "9a31254219130c6a": [
     {
       "i": 1,
@@ -12632,6 +12672,7 @@
   "caa740edef55246a": "Tidsgränsen överskreds vid sökning efter uppdateringar. Försök igen.",
   "f5147abc4ffedb20": "Could not send",
   "a55966a03b7fe7a3": "Sending now",
+  "a9030c9eba6d00fd": "länka dator",
   "843add799b088347": "teckenstorlek",
   "96cc94129a2d07b1": "kod",
   "6478d64cbee44450": "diffar",
@@ -12666,7 +12707,6 @@
   "4fa5f8de74277060": "trådbeteende",
   "71f9ecae9e2b676f": "medförfattare",
   "b97458947ebf9019": "klona till värdmappar",
-  "a9030c9eba6d00fd": "länka dator",
   "1760c55a7a195c2c": "klonings-cache",
   "e35396ecf826c594": "Kunde inte importera delat innehåll",
   "e081de9587c0d7b0": "Det delade innehållet kunde inte sparas.",
@@ -12806,6 +12846,7 @@
   "acfa86e109945993": "Bara fråga",
   "e3ab2e2511c53475": "Sending",
   "b49050ab2461b353": "Fråga agenten",
+  "ae4ea6adee0a9045": "Projektets standard",
   "2a3265cd92b4bb6d": ["Länkad från ", ["count"], " sidor"],
   "a7c35c829a9ade69": [
     [
@@ -13563,6 +13604,7 @@
     }
   ],
   "22061afc7cad5f74": "Adressen till sidan som webbläsaren öppnade",
+  "01a321991949b3e3": ["Turn off ", ["server"], " for agents in T2 Code"],
   "8aecbd38f1facf71": "Godkänn åtkomsten i webbläsaren. Den öppnar sedan en sida som kanske inte laddas: kopiera sidans adress och klistra in den här.",
   "4740c38b2edd194d": "Endast läsning. De här subagenterna kan inte ta emot meddelanden.",
   "5a0125dd9241cdec": "Läser in…",
@@ -13722,10 +13764,6 @@
   ],
   "3c7d6219554ab7dc": "För många bilagor.",
   "7a107d22578ec4fd": ["Referens för ", ["label"], " i ", ["source"]],
-  "6de8e51516a62beb": ["Stoppar arbetsflödet ", ["label"]],
-  "008cfd4cecc13fd4": ["Stoppa arbetsflödet ", ["label"]],
-  "c601a451642efad7": ["Stoppar agenten ", ["label"]],
-  "30fce0881e60f363": ["Stoppa agenten ", ["label"]],
   "721cb639ea5ceb9c": "Leverantörshanterad agent. Dess arbete visas i transkriptet.",
   "80c7d5ba3fa1bc47": "Öppnar agentens tråd",
   "1d6d80b2f96bbc4e": ["Öppnar en skrivskyddad vy av den här agentens tråd på ", ["label"]],
@@ -13858,7 +13896,6 @@
   "93588122692ad0be": "Öppnar tråden…",
   "8f8642c009bcb299": [["environment"], " är avstängd"],
   "25d88defe97b83fd": "Slå på den för att öppna tråden.",
-  "3736b4f57bef5d72": "Slå på",
   "867fcf71df86d4e0": ["Ansluter till ", ["environment"]],
   "004a7c346792b455": ["Kan inte nå ", ["environment"]],
   "b0ef7fe4b1bf4c1d": "Tråden öppnas när anslutningen är klar.",
@@ -14083,6 +14120,7 @@
   "7d74a624fd65f8a2": "Tryck länge för att kopiera.",
   "5bc8a1e94c73fec7": [["preview"], ", verktygsanropet misslyckades"],
   "8c619cae0c6c6a08": [["preview"], ", inloggad"],
+  "a10f79215faceff5": [["preview"], ", avstängd"],
   "366f45c9a43941f7": "Öppnar agentens tråd. Tryck länge för att kopiera.",
   "ab6c733017464571": "Öppnar inloggningen. Tryck länge för att kopiera.",
   "27846e85774afe71": "Dubbeltryck för att dölja alla detaljer. Tryck länge för att kopiera.",
@@ -14109,6 +14147,7 @@
   ],
   "e7588632064e0364": "Kopierat",
   "83be7aade7ff6360": "Inloggad",
+  "2f534072153fe558": "Avstängd",
   "ec21b232e0eacd4a": "Logga in",
   "fb0dd04bced1d557": "Visa mindre",
   "44ac2acedecb3119": "Visa hela skriptet",
@@ -14158,6 +14197,10 @@
       }
     ]
   ],
+  "6de8e51516a62beb": ["Stoppar arbetsflödet ", ["label"]],
+  "008cfd4cecc13fd4": ["Stoppa arbetsflödet ", ["label"]],
+  "c601a451642efad7": ["Stoppar agenten ", ["label"]],
+  "30fce0881e60f363": ["Stoppa agenten ", ["label"]],
   "5661986afecc9e5e": "Omstyrning · väntar på att läsas",
   "270bc6ec122a3a2f": "Styr om väntar på att agenten läser den när det pågående kommandot är klart",
   "f79d0bbc0cdc88f6": "Styr om",
@@ -14448,6 +14491,7 @@
   "e530f384a0d19632": "Avbryt diktering",
   "f03e8cc5b9869a42": "Avsluta diktering",
   "27462e1470f4846e": "Förbereder röstinmatning",
+  "af3f008d527296eb": "Stoppa röstinmatning",
   "90a904efa41ed1d8": "Öppna mikrofoninställningar",
   "7b24d6356be51736": "Starta diktering",
   "28e0e9951a3121ab": [["status"], ", dikterar till ", ["destination"]],
@@ -14761,474 +14805,5 @@
   "1ab119761e56e578": "Anger både ljust och mörkt utseende",
   "24acaf6376f08666": ["Temat ", ["theme"]],
   "fc81bc22e1922b68": ["Utseende ", ["mode"]],
-  "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid.",
-  "db457aeeb32629cc": "No agents in this turn.",
-  "2c0262f6931c8c4d": ["T2 Code på ", ["host"], " tog inte emot den här enhetens inloggning"],
-  "96b19540d3b0d48b": "T2 Connect avvisade den här enhetens inloggningsbevis",
-  "133b5b6c6db541b9": ["T2 Code på ", ["host"], " avvisade den här enhetens inloggningsbevis"],
-  "f121312ffb55e385": [
-    "Den här enhetens session på ",
-    ["host"],
-    " har gått ut. Försök igen, eller logga ut från T2 Connect och logga in igen."
-  ],
-  "2e7dc4607c528a79": "Försök igen. Om det fortsätter att misslyckas, logga ut från T2 Connect och logga in igen.",
-  "cfce15ec99663778": [
-    "Den här enhetens inloggning till ",
-    ["host"],
-    " ger inte den åtkomst som krävs. Försök igen, eller logga ut från T2 Connect och logga in igen."
-  ],
-  "a424fe10a4cfed9d": [
-    "T2 Code på ",
-    ["host"],
-    " godtog inte den här enhetens inloggning. Försök igen, eller logga ut från T2 Connect och logga in igen."
-  ],
-  "a00650204a67f954": "Bara en adress som T2 Connect hittat kan parkopplas direkt.",
-  "19ec7f443ee94399": "Uppdatera T2 Code i den här miljön för att parkoppla direkt.",
-  "4d46008614db6682": "Anslut till den här miljön via T2 Connect innan du parkopplar direkt.",
-  "392aee0f679754d8": "Du loggade ut från T2 Connect under parkopplingen.",
-  "58e50732a57c3e94": "Tas bort när du loggar ut från T2 Connect eller byter konto.",
-  "c1d2d725cc63205d": [
-    "Bläddring fungerar upp till ",
-    ["size"],
-    ". Spara ZIP-filen för att öppna den i en annan app."
-  ],
-  "3525064e6cf55976": ["Minnet gör agenterna långsamma på ", ["count"], " datorer"],
-  "847ec2ad5b53f900": "Minnet gör agenterna långsamma",
-  "4da3405f90f44f9a": ["Minnet gör agenterna långsamma på ", ["name"]],
-  "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
-  "0a1c9427cbd01f9d": "Snabb fråga om sidofältet",
-  "c614c08c639817dd": "Exempeltrådar",
-  "909dbf92f5234c01": "Tryck och håll på ett objekt för att dra det till en annan rad, eller till Dolda för att dölja det. Tryck på titeln, Gren eller Miljö för att ändra hur det visas.",
-  "d2332b6459392f0d": [
-    "Använder ",
-    ["usage"],
-    " medan minnet gör agenterna långsamma. Att stoppa den hjälper resten."
-  ],
-  "a3bf51268bc1a6eb": "Konversationshistorik",
-  "11d80d67a8861a8c": "Beta",
-  "da0dc475b7661db3": "Anpassning av flikar blir tillgänglig när det finns sex avsnitt, inklusive Inställningar.",
-  "9391c14f43d2300f": "Väntar på synkronisering",
-  "875130258f1dc96e": [
-    "Det gick inte att ladda upp ”",
-    ["name"],
-    "”. Kontrollera anslutningen och försök igen."
-  ],
-  "dfeb121b3d5b58c6": ["Uppdatera T2 Code på ", ["environment"]],
-  "af5b12bdf2165f3d": [
-    ["environment"],
-    " kör en version av T2 Code som inte kan öppna sina localhost-sidor på den här enheten. Uppdatera den där och försök sedan igen."
-  ],
-  "dc169b011b0738a6": [
-    ["device"],
-    " anslöt via ",
-    ["product"],
-    ". Om det inte var du, ta bort den under Inställningar → Åtkomst i T2 Code på den datorn."
-  ],
-  "c8b9648b261cadc6": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " enhet"],
-        "other": [["count"], " enheter"]
-      }
-    ],
-    " anslöt via ",
-    ["product"],
-    ". Om det inte var du, ta bort dem under Inställningar → Åtkomst i T2 Code på den datorn."
-  ],
-  "264a434905bff2fe": [
-    ["device"],
-    " anslöt via ",
-    ["product"],
-    ". Om det inte var du, ta bort den under Inställningar → Åtkomst i T2 Code på varje dator."
-  ],
-  "6d9f3fb9c7f97392": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " enhet"],
-        "other": [["count"], " enheter"]
-      }
-    ],
-    " anslöt via ",
-    ["product"],
-    ". Om det inte var du, ta bort dem under Inställningar → Åtkomst i T2 Code på varje dator."
-  ],
-  "54088d2b7b56b87b": [
-    ["free"],
-    " kvar där T2 Code sparar sina data och worktrees. Agenterna misslyckas när det är fullt. Ta bort worktrees du inte längre behöver."
-  ],
-  "129754340233135d": "Uppdatera miljöns T2 Code-server för att bläddra bland ärenden.",
-  "b7a9f45c51f95881": ["Logga in på ditt T2-konto för att konfigurera ", ["product"], "."],
-  "a0027242afc82925": "Agenter skickar ingen återkoppling till T2-teamet.",
-  "1c3550ca6f3e631a": "Agenter rapporterar även problem med T2 Code som de själva stöter på.",
-  "852caba091be79ab": "På en Mac klonas nya worktrees från en utcheckning som cachas i T2-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
-  "6bcab932555ed08c": "Rapporter skickas till T2-teamet. En rapport du ber om visas för dig först i ett kort med en översikt över de senaste omgångarna. Slå på Ta med konversationen där för att lägga till meddelandena från de omgångar rapporten gäller.",
-  "750644884d474a34": "Använd repots t2.json, eller den aktuella utcheckningen.",
-  "daf7725a67ee91fe": "Använd repots t2.json, eller initiera rekursivt.",
-  "e629567149ce1724": "T2-konto",
-  "caba0d2991f8a230": "Avancerat",
-  "9915f362476c5c3d": ["Redo på ", ["environment"]],
-  "44393bcb4395f090": ["Rekommenderas för ", ["language"], " · ", ["size"]],
-  "245c4473a9c5c88f": "Modeller",
-  "bc80ec6e30170e5f": "Transkribering på enheten",
-  "5d91deb6e6c5cb88": "Redo",
-  "b4239818d2052662": "Inte tillgängligt på den här enheten",
-  "e88db7d860006478": "Modeller, molnleverantörer och mikrofoner",
-  "514df1d43762b1f4": "Välj en miljö under Transkribera på för att hantera dess modeller och molnleverantör.",
-  "5e35e364facce359": "Mikrofoner",
-  "19263db00cd9f2e1": "Modeller, molnleverantörer, mikrofoner och uppläsning",
-  "488fc9e2bd5323f0": ["Ladda ned ", ["model"]],
-  "40a7e6fe2f6fce24": "Återkoppling till T2-teamet",
-  "04c01f2b2fd9f85e": "Skicka den här rapporten till T2-teamet?",
-  "771962ef67527f6f": "Mellanslag för att använda",
-  "688280f8a1e75025": "Stäng av",
-  "6a8ce5846e51d3bd": ["Stäng av ", ["server"], " för agenter i T2 Code"],
-  "2f534072153fe558": "Avstängd",
-  "a10f79215faceff5": [["preview"], ", avstängd"],
-  "202218c66cf95127": "Skickat av T2 Code",
-  "1c0b60942485e277": [["organization"], " hanterar uppdateringar av T2 Code."],
-  "3790963245580be2": [
-    ["organization"],
-    " hanterar uppdateringar av T2 Code. Bara stabila versioner kan installeras."
-  ],
-  "9f63780fba436eaf": ["Policyn för ", ["organization"], " tillåter inte T2 Connect."],
-  "5ca851d41763ed6e": "Ge T2 Code Full skivåtkomst i Systeminställningar → Integritet och säkerhet och försök sedan igen.",
-  "b4dc01021faf4127": "Länka den här miljön till T2 Connect för en publik URL.",
-  "c197c95f5ed66584": "Bara den här datorn kan anropa den här adressen. Länka T2 Connect för en publik URL.",
-  "656bc2938fa43ab7": "Fungerar där den här miljöns adress kan nås, till exempel via Tailscale eller din egen proxy. Länka T2 Connect för en publik URL.",
-  "b333695edbedd54d": "Väntar på att inloggningen till T2 Connect ska laddas.",
-  "c74f5d4944999841": [
-    "Den här klienten kräver en nyare server. Uppdatera T2 Code på ",
-    ["host"],
-    " för att ansluta."
-  ],
-  "7ada273df5553bca": "Den här enheten läser fortfarande in sin T2 Connect-inloggning",
-  "48914c27b7c236c1": [["host"], " kör en äldre T2 Code"],
-  "7f1fbbeca06af652": [["host"], " är inte länkad till ditt T2 Connect-konto"],
-  "a74cb03733de05dd": "T2 Connect returnerade ett fel",
-  "57dea97fc7fb406f": ["T2 Connect är inte aktiverat för ", ["host"]],
-  "ff7dd3aab2eb7853": ["Tunneln fungerar, men T2 Code på ", ["host"], " svarade inte"],
-  "d5e292bd317ce0f5": ["T2 Code på ", ["host"], " skickade ett oväntat svar"],
-  "232d79ff914c910d": "T2 Connect godtog inte den här enhetens inloggning",
-  "c987a6d0235cc6c4": "Den här enheten når inte T2 Connect",
-  "5ec39810fe974f5c": ["T2 Connect kunde inte nå tunneln för ", ["host"]],
-  "51ae508ed80acee6": ["T2 Code på ", ["host"], " godtog inte den här enheten"],
-  "0bdc021cb93821d7": ["T2 Code på ", ["host"], " svarade inte"],
-  "bb54c41bcdcd711b": [
-    "Öppna Inställningar > Delning och åtkomst på ",
-    ["host"],
-    " eller kör `t2 connect status`."
-  ],
-  "b3fb340aca1c3cf1": "Anslut den här enheten till internet. T2 Code återansluter av sig själv.",
-  "6c121f1343c70355": "Vänta en stund. T2 Code försöker igen av sig själv.",
-  "50aa3d832d08ed63": "Om den fortsätter att vänta, läs in igen eller starta om T2 Code på den här enheten.",
-  "f3e316ff9ac84c8f": [
-    "Eller kör `t2 auth connect-device approve ",
-    ["code"],
-    "` på ",
-    ["host"],
-    "."
-  ],
-  "2cdb53a074eaf3e2": ["Uppdatera T2 Code på ", ["host"], "."],
-  "959db46811a67482": "Kontrollera att den här enheten är inloggad på samma T2 Connect-konto som värden.",
-  "08623649139481e8": [
-    "Öppna Inställningar > Delning och åtkomst på ",
-    ["host"],
-    " och aktivera T2 Connect."
-  ],
-  "5aa542d96a0586e4": "Vänta en minut. T2 Code försöker igen av sig själv.",
-  "da20a85d67fc4a71": "Vänta några minuter. T2 Code försöker igen av sig själv.",
-  "22c061bbf746d551": ["Se till att ", ["host"], " är vaken och att T2 Code körs på den."],
-  "3819e28f9f4791d8": ["Öppna eller starta om T2 Code på ", ["host"], "."],
-  "66be29976146fa46": "Starta om T2 Code på den här enheten.",
-  "a300aff809415eee": "Logga ut från T2 Connect och logga in igen.",
-  "886730f4461ac81a": "Ett VPN, en brandvägg eller en annonsblockerare på den här enheten kan blockera T2 Connect.",
-  "af6e26f55b8534f4": ["Se till att T2 Code körs på ", ["host"], "."],
-  "77cf0dd437e97fc8": ["T2 Code på ", ["host"]],
-  "14c3786a3f156c23": [
-    "Den här adressen kör nu en annan T2 Code-installation (",
-    ["actual"],
-    ", inte ",
-    ["expected"],
-    "). Ta bort anslutningen och lägg till den igen."
-  ],
-  "c8b5aa11f271a13f": ["T2 Code på ", ["host"], " var för upptagen för att svara."],
-  "b621c5f18bf15dbe": [
-    "Uppdatera T2 Code på ",
-    ["host"],
-    " manuellt; det kan inte uppdatera sig självt."
-  ],
-  "eb5348123c451d7e": [["host"], " kom inte tillbaka med en kompatibel version av T2 Code."],
-  "d3136d981487784d": "Din DNS eller brandvägg kanske blockerar T2 Connect. Prova ett annat nätverk, till exempel ett annat wifi eller mobildata.",
-  "f1d9007e232392b0": "Reläet har ingen aktiv länk för den här miljön. Om den avregistrerades från T2 Connect, länka den igen på den datorn.",
-  "8589743dd6d95593": "Miljöns T2 Connect-tunnel håller fortfarande på att konfigureras.",
-  "7ce2293d65777d54": "Den här miljön är bara länkad för att publicera agentaktivitet, så den kan inte ta emot anslutningar. Öppna Inställningar > Delning och åtkomst på den datorn och aktivera T2 Connect.",
-  "9d908d3bc33e3492": [
-    "Reläet nekade länken: kontot har redan sitt maximala antal på ",
-    ["maxTunnels"],
-    " hanterade tunnlar. Ta bort länken till en miljö, eller länka ett betalt T2 Chat-konto i kontoinställningarna för T2 Connect på webben eller i skrivbordsappen. Pro höjer standardgränsen till ",
-    ["pro"],
-    " och Premier till ",
-    ["premier"],
-    "."
-  ],
-  "9aaa21da01497d8d": "Har varit offline ett tag, så dess T2 Connect-tunnel togs bort. Starta T2 Code på den datorn och uppdatera till den senaste versionen för att återansluta.",
-  "6901989f53524711": "Kunde inte hämta sessionstoken för T2 Connect.",
-  "33a1468c910c1c59": "Tidsgränsen nåddes när sessionstoken för T2 Connect skulle hämtas.",
-  "8d8c6560ae7c6983": "Sessionstoken för T2 Connect är inte tillgänglig.",
-  "5dcd1920bf4390e5": "Logga in på T2 Connect innan du avregistrerar en miljö.",
-  "90eecee7de5a621f": "Logga in på T2 Connect innan du länkar T2 Chat.",
-  "165d0f587b040a74": "Logga in på T2 Connect innan du tar bort länken till T2 Chat.",
-  "4ab74e5b04bcbbdb": "Logga in på T2 Connect innan du läser in reläets data.",
-  "f50c2c167df8c59e": "Kunde inte läsa in data från T2 Connect.",
-  "7a852a806bf97a90": "Kunde inte nå den miljön via T2 Connect med det här kontot.",
-  "6f99299bcc321604": "Den här miljöns T2-server väljer versioner av enhetsverktygen för sig själv och sina SSH-värdar. Uppdatera den servern för att få nyare verktygsversioner; att bara uppdatera webbläsaren eller mobilappen uppdaterar inte en fjärrserver.",
-  "883dcb0264d65bf1": "De trådarna och eventuella arkiverade trådar tas bort från T2 Code. Leverantörssessioner behålls.",
-  "f8991a490732b907": "Eventuella arkiverade trådar tas bort från T2 Code. Leverantörssessioner behålls.",
-  "fc2ffe5f298d89fa": "Den här miljösessionen är inte längre giltig (invalid_credential). Uppdatera sidan eller avsluta och öppna T2 Code igen.",
-  "90164b8a5bf68c9f": [
-    "Kunde inte bekräfta att servern startade igen på t2@",
-    ["version"],
-    ". Anslut igen för att kontrollera resultatet av uppdateringen."
-  ],
-  "0c081aa150cccda2": [
-    "Uppdateringen till t2@",
-    ["version"],
-    " avslutades innan servern godkände omstarten."
-  ],
-  "a39fc2719a7760d6": ["Uppdateringen till t2@", ["version"], " genomfördes."],
-  "94a4108f41bb9fa7": ["Uppdateringen till t2@", ["version"], " återställdes."],
-  "b0e78051d0f50f7d": ["Uppdateringen till t2@", ["version"], " misslyckades."],
-  "ec72bcb7a2beb08b": "Full åtkomst hoppar över godkännanden, men agenten stannar ändå för några egna säkerhetskontroller som ingen inställning kan hoppa över, till exempel en radering vars sökväg den inte kan verifiera. T2 Code kan inte stänga av dem, så kontrollera begäran och godkänn den om den är vad du väntar dig.",
-  "f07ed192005ff2e7": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Skapade T2-trådar",
-        "declined": "Avböjde att skapa T2-trådar",
-        "failed": "Kunde inte skapa T2-trådar",
-        "inProgress": "Skapar T2-trådar",
-        "other": "Skapar T2-trådar",
-        "stopped": "Slutade skapa T2-trådar"
-      }
-    ]
-  ],
-  "8cba2374c6af2325": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Startade en T2-tråd",
-        "declined": "Avböjde att starta en T2-tråd",
-        "failed": "Kunde inte starta en T2-tråd",
-        "inProgress": "Startar en T2-tråd",
-        "other": "Startar en T2-tråd",
-        "stopped": "Slutade starta en T2-tråd"
-      }
-    ]
-  ],
-  "7143e444132a8d5a": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Listade T2-trådar",
-        "declined": "Avböjde att lista T2-trådar",
-        "failed": "Kunde inte lista T2-trådar",
-        "inProgress": "Listar T2-trådar",
-        "other": "Listar T2-trådar",
-        "stopped": "Slutade lista T2-trådar"
-      }
-    ]
-  ],
-  "9361a5a94ab1a281": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Läste en T2-tråd",
-        "declined": "Avböjde att läsa en T2-tråd",
-        "failed": "Kunde inte läsa en T2-tråd",
-        "inProgress": "Läser en T2-tråd",
-        "other": "Läser en T2-tråd",
-        "stopped": "Slutade läsa en T2-tråd"
-      }
-    ]
-  ],
-  "6a0a61799496d235": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Skickade till en T2-tråd",
-        "declined": "Avböjde att skicka till en T2-tråd",
-        "failed": "Kunde inte skicka till en T2-tråd",
-        "inProgress": "Skickar till en T2-tråd",
-        "other": "Skickar till en T2-tråd",
-        "stopped": "Slutade skicka till en T2-tråd"
-      }
-    ]
-  ],
-  "3632732db1ce1416": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Väntade på en T2-tråd",
-        "declined": "Avböjde att vänta på en T2-tråd",
-        "failed": "Kunde inte vänta på en T2-tråd",
-        "inProgress": "Väntar på en T2-tråd",
-        "other": "Väntar på en T2-tråd",
-        "stopped": "Slutade vänta på en T2-tråd"
-      }
-    ]
-  ],
-  "0f51af35ebc9e0b0": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Begärde avbrott av en T2-tråd",
-        "declined": "Avböjde att avbryta en T2-tråd",
-        "failed": "Kunde inte avbryta en T2-tråd",
-        "inProgress": "Avbryter en T2-tråd",
-        "other": "Avbryter en T2-tråd",
-        "stopped": "Slutade försöka avbryta en T2-tråd"
-      }
-    ]
-  ],
-  "8b317df13b514c87": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Uppdaterade T2-trådens metadata",
-        "declined": "Avböjde att uppdatera T2-trådens metadata",
-        "failed": "Kunde inte uppdatera T2-trådens metadata",
-        "inProgress": "Uppdaterar T2-trådens metadata",
-        "other": "Uppdaterar T2-trådens metadata",
-        "stopped": "Slutade uppdatera T2-trådens metadata"
-      }
-    ]
-  ],
-  "51963f5d0bd9ccdf": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Listade MCP-servrar",
-        "declined": "Avböjde att lista MCP-servrar",
-        "failed": "Kunde inte lista MCP-servrar",
-        "inProgress": "Listar MCP-servrar",
-        "other": "Listar MCP-servrar",
-        "stopped": "Slutade lista MCP-servrar"
-      }
-    ]
-  ],
-  "e6cda34a73899236": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Konfigurerade en MCP-server",
-        "declined": "Avböjde att konfigurera en MCP-server",
-        "failed": "Kunde inte konfigurera en MCP-server",
-        "inProgress": "Konfigurerar en MCP-server",
-        "other": "Konfigurerar en MCP-server",
-        "stopped": "Slutade konfigurera en MCP-server"
-      }
-    ]
-  ],
-  "5ab61492f25b40ff": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Tog bort en MCP-server",
-        "declined": "Avböjde att ta bort en MCP-server",
-        "failed": "Kunde inte ta bort en MCP-server",
-        "inProgress": "Tar bort en MCP-server",
-        "other": "Tar bort en MCP-server",
-        "stopped": "Slutade ta bort en MCP-server"
-      }
-    ]
-  ],
-  "33b60e0f1fb5dd0a": "Ändra reläinställningar eller koppla från T2 Connect.",
-  "e1b7c11173f4c01a": "Konfigurera eller ersätt T2 Connect, inklusive dess betrodda utfärdare av parkopplingsuppgifter.",
-  "c58b93a7d1fc5b54": "Ärende",
-  "1d532ae8b2574e59": [
-    "Den här prompten är längre än ",
-    ["maxLength"],
-    " tecken, så T2 Code öppnade den inte."
-  ],
-  "6c259b0d84925fb1": "Den här prompten innehöll bara dolda tecken, så den kan vara skadlig. T2 Code öppnade den inte.",
-  "5ce2e1997e265e92": "Den här länken pekar på en pull request som T2 Code inte kan läsa.",
-  "a1c2c8fb58478ef7": "Den här länken pekar på ett repo som T2 Code inte kan läsa.",
-  "f6dd82054d2c8b75": [
-    "När du stoppar skickar ",
-    ["environment"],
-    " inspelningen till OpenRouter. OpenRouter väljer vem som kör din modell. T2 begär att ingen data sparas; ditt OpenRouter-konto kan tillåta lagring av säkerhetsskäl."
-  ],
-  "65c6ae1b8c479bd9": "Skapa T2-trådar",
-  "0bf893cf81f4d690": "Starta en T2-tråd",
-  "991645bf3b64de7e": "Lista T2-trådar",
-  "fd3ad10da61be23e": "Läs en T2-tråd",
-  "a4ec28193a956093": "Skicka till en T2-tråd",
-  "aff5dac41c1f2c66": "Vänta på en T2-tråd",
-  "19b48fcc52328f1a": "Avbryt en T2-tråd",
-  "aabc7679b1936396": "Uppdatera T2-trådens metadata",
-  "97c5edf5963a188d": "Lista MCP-servrar",
-  "eb9a5eca00ab1289": "Konfigurera en MCP-server",
-  "8c543c73a3b7c3f5": "Ta bort en MCP-server",
-  "4dff75c6cde64b6e": "T2 Code, trådar",
-  "bb42e5259b4a0da4": "Hjälper T2 Code-teamet att åtgärda anslutningsproblem. Spårningar innehåller tider, feltyper, ett ID för den här appsessionen och appversionen, aldrig dina trådar, prompter eller din kod. Du kan ändra det under Inställningar > Om T2 Code > Diagnostik.",
-  "063bcb497a48e505": [
-    "Skapa en parkopplingskod på ",
-    ["environment"],
-    ", i dess Inställningar → Delning och åtkomst eller med `t2 auth pairing create`, och ange den här."
-  ],
-  "e98d7b1583b5057c": [
-    "När appen ansluter till en dator via ",
-    ["product"],
-    " skickar den hur lång tid varje steg tog, feltypen, ett ID för den här appsessionen och appversionen till T2 Code-teamet. Spårningar innehåller aldrig dina trådar, prompter eller din kod."
-  ],
-  "58df920ec2681250": "När appen kraschar eller stöter på ett fel skickas felmeddelandet, stackspårningen, appversionen samt enhetsmodell och OS-version till T2 Code-teamet. Varje start skickar också starttider. Rapporterna har ett slumpmässigt id för den här installationen.",
-  "3a260203f2c67208": "Rapporter skickas till T2-teamet. En rapport du ber om visas för dig först i ett kort med en översikt över de senaste omgångarna. Slå på Ta med konversationen där för att lägga till meddelandena från de omgångar rapporten gäller.",
-  "4e0710d19dfc2e7e": "Skicka den här rapporten till T2-teamet?",
-  "30bc625b0f991ee2": [["label"], " (inte tillgänglig)"],
-  "b8621dc367f22530": "T2 Code läser det här från varje agent, i hela systemet. Välj vilka agenter du tillåter.",
-  "af3f008d527296eb": "Stoppa röstinmatning",
-  "8aa3e3ac3bbc5255": "Uppdatera T2 Code för att transkribera i en miljö.",
-  "92ec6fee3f2afee1": "Logga in på T2 Connect innan du lägger till eller avvisar en dator.",
-  "184c28e16922152d": "Det här är T2 Code. Agentens svar är redo att läsas upp.",
-  "3b4425712658dc07": "Tillåt T2 Code att lägga till bilder i Inställningar.",
-  "7a101aceb8045610": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " körs"],
-        "other": [["count"], " körs"]
-      }
-    ]
-  ],
-  "ed38905fcb789a13": ["Din session på ", ["targetName"], " kan inte skapa parkopplingskoder."],
-  "1ea17acfdb86b419": "Använd en parkopplingskod i stället",
-  "0f383e3376d7de0b": ["Kontrollerar åtkomst på ", ["target"], "…"],
-  "375a5129f8602c27": [["target"], " är avstängd i den här appen."],
-  "99cddd640ca89e9f": "Slå på den för att länka utan parkopplingskod.",
-  "36f90da0385c22bf": ["Ansluter till ", ["target"], "…"],
-  "a225a064cdcfc41a": [["target"], " har inte godkänt den här enheten än."],
-  "9a0dec0467a9d35e": ["Kunde inte ansluta till ", ["target"], "."],
-  "308d0f4d21435be5": [["target"], " är inte online i T2 Code."],
-  "8b02d3cdb4d6ac64": "Starta T2 Code där och återanslut sedan för att länka utan parkopplingskod.",
-  "c582e63ceef6b938": "Kontrollskript (valfritt)",
-  "88ce790ab2ad728f": "Körs före varje schemalagd körning. Agenten startar bara om skriptet avslutas med 0.",
-  "b751a2090c6d9411": "Körs före varje schemalagd körning. Agenten startar bara om skriptet avslutas med 0.",
-  "41c31c6ea26aba37": "Organisera",
-  "cdba86ce40c29852": "Lämna över"
+  "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid."
 }
