@@ -719,6 +719,7 @@ it.layer(layer)("migrate-dev-db", (it) => {
               { migration_id: 28, name: "PageSessions" },
               { migration_id: 29, name: "AgentRequests" },
               { migration_id: 30, name: "PageLinks" },
+              { migration_id: 31, name: "RowAgentRuns" },
             ],
           );
         }),
