@@ -7927,10 +7927,10 @@
   "ae2e6b2251728da0": "Cette page ou ce bloc n’existe plus.",
   "4e079d711b826b58": "Cette demande est trop longue ou invalide.",
   "8a86013386cd239a": "Ce serveur ne peut pas interroger les agents sur les pages.",
+  "e750e547631247ca": "Restaurez d’abord la page depuis la corbeille.",
   "cec6cba64ca283d1": "La page a changé. Examinez de nouveau les modifications.",
   "b5b0b45723acf1bf": "Trop de blocs à modifier en une seule fois. Utilisez plutôt l’historique des versions.",
   "e6dea568f4afd53f": "Cette modification n’est plus conservée dans l’historique des versions.",
-  "e750e547631247ca": "Restaurez d’abord la page depuis la corbeille.",
   "e4cc8ee7caa9bda7": "Impossible de modifier la page. Réessayez.",
   "8d2344a8b79aa342": "La page a changé. Rouvrez la version.",
   "f13b4d0bee94cf33": "Cette version modifie trop de blocs pour être restaurée en une seule fois.",
@@ -12958,6 +12958,7 @@
   "acfa86e109945993": "Poser seulement la question",
   "e3ab2e2511c53475": "Sending",
   "b49050ab2461b353": "Interroger l’agent",
+  "ae4ea6adee0a9045": "Valeur par défaut du projet",
   "2a3265cd92b4bb6d": ["Lié depuis ", ["count"], " pages"],
   "a7c35c829a9ade69": [
     [

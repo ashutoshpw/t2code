@@ -7868,10 +7868,10 @@
   "ae2e6b2251728da0": "Esta página ou bloco não existe mais.",
   "4e079d711b826b58": "Essa solicitação é longa demais ou inválida.",
   "8a86013386cd239a": "Este servidor não pode consultar agentes sobre páginas.",
+  "e750e547631247ca": "Restaure a página da lixeira primeiro.",
   "cec6cba64ca283d1": "A página mudou. Revise as alterações novamente.",
   "b5b0b45723acf1bf": "Há blocos demais para alterar de uma só vez. Use o histórico de versões.",
   "e6dea568f4afd53f": "Esta alteração não é mais mantida no histórico de versões.",
-  "e750e547631247ca": "Restaure a página da lixeira primeiro.",
   "e4cc8ee7caa9bda7": "Não foi possível alterar a página. Tente novamente.",
   "8d2344a8b79aa342": "A página mudou. Abra a versão novamente.",
   "f13b4d0bee94cf33": "Esta versão altera blocos demais para ser restaurada de uma só vez.",
@@ -12887,6 +12887,7 @@
   "acfa86e109945993": "Apenas perguntar",
   "e3ab2e2511c53475": "Sending",
   "b49050ab2461b353": "Perguntar ao agente",
+  "ae4ea6adee0a9045": "Padrão do projeto",
   "2a3265cd92b4bb6d": ["Vinculada de ", ["count"], " páginas"],
   "a7c35c829a9ade69": [
     [

@@ -8568,10 +8568,10 @@
   "ae2e6b2251728da0": "Ta strona lub blok już nie istnieje.",
   "4e079d711b826b58": "To polecenie jest zbyt długie lub nieprawidłowe.",
   "8a86013386cd239a": "Ten serwer nie może pytać agentów o strony.",
+  "e750e547631247ca": "Najpierw przywróć stronę z kosza.",
   "cec6cba64ca283d1": "Strona się zmieniła. Przejrzyj zmiany ponownie.",
   "b5b0b45723acf1bf": "Zbyt wiele bloków do zmiany naraz. Użyj zamiast tego historii wersji.",
   "e6dea568f4afd53f": "Ta zmiana nie jest już przechowywana w historii wersji.",
-  "e750e547631247ca": "Najpierw przywróć stronę z kosza.",
   "e4cc8ee7caa9bda7": "Nie udało się zmienić strony. Spróbuj ponownie.",
   "8d2344a8b79aa342": "Strona się zmieniła. Otwórz wersję ponownie.",
   "f13b4d0bee94cf33": "Ta wersja zmienia zbyt wiele bloków, aby przywrócić ją naraz.",
@@ -13898,6 +13898,7 @@
   "acfa86e109945993": "Tylko zapytaj",
   "e3ab2e2511c53475": "Sending",
   "b49050ab2461b353": "Zapytaj agenta",
+  "ae4ea6adee0a9045": "Domyślne dla projektu",
   "2a3265cd92b4bb6d": ["Strony linkujące: ", ["count"]],
   "a7c35c829a9ade69": [
     [

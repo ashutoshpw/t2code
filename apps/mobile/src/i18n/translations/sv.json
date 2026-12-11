@@ -7835,10 +7835,10 @@
   "ae2e6b2251728da0": "Den här sidan eller det här blocket finns inte längre.",
   "4e079d711b826b58": "Den begäran är för lång eller ogiltig.",
   "8a86013386cd239a": "Den här servern kan inte fråga agenter om sidor.",
+  "e750e547631247ca": "Återställ sidan från papperskorgen först.",
   "cec6cba64ca283d1": "Sidan har ändrats. Granska ändringarna igen.",
   "b5b0b45723acf1bf": "För många block att ändra på en gång. Använd versionshistoriken i stället.",
   "e6dea568f4afd53f": "Den här ändringen sparas inte längre i versionshistoriken.",
-  "e750e547631247ca": "Återställ sidan från papperskorgen först.",
   "e4cc8ee7caa9bda7": "Det gick inte att ändra sidan. Försök igen.",
   "8d2344a8b79aa342": "Sidan har ändrats. Öppna versionen igen.",
   "f13b4d0bee94cf33": "Den här versionen ändrar för många block för att återställas på en gång.",
@@ -12814,6 +12814,7 @@
   "acfa86e109945993": "Bara fråga",
   "e3ab2e2511c53475": "Sending",
   "b49050ab2461b353": "Fråga agenten",
+  "ae4ea6adee0a9045": "Projektets standard",
   "2a3265cd92b4bb6d": ["Länkad från ", ["count"], " sidor"],
   "a7c35c829a9ade69": [
     [

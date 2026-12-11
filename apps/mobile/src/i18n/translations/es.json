@@ -7880,10 +7880,10 @@
   "ae2e6b2251728da0": "Esta página o bloque ya no existe.",
   "4e079d711b826b58": "Esa solicitud es demasiado larga o no es válida.",
   "8a86013386cd239a": "Este servidor no puede consultar a los agentes sobre páginas.",
+  "e750e547631247ca": "Restaura primero la página desde la papelera.",
   "cec6cba64ca283d1": "La página ha cambiado. Revisa los cambios de nuevo.",
   "b5b0b45723acf1bf": "Hay demasiados bloques para cambiarlos de una vez. Usa el historial de versiones.",
   "e6dea568f4afd53f": "Este cambio ya no se conserva en el historial de versiones.",
-  "e750e547631247ca": "Restaura primero la página desde la papelera.",
   "e4cc8ee7caa9bda7": "No se pudo cambiar la página. Inténtalo de nuevo.",
   "8d2344a8b79aa342": "La página ha cambiado. Abre la versión de nuevo.",
   "f13b4d0bee94cf33": "Esta versión cambia demasiados bloques para restaurarla de una vez.",
@@ -12914,6 +12914,7 @@
   "acfa86e109945993": "Solo preguntar",
   "e3ab2e2511c53475": "Sending",
   "b49050ab2461b353": "Preguntar al agente",
+  "ae4ea6adee0a9045": "Predeterminado del proyecto",
   "2a3265cd92b4bb6d": ["Enlazada desde ", ["count"], " páginas"],
   "a7c35c829a9ade69": [
     [
