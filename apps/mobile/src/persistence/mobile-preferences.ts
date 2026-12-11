@@ -8,7 +8,12 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import { SavedViewIdentity } from "@t2code/client-runtime/saved-views";
 import { readSearchQueryHistory } from "@t2code/client-runtime/search-query-history";
-import { SpaceAskTargetMemory } from "@t2code/client-runtime/spaces";
+import {
+  SpaceAgentReviewState,
+  type SpaceAgentReviewMemory,
+  SpaceAskTargetMemory,
+  SpaceRowRunTargetMemory,
+} from "@t2code/client-runtime/spaces";
 import {
   PullRequestListControls,
   PullRequestSavedView,
@@ -58,7 +63,10 @@ export const IssueSavedView = Schema.Struct({
 export type IssueSavedView = typeof IssueSavedView.Type;
 const isIssueSavedView = Schema.is(IssueSavedView);
 const isSpaceAskTargetMemory = Schema.is(SpaceAskTargetMemory);
+const isSpaceRowRunTargetMemory = Schema.is(SpaceRowRunTargetMemory);
+const isSpaceAgentReviewState = Schema.is(SpaceAgentReviewState);
 const SPACES_SEEN_REVISIONS_MAX = 200;
+const SPACES_AGENT_REVIEWS_MAX = 200;
 const isHostPressureDismissal = Schema.is(HostPressureDismissal);
 
 const ThreadListFilters = Schema.Struct({
@@ -203,6 +211,10 @@ export interface Preferences {
   readonly spacesSeenRevisions?: Readonly<Record<string, number>>;
   /** The session each environment's Spaces asks went to last. */
   readonly spacesAskTargets?: SpaceAskTargetMemory;
+  /** What this device decided about each page's latest agent run, by page. */
+  readonly spacesAgentReviews?: SpaceAgentReviewMemory;
+  /** The session each environment's row runs went to last. */
+  readonly spacesRowRunTargets?: SpaceRowRunTargetMemory;
 }
 
 export class MobilePreferencesLoadError extends Schema.TaggedError<MobilePreferencesLoadError>()(
@@ -248,7 +260,7 @@ const isReadAloudSettings = Schema.is(ReadAloudSettings);
 const isToolCallVisibility = Schema.is(ToolCallVisibility);
 const isPullRequestMergeMethod = Schema.is(PullRequestMergeMethod);
 
-function sanitizePreferences(parsed: Preferences): Preferences {
+export function sanitizePreferences(parsed: Preferences): Preferences {
   const preferences: {
     readAloud?: ReadAloudSettings;
     navigationTabOrder?: readonly string[];
@@ -308,6 +320,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     issueSavedViews?: ReadonlyArray<IssueSavedView>;
     spacesSeenRevisions?: Readonly<Record<string, number>>;
     spacesAskTargets?: SpaceAskTargetMemory;
+    spacesAgentReviews?: SpaceAgentReviewMemory;
+    spacesRowRunTargets?: SpaceRowRunTargetMemory;
   } = {};
 
   if (isReadAloudSettings(parsed.readAloud)) preferences.readAloud = parsed.readAloud;
@@ -542,6 +556,16 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (isSpaceAskTargetMemory(parsed.spacesAskTargets)) {
     preferences.spacesAskTargets = parsed.spacesAskTargets;
+  }
+  if (isSpaceRowRunTargetMemory(parsed.spacesRowRunTargets)) {
+    preferences.spacesRowRunTargets = parsed.spacesRowRunTargets;
+  }
+  if (typeof parsed.spacesAgentReviews === "object" && parsed.spacesAgentReviews !== null) {
+    preferences.spacesAgentReviews = Object.fromEntries(
+      Object.entries(parsed.spacesAgentReviews)
+        .filter((entry) => isSpaceAgentReviewState(entry[1]))
+        .slice(-SPACES_AGENT_REVIEWS_MAX),
+    );
   }
   return preferences;
 }
