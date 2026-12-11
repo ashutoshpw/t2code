@@ -79,6 +79,7 @@ import {
   FolderGit2Icon,
   FolderIcon,
   FolderPlusIcon,
+  HistoryIcon,
   MessageSquareDashedIcon,
   LinkIcon,
   MessageSquareIcon,
@@ -299,6 +300,7 @@ import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
 import { openSpaceCommentsPanel } from "../spaces/comments/spaceCommentsPanelState";
 import { openSpacePageShareDialog } from "../spaces/spacePageShareDialogState";
 import { openSpaceAskAgent } from "../spaces/agent/askAgentState";
+import { openSpacePageHistory } from "../spaces/history/historyState";
 import { useSpacesFeatures } from "../spaces/pageActions";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
@@ -590,6 +592,8 @@ function OpenCommandPaletteDialog(props: {
   });
   const openPageAsksAgents =
     useSpacesFeatures(openSpacePage?.environmentId ?? null).agentAsk === true;
+  const openPageHasHistory =
+    useSpacesFeatures(openSpacePage?.environmentId ?? null).pageHistory === true;
   const desktopLocalBootstraps = useDesktopLocalBootstraps();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const settingsSearchItems = useCommandPaletteSettingsItems(deferredQuery.trim().length > 0);
@@ -2085,6 +2089,22 @@ function OpenCommandPaletteDialog(props: {
       icon: <BotIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         openSpaceAskAgent(openSpacePage);
+      },
+    });
+  if (
+    spacesSupported &&
+    openSpacePage !== null &&
+    openPageHasHistory &&
+    pathname.startsWith("/spaces/")
+  )
+    actionItems.push({
+      kind: "action",
+      value: "action:show-space-page-history",
+      title: gt`Show version history`,
+      searchTerms: ["version", "history", "restore", "revisions", "earlier", "spaces", "page"],
+      icon: <HistoryIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openSpacePageHistory(openSpacePage);
       },
     });
   if (spacesSupported)
