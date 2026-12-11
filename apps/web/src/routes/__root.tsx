@@ -22,6 +22,7 @@ import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components
 import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
 import { SpaceAskAgentDialogHost } from "../spaces/agent/SpaceAskAgentDialog";
 import { SpacePageHistoryHost } from "../spaces/history/SpacePageHistoryDialog";
+import { SpaceAgentReviewHost } from "../spaces/review/SpaceAgentReviewDialog";
 import { SpacePageShareDialogHost } from "../spaces/SpacePageShareDialog";
 import { SpaceCommentsPanelHost } from "../spaces/comments/SpaceCommentsPanel";
 import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
@@ -225,6 +226,7 @@ function RootRouteBranch() {
       <SpacePageShareDialogHost />
       <SpaceAskAgentDialogHost />
       <SpacePageHistoryHost />
+      <SpaceAgentReviewHost />
       <SpaceCommentsPanelHost />
       <ProjectCloneToastCoordinator />
       <ConnectDeviceApprovalCoordinator />
