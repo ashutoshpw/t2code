@@ -7827,11 +7827,11 @@
   "ae2e6b2251728da0": "Den här sidan eller det här blocket finns inte längre.",
   "4e079d711b826b58": "Den begäran är för lång eller ogiltig.",
   "8a86013386cd239a": "Den här servern kan inte fråga agenter om sidor.",
-  "8d2344a8b79aa342": "The page changed. Open the version again.",
-  "f13b4d0bee94cf33": "This version changes too many blocks to restore at once.",
-  "5e5dd86db81018e9": "This version is no longer kept.",
-  "e750e547631247ca": "Restore the page from Trash first.",
-  "7e5b1676143fc823": "Couldn't restore this version.",
+  "8d2344a8b79aa342": "Sidan har ändrats. Öppna versionen igen.",
+  "f13b4d0bee94cf33": "Den här versionen ändrar för många block för att återställas på en gång.",
+  "5e5dd86db81018e9": "Den här versionen sparas inte längre.",
+  "e750e547631247ca": "Återställ sidan från papperskorgen först.",
+  "7e5b1676143fc823": "Det gick inte att återställa den här versionen.",
   "52d048efb5f567be": "Sidan ändrades under exporten. Försök igen.",
   "f50a4b33ee56224c": [["saved"], " av ", ["total"], " block sparades innan sparandet stoppade."],
   "7bf300f5aa11bd88": "Den här servern kan inte lägga till i befintliga sidor.",
@@ -8201,8 +8201,8 @@
   "bea831d808c58a30": "Serveruppdateringen misslyckades:",
   "7d58eea9b7b3617b": "Kunde inte synkronisera miljöns data.",
   "9333b0820a073585": "Den här servern kan inte lägga till block på en sida.",
-  "29249c826bf7876d": "This server can't restore earlier versions.",
-  "53c958e6c3ac14b7": "This server can't preview bookmarks.",
+  "29249c826bf7876d": "Den här servern kan inte återställa tidigare versioner.",
+  "53c958e6c3ac14b7": "Den här servern kan inte förhandsgranska bokmärken.",
   "0b98a0ffafeee75e": "Den här servern stöder inte formulärlänkar.",
   "1f18ce565b54190e": [
     [
@@ -12761,28 +12761,29 @@
   "3272e546aa65ce7f": "Lägg till ett projekt för att starta en session.",
   "e3ab2e2511c53475": "Sending",
   "b49050ab2461b353": "Fråga agenten",
-  "2a3265cd92b4bb6d": ["Linked from ", ["count"], " pages"],
+  "2a3265cd92b4bb6d": ["Länkad från ", ["count"], " sidor"],
   "a7c35c829a9ade69": [
     [
       "count",
       "plural",
       {
-        "one": ["Linked from ", ["count"], " page"],
-        "other": ["Linked from ", ["count"], " pages"]
+        "one": ["Länkad från ", ["count"], " sida"],
+        "other": ["Länkad från ", ["count"], " sidor"]
       }
     ]
   ],
-  "f6cdc2e60a9a77b7": "Linked from",
+  "f6cdc2e60a9a77b7": "Länkad från",
   "9895d8cba044ed5c": [
     [
       "count",
       "plural",
       {
-        "other": [["count"], " mentions"]
+        "one": [["count"], " omnämnande"],
+        "other": [["count"], " omnämnanden"]
       }
     ]
   ],
-  "cc42f4fb89c939a3": "Showing the most recently edited pages.",
+  "cc42f4fb89c939a3": "Visar de senast redigerade sidorna.",
   "4351a7b19142bfc7": "Add paragraph",
   "585b367baa4825fb": "Add heading 1",
   "afb9345a7812f3ca": "Add heading 2",
@@ -12835,33 +12836,33 @@
   "3c825d221e4d2503": "PDF uses a temporary whole-file download, up to 25 MiB and 2,000 pages. Renewal retains the last reported page.",
   "ba8e1a12c04d8a8b": "Video uses the native player, up to 50 MiB. Explicit renewal retains seek position and play intent when the player reports them.",
   "c4aef37f9d470115": "This installed app could not open the media viewer. Close it or save/share the original; update the app if it remains unavailable.",
-  "b96899bfaaf151ed": "Loading this version…",
+  "b96899bfaaf151ed": "Läser in den här versionen…",
   "1a54993105e076b7": [
     ["changed"],
-    " changed, ",
+    " ändrade, ",
     ["added"],
-    " added, ",
+    " tillagda och ",
     ["removed"],
-    " removed since this version."
+    " borttagna sedan den här versionen."
   ],
-  "27baee7f6e7b4b69": "Only the first changes are shown.",
-  "3ae68c7825d72325": "In this version",
-  "0705262d80c6a0b9": "Nothing from this version has changed or been removed since.",
-  "8670885b9801c9c0": "Version history",
-  "2980c013e7bd5717": "Back to versions",
-  "a2b39cc330e30399": "Loading versions…",
-  "3db80de243abdebd": "No earlier versions are kept.",
-  "525fab0d679b81f4": "Older changes are no longer kept",
-  "a88a5f313dac798f": "Saved",
-  "2f277879a3a96334": ["Saved by ", ["who"]],
-  "32968d2eb392df92": "Current version",
+  "27baee7f6e7b4b69": "Bara de första ändringarna visas.",
+  "3ae68c7825d72325": "I den här versionen",
+  "0705262d80c6a0b9": "Inget från den här versionen har ändrats eller tagits bort sedan dess.",
+  "8670885b9801c9c0": "Versionshistorik",
+  "2980c013e7bd5717": "Tillbaka till versioner",
+  "a2b39cc330e30399": "Läser in versioner…",
+  "3db80de243abdebd": "Inga tidigare versioner sparas.",
+  "525fab0d679b81f4": "Äldre ändringar sparas inte längre",
+  "a88a5f313dac798f": "Sparad",
+  "2f277879a3a96334": ["Sparad av ", ["who"]],
+  "32968d2eb392df92": "Aktuell version",
   "430265ce94c894c3": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " block changed"],
-        "other": [["count"], " blocks changed"]
+        "one": [["count"], " block ändrat"],
+        "other": [["count"], " block ändrade"]
       }
     ]
   ],
@@ -13247,7 +13248,7 @@
   "10328280c2056c7c": "Det gick inte att skapa sidan.",
   "15b80a0b362df948": "Ny sida från mall",
   "8d835de810181e54": "Från mall",
-  "f1cc8aa4a640740d": "Headings you add appear here.",
+  "f1cc8aa4a640740d": "Rubriker du lägger till visas här.",
   "2d57431fcd618869": "The original synced block was deleted.",
   "51ba106966f01aea": "The original is unavailable (it may be in Trash).",
   "cdb991183d0b6df8": "Core block actions are unavailable",
