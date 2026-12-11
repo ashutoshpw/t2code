@@ -3849,11 +3849,16 @@
   "ae2e6b2251728da0": "Ta strona lub blok już nie istnieje.",
   "4e079d711b826b58": "To polecenie jest zbyt długie lub nieprawidłowe.",
   "8a86013386cd239a": "Ten serwer nie może pytać agentów o strony.",
+  "f772a744361d4582": "Serwer odmówił.",
+  "cec6cba64ca283d1": "Strona się zmieniła. Przejrzyj zmiany ponownie.",
+  "b5b0b45723acf1bf": "Zbyt wiele bloków do zmiany naraz. Użyj zamiast tego historii wersji.",
+  "e6dea568f4afd53f": "Ta zmiana nie jest już przechowywana w historii wersji.",
+  "e750e547631247ca": "Najpierw przywróć stronę z kosza.",
+  "e4cc8ee7caa9bda7": "Nie udało się zmienić strony. Spróbuj ponownie.",
   "cdb305d7c5065a39": "Wątek",
   "8d2344a8b79aa342": "Strona się zmieniła. Otwórz wersję ponownie.",
   "f13b4d0bee94cf33": "Ta wersja zmienia zbyt wiele bloków, aby przywrócić ją naraz.",
   "5e5dd86db81018e9": "Ta wersja nie jest już przechowywana.",
-  "e750e547631247ca": "Najpierw przywróć stronę z kosza.",
   "7e5b1676143fc823": "Nie udało się przywrócić tej wersji.",
   "52d048efb5f567be": "Strona zmieniła się podczas eksportowania. Spróbuj ponownie.",
   "f50a4b33ee56224c": [
@@ -3868,6 +3873,10 @@
   "318bdd0c95139fa4": "The library changed. Refresh to load its current location.",
   "0682e63464aa128b": "Page locations changed. Refresh the library.",
   "a980df9c1d8a205e": "This page window exceeds the navigation limit.",
+  "d9c62d38cb4a65c0": "Uruchom agenta",
+  "7fbefae3605985d7": "Ten przycisk uległ zmianie lub nie ma promptu. Sprawdź jego ustawienia.",
+  "a84afc7000ea6456": "Ten wiersz nie może uruchamiać agentów.",
+  "01b806e52fe62fc7": "Ten wiersz jest w koszu.",
   "034c03e91547cb1c": "Resolve or finish loading the document before changing page placement",
   "9221a6558bbea52b": "Wait for your changes to save, then try again.",
   "e55e3ad7af23a70b": "There's nothing to undo.",
@@ -4256,8 +4265,10 @@
   "7d58eea9b7b3617b": "Nie udało się zsynchronizować danych środowiska.",
   "9333b0820a073585": "Ten serwer nie może dodawać bloków do strony.",
   "29249c826bf7876d": "Ten serwer nie potrafi przywracać wcześniejszych wersji.",
+  "34c563368cada27a": "Ten serwer nie może przeglądać zmian agenta.",
   "53c958e6c3ac14b7": "Ten serwer nie potrafi tworzyć podglądów zakładek.",
   "0b98a0ffafeee75e": "Ten serwer nie obsługuje linków do formularzy.",
+  "94e2f36a2cc5d7fd": "Ten serwer nie może uruchamiać agentów dla wierszy.",
   "1f18ce565b54190e": [
     [
       "count",
@@ -7543,6 +7554,7 @@
   "af1142fc512a3009": "Show comments",
   "6d053ca8bc63e37c": "Zapytaj agenta o tę stronę",
   "437ef66584b252ac": "Pokaż historię wersji",
+  "1f9a365aa4bb0cf0": "Przejrzyj zmiany agenta",
   "ef1e46324a5c679b": "Open Spaces",
   "46c83c0a10e7b8c8": "Use T2 Code in another app (MCP)",
   "c4a57796810f295b": "Otwórz przepływy pracy",
@@ -10487,6 +10499,7 @@
   "4a35a3b3f375094e": "Cofnij zapisaną zmianę",
   "e79956141848dda6": "Ponów zapisaną zmianę",
   "bb02878e9aa509a3": "Historia wersji…",
+  "89d0fa092c379346": "Przejrzyj zmiany agenta…",
   "16b36a681ae79cea": "Open beside chat",
   "12a2dc9d4ad341c5": "Open as full page",
   "ec20cb62fbd915a6": "View trash",
@@ -25416,7 +25429,6 @@
   "eeb1387135b7fac1": "Przekroczono limit czasu oczekiwania na uwierzytelnioną sesję po bootstrapie.",
   "aee0d3fc14ca731a": "Podaj token parowania, aby kontynuować.",
   "819c3ca502415a0b": "Lokalne środowisko jest wyłączone.",
-  "200bc85b084fd9c4": ["Nowa sesja w ", ["project"]],
   "8fca727011aae9a4": ["Wysłano do: ", ["session"]],
   "475da7fe988f8b49": "Komentarz został zapisany, ale wysyłanie się nie powiodło",
   "1a07514ec58e293b": "Szybkie akcje",
@@ -25431,6 +25443,7 @@
   "fb5b143ae38e7ab9": "Zachowaj jako komentarz",
   "8951fc74cc2eb122": "Sesja",
   "8536c096408c9e01": "Zmień",
+  "200bc85b084fd9c4": ["Nowa sesja w ", ["project"]],
   "6a4be246f84d81e2": "Skopiowano jako Markdown",
   "3a0e83a6c0edde53": "Nie udało się skopiować jako Markdown",
   "8b8483b90dc163f4": "Nie udało się wyeksportować strony",
@@ -25539,6 +25552,65 @@
   "bbc669602d7aa409": "W tej wersji",
   "018497d919a1012d": "Dodane od tamtej pory",
   "040c4ff1f68297da": "Przywróć tę wersję",
+  "fb046b3c7d18cef0": ["Autor: ", ["name"], " · ", ["when"]],
+  "ffd5fcb1157d9a0a": "Na tej stronie nie ma zmian agenta do przejrzenia.",
+  "93cf8e327919eca0": "Wczytywanie zmian…",
+  "714f8915de98d652": "Te zmiany nie są już przechowywane w historii wersji.",
+  "05f0de3cacd55b15": "Wcześniejsze edycje z tego uruchomienia nie są już przechowywane.",
+  "efd96af737584741": "Zbyt wiele zmian do odrzucenia naraz. Użyj historii wersji.",
+  "43092066c15f3d4e": "Otwórz sesję",
+  "d2aa5a87eefd569c": "Zachowaj wszystko",
+  "a153730e91820e54": "Odrzuć wszystko",
+  "24ae61827491a90c": "Cofaj edycje agenta blok po bloku. Odrzucenie przywraca wcześniejszą treść jako Twoją edycję i możesz to cofnąć.",
+  "c5e13446e748dc4f": "Przed",
+  "2e17b58cd5d1a3c0": "Po",
+  "0303d1ad43acd791": "Blok bez tekstu",
+  "956adcc722552806": "Usunięte",
+  "39dcfa5e354ee8e8": "Przeniesiono na inną stronę",
+  "f19e9319e14f738a": "Zmieniono",
+  "6abef774960f35a2": "Zachowano",
+  "da048c35113aca82": "Odrzucono",
+  "bd59152553d01c62": "Edytowane od tamtej pory",
+  "56ceba3ad03c8ebd": "Ten blok zmienił się po edycji agenta",
+  "f81370897dcc6703": "Zachowaj",
+  "f510356291976f4f": "Cofnij",
+  "6a750979f0bc66b2": [
+    [
+      "skipped",
+      "plural",
+      {
+        "few": [
+          ["skipped"],
+          " bloki zostały zachowane, ponieważ zmieniły się później lub nie mogą wrócić"
+        ],
+        "many": [
+          ["skipped"],
+          " bloków zostało zachowanych, ponieważ zmieniły się później lub nie mogą wrócić"
+        ],
+        "one": [
+          ["skipped"],
+          " blok został zachowany, ponieważ zmienił się później lub nie może wrócić"
+        ],
+        "other": [
+          ["skipped"],
+          " bloku zostało zachowane, ponieważ zmieniły się później lub nie mogą wrócić"
+        ]
+      }
+    ]
+  ],
+  "86317ecced0fc3de": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Odrzucono ", ["count"], " zmiany"],
+        "many": ["Odrzucono ", ["count"], " zmian"],
+        "one": ["Odrzucono ", ["count"], " zmianę"],
+        "other": ["Odrzucono ", ["count"], " zmiany"]
+      }
+    ]
+  ],
+  "4213e6670244d2d8": "Cofnięto odrzucenie",
   "0e7d2e0eb5006a3f": "Couldn't copy the synced block",
   "e12bba59f43150ea": "Not copied to another page yet.",
   "a5c8f54c7bc4038e": "Synced to pages",
@@ -25776,6 +25848,14 @@
     },
     " rows."
   ],
+  "854a8a8053bd5a62": "Etykieta przycisku",
+  "3ec6cadf14399172": "Co agent ma zrobić z tym wierszem?",
+  "ad2274dd0f06815b": "Etykieta przycisku",
+  "3c6e7b02cb4c62de": "Prompt",
+  "9cd65aab3435cb2d": "Niedostępne w szablonach",
+  "fb935a217ff1ad91": "Najpierw dodaj prompt w ustawieniach tej właściwości.",
+  "460a2cd470f03be5": ["Uruchomiono: ", ["label"]],
+  "4e87e902dffe3485": "Uruchom",
   "c9a676bb7c7e367e": "Saving database...",
   "9b45d49ed6fcfaf7": "Databases need a newer T2 Code server.",
   "d03248b7537087ac": "The original database was deleted. Restore its page or undo the deletion to use this view.",
