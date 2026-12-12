@@ -2,11 +2,11 @@ import { assert, describe } from "@effect/vitest";
 
 import { createOxlintRuleHarness } from "../test/utils.ts";
 
-const rule = createOxlintRuleHarness("t3code/no-mock-soup-in-tests", {
+const rule = createOxlintRuleHarness("t2code/no-mock-soup-in-tests", {
   filename: "fixture.test.ts",
 });
 
-describe("t3code/no-mock-soup-in-tests", () => {
+describe("t2code/no-mock-soup-in-tests", () => {
   rule.valid(
     "allows zero-mock pure unit tests and Story tests",
     `
@@ -64,7 +64,7 @@ describe("t3code/no-mock-soup-in-tests", () => {
   );
 });
 
-const storyRule = createOxlintRuleHarness("t3code/no-mock-soup-in-tests", {
+const storyRule = createOxlintRuleHarness("t2code/no-mock-soup-in-tests", {
   filename: "apps/server/src/orchestration-v2/story/Helper.ts",
 });
 
@@ -80,7 +80,7 @@ storyRule.invalid(
   },
 );
 
-const productionRule = createOxlintRuleHarness("t3code/no-mock-soup-in-tests");
+const productionRule = createOxlintRuleHarness("t2code/no-mock-soup-in-tests");
 
 productionRule.valid(
   "ignores non-test files such as testkits",
@@ -91,12 +91,12 @@ productionRule.valid(
   `,
 );
 
-const legacyRule = createOxlintRuleHarness("t3code/no-mock-soup-in-tests", {
+const legacyRule = createOxlintRuleHarness("t2code/no-mock-soup-in-tests", {
   filename: "legacy.test.ts",
   ruleOptions: [{ maxOccurrences: 1 }],
 });
 
-describe("t3code/no-mock-soup-in-tests with maxOccurrences", () => {
+describe("t2code/no-mock-soup-in-tests with maxOccurrences", () => {
   legacyRule.valid(
     "allows occurrences up to the ceiling",
     `
