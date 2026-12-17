@@ -1060,7 +1060,7 @@ export function useThreadComposerState(input: {
       threadKey,
       draft,
       messageId,
-     () =>
+      () =>
         enqueueThreadOutboxMessage(
           {
             environmentId: selectedThreadShell.environmentId,

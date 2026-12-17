@@ -15,10 +15,7 @@ import {
   deriveProjectGroupLabel,
   type ProjectGroup,
 } from "@t2code/client-runtime/state/project-grouping";
-import {
-  type EnvironmentProject,
-  shellSnapshotSequence,
-} from "@t2code/client-runtime/state/shell";
+import { type EnvironmentProject, shellSnapshotSequence } from "@t2code/client-runtime/state/shell";
 import { useNavigation } from "@react-navigation/native";
 import { useRef, useState } from "react";
 import { Platform, Pressable, View } from "react-native";

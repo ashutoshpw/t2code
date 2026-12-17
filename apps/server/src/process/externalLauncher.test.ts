@@ -1336,18 +1336,18 @@ it.effect.skipIf(windowsHost)("does not open Zed with the OpenZFS zed daemon on 
     yield* fs.writeFileString(path.join(binDir, "zed"), "#!/bin/sh\nexit 1\n");
     yield* fs.chmod(path.join(binDir, "zed"), 0o755);
 
-      const resolved = yield* resolveEditorCommand(editor, {
-        HOME: home,
-        PATH: binDir,
-        WSL_DISTRO_NAME: "Ubuntu",
-      }).pipe(
-        Effect.provideService(HostProcess.Platform, "linux"),
-        Effect.provideService(Path.Path, withSystemBin(path, path.join(home, "system-bin"))),
-      );
+    const resolved = yield* resolveEditorCommand(editor, {
+      HOME: home,
+      PATH: binDir,
+      WSL_DISTRO_NAME: "Ubuntu",
+    }).pipe(
+      Effect.provideService(HostProcess.Platform, "linux"),
+      Effect.provideService(Path.Path, withSystemBin(path, path.join(home, "system-bin"))),
+    );
 
-      assert.isTrue(Option.isSome(resolved));
-      assert.isFalse(yield* fs.exists(runs), "editor discovery ran the Cursor launcher");
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+    assert.isTrue(Option.isSome(resolved));
+    assert.isFalse(yield* fs.exists(runs), "editor discovery ran the Cursor launcher");
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
 it.effect.skipIf(windowsHost)(

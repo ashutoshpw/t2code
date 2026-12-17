@@ -149,7 +149,6 @@ export function SettingsLabsRouteScreen() {
   );
 }
 
-
 function LegacySettingsSection() {
   const gt = useGT();
 

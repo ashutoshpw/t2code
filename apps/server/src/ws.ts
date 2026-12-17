@@ -1238,8 +1238,72 @@ const ServerWsRpcGroup = WsRpcGroup.omit(
   WS_METHODS.spacesRecentsRecord,
   WS_METHODS.spacesRecentsList,
 
+  WS_METHODS.spacesPagesGet,
+  WS_METHODS.spacesPagesRevisions,
+  WS_METHODS.spacesPagesBacklinks,
+  WS_METHODS.spacesPagesRevisionDiff,
+  WS_METHODS.spacesPagesRestoreRevision,
+  WS_METHODS.spacesPageSessionsList,
+  WS_METHODS.spacesPagesCreate,
+  WS_METHODS.spacesPagesUpdate,
+  WS_METHODS.spacesPagesDuplicate,
+  WS_METHODS.spacesTemplatesSet,
+  WS_METHODS.spacesTemplatesList,
+  WS_METHODS.spacesBlocksRead,
+  WS_METHODS.spacesBlocksApply,
+  WS_METHODS.spacesBlocksReadSubtree,
+  WS_METHODS.spacesBlocksUnsync,
+  WS_METHODS.spacesBlocksAppend,
+  WS_METHODS.spacesReceiptsGet,
+  WS_METHODS.spacesAssetsUploadCreate,
+  WS_METHODS.spacesAssetsUploadGet,
+  WS_METHODS.spacesAssetsUploadFinalize,
+  WS_METHODS.spacesAssetsGet,
+  WS_METHODS.spacesAssetsList,
+  WS_METHODS.spacesPagesCreateChild,
+  WS_METHODS.spacesPagesMove,
+  WS_METHODS.spacesStructureInspect,
+  WS_METHODS.spacesBlocksMove,
+  WS_METHODS.spacesReferencesResolve,
+  WS_METHODS.spacesPagesTrash,
+  WS_METHODS.spacesPagesRestore,
+  WS_METHODS.spacesPagesPermanentlyDelete,
+  WS_METHODS.spacesTrashList,
+  WS_METHODS.spacesContextCapture,
+  WS_METHODS.spacesDatabasesList,
+  WS_METHODS.spacesDatabasesGet,
+  WS_METHODS.spacesDatabasesQuery,
+  WS_METHODS.spacesDatabasesRowsGet,
+  WS_METHODS.spacesDatabasesRowsAgentRuns,
+  WS_METHODS.spacesDatabasesCreate,
+  WS_METHODS.spacesDatabasesUpdate,
+  WS_METHODS.spacesDatabasesDataSourcesCreate,
+  WS_METHODS.spacesDatabasesDataSourcesUpdate,
+  WS_METHODS.spacesDatabasesDataSourcesDelete,
+  WS_METHODS.spacesDatabasesSubscribeChanges,
+  WS_METHODS.spacesPagesSubscribeChanges,
+  WS_METHODS.spacesDatabasesSchemaUpdate,
+  WS_METHODS.spacesDatabasesViewsCreate,
+  WS_METHODS.spacesDatabasesViewsUpdate,
+  WS_METHODS.spacesDatabasesViewsDelete,
+  WS_METHODS.spacesDatabasesRowsCreate,
+  WS_METHODS.spacesDatabasesRowsUpdate,
+  WS_METHODS.spacesDatabasesRowsMove,
+  WS_METHODS.spacesCommentsList,
+  WS_METHODS.spacesCommentsCreate,
+  WS_METHODS.spacesCommentsReply,
+  WS_METHODS.spacesCommentsEdit,
+  WS_METHODS.spacesCommentsDelete,
+  WS_METHODS.spacesCommentsResolve,
+  WS_METHODS.spacesCommentsReopen,
+)
+  .merge(SpacesRpc.group)
+  .middleware(RpcInstrumentation.RpcInstrumentation);
+
 type ServerWsRpc = RpcGroup.Rpcs<typeof ServerWsRpcGroup>;
+type SpacesWsRpc = Extract<ServerWsRpc, { readonly _tag: `spaces.${string}` }>;
 const serverWsRpcs = Array.from(ServerWsRpcGroup.requests.values());
+const isSpacesWsRpc = (rpc: ServerWsRpc): rpc is SpacesWsRpc => rpc._tag.startsWith("spaces.");
 
 const pickServerWsRpcGroup = <const Tags extends ReadonlyArray<ServerWsRpc["_tag"]>>(
   tags: Tags,
@@ -1334,7 +1398,7 @@ type RemainingWsRpc = Exclude<ServerWsRpc, { readonly _tag: ExtractedWsRpcTag }>
 
 // RpcGroup.toLayer derives each handler's requirements by scanning every RPC in
 // the group, so its type cost grows with handlers × RPCs. Register remaining
-// handlers in two disjoint groups to stay below TypeScript's instantiation limit.
+// handlers in disjoint groups to stay below TypeScript's instantiation limit.
 const SPLIT_WS_RPC_PREFIXES = [
   "server",
   "pullRequests",
@@ -1343,19 +1407,25 @@ const SPLIT_WS_RPC_PREFIXES = [
   "provider",
   "orchestration",
 ] as const;
+// Handler requirements are derived across each group. Keep the Spaces methods
+// in their own group so the two upstream groups stay below TypeScript's limit.
+type NonSpacesWsRpc = Exclude<RemainingWsRpc, SpacesWsRpc>;
 type SplitWsRpc = Extract<
-  RemainingWsRpc,
+  NonSpacesWsRpc,
   { readonly _tag: `${(typeof SPLIT_WS_RPC_PREFIXES)[number]}.${string}` }
 >;
 const isRemainingWsRpc = (rpc: ServerWsRpc): rpc is RemainingWsRpc =>
   !EXTRACTED_WS_RPC_TAGS.has(rpc._tag);
-const isSplitWsRpc = (rpc: RemainingWsRpc): rpc is SplitWsRpc =>
+const isSplitWsRpc = (rpc: NonSpacesWsRpc): rpc is SplitWsRpc =>
   SPLIT_WS_RPC_PREFIXES.some((prefix) => rpc._tag.startsWith(`${prefix}.`));
-const isOtherWsRpc = (rpc: RemainingWsRpc): rpc is Exclude<RemainingWsRpc, SplitWsRpc> =>
+const isOtherWsRpc = (rpc: NonSpacesWsRpc): rpc is Exclude<NonSpacesWsRpc, SplitWsRpc> =>
   !isSplitWsRpc(rpc);
 const remainingWsRpcs = serverWsRpcs.filter(isRemainingWsRpc);
-const SplitWsRpcGroup = RpcGroup.make(...remainingWsRpcs.filter(isSplitWsRpc));
-const OtherWsRpcGroup = RpcGroup.make(...remainingWsRpcs.filter(isOtherWsRpc));
+const spacesWsRpcs = serverWsRpcs.filter(isSpacesWsRpc);
+const nonSpacesWsRpcs = remainingWsRpcs.filter((rpc): rpc is NonSpacesWsRpc => !isSpacesWsRpc(rpc));
+const SpacesWsRpcGroup = RpcGroup.make(...spacesWsRpcs);
+const SplitWsRpcGroup = RpcGroup.make(...nonSpacesWsRpcs.filter(isSplitWsRpc));
+const OtherWsRpcGroup = RpcGroup.make(...nonSpacesWsRpcs.filter(isOtherWsRpc));
 const RemainingWsRpcGroup = RpcGroup.make(...remainingWsRpcs);
 function toAuthAccessStreamEvent(
   change: Exclude<
@@ -3432,6 +3502,11 @@ const layerWsRpc = (
         const secretRequests = yield* SecretRequests.SecretRequests;
         const feedbackStore = yield* FeedbackStore.FeedbackStore;
         const guestShares = yield* GuestShareService.GuestShareService;
+        const pageShares = yield* SpacePageShareService.SpacePageShareService;
+        const formLinks = yield* SpaceFormLinkService.SpaceFormLinkService;
+        const commentDispatch = yield* CommentDispatchService.CommentDispatchService;
+        const spaceAgent = yield* SpaceAgentService.SpaceAgentService;
+        const spaceBookmarks = yield* SpaceBookmarkService.SpaceBookmarkService;
         const pullRequests = yield* PullRequestService.PullRequestService;
         const issues = yield* IssueService.IssueService;
         const threadIssues = yield* ThreadIssueService.ThreadIssueService;
@@ -3665,6 +3740,7 @@ const layerWsRpc = (
           return yield* mutateProjectWithClone(projectService, projectCloneTracker, mutation);
         });
 
+        const spacesHandlers = yield* SpacesRpc.handlers(currentSessionId);
         const handlers = RemainingWsRpcGroup.of({
           [WS_METHODS.issuesList]: (input) => issues.list(input),
           [WS_METHODS.issuesSummaries]: (input) => issues.summaries(input),
@@ -3681,6 +3757,7 @@ const layerWsRpc = (
           [WS_METHODS.issueTrackersList]: () => issueTrackers.list,
           [WS_METHODS.issueTrackersConnect]: (input) => issueTrackers.connect(input),
           [WS_METHODS.issueTrackersBindProject]: (input) => issueTrackers.bindProject(input),
+          ...spacesHandlers,
           [ORCHESTRATION_V2_WS_METHODS.stopWorkflow]: (input) =>
             threadManagement.stopWorkflow(input),
           [ORCHESTRATION_V2_WS_METHODS.forceStopThread]: (input) =>
@@ -4038,6 +4115,17 @@ const layerWsRpc = (
             Effect.annotateCurrentSpan({ "scheduled_task.id": input.id }).pipe(
               Effect.andThen(scheduledTasks.rotateWebhookToken(input)),
             ),
+          [WS_METHODS.spacesSharesCreate]: (input) => pageShares.create(input),
+          [WS_METHODS.spacesSharesStop]: (input) => pageShares.stop(input).pipe(Effect.as({})),
+          [WS_METHODS.spacesSharesGet]: (input) => pageShares.get(input),
+          [WS_METHODS.spacesSharesSetResponses]: (input) => pageShares.setResponses(input),
+          [WS_METHODS.spacesFormLinksCreate]: (input) => formLinks.create(input),
+          [WS_METHODS.spacesFormLinksStop]: (input) => formLinks.stop(input).pipe(Effect.as({})),
+          [WS_METHODS.spacesFormLinksGet]: (input) => formLinks.get(input),
+          [WS_METHODS.spacesCommentsDispatch]: (input) => commentDispatch.dispatch(input),
+          [WS_METHODS.spacesAgentAsk]: (input) => spaceAgent.ask(input),
+          [WS_METHODS.spacesAgentRunRow]: (input) => spaceAgent.runRow(input),
+          [WS_METHODS.spacesBookmarksPreview]: (input) => spaceBookmarks.preview(input),
           [WS_METHODS.guestShareCreate]: (input) =>
             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
               Effect.andThen(guestShares.create(input)),
@@ -5031,13 +5119,14 @@ const layerWsRpc = (
               }),
             ),
         });
+        const registeredSpacesHandlers: Pick<typeof handlers, SpacesWsRpc["_tag"]> = handlers;
         const splitHandlers: Pick<typeof handlers, SplitWsRpc["_tag"]> = handlers;
-        const otherHandlers: Pick<typeof handlers, Exclude<RemainingWsRpc, SplitWsRpc>["_tag"]> =
+        const otherHandlers: Pick<typeof handlers, Exclude<NonSpacesWsRpc, SplitWsRpc>["_tag"]> =
           handlers;
-        return Context.merge(
-          yield* SplitWsRpcGroup.toHandlers(splitHandlers),
-          yield* OtherWsRpcGroup.toHandlers(otherHandlers),
-        );
+        const spaces = yield* SpacesWsRpcGroup.toHandlers(registeredSpacesHandlers);
+        const split = yield* SplitWsRpcGroup.toHandlers(splitHandlers);
+        const other = yield* OtherWsRpcGroup.toHandlers(otherHandlers);
+        return Context.merge(Context.merge(spaces, split), other);
       }),
     ),
   );

@@ -164,7 +164,6 @@ export function HostedBrowserWebview(props: {
   // PreviewManager automatically mutes hidden server tabs without changing the user's mute setting.
   const audible =
     overlay?.hasWebContents && overlay.audible && !overlay.audioMuted && (!serverDriven || shown);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Thread pop-outs mirror root attributes but don't host the browser guests.
   useEffect(() => {
     if (!audible) return;
     setMediaAudible(runtimeTabId, true);

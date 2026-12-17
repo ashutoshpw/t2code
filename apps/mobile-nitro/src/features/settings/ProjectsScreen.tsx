@@ -11,10 +11,7 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t2code/client-runtime/state/runtime";
-import {
-  type EnvironmentProject,
-  shellSnapshotSequence,
-} from "@t2code/client-runtime/state/shell";
+import { type EnvironmentProject, shellSnapshotSequence } from "@t2code/client-runtime/state/shell";
 import { msg, plural, part } from "gt-i18n";
 import { useRef, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
