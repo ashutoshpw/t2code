@@ -1,8 +1,8 @@
-import { resolveThreadListRowStatus } from "@t3tools/client-runtime/state/thread-list";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { EnvironmentId } from "@t3tools/contracts";
+import { resolveThreadListRowStatus } from "@t2code/client-runtime/state/thread-list";
+import type { EnvironmentThreadShell } from "@t2code/client-runtime/state/models";
+import type { EnvironmentId } from "@t2code/contracts";
 
-/** Matches ios/T3Intents/T3IntentCatalog.swift. */
+/** Matches ios/T2Intents/T2IntentCatalog.swift. */
 export interface IntentCatalog {
   readonly updatedAt: string;
   readonly agents: {

@@ -14,6 +14,30 @@ import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import * as Electron from "electron";
 import { vi } from "vite-plus/test";
+
+vi.mock("electron", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("electron")>()),
+  systemPreferences: {
+    subscribeNotification: vi.fn(),
+    unsubscribeNotification: vi.fn(),
+  },
+  session: {
+    fromPartition: vi.fn(() => ({
+      getUserAgent: vi.fn(() => "Mozilla/5.0 Electron/41.5.0 t2code/1.2.3"),
+      setPermissionRequestHandler: vi.fn(),
+      setUserAgent: vi.fn(),
+    })),
+  },
+  screen: {
+    getAllDisplays: vi.fn(() => [
+      {
+        bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+      },
+    ]),
+    getDisplayMatching: vi.fn(() => ({ workAreaSize: { width: 1024, height: 1040 } })),
+  },
+}));
+
 import * as DesktopAssets from "../app/DesktopAssets.ts";
 import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -24,6 +48,7 @@ import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
 import * as ElectronMenu from "../electron/ElectronMenu.ts";
+import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
@@ -347,6 +372,7 @@ function layerTest(input: {
         layerDesktopServerExposure,
         DesktopState.layer,
         layerElectronApp,
+        Layer.mock(ElectronPowerMonitor.ElectronPowerMonitor)({ onSimpleEvent: () => Effect.void }),
         Layer.succeed(ElectronMenu.ElectronMenu, {
           pasteAndMatchStyle: Effect.void,
           setApplicationMenu: () => Effect.void,

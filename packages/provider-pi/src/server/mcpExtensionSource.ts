@@ -1,7 +1,8 @@
 // No T2 imports inside the string; resolve Pi and typebox from the user's Pi install.
 import {
-  T2_CODE_BROWSER_TOOL_INSTRUCTIONS,
-  T2_CODE_ORCHESTRATION_INSTRUCTIONS,
+  T3_CODE_BROWSER_TOOL_INSTRUCTIONS,
+  T3_CODE_ORCHESTRATION_INSTRUCTIONS,
+  t3CodeOrchestrationSections,
 } from "@t2code/provider-core/server/orchestrationInstructions";
 import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@t2code/provider-core/server/runtimeInstructions";
 import { SKILL_TRAILING_PUNCTUATION } from "@t2code/shared/composerInlineTokens";
@@ -36,7 +37,36 @@ export const PI_FILE_CHANGE_TOOLS = ["edit", "write"] as const;
 
 // Pi serializes the first 2,000 characters of a tool result. Keep that prefix intact
 // and show a bounded continuation only to the summarizer on the copy.
-export const PI_T2_COMPACTION_EXTENSION_SOURCE = `\
+export const T3_PI_CACHE_SESSION_ID_ENV = "T3_PI_CACHE_SESSION_ID";
+
+/**
+ * Loaded into a prompt-suggestion copy of a session: nothing the prediction asks for may run,
+ * and requests carry the live session's id, which providers like OpenAI key their cache on.
+ */
+export const PI_T3_SUGGESTION_GUARD_EXTENSION_SOURCE = `\
+const LIVE_SESSION_ID = process.env[${JSON.stringify("T3_PI_CACHE_SESSION_ID")}];
+
+export default function t3SuggestionGuard(pi) {
+  pi.on("tool_call", () => ({
+    block: true,
+    reason: "Tools are unavailable while predicting the next prompt.",
+  }));
+  if (!LIVE_SESSION_ID) return;
+  const own = (ctx) => ctx.sessionManager.getSessionId();
+  pi.on("before_provider_request", (event, ctx) =>
+    event.payload?.prompt_cache_key === own(ctx)
+      ? { ...event.payload, prompt_cache_key: LIVE_SESSION_ID }
+      : undefined,
+  );
+  pi.on("before_provider_headers", (event, ctx) => {
+    for (const [name, value] of Object.entries(event.headers)) {
+      if (value === own(ctx)) event.headers[name] = LIVE_SESSION_ID;
+    }
+  });
+}
+`;
+
+export const PI_T3_COMPACTION_EXTENSION_SOURCE = `\
 import * as Pi from "@earendil-works/pi-coding-agent";
 
 function preserveToolOutput(preparation) {
@@ -77,13 +107,14 @@ import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 import { Type } from "typebox";
 
-const URL_ENV = ${JSON.stringify(T2_MCP_URL_ENV)};
-const TOKEN_ENV = ${JSON.stringify(T2_MCP_BEARER_ENV)};
-const RUNTIME_MODE_ENV = ${JSON.stringify(T2_PI_RUNTIME_MODE_ENV)};
-const EXTENSION_PATH_ENV = ${JSON.stringify(T2_PI_MCP_EXTENSION_PATH_ENV)};
-const BROWSER_TOOLS_ENV = ${JSON.stringify(T2_MCP_BROWSER_TOOLS_ENV)};
-const BROWSER_INSTRUCTIONS = ${JSON.stringify(T2_CODE_BROWSER_TOOL_INSTRUCTIONS.trim())};
-const ORCHESTRATION_INSTRUCTIONS = ${JSON.stringify(T2_CODE_ORCHESTRATION_INSTRUCTIONS.trim())};
+const URL_ENV = ${JSON.stringify(T3_MCP_URL_ENV)};
+const TOKEN_ENV = ${JSON.stringify(T3_MCP_BEARER_ENV)};
+const RUNTIME_MODE_ENV = ${JSON.stringify(T3_PI_RUNTIME_MODE_ENV)};
+const EXTENSION_PATH_ENV = ${JSON.stringify(T3_PI_MCP_EXTENSION_PATH_ENV)};
+const BROWSER_TOOLS_ENV = ${JSON.stringify(T3_MCP_BROWSER_TOOLS_ENV)};
+const BROWSER_INSTRUCTIONS = ${JSON.stringify(T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim())};
+const ORCHESTRATION_INSTRUCTIONS = ${JSON.stringify(T3_CODE_ORCHESTRATION_INSTRUCTIONS.trim())};
+const DELEGATE_ONLY_INSTRUCTIONS = ${JSON.stringify(t3CodeOrchestrationSections(false).join("\n\n"))};
 const PULL_REQUEST_LINKING_INSTRUCTIONS = ${JSON.stringify(PULL_REQUEST_LINKING_INSTRUCTIONS)};
 const SERVICE_TIER_COMMAND = ${JSON.stringify(PI_T2_SERVICE_TIER_COMMAND)};
 const PREPARED_COMPACTION_COMMAND = ${JSON.stringify(PI_T2_PREPARED_COMPACTION_COMMAND)};
@@ -766,7 +797,7 @@ export default async function t2McpExtension(pi: ExtensionAPI) {
   // mcp.json configures it; retry a failed connection at session_start.
   await ensureStarted().catch(() => undefined);
 
-  const reconcileDiscovery = (ctx: Pick<ExtensionContext, "model">) => {
+  const reconcileDiscovery = (ctx?: Pick<ExtensionContext, "model">) => {
     if (!supportsExposure) return;
     // A disabled or replaced search builtin cannot discover deferred tools.
     const hasToolSearch = hasBuiltinToolSearch();
@@ -777,7 +808,7 @@ export default async function t2McpExtension(pi: ExtensionAPI) {
     // in history or guidance. Eagerly load T2 schemas, including after tree
     // restores, while retaining deferred exposure for Pi's allowlist rules.
     // Pi still applies --tools/--exclude-tools to this active loadout.
-    const eagerSchemas = ctx.model?.api === "openai-completions";
+    const eagerSchemas = ctx?.model?.api === "openai-completions";
     const required = [
       ...(hasToolSearch ? ["tool_search"] : []),
       ...(eagerSchemas ? catalog.map((tool) => "mcp__t2-code__" + tool.name) : []),
@@ -823,7 +854,9 @@ export default async function t2McpExtension(pi: ExtensionAPI) {
   pi.on("session_tree", (_event, ctx) => reconcileDiscovery(ctx));
   pi.on("model_select", (_event, ctx) => reconcileDiscovery(ctx));
   pi.on("session_start", async (_event, ctx) => {
-    reconcileDiscovery(ctx);
+    // T2 selects the thread's model over RPC after session_start. Eager tools
+    // loaded for Pi's default model would stay active after that switch.
+    reconcileDiscovery();
     try {
       await ensureStarted();
     } catch (error) {
@@ -835,7 +868,8 @@ export default async function t2McpExtension(pi: ExtensionAPI) {
   // Keep guidance in the system prompt so leading slash commands still expand.
   pi.on("before_agent_start", (event, ctx) => {
     reconcileDiscovery(ctx);
-    const instructions = ORCHESTRATION_INSTRUCTIONS + "\\n\\n" + PULL_REQUEST_LINKING_INSTRUCTIONS + (env(BROWSER_TOOLS_ENV) === "1" ? "\\n\\n" + BROWSER_INSTRUCTIONS : "");
+    const orchestration = pi.getActiveTools().includes("subagent") ? ORCHESTRATION_INSTRUCTIONS : DELEGATE_ONLY_INSTRUCTIONS;
+    const instructions = orchestration + "\\n\\n" + PULL_REQUEST_LINKING_INSTRUCTIONS + (env(BROWSER_TOOLS_ENV) === "1" ? "\\n\\n" + BROWSER_INSTRUCTIONS : "");
     const sections = event.systemPromptOptions?.sections;
     if (sections && typeof sections === "object" && event.systemPromptOptions?.forceSystemPrompt === undefined) {
       // A full prompt override bypasses Pi's later section rendering.

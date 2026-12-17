@@ -40,7 +40,7 @@ import {
   type VoiceGrant,
   writeVoiceGrant,
 } from "../features/voice/voiceGrantStorage.ts";
-import { translatableMessage } from "@t3tools/client-runtime/errors";
+import { translatableMessage } from "@t2code/client-runtime/errors";
 import { onAppStateChange } from "../platform/deviceSignals.ts";
 import { platformFetch } from "../platform/globals.ts";
 import { randomUUID } from "../platform/native.ts";

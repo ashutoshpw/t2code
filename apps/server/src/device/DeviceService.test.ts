@@ -1,7 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
-  DEFAULT_SERVER_SETTINGS,
-  DeviceError,
   DeviceId,
   DeviceOperationError,
   LOCAL_DEVICE_HOST_ID,
@@ -191,7 +189,9 @@ const fixture = Effect.fn("fixture")(function* (
     readonly onPlatformAvailability?: Effect.Effect<void>;
   } = {},
 ) {
-  const settings = yield* Ref.make(DEFAULT_SERVER_SETTINGS);
+  const settings = yield* ServerSettings.ServerSettingsService.pipe(
+    Effect.provide(ServerSettings.layerTest()),
+  );
   const starts: string[] = [];
   const agentStarts: string[] = [];
   const agentStops: string[] = [];
@@ -433,28 +433,7 @@ const fixture = Effect.fn("fixture")(function* (
   ).pipe(
     Effect.provide(NodeCrypto.layer),
     Effect.provideService(DeviceHost.DeviceHost, host),
-    Effect.provideService(
-      ServerSettings.ServerSettingsService,
-      ServerSettings.ServerSettingsService.of({
-        updateProviderInstance: () => Effect.die("Unexpected provider mutation"),
-        updateProjectMcpServer: () => Effect.die("Unexpected MCP server update"),
-        withSettingsSnapshot: (use) => Effect.flatMap(Ref.get(settings), use),
-        start: Effect.void,
-        ready: Effect.void,
-        getSettings: Ref.get(settings),
-        updateSettings: (patch) =>
-          Ref.updateAndGet(settings, (current) => ({
-            ...current,
-            enableDeviceSupport: patch.enableDeviceSupport ?? current.enableDeviceSupport,
-            enableAgentDeviceAccess:
-              patch.enableAgentDeviceAccess ?? current.enableAgentDeviceAccess,
-            deviceOnboardingCompleted:
-              patch.deviceOnboardingCompleted ?? current.deviceOnboardingCompleted,
-          })),
-        streamChanges: Stream.empty,
-        subscribeChanges: Effect.succeed(Stream.empty),
-      }),
-    ),
+    Effect.provideService(ServerSettings.ServerSettingsService, settings),
   );
   // The host ending a device on its own, as Expo does at a session's limits.
   const endDevice = () => {
@@ -483,130 +462,45 @@ const fixture = Effect.fn("fixture")(function* (
 });
 
 describe("device setup consent", () => {
-  it.effect("exposes daemon startup diagnostics through agent readiness and host status", () =>
+  it.effect("stops helpers started before the settings notification arrives", () =>
     Effect.gen(function* () {
-      const startupError = new DeviceHost.AgentDeviceStartError({
-        hostId: LOCAL_DEVICE_HOST_ID,
-        stateDir: "/test/device/agent-device",
-        exitCode: 1,
-        reason: "daemon_lock_not_directory",
-        cause: { stdout: "private startup diagnostics", code: 1 },
-      });
-      const { service, settings } = yield* fixture(Effect.void, undefined, false, startupError);
-      yield* Ref.update(settings, (current) => ({
-        ...current,
-        enableDeviceSupport: true,
-        enableAgentDeviceAccess: true,
-      }));
-      const error = yield* service.agentReadinessIfSupported().pipe(Effect.flip);
-      expect(error).toMatchObject({
-        _tag: "DeviceHostUnavailableError",
-        reason: startupError.message,
-        cause: startupError,
-      });
-      expect(error.message).toContain("daemon.lock is not a directory");
-      expect(error.message).not.toContain("private startup diagnostics");
-      expect((yield* service.state).hostStatuses[LOCAL_DEVICE_HOST_ID]).toEqual({
-        status: "failed",
-        detail: startupError.message,
-      });
+      const { service, settings, starts, agentStops } = yield* fixture();
+      yield* settings.updateSettings({ enableDeviceSupport: true });
+      yield* service.readiness();
+      yield* service.configure({ enabled: false });
+      expect(starts).toEqual(["start", "stop"]);
+
+      yield* service.configure({ enabled: true });
+      yield* settings.updateSettings({ enableAgentDeviceAccess: true });
+      expect(yield* service.agentReadinessIfSupported()).not.toBeNull();
+      yield* service.configure({ agentAccessEnabled: false });
+      expect(agentStops).toEqual(["stop"]);
     }),
   );
 
-  it.effect("names the missing npm in the host status when device support cannot install", () =>
+  it.effect("applies direct settings changes to the running service", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-device-no-npm-" });
-      const installError = yield* ensureDeviceHub(baseDir).pipe(
-        Effect.provideService(ProcessRunner.ProcessRunner, {
-          run: (input) =>
-            Effect.fail(
-              new ProcessRunner.ProcessSpawnError({
-                command: input.command,
-                argumentCount: input.args.length,
-                cause: PlatformError.systemError({
-                  _tag: "NotFound",
-                  module: "ChildProcess",
-                  method: "spawn",
-                  description: `spawn ${input.command} ENOENT`,
-                }),
-              }),
-            ),
-        }),
-        Effect.flip,
-      );
-      const { service, settings } = yield* fixture(
-        Effect.void,
-        undefined,
-        false,
-        new DeviceHost.DeviceHostError({
-          hostId: LOCAL_DEVICE_HOST_ID,
-          step: "installing device support",
-          cause: installError,
-        }),
-      );
-      yield* Ref.update(settings, (current) => ({ ...current, enableDeviceSupport: true }));
-      const detail = (yield* service.list).hostStatuses[LOCAL_DEVICE_HOST_ID]?.detail;
-      expect(detail).toMatch(/\bnpm\b/);
-      expect(detail).toMatch(/Node\.js/);
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+      const { service, settings, starts, agentStops } = yield* fixture();
+      yield* settings.updateSettings({
+        enableDeviceSupport: true,
+        enableAgentDeviceAccess: true,
+        deviceOnboardingCompleted: true,
+      });
+      const enabled = yield* service.list;
+      expect(enabled.agentAccessEnabled).toBe(true);
+      expect(enabled.onboardingCompleted).toBe(true);
+      yield* settings.updateSettings({ enableAgentDeviceAccess: false });
+      expect((yield* service.list).agentAccessEnabled).toBe(false);
+      expect(agentStops).toEqual(["stop"]);
+      yield* settings.updateSettings({ enableDeviceSupport: false });
+      expect(yield* service.list).toMatchObject({
+        hostStatus: "disabled",
+        devices: [],
+        sessions: [],
+      });
+      expect(starts.at(-1)).toBe("stop");
+    }),
   );
-
-  it.effect.each([
-    {
-      name: "a Windows host",
-      exitCode: 1,
-      stderr: "private diagnostics",
-      expected:
-        "Connected over SSH, but this host runs Windows, and SSH device hosts currently need macOS or Linux. To use this machine's devices, run T2 Code on it and connect to that environment.",
-    },
-    {
-      name: "a Windows host returning 9009",
-      exitCode: 9009,
-      stderr: "private diagnostics",
-      expected:
-        "Connected over SSH, but this host runs Windows, and SSH device hosts currently need macOS or Linux. To use this machine's devices, run T2 Code on it and connect to that environment.",
-    },
-    {
-      name: "missing Node on a Windows host with a POSIX shell",
-      exitCode: 1,
-      stderr: "private diagnostics\nNode is missing from the non-interactive SSH PATH",
-      expected:
-        "Connected over SSH, but Node is not on this host's PATH for non-interactive SSH commands.",
-    },
-  ])(
-    "reports SSH probe failure on $name through readiness and host status",
-    ({ exitCode, stderr, expected }) =>
-      Effect.gen(function* () {
-        const failure = new DeviceHost.DeviceHostError({
-          hostId: LOCAL_DEVICE_HOST_ID,
-          step: "probe",
-          cause: new SshDeviceHost.SshWindowsHostError({
-            cause: new SshCommandError({
-              command: ["ssh", "private arguments"],
-              exitCode,
-              stderr,
-              message: "private diagnostics",
-            }),
-          }),
-        });
-        const { service, settings } = yield* fixture(Effect.void, undefined, false, failure);
-        yield* Ref.update(settings, (current) => ({
-          ...current,
-          enableDeviceSupport: true,
-          enableAgentDeviceAccess: true,
-        }));
-        for (const readiness of [service.readiness(), service.agentReadinessIfSupported()]) {
-          const error = yield* readiness.pipe(Effect.flip);
-          expect(error).toMatchObject({ reason: expected, cause: failure });
-          expect((yield* service.state).hostStatuses[LOCAL_DEVICE_HOST_ID]).toEqual({
-            status: "failed",
-            detail: expected,
-          });
-        }
-      }),
-  );
-
   it.effect("listing and provider startup do not start helpers before consent", () =>
     Effect.gen(function* () {
       const { service, starts, requests } = yield* fixture();
@@ -625,7 +519,7 @@ describe("device setup consent", () => {
       Effect.gen(function* () {
         const { service, starts, settings } = yield* fixture();
         const state = yield* service.configure({ enabled: true });
-        expect((yield* Ref.get(settings)).enableDeviceSupport).toBe(true);
+        expect((yield* settings.getSettings).enableDeviceSupport).toBe(true);
         expect(state.devices.map((device) => [device.id, device.booted])).toEqual([
           ["Pixel_API_35", false],
         ]);
@@ -633,7 +527,7 @@ describe("device setup consent", () => {
         const disabled = yield* service.configure({ enabled: false });
         expect(disabled.hostStatus).toBe("disabled");
         expect(disabled.devices).toEqual([]);
-        expect((yield* Ref.get(settings)).enableDeviceSupport).toBe(false);
+        expect((yield* settings.getSettings).enableDeviceSupport).toBe(false);
         expect(yield* service.readinessIfSupported()).toBeNull();
         expect(starts).toEqual(["start", "stop"]);
       }),
@@ -779,13 +673,13 @@ describe("device setup consent", () => {
 
       yield* service.configure({ agentAccessEnabled: true });
       expect(agentStarts).toEqual(["start"]);
-      expect((yield* Ref.get(settings)).enableAgentDeviceAccess).toBe(true);
+      expect((yield* settings.getSettings).enableAgentDeviceAccess).toBe(true);
       expect((yield* service.state).agentAccessEnabled).toBe(true);
 
       yield* service.configure({ agentAccessEnabled: false, onboardingCompleted: true });
       expect(agentStops).toEqual(["stop"]);
       expect((yield* service.state).onboardingCompleted).toBe(true);
-      expect((yield* Ref.get(settings)).deviceOnboardingCompleted).toBe(true);
+      expect((yield* settings.getSettings).deviceOnboardingCompleted).toBe(true);
     }),
   );
 });
@@ -976,7 +870,7 @@ describe("device discovery after server restart", () => {
   it.effect("captures an explicit device before any client lists devices", () =>
     Effect.gen(function* () {
       const { service, settings, requests } = yield* fixture();
-      yield* Ref.update(settings, (current) => ({ ...current, enableDeviceSupport: true }));
+      yield* settings.updateSettings({ enableDeviceSupport: true });
       expect((yield* service.state).devices).toEqual([]);
       const capture = yield* service.screenshot({ deviceId: DeviceId.make("Pixel_API_35") });
       expect(capture.device.id).toBe("Pixel_API_35");

@@ -421,7 +421,7 @@ private class SwipeActionsHostView(context: Context) : NitroViewGroup(context) {
   private fun handleActionTap(action: SwipeAction) {
     performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
     if (action.menu.isNotEmpty()) {
-      T3Menu.show(this, contextMenuSections(action.menu.toList()), title = action.menuTitle, gravity = Gravity.END) { id ->
+      T2Menu.show(this, contextMenuSections(action.menu.toList()), title = action.menuTitle, gravity = Gravity.END) { id ->
         closeAnimated()
         onAction?.callAndForget(id)
       }

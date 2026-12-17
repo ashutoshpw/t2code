@@ -102,8 +102,8 @@ import demoDmgUrl from "../../../test/fixtures/disk-images/demo.dmg?url";
 import type { TextPreviewResult } from "./largeTextProtocol";
 import type { ReactElement } from "react";
 import type { OfficeWorkerRequest, OfficeWorkerResult } from "./officePreviewProtocol";
-import { previewErrorText } from "./previewFailureMessages";
-import { PreviewPositionKey } from "./previewPosition";
+import { ToastProvider } from "~/components/ui/toast";
+import { shouldTypeToFocusComposer } from "~/components/chat/composerFocusRedirect";
 
 // Real worker imports and WASM initialization can exceed waitFor's default second
 // when the full browser project runs concurrently on CI.
@@ -307,210 +307,31 @@ describe("bounded binary previews", () => {
     }
   });
 
-  it("keeps the archive listing after a dismissed member fails to open", async () => {
-    const size = ARCHIVE_ENTRY_MAX_BYTES + 512;
-    const header = new Uint8Array(512);
-    const encode = (value: string) => new TextEncoder().encode(value);
-    header.set(encode("large.txt"));
-    header.set(encode(size.toString(8).padStart(11, "0") + "\0"), 124);
-    header.fill(32, 148, 156);
-    header.set(encode("0"), 156);
-    const checksum = header.reduce((sum, byte) => sum + byte, 0);
-    header.set(encode(checksum.toString(8).padStart(6, "0") + "\0 "), 148);
-    const src = URL.createObjectURL(new Blob([header, new Uint8Array(size + 1024)]));
+  it("lays out right-to-left archive entry names right to left", async () => {
+    const src = URL.createObjectURL(
+      await new JSZip()
+        .file("דוח שנתי מפורט לשנה הקודמת.txt", "שלום")
+        .file("readme.txt", "hello")
+        .generateAsync({ type: "blob" }),
+    );
     try {
-      await using screen = await render(<BinaryViewer src={src} name="large.tar" kind="archive" />);
-      const member = screen.getByRole("button", { name: "large.txt" });
-      await expect.element(member).toBeVisible();
-      const postMessage = Worker.prototype.postMessage;
-      let openMember: (() => Promise<BinaryWorkerResult>) | undefined;
-      using _hold = vi.spyOn(Worker.prototype, "postMessage").mockImplementation(function (
-        this: Worker,
-        message: { type: string },
-        options?: Transferable[] | StructuredSerializeOptions,
-      ) {
-        if (message.type !== "entry") {
-          Reflect.apply(postMessage, this, [message, options]);
-          return;
-        }
-        openMember = () =>
-          new Promise((resolve) => {
-            this.addEventListener("message", (event) => resolve(event.data), { once: true });
-            Reflect.apply(postMessage, this, [message, options]);
-          });
-      });
-
-      await member.click();
-      await screen.getByRole("button", { name: "Back to archive" }).click();
-      if (!openMember) throw new Error("Missing archive member request");
-      expect(await act(openMember)).toMatchObject({ code: "archive-entry-too-large" });
-      expect(screen.getByRole("alert").query()?.textContent ?? "").not.toContain(
-        "Entry previews are limited to 10 MB.",
-      );
-      expect(screen.getByRole("table", { name: "Archive entries" }).query()).not.toBeNull();
-      const back = screen.getByRole("button", { name: "Back to archive" });
-      await member.click();
-      await act(async () => {
-        await openMember?.();
-        back.element().dispatchEvent(new MouseEvent("click", { bubbles: true }));
-      });
-      await member.click();
-      await act(openMember);
-      await expect
-        .element(screen.getByRole("alert"))
-        .toHaveTextContent("Entry previews are limited to 10 MB.");
-    } finally {
-      URL.revokeObjectURL(src);
-    }
-  });
-
-  it("keeps keyboard focus inside an archive preview when opening a folder", async () => {
-    const bytes = await new JSZip()
-      .file("docs/notes.txt", "hello")
-      .generateAsync({ type: "arraybuffer" });
-    const src = URL.createObjectURL(new Blob([bytes]));
-    try {
-      await using screen = await render(<BinaryViewer src={src} name="focus.zip" kind="archive" />);
-      const docs = screen.getByRole("button", { name: "docs" });
-      await expect.element(docs).toBeVisible();
-      (docs.element() as HTMLElement).focus();
-      await userEvent.keyboard("{Enter}");
-      await expect.element(screen.getByRole("button", { name: "Parent folder" })).toHaveFocus();
-    } finally {
-      URL.revokeObjectURL(src);
-    }
-  });
-
-  it("lists the payload of a gzip file named ..gz", async () => {
-    const gzip = new Blob(["sample\n"]).stream().pipeThrough(new CompressionStream("gzip"));
-    const src = URL.createObjectURL(await new Response(gzip).blob());
-    try {
-      await using screen = await render(<BinaryViewer src={src} name="..gz" kind="archive" />);
-      const buttons = () => [
-        ...screen.container.querySelectorAll<HTMLButtonElement>("tbody button"),
+      await using screen = await render(<BinaryViewer src={src} name="docs.zip" kind="archive" />);
+      const names = () => [
+        ...screen.container.querySelectorAll<HTMLSpanElement>("tbody button > span"),
       ];
-      await vi.waitFor(() => expect(buttons().map((b) => b.textContent)).toEqual(["."]), 10_000);
-      await act(() => buttons()[0]!.click());
-      await vi.waitFor(
-        () => expect(screen.container.querySelector("pre")?.textContent).toContain("sample"),
-        10_000,
+      await vi.waitFor(() => expect(names()).toHaveLength(2), 10_000);
+      const hebrew = names().find((name) => name.textContent?.startsWith("דוח"))!;
+      expect(hebrew.getAttribute("dir")).toBe("rtl");
+      await act(() => hebrew.closest("button")!.click());
+      await vi.waitFor(() =>
+        expect(screen.container.querySelector("pre")?.textContent).toBe("שלום"),
       );
+      const heading = [...screen.container.querySelectorAll("span")].find(
+        (span) => span.textContent === "דוח שנתי מפורט לשנה הקודמת.txt",
+      );
+      expect(heading?.getAttribute("dir")).toBe("rtl");
     } finally {
       URL.revokeObjectURL(src);
-    }
-  });
-
-  it("shows 0 bytes for empty archive entries and folders", async () => {
-    const zip = new JSZip();
-    zip.file("empty.txt", "");
-    zip.folder("empty-dir");
-    zip.file("pkg/__init__.py", "");
-    zip.file("readme.txt", "hello");
-    const bytes = await zip.generateAsync({ type: "arraybuffer" });
-    const src = URL.createObjectURL(new Blob([bytes]));
-    try {
-      await using screen = await render(<BinaryViewer src={src} name="sizes.zip" kind="archive" />);
-      const rows = () =>
-        [...screen.container.querySelectorAll("tbody tr")].map((row) =>
-          [...row.querySelectorAll("td")].slice(0, 2).map((cell) => cell.textContent?.trim()),
-        );
-      await vi.waitFor(() => {
-        expect(rows()).toEqual([
-          ["empty-dir", "0 bytes"],
-          ["pkg", "0 bytes"],
-          ["empty.txt", "0 bytes"],
-          ["readme.txt", "1 KB"],
-        ]);
-      }, 10_000);
-    } finally {
-      URL.revokeObjectURL(src);
-    }
-  });
-
-  it("dates an archive folder by its own ZIP record when its children come first", async () => {
-    const zip = new JSZip();
-    const fileDate = new Date("2022-01-02T00:00:00Z");
-    zip.file("docs/readme.txt", "a".repeat(1024), { createFolders: false, date: fileDate });
-    zip.file("docs/sub/nested.txt", "b".repeat(1024), { createFolders: false, date: fileDate });
-    zip.file("docs/", null, { dir: true, date: new Date("2024-10-19T00:00:00Z") });
-    zip.file("docs/sub/", null, { dir: true, date: new Date("2023-07-08T00:00:00Z") });
-    zip.file("docs/later.txt", "c".repeat(1024), {
-      createFolders: false,
-      date: new Date("2025-05-06T00:00:00Z"),
-    });
-    const src = URL.createObjectURL(new Blob([await zip.generateAsync({ type: "arraybuffer" })]));
-    try {
-      await using screen = await render(<BinaryViewer src={src} name="dates.zip" kind="archive" />);
-      await vi.waitFor(() => {
-        expect(
-          [...screen.container.querySelectorAll("tbody td")].map((cell) =>
-            cell.textContent?.trim(),
-          ),
-        ).toEqual(["docs", "3 KB", formatArchiveModifiedDate("2024-10-19T00:00:00.000")]);
-      }, 10_000);
-    } finally {
-      URL.revokeObjectURL(src);
-    }
-  });
-
-  it("uses a PAX size override for the following TAR payload and bounds it", async () => {
-    const archive = (size: string) => {
-      const header = (name: string, size: number, type: string) => {
-        const bytes = new Uint8Array(512);
-        const write = (offset: number, value: string) =>
-          bytes.set(new TextEncoder().encode(value), offset);
-        write(0, name);
-        write(124, size.toString(8).padStart(11, "0") + "\0");
-        bytes.fill(32, 148, 156);
-        write(156, type);
-        write(
-          148,
-          bytes
-            .reduce((sum, byte) => sum + byte, 0)
-            .toString(8)
-            .padStart(6, "0") + "\0 ",
-        );
-        return bytes;
-      };
-      const payload = ` size=${size}\n`;
-      let record = `${payload.length + 1}${payload}`;
-      while (record.length !== Number.parseInt(record, 10)) record = `${record.length}${payload}`;
-      const bytes = new Uint8Array(3072);
-      bytes.set(header("PaxHeader", record.length, "x"));
-      bytes.set(new TextEncoder().encode(record), 512);
-      bytes.set(header("hello.txt", 0, "0"), 1024);
-      bytes.set(new TextEncoder().encode("hello"), 1536);
-      return bytes;
-    };
-    for (const size of ["5", "999999999999999999999"]) {
-      const src = URL.createObjectURL(new Blob([archive(size)]));
-      try {
-        await using screen = await render(<BinaryViewer src={src} name="pax.tar" kind="archive" />);
-        if (size === "5") {
-          await vi.waitFor(
-            () =>
-              expect(screen.container.querySelector("tbody button")?.textContent).toBe("hello.txt"),
-            10_000,
-          );
-          await act(() =>
-            screen.container.querySelector<HTMLButtonElement>("tbody button")!.click(),
-          );
-          await vi.waitFor(
-            () => expect(screen.container.querySelector("pre")?.textContent).toBe("hello"),
-            10_000,
-          );
-        } else {
-          await vi.waitFor(
-            () =>
-              expect(screen.container.querySelector('[role="alert"]')?.textContent).toContain(
-                "too large or damaged",
-              ),
-            10_000,
-          );
-        }
-      } finally {
-        URL.revokeObjectURL(src);
-      }
     }
   });
 
@@ -2070,6 +1891,24 @@ describe("document output sanitization", () => {
   });
 });
 
+it("numbers a decimal ODT list in decimal inside a Roman-numbered item", async () => {
+  await using screen = await render(
+    <DocumentPages
+      html={`<ol type="i"><li data-odf-prefix="(" data-odf-suffix=")" data-odf-format="i"><p>Outer</p><ol><li data-odf-prefix="" data-odf-suffix=")" data-odf-format="1"><p>Inner</p></li></ol></li></ol>`}
+      name="Lists"
+      output
+    />,
+  );
+  const frame = screen.container.querySelector("iframe")!;
+  const item = (format: string) =>
+    frame.contentDocument?.querySelector(`li[data-odf-format="${format}"]`);
+  await vi.waitFor(() => expect(item("1")).toBeTruthy());
+  const counter = (format: string) =>
+    frame.contentWindow!.getComputedStyle(item(format)!).getPropertyValue("--odf-counter");
+  expect(counter("i")).toBe("lower-roman");
+  expect(counter("1")).toBe("decimal");
+});
+
 it("grows a wide output by the horizontal scrollbar its frame paints", async () => {
   const cells = "<td>wide column</td>".repeat(60);
   await using screen = await render(
@@ -2236,6 +2075,21 @@ it.each(["draft", "thread"] as const)(
     expect(screen.container.textContent).not.toContain("This file is empty.");
   },
 );
+
+it("lays a long right-to-left attachment name out right to left in the header", async () => {
+  const name = "تقرير المبيعات للربع الأول من السنة المالية الحالية مع ملاحظات الفريق.txt";
+  const file = new Blob(["hello\n"], { type: "text/plain" });
+  await using screen = await render(
+    <div style={{ display: "flex", width: 360 }}>
+      <AttachmentFilePreview name={name} mimeType="text/plain" sizeBytes={file.size} file={file} />
+    </div>,
+  );
+  const title = screen.container.querySelector<HTMLElement>('[aria-current="page"]')!;
+  expect(title.textContent).toBe(name);
+  // The name is cut, so its direction decides which end stays visible.
+  expect(title.scrollWidth).toBeGreaterThan(title.clientWidth);
+  expect(getComputedStyle(title).direction).toBe("rtl");
+});
 
 it("refreshes authorization and retries a failed streamed attachment", async () => {
   const bad = URL.createObjectURL(new Blob(["invalid\0text"]));
@@ -2482,6 +2336,91 @@ it("toggles a Mermaid attachment between diagram and source through the lazy pre
     expect(screen.container.querySelector("[data-markdown-mermaid] svg path")).not.toBeNull(),
   );
   expect(screen.container.querySelector('[role="alert"]')).toBeNull();
+});
+
+it("finds text in a rendered Markdown attachment while focus is on the panel header", async () => {
+  const file = new Blob(
+    ["# Notes\n\nThe **quarter**master signs.\n\nA second quartermaster waits.\n"],
+    { type: "text/markdown" },
+  );
+  await using screen = await render(
+    <div data-preview-panel-mode="inline">
+      <AttachmentFilePreview
+        name="notes.md"
+        mimeType={file.type}
+        sizeBytes={file.size}
+        file={file}
+      />
+    </div>,
+  );
+  await expect.element(screen.getByText("A second quartermaster waits.")).toBeVisible();
+  // Where focus is after "Show rendered markdown": on the header, outside the rendered text.
+  (screen.getByRole("button", { name: "Show markdown source" }).element() as HTMLElement).focus();
+  await userEvent.keyboard("{ControlOrMeta>}f{/ControlOrMeta}");
+  const find = screen.getByRole("searchbox", { name: "Find in file" });
+  await expect.element(find).toHaveFocus();
+  // The first match starts in bold text and ends outside it.
+  await userEvent.keyboard("quartermaster");
+  await expect.element(screen.getByRole("status")).toHaveTextContent("1/2");
+  await userEvent.keyboard("{Enter}");
+  await expect.element(screen.getByRole("status")).toHaveTextContent("2/2");
+  // The match styles in index.css apply only under this marker.
+  const marked = () => document.querySelector("[data-file-find-highlights]");
+  expect(marked()?.textContent).toContain("A second quartermaster waits.");
+  // Finding again from a step button must not make that soon-unmounted button the return target.
+  await userEvent.click(screen.getByRole("button", { name: "Next match" }));
+  await userEvent.keyboard("{ControlOrMeta>}f{/ControlOrMeta}");
+  await expect.element(find).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(find).not.toBeInTheDocument();
+  expect(marked()).toBeNull();
+  await expect.element(screen.getByRole("button", { name: "Show markdown source" })).toHaveFocus();
+});
+
+it("pages a rendered Markdown attachment with Space and Shift+Space instead of typing into the composer", async () => {
+  const file = new Blob(
+    [Array.from({ length: 40 }, (_, i) => `## Section ${i + 1}\n\nText.\n`).join("\n")],
+    { type: "text/markdown" },
+  );
+  const typed: string[] = [];
+  const redirect = (event: KeyboardEvent) => {
+    if (!shouldTypeToFocusComposer(event)) return;
+    event.preventDefault();
+    typed.push(event.key);
+  };
+  await using screen = await render(
+    <div data-preview-panel-mode="inline" className="flex h-[400px]">
+      <AttachmentFilePreview
+        name="long.md"
+        mimeType={file.type}
+        sizeBytes={file.size}
+        file={file}
+      />
+    </div>,
+  );
+  window.addEventListener("keydown", redirect, true);
+  using _redirect = {
+    [Symbol.dispose]: () => window.removeEventListener("keydown", redirect, true),
+  };
+  await expect.element(screen.getByText("Section 1", { exact: true })).toBeVisible();
+  const scroller = screen.container
+    .querySelector<HTMLElement>("[data-markdown-find-row]")!
+    .closest<HTMLElement>('[data-slot="scroll-area-viewport"]')!;
+  await userEvent.click(screen.getByText("Section 1", { exact: true }));
+  // Space pages with a smooth scroll; a key pressed mid-animation stops short of the edge.
+  const settled = new Promise((resolve) =>
+    scroller.addEventListener("scrollend", resolve, { once: true }),
+  );
+  await userEvent.keyboard(" ");
+  expect(typed).toEqual([]);
+  await settled;
+  const paged = scroller.scrollTop;
+  expect(paged).toBeGreaterThan(0);
+  await userEvent.keyboard("{Shift>} {/Shift}");
+  await vi.waitFor(() => expect(scroller.scrollTop).toBeLessThan(paged));
+  // Only the paging keys stay with the preview; other text still goes to the composer.
+  await userEvent.keyboard("a");
+  expect(typed).toEqual(["a"]);
 });
 
 it("keeps a workspace PDF open across URL renewals and reloads it when the file changes", async () => {

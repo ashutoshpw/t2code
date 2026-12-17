@@ -1,5 +1,5 @@
-import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { EnvironmentId, ProjectId, ScheduledTaskId, ThreadId } from "@t3tools/contracts";
+import { runAtomCommand, squashAtomCommandFailure } from "@t2code/client-runtime/state/runtime";
+import { EnvironmentId, ProjectId, ScheduledTaskId, ThreadId } from "@t2code/contracts";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
@@ -7,7 +7,7 @@ import { Platform } from "nitro-ui-core";
 
 import { m } from "../../i18n/messages.ts";
 import { openAppLink } from "../../navigation/rootNavigation.ts";
-import { randomUUID, t3Platform } from "../../platform/native.ts";
+import { randomUUID, t2Platform } from "../../platform/native.ts";
 import { environmentPresentations } from "../../state/environments.ts";
 import { startNewChat } from "../../state/newChat.ts";
 import { readThreadCanSteer } from "../../state/threadRun.ts";
@@ -112,7 +112,7 @@ const threadTitle = (ref: ThreadRef) =>
 // after Siri or Shortcuts reported failure, and a retry would run it twice.
 const expiredReply = (): Reply => ({
   ok: false,
-  message: m(msg("That took too long, so T3 Code didn't do it. Try again.")),
+  message: m(msg("That took too long, so T2 Code didn't do it. Try again.")),
 });
 
 async function perform(request: IntentRequest, expiresAt: number | undefined): Promise<Reply> {
@@ -168,7 +168,7 @@ async function perform(request: IntentRequest, expiresAt: number | undefined): P
       if (refs === null) {
         return {
           ok: false,
-          message: m(msg("T3 Code couldn't read the project's branches. Try again.")),
+          message: m(msg("T2 Code couldn't read the project's branches. Try again.")),
         };
       }
       if (expired()) return expiredReply();
@@ -220,13 +220,13 @@ async function perform(request: IntentRequest, expiresAt: number | undefined): P
  * iOS intent pickers' catalog.
  */
 export function installAppIntents(): () => void {
-  const platform = t3Platform();
+  const platform = t2Platform();
   platform.setIntentListener((envelopeJson) => {
     const envelope = decodeEnvelope(envelopeJson);
     if (envelope._tag === "None") return;
     const { id, expiresAt, request } = envelope.value;
     void perform(request, expiresAt)
-      .catch(() => ({ ok: false, message: m(msg("T3 Code couldn't do that.")) }))
+      .catch(() => ({ ok: false, message: m(msg("T2 Code couldn't do that.")) }))
       .then((reply) => platform.resolveIntent(id, JSON.stringify(reply)));
   });
 

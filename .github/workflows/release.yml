@@ -847,7 +847,7 @@ jobs:
     name: Nitro Android APK
     needs: [preflight]
     if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.preflight.outputs.release_channel == 'nightly' }}
-    runs-on: blacksmith-32vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     continue-on-error: true
     permissions:
@@ -884,7 +884,7 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/build-nitro-android
         with:
-          task-cache-read-token: ${{ secrets.T3_TASK_CACHE_READ_TOKEN }}
+          task-cache-read-token: ${{ secrets.T2_TASK_CACHE_READ_TOKEN }}
           version-code: ${{ github.run_number }}
           version-name: ${{ needs.preflight.outputs.version }}
           abis: arm64-v8a
@@ -902,7 +902,7 @@ jobs:
           VERSION: ${{ needs.preflight.outputs.version }}
         run: |
           mkdir -p "$RUNNER_TEMP/nitro-android"
-          cp "$APK" "$RUNNER_TEMP/nitro-android/t3code-nitro-android-$VERSION.apk"
+          cp "$APK" "$RUNNER_TEMP/nitro-android/t2code-nitro-android-$VERSION.apk"
 
       - name: Upload the APK
         if: steps.build.outcome == 'success'
