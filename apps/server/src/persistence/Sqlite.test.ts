@@ -1,3 +1,8 @@
+// oxlint-disable effecttsgo/node-builtin-import -- makes temp database dirs synchronously; worker_threads is a type-only import for a mock
+import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
+
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, expect, it } from "@effect/vitest";
@@ -9,7 +14,6 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlError from "effect/sql/SqlError";
-import { vi } from "vite-plus/test";
 
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
@@ -25,14 +29,6 @@ const makeRecordingSqliteClientLayer = () => {
   });
   return { opened, layer };
 };
-
-it.effect("upgrades an existing database on a read-write worker connection", () =>
-  Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-sqlite-upgrade-" });
-    const dbPath = path.join(tempDir, "state.sqlite");
-    const recorded = makeRecordingSqliteClientLayer();
 
 // Linux names an open, already-deleted file "<path> (deleted)" in /proc/self/fd.
 // SQLite names its temp files "etilqs_*" and, without TMPDIR, puts them in
@@ -119,11 +115,14 @@ it.effect("drops planner statistics a database already has", () => {
   );
 });
 
-it.effect("upgrades an existing database on a read-write worker connection", () => {
-  const tempDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t2-sqlite-upgrade-"));
-  const dbPath = NodePath.join(tempDir, "state.sqlite");
+it.effect("upgrades an existing database on a read-write worker connection", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-sqlite-upgrade-" });
+    const dbPath = path.join(tempDir, "state.sqlite");
+    const recorded = makeRecordingSqliteClientLayer();
 
-  return Effect.gen(function* () {
     yield* Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       yield* sql`PRAGMA journal_mode = WAL;`;
