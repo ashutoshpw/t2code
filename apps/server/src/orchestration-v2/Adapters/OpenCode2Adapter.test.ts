@@ -113,7 +113,7 @@ const ev = (
 const mcpRules = [
   rule("t2-code-*", "*", "deny"),
   rule("t2-code-thread_opencode2-adapter_*", "*", "allow"),
-  rule("t2u-*", "*", "deny"),
+  rule("t3u-*", "*", "deny"),
 ];
 const t2Rules = [rule("*", "*", "allow"), ...mcpRules];
 const buildPaths = [
@@ -3430,7 +3430,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     Effect.gen(function* () {
       const mcp = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcp.clear(threadId));
-      const uMcp = (s: string) => `t2u-c26f2f1f-${s}`;
+      const uMcp = (s: string) => `t3u-c26f2f1f-${s}`;
       const setTools = (servers: ReadonlyArray<string>, disabledSkills: ReadonlyArray<string>) =>
         setMcpSession(mcp, {
           servers: servers.map((name) => ({
@@ -3513,7 +3513,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       Effect.gen(function* () {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
-        const uMcp = (s: string) => `t2u-c26f2f1f-${s}`;
+        const uMcp = (s: string) => `t3u-c26f2f1f-${s}`;
         const servers = ["alpha", "beta", "gamma", "delta"];
         yield* setMcpSession(mcp, {
           servers: servers.map((name) => ({
@@ -4280,7 +4280,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
               rule("*", "*", "allow"),
               rule("t2-code-*", "*", "deny"),
               rule("t2-code-thread_opencode2-adapter_fork_*", "*", "allow"),
-              rule("t2u-*", "*", "deny"),
+              rule("t3u-*", "*", "deny"),
             ],
           }),
           ...req("session.move", { sessionID: FORK, directory: target }),
