@@ -7,6 +7,7 @@ import {
   AssetCreateUrlResult,
   AssetPreviewTypeValidationError,
   CommandId,
+  EnvironmentId,
   EventId,
   ProjectId,
   ProviderDriverKind,
@@ -38,7 +39,7 @@ import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProjectFaviconResolver from "../project/ProjectFaviconResolver.ts";
-import * as T3ProjectFileLoader from "../project/T3ProjectFileLoader.ts";
+import * as T2ProjectFileLoader from "../project/T2ProjectFileLoader.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import { assetFileResponse, layerAssetRoute } from "../http.ts";
 import { ASSET_ROUTE_PREFIX, issueAssetUrl, readMcpAppHtml, resolveAsset } from "./AssetAccess.ts";
@@ -50,7 +51,18 @@ import * as FeatureFlags from "@t2code/shared/FeatureFlags";
 import * as SourceControlRateLimit from "@t2code/source-control-core/server/SourceControlRateLimit";
 import * as GitHubDriver from "@t2code/source-control-github/server/driver";
 import * as TanStackSourceDriver from "@t2code/source-control-tanstack-source/server/driver";
-import * as T2ProjectFileLoader from "../project/T2ProjectFileLoader.ts";
+import * as HostProcess from "@t2code/shared/HostProcess";
+import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
+import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
+import { fakeSourceControlDriverInstance } from "@t2code/source-control-testing/fakeSourceControlDriver";
+import * as TestSourceControlHost from "@t2code/source-control-testing/TestSourceControlHost";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as HttpClient from "effect/http/HttpClient";
+import * as PlatformError from "effect/PlatformError";
+import { sourceControlMediaResponse } from "./sourceControlMediaResponse.ts";
+import * as SpacesService from "../spaces/SpacesService.ts";
+import * as Settings from "../serverSettings.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 
 const decodeCreateUrlInput = Schema.decodeEffect(AssetCreateUrlInput);
 const decodeCreateUrlResult = Schema.decodeEffect(AssetCreateUrlResult);
@@ -198,6 +210,20 @@ const layerNoRepositoryIdentities = Layer.succeed(
 
 const layerTest = Layer.mergeAll(
   TestClock.layer(),
+  Layer.unwrap(
+    Effect.gen(function* () {
+      const config = yield* ServerConfig.ServerConfig;
+      return SpacesService.layerFromPath(config.spacesDbPath);
+    }),
+  ).pipe(
+    Layer.provide(layerConfig),
+    Layer.provide(Settings.layerTest({ spacesEnabled: false })),
+    Layer.provide(
+      Layer.succeed(ServerEnvironment.ServerEnvironmentIdentity, {
+        getEnvironmentId: Effect.succeed(EnvironmentId.make("assets-test")),
+      }),
+    ),
+  ),
   NodeHttpPlatform.layer,
   gitHubMediaDriver(() => new Response(null, { status: 404 })),
   layerNoRepositoryIdentities,
@@ -299,7 +325,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
         resource: { ...resource, itemId: oversizedScreenshotItem.id },
       }).pipe(Effect.flip);
       expect(oversized._tag).toBe("AssetWorkspaceAssetNotFoundError");
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("serves the background image published beside an environment theme", () =>
@@ -375,7 +401,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
         expect(yield* resolveAsset(token, `../${name}`)).toBeNull();
         expect(yield* resolveAsset(`${token}tampered`, name)).toBeNull();
       }
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("downloads any linked file with the same exact-file identity checks as media", () =>
@@ -447,7 +473,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
         },
       }).pipe(Effect.flip);
       expect(directoryError._tag).toBe("AssetWorkspaceAssetNotFoundError");
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("resolves relative media paths from the thread workspace, including outside it", () =>
@@ -473,7 +499,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
           path: yield* fs.realPath(filePath),
         });
       }
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("previews draft audio and video from relative workspace paths", () =>
@@ -519,7 +545,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
         }
         expect(yield* resolveAsset(`${token}tampered`, name)).toBeNull();
       }
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect(
@@ -553,7 +579,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
           }).pipe(Effect.flip);
           expect(error._tag).toBe("AssetPreviewTypeValidationError");
         }
-      }).pipe(Effect.provide(layerTest)),
+      }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect.skipIf(!symlinksSupported)(
@@ -597,7 +623,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
           // The grant covers the one file, never its neighbours.
           expect(yield* resolveAsset(token, "style.css")).toBeNull();
         }
-      }).pipe(Effect.provide(layerTest)),
+      }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect.each(["media-file", "draft-workspace-file"] as const)(
@@ -646,7 +672,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
             }
           }
         }).pipe(Effect.provideService(HostProcess.HomeDirectory, home));
-      }).pipe(Effect.provide(layerTest)),
+      }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("never resolves a network media path outside the thread's project", () =>
@@ -685,7 +711,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
         expect(error._tag).toBe("AssetWorkspaceAssetNotFoundError");
       }
       expect(resolved).toEqual([path.resolve(`${share}/a.png`)]);
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   // Windows' native realpath fails with ENOENT on some removable drives (an exFAT USB
@@ -726,7 +752,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
           },
         }).pipe(Effect.flip);
         expect(directoryError._tag).toBe("AssetWorkspaceAssetNotFoundError");
-      }).pipe(Effect.provide(layerTest)),
+      }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect.skipIf(!symlinksSupported)(
@@ -766,7 +792,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
         yield* fs.remove(link);
         yield* fs.symlink(path.join(root, "page.xhtml"), link);
         expect(yield* resolveIssued(issued.relativeUrl)).toBeNull();
-      }).pipe(Effect.provide(layerTest)),
+      }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect.skipIf(!symlinksSupported)("does not issue URLs for server state files", () =>
@@ -817,7 +843,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
         projectFaviconPath: icon,
       }).pipe(Effect.flip);
       expect(faviconError._tag).toBe("AssetProjectFaviconNotFoundError");
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect.skipIf(!symlinksSupported)(
@@ -849,7 +875,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
         yield* fs.remove(filePath);
         yield* fs.symlink(replacementPath, filePath);
         expect(yield* resolveAsset(token, name)).toBeNull();
-      }).pipe(Effect.provide(layerTest)),
+      }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect.skipIf(!symlinksSupported)(
@@ -888,7 +914,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
           yield* fs.remove(filePath);
           yield* fs.rename(savedPath, filePath);
         }
-      }).pipe(Effect.provide(layerTest)),
+      }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("versions media by file changes rather than by re-signing", () =>
@@ -927,7 +953,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
       yield* fs.rename(replacement, filePath);
       const replaced = yield* issueAssetUrl(input);
       expect(replaced.fileRevision).not.toBe(edited.fileRevision);
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("keeps in-place edits readable but requires a new URL after atomic replacement", () =>
@@ -977,7 +1003,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
           renewedSuffix.slice(renewedSeparator + 1),
         ),
       ).toBeNull();
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect.skipIf(!symlinksSupported)(
@@ -1035,7 +1061,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
         });
         expect(yield* resolveAsset(linkedToken, "app.js")).toMatchObject({ kind: "file" });
         expect(yield* resolveAsset(linkedToken, "main.js")).toBeNull();
-      }).pipe(Effect.provide(layerTest)),
+      }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("issues workspace URLs that resolve the entry file and sibling assets", () =>
@@ -1171,7 +1197,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
           expect(yield* resolveAsset(suffix.slice(0, suffix.indexOf("/")), siblingName)).toBeNull();
         }
       }
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("moves an HTML preview's revision only for the page and the files it requested", () =>
@@ -1266,7 +1292,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
       );
       expect((yield* mint("b.html")).fileRevision).toBeUndefined();
       expect((yield* mint("a.html")).fileRevision).toBe(overlapping[0]?.fileRevision);
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("rejects workspace files outside the authorized root", () =>
@@ -1300,7 +1326,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
         },
       });
       expect(error.cause).toBeInstanceOf(WorkspacePaths.WorkspacePathOutsideRootError);
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("issues URLs the contracts accept for images in deeply nested folders", () =>
@@ -1317,7 +1343,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
       });
       const result = yield* issueAssetUrl({ ...input, workspaceRoot: root });
       yield* decodeCreateUrlResult(result);
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("issues exact workspace URLs for every non-HTML preview", () =>
@@ -1388,7 +1414,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
           expect(yield* resolveAsset(token, `../${name}`)).toBeNull();
         }
       }
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("signs MCP render intent only for inline HTML attachments", () =>
@@ -1448,7 +1474,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
           expect(yield* resolveAsset(tampered, suffix.slice(separator + 1))).toBeNull();
         }
       }
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("serves document attachments inline when a viewer requests it", () =>
@@ -1500,7 +1526,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
           mimeType,
         });
       }
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("keeps inline requests for other attachment types as downloads", () =>
@@ -1528,7 +1554,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
       expect(
         yield* resolveAsset(suffix.slice(0, separatorIndex), suffix.slice(separatorIndex + 1)),
       ).toMatchObject({ kind: "file", path: attachmentPath, download: true });
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("ignores a client-named document type for image attachments", () =>
@@ -1550,7 +1576,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
       expect(
         yield* resolveAsset(suffix.slice(0, separatorIndex), suffix.slice(separatorIndex + 1)),
       ).toEqual({ kind: "file", path: attachmentPath });
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
   it.effect("issues project favicon capabilities with a signed fallback", () =>
     Effect.gen(function* () {
@@ -1607,7 +1633,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
           fallbackSuffix.slice(fallbackSeparatorIndex + 1),
         ),
       ).toBeNull();
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("serves a host's credentialed media through that host's driver", () => {
@@ -1701,7 +1727,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
         const encoded = yield* encodeAssetAccessError(error);
         expect(encoded).not.toContain(url);
       }
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect(
@@ -1993,7 +2019,7 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
           expect(freshSecond[index]!.relativeUrl).not.toBe(freshFirst[index]!.relativeUrl);
           expect(freshSecond[index]!.expiresAt).toBe(freshFirst[index]!.expiresAt + 5_000);
         }
-      }).pipe(Effect.provide(layerTest)),
+      }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
   it.effect("serves byte-backed assets with weak ETag, HEAD metadata, and 304 Not Modified", () =>

@@ -1,5 +1,5 @@
 import { SpeechSynthesisError } from "@t2code/contracts";
-import { decodeSpeechPcmRequest } from "@t2code/shared/speech";
+import { decodeSpeechPcmRequestRaw } from "@t2code/shared/speech";
 import {
   AuthFilesystemReadScope,
   AuthOrchestrationOperateScope,
@@ -38,7 +38,7 @@ import * as SpeechService from "./SpeechService.ts";
 import * as MathSpeech from "./MathSpeech.ts";
 import * as SpeechSynthesisStreams from "./synthesisStreams.ts";
 
-const parseAudio = Option.liftThrowable(decodeSpeechPcmRequest);
+const parseAudio = Option.liftThrowable(decodeSpeechPcmRequestRaw);
 const isTextGenerationError = Schema.is(TextGenerationError);
 
 // The body is buffered in memory, so it keeps a bound: about 4.6 hours of 16 kHz Float32 PCM,

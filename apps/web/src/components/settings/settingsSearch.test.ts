@@ -6,7 +6,7 @@ import {
 } from "@t2code/contracts";
 import { UNKNOWN_SOURCE_CONTROL_CLIENT } from "@t2code/client-runtime/source-control-clients";
 import * as Schema from "effect/Schema";
-import { mFallback, type Msg } from "gt-react";
+import { mSource, type Msg } from "gt-react";
 
 import ja from "../../i18n/translations/ja.json";
 
@@ -170,11 +170,9 @@ describe("searchSettings", () => {
       Language: "Sprache",
     };
     const ids = (query: string) =>
-      searchSettings(
-        query,
-        items,
-        (message) => german[mFallback(message)] ?? mFallback(message),
-      ).map((item) => item.id);
+      searchSettings(query, items, (message) => german[mSource(message)] ?? mSource(message)).map(
+        (item) => item.id,
+      );
 
     expect(ids("Sprache")).toEqual(["language", "speech-language", "dictation"]);
     expect(ids("Language")).toEqual(["language", "speech-language", "dictation"]);
@@ -437,7 +435,7 @@ describe("searchSettings", () => {
       searchSettings(
         "共有辞書",
         SETTINGS_SEARCH_ITEMS,
-        (message) => japanese[mFallback(message)] ?? mFallback(message),
+        (message) => japanese[mSource(message)] ?? mSource(message),
       ).map((item) => item.id),
     ).toContain("speech-project-dictionary");
   });
@@ -558,7 +556,7 @@ describe("source control host search items", () => {
 
   it("lists a host by its label, its keywords, and its settings fields", () => {
     const items = sourceControlHostSearchItems([UNKNOWN_SOURCE_CONTROL_CLIENT, definition]);
-    expect(items.map((item) => mFallback(item.title))).toEqual(["Example credentials"]);
+    expect(items.map((item) => mSource(item.title))).toEqual(["Example credentials"]);
     expect(searchSettings("sample apitoken", items).map((item) => item.id)).toEqual([
       sourceControlHostSettingsSearchId("example"),
     ]);
@@ -578,7 +576,7 @@ describe("source control host search items", () => {
         },
       },
     ]);
-    expect(items.map((item) => mFallback(item.title))).toEqual(["Example accounts and token"]);
+    expect(items.map((item) => mSource(item.title))).toEqual(["Example accounts and token"]);
     expect(searchSettings("ex switch accounts", items)).toHaveLength(1);
   });
 

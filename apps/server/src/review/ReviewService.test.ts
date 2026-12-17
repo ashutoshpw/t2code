@@ -28,6 +28,7 @@ function layer(input: {
   /** Tracked by the first project. */
   readonly trackedFolders?: ReadonlyArray<string>;
   readonly threadWorktrees?: ReadonlyArray<{ worktreePath: string; deleted?: boolean }>;
+  readonly gitWorktrees?: ReadonlyArray<string>;
 }) {
   const projectRoots = input.projectRoots ?? [];
   const sqlite = SqlitePersistence.layerMemory;
@@ -83,10 +84,20 @@ function layer(input: {
           }),
         ).pipe(Layer.provideMerge(ProjectStore.layer), Layer.provide(sqlite));
   const serverConfig = ServerConfig.layerTest(input.workspaceRoot, input.baseDir);
-  const gitDriver = GitVcsDriver.layer.pipe(
+  const baseGitDriver = GitVcsDriver.layer.pipe(
     Layer.provide(serverConfig),
     Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
   );
+  const gitDriver =
+    input.gitWorktrees === undefined
+      ? baseGitDriver
+      : Layer.effect(
+          GitVcsDriver.GitVcsDriver,
+          Effect.map(GitVcsDriver.GitVcsDriver, (driver) => ({
+            ...driver,
+            listWorktreePaths: () => Effect.succeed([...(input.gitWorktrees ?? [])]),
+          })),
+        ).pipe(Layer.provide(baseGitDriver));
   return ReviewService.layer.pipe(
     Layer.provide(KnownWorkspaces.layer),
     Layer.provide(
@@ -305,6 +316,7 @@ describe("ReviewService", () => {
               workspaceRoot,
               baseDir,
               projectRoots: [project],
+              gitWorktrees: [project, bound, deleted],
               threadWorktrees: [
                 { worktreePath: bound },
                 { worktreePath: claimed },

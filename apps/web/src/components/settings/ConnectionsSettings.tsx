@@ -1,5 +1,5 @@
 import { errorDisplayMessage, thrownErrorMessage } from "@t2code/client-runtime/errors";
-import { m as resolveMessage } from "~/i18n/messages";
+
 import { managedCapabilityDenial } from "@t2code/client-runtime/contract-labels";
 import { SessionPermissions } from "./SessionPermissions";
 import { useSearch } from "@tanstack/react-router";

@@ -5,7 +5,7 @@ import {
   RunId,
   ThreadId,
   type OrchestrationV2Run,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import * as DateTime from "effect/DateTime";
 
 import { contextBoundaryOrdinal, turnItemsSinceContextBoundary } from "./contextBoundary.ts";

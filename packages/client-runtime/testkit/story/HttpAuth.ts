@@ -12,7 +12,7 @@ import {
   OrchestrationV2ThreadTranscript,
   ProjectId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -65,7 +65,7 @@ const AUTH = {
   policy: "remote-reachable",
   bootstrapMethods: ["one-time-token"],
   sessionMethods: ["dpop-access-token"],
-  sessionCookieName: "t3_session",
+  sessionCookieName: "t2_session",
 } satisfies AuthSessionState["auth"];
 const THREAD = {
   snapshotSequence: 2,
@@ -401,7 +401,7 @@ const assertDpopProofs = (
 };
 
 const descriptorCount = (fakeHost: FakeHost) =>
-  fakeHost.httpRequests.filter((r) => r.pathname === "/.well-known/t3/environment").length;
+  fakeHost.httpRequests.filter((r) => r.pathname === "/.well-known/t2/environment").length;
 
 const buildRuntimeAuthInput = Effect.fn("HttpAuthStory.buildRuntimeAuthInput")(function* (
   state: ClientStoryState,

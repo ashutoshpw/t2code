@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { restorePastedMarkdownLinks } from "./markdown-clipboard";
+import {
+  chatMarkdownClipboardPayload,
+  restorePastedMarkdownLinks,
+  serializeRenderedMarkdownFragment,
+} from "./markdown-clipboard";
 
 describe("restoring pasted Markdown links", () => {
   it.each([

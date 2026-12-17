@@ -1,6 +1,6 @@
 import { thrownErrorMessage } from "@t2code/client-runtime/errors";
+
 import { contextMenuSourceOf } from "../../contextMenuSource";
-import { m } from "~/i18n/messages";
 import type {
   ContextMenuItem as TreeContextMenuItem,
   ContextMenuOpenContext as TreeContextMenuOpenContext,

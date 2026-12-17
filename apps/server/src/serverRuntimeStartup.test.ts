@@ -206,7 +206,7 @@ const layerStartupDependencies = (options: {
       mode: "web" as const,
       cwd: options.cwd,
       host: "localhost",
-      port: 3773,
+      port: 3772,
       noBrowser: true,
       startupPresentation: "browser" as const,
       autoBootstrapProjectFromCwd: false,
@@ -351,6 +351,7 @@ const layerStartupDependencies = (options: {
     ServerEnvironment.ServerEnvironment,
     ServerEnvironment.ServerEnvironment.of({
       getEnvironmentId: Effect.succeed(EnvironmentId.make("startup-test-environment")),
+      setEnvironmentLabel: () => Effect.void,
       getDescriptor: Effect.succeed({
         environmentId: EnvironmentId.make("startup-test-environment"),
         label: "Test environment",
@@ -441,7 +442,7 @@ const layerStartupDependencies = (options: {
     Layer.succeed(
       HttpServer.HttpServer,
       HttpServer.make({
-        address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3773),
+        address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3772),
         serve: () => Effect.void,
       }),
     ),

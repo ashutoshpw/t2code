@@ -68,7 +68,7 @@ import { useSettingsProjectGroups } from "./useSettingsProjectGroups";
 import { readUnloadedThreadCount } from "../../state/olderSettledShelf";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { environmentShell } from "../../state/shell";
-import { shellSnapshotSequence } from "@t3tools/client-runtime/state/shell";
+import { shellSnapshotSequence } from "@t2code/client-runtime/state/shell";
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { TooltipPath } from "../ui/tooltip";

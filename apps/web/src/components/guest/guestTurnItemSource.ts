@@ -18,7 +18,7 @@ import * as Stream from "effect/Stream";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-react";
 
-import { MarkedText, translatableMessage } from "@t3tools/client-runtime/errors";
+import { MarkedText, translatableMessage } from "@t2code/client-runtime/errors";
 
 import type { TurnItemSource } from "../chat/timelineRowContext";
 

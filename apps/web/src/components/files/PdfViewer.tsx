@@ -431,7 +431,7 @@ export default function PdfViewer(props: {
       clearTimeout(timeout);
       void task?.destroy();
     };
-  }, [src, props.rangeBytes, revision, initialPage, savedPosition, allowLargeFile]);
+  }, [src, props.rangeBytes, revision, initialPage, savedPosition, allowLargeFile, m]);
   const retry = () => {
     if (props.onRetry !== undefined) return props.onRetry();
     closeFind();

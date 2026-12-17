@@ -5,7 +5,7 @@ import {
 } from "@t2code/client-runtime/image-attachment-size";
 import { msg } from "gt-react";
 
-import { translatableError } from "@t3tools/client-runtime/errors";
+import { translatableError } from "@t2code/client-runtime/errors";
 import { base64Bytes } from "./base64";
 import { loadHeicDecoder } from "./heicDecoder";
 import {

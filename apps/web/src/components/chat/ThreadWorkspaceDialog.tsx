@@ -4,7 +4,7 @@ import { scopeProjectRef } from "@t2code/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t2code/client-runtime/state/runtime";
 import type { ProjectId, ScopedThreadRef } from "@t2code/contracts";
 import { foldSearchText } from "@t2code/shared/path";
-import { T, useGT } from "gt-react";
+import { useMessages, T, useGT } from "gt-react";
 import { FolderXIcon, SearchIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { textDirection } from "~/textDirection";

@@ -1,6 +1,6 @@
-import { msg, useMessages } from "gt-react-native";
+import { mSource as m, msg, useMessages } from "gt-react-native";
 
-import { m, type MessageResolver } from "../i18n/messages";
+import type { MessageResolver } from "../i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
 import {
   connectionCatalogDisplayUrl,

@@ -3,7 +3,7 @@ import { managedCapabilityDenial } from "@t2code/client-runtime/contract-labels"
 import { useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle } from "@t2code/client-runtime/connection";
 import { scheduledTaskDestinationRows } from "@t2code/client-runtime/scheduled-task-destination";
-
+import type { EnvironmentThreadShell } from "@t2code/client-runtime/state/shell";
 import { AsyncResult } from "effect/reactivity";
 import {
   AlarmClockIcon,

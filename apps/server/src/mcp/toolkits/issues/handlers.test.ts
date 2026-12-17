@@ -135,14 +135,14 @@ const defaultIssueOverrides: Partial<IssueService.IssueService["Service"]> = {
       projectId,
       tracker: GITHUB,
       host: "github.com",
-      scope: "t3tools/t3code",
+      scope: "ashutoshpw/t2code",
     }),
   resolveUrl: (url) =>
     Effect.succeed({
       projectId: PROJECT_ID,
       tracker: GITHUB,
       host: "github.com",
-      scope: "t3tools/t3code",
+      scope: "ashutoshpw/t2code",
       key: url.split("/").at(-1)!,
       writable: true,
     }),
@@ -482,7 +482,7 @@ describe("issue toolkit handlers", () => {
       Effect.gen(function* () {
         const harness = yield* makeHarness();
         const result = yield* harness.call("link_issue", {
-          url: "https://github.com/T2Code/T3Code/issues/7",
+          url: "https://github.com/ExampleOrg/example-repo/issues/7",
         });
         expect(result).toEqual({
           projectId: PROJECT_ID,
@@ -490,7 +490,7 @@ describe("issue toolkit handlers", () => {
           host: "github.com",
           scope: "ashutoshpw/t2code",
           key: "7",
-          url: "https://github.com/T2Code/T3Code/issues/7",
+          url: "https://github.com/ExampleOrg/example-repo/issues/7",
           alreadyLinked: false,
         });
         expect(yield* Ref.get(harness.links)).toEqual([
@@ -500,10 +500,10 @@ describe("issue toolkit handlers", () => {
               projectId: PROJECT_ID,
               tracker: "github",
               host: "github.com",
-              scope: "t3tools/t3code",
+              scope: "ashutoshpw/t2code",
               key: "7",
             },
-            url: "https://github.com/T2Code/T3Code/issues/7",
+            url: "https://github.com/ExampleOrg/example-repo/issues/7",
             displayKey: detail.displayKey,
             title: detail.title,
             source: "agent",
@@ -553,7 +553,7 @@ describe("issue toolkit handlers", () => {
             {
               tracker: GITHUB,
               host: "github.com",
-              scope: "t3tools/t3code",
+              scope: "ashutoshpw/t2code",
               key: "7",
               projectId: PROJECT_ID,
               url: detail.url,

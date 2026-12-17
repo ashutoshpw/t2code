@@ -1,4 +1,4 @@
-import type { OrchestrationV2ProviderCapabilities } from "@t3tools/contracts";
+import type { OrchestrationV2ProviderCapabilities } from "@t2code/contracts";
 
 export const AcpProviderCapabilities = {
   sessions: {

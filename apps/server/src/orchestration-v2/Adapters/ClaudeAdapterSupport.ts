@@ -16,14 +16,14 @@ import {
   type OrchestrationV2ProviderCapabilities,
   type OrchestrationV2ProviderSession,
   type ThreadId,
-} from "@t3tools/contracts";
-import type * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import type * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
-import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
-import { parseCliArgs } from "@t3tools/shared/cliArgs";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { fromLenientJson } from "@t3tools/shared/schemaJson";
+} from "@t2code/contracts";
+import type * as IdAllocator from "@t2code/provider-core/server/IdAllocator";
+import type * as McpProviderSessions from "@t2code/provider-core/server/McpProviderSessions";
+import { expandHomePath } from "@t2code/provider-core/server/pathExpansion";
+import * as ProviderEventLoggers from "@t2code/provider-core/server/ProviderEventLoggers";
+import { parseCliArgs } from "@t2code/shared/cliArgs";
+import * as HostProcess from "@t2code/shared/HostProcess";
+import { fromLenientJson } from "@t2code/shared/schemaJson";
 import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
@@ -312,7 +312,7 @@ export interface ClaudeAgentSdkQueryRunnerShape {
 export class ClaudeAgentSdkQueryRunner extends Context.Service<
   ClaudeAgentSdkQueryRunner,
   ClaudeAgentSdkQueryRunnerShape
->()("t3/orchestration-v2/Adapters/ClaudeAdapterSupport/ClaudeAgentSdkQueryRunner") {}
+>()("t2/orchestration-v2/Adapters/ClaudeAdapterSupport/ClaudeAgentSdkQueryRunner") {}
 
 export type ClaudeQueryRunnerLayerEnv =
   | ChildProcessSpawner.ChildProcessSpawner
@@ -399,7 +399,7 @@ const decodeClaudeLaunchArgSettings = Schema.decodeUnknownEffect(
  * Reads the --settings launch argument: a value starting with a brace is inline
  * JSON, anything else is a file path that expands a leading ~ and is otherwise
  * relative to the thread's cwd (the project or its worktree).
- * makeClaudeQueryOptions merges the result beneath T3's own settings.
+ * makeClaudeQueryOptions merges the result beneath T2's own settings.
  */
 export const readClaudeLaunchArgSettings = Effect.fn("ClaudeAdapter.readLaunchArgSettings")(
   function* (input: {

@@ -83,6 +83,7 @@ const makeTestLayer = () => {
     ServerEnvironment.ServerEnvironment,
     ServerEnvironment.ServerEnvironment.of({
       getEnvironmentId: Effect.succeed(boxEnvironmentId),
+      setEnvironmentLabel: () => Effect.void,
       getDescriptor: Effect.succeed(descriptorOf(boxEnvironmentId, "Box")),
     }),
   );

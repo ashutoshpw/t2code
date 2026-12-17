@@ -13,7 +13,7 @@ import {
   type ServerSettings,
 } from "@t2code/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { T3_TOOLS_TITLE, alwaysAllowedCount } from "@t2code/client-runtime/state/shared-settings";
+import { T2_TOOLS_TITLE, alwaysAllowedCount } from "@t2code/client-runtime/state/shared-settings";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { scopeThreadRef } from "@t2code/client-runtime/environment";
 import { writeAgentMcpServerOff } from "@t2code/client-runtime/state/server";
@@ -345,7 +345,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
       {rememberedApprovals.length > 0 ? (
         <FoldedSettingsSection
           id="remembered-tool-approvals"
-          title={m(T3_TOOLS_TITLE)}
+          title={m(T2_TOOLS_TITLE)}
           summary={m(alwaysAllowedCount(rememberedApprovals.length))}
         >
           {rememberedApprovals.map((approval) => {

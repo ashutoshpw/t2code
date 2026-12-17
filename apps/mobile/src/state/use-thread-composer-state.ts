@@ -144,8 +144,17 @@ import {
   startQueuedRunEditSave,
   useQueuedRunEdit,
 } from "./queued-run-edit";
-import { msg, useGT, useLocale, useMessages, plural, part } from "gt-react-native";
-import { m } from "../i18n/messages";
+import {
+  mSource as m,
+  type M,
+  getMessages,
+  msg,
+  useLocale,
+  useMessages,
+  plural,
+  part,
+  useGT,
+} from "gt-react-native";
 import { setPendingConnectionError } from "./use-remote-environment-registry";
 import { clearThreadComposerError, setThreadComposerError } from "./thread-composer-error";
 import {

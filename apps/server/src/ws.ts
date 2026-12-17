@@ -1325,7 +1325,7 @@ const SERVER_CONFIG_WS_RPC_TAGS = [
   WS_METHODS.serverRemoveKeybinding,
   WS_METHODS.serverRefreshProviders,
 ] as const;
-export const ServerConfigWsRpcGroup = pickServerWsRpcGroup(SERVER_CONFIG_WS_RPC_TAGS);
+const ServerConfigWsRpcGroup = pickServerWsRpcGroup(SERVER_CONFIG_WS_RPC_TAGS);
 
 const SERVER_LIFECYCLE_TELEMETRY_WS_RPC_TAGS = [
   WS_METHODS.serverProbe,
@@ -1335,7 +1335,7 @@ const SERVER_LIFECYCLE_TELEMETRY_WS_RPC_TAGS = [
   WS_METHODS.serverRetryResourceTelemetry,
   WS_METHODS.subscribeResourceTelemetry,
 ] as const;
-export const ServerLifecycleAndTelemetryWsRpcGroup = pickServerWsRpcGroup(
+const ServerLifecycleAndTelemetryWsRpcGroup = pickServerWsRpcGroup(
   SERVER_LIFECYCLE_TELEMETRY_WS_RPC_TAGS,
 );
 
@@ -1352,18 +1352,14 @@ const ORCHESTRATION_READ_WS_RPC_TAGS = [
 export const OrchestrationReadWsRpcGroup = pickServerWsRpcGroup(ORCHESTRATION_READ_WS_RPC_TAGS);
 
 const ORCHESTRATION_DISPATCH_WS_RPC_TAGS = [ORCHESTRATION_V2_WS_METHODS.dispatchCommand] as const;
-export const OrchestrationDispatchWsRpcGroup = pickServerWsRpcGroup(
-  ORCHESTRATION_DISPATCH_WS_RPC_TAGS,
-);
+const OrchestrationDispatchWsRpcGroup = pickServerWsRpcGroup(ORCHESTRATION_DISPATCH_WS_RPC_TAGS);
 
 const VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS = [
   WS_METHODS.subscribeVcsStatus,
   WS_METHODS.reviewGetDiffPreview,
   WS_METHODS.projectsListEntries,
 ] as const;
-export const VcsStatusAndWorkspaceWsRpcGroup = pickServerWsRpcGroup(
-  VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS,
-);
+const VcsStatusAndWorkspaceWsRpcGroup = pickServerWsRpcGroup(VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS);
 
 const TERMINAL_WS_RPC_TAGS = [
   WS_METHODS.terminalOpen,
@@ -1375,7 +1371,7 @@ const TERMINAL_WS_RPC_TAGS = [
   WS_METHODS.terminalObserve,
   WS_METHODS.subscribeTerminalMetadata,
 ] as const;
-export const TerminalWsRpcGroup = pickServerWsRpcGroup(TERMINAL_WS_RPC_TAGS);
+const TerminalWsRpcGroup = pickServerWsRpcGroup(TERMINAL_WS_RPC_TAGS);
 
 const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...SERVER_CONFIG_WS_RPC_TAGS,
@@ -2367,6 +2363,8 @@ export const layerServerConfigWsRpc = (options: {
       const projectService = yield* ProjectService.ProjectService;
       const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
       const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
+      const environmentDescriptor = yield* serverEnvironment.getDescriptor;
+      const spacesService = yield* SpacesService.SpacesService;
       const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
       const eventLoopMonitor = yield* EventLoopMonitor.EventLoopMonitor;
       const hostResources = yield* HostResources.HostResources;
@@ -2838,7 +2836,7 @@ export const layerServerConfigWsRpc = (options: {
               const settingsUpdates = settingsChanges.pipe(
                 Stream.mapEffect((settings) =>
                   Effect.gen(function* () {
-                    const environmentId = config.environment.environmentId;
+                    const environmentId = environmentDescriptor.environmentId;
                     const spaces = settings.spacesEnabled
                       ? yield* spacesService
                           .getCapability(environmentId)
@@ -2872,7 +2870,7 @@ export const layerServerConfigWsRpc = (options: {
                   payload: { label: environment.label },
                 })),
                 // The snapshot already carried this label; only later changes are news.
-                Stream.dropWhile((event) => event.payload.label === config.environment.label),
+                Stream.dropWhile((event) => event.payload.label === environmentDescriptor.label),
               );
 
               const liveUpdates = Stream.merge(
@@ -2944,7 +2942,7 @@ export const layerServerConfigWsRpc = (options: {
     }),
   );
 
-export const layerServerLifecycleAndTelemetryWsRpc = (currentSessionId: AuthSessionId) =>
+const layerServerLifecycleAndTelemetryWsRpc = (currentSessionId: AuthSessionId) =>
   ServerLifecycleAndTelemetryWsRpcGroup.toLayer(
     Effect.gen(function* () {
       const lifecycleEvents = yield* ServerLifecycleEvents.ServerLifecycleEvents;
@@ -3261,7 +3259,7 @@ export const layerOrchestrationReadWsRpc = OrchestrationReadWsRpcGroup.toLayer(
   }),
 );
 
-export const layerOrchestrationDispatchWsRpc = (options: {
+const layerOrchestrationDispatchWsRpc = (options: {
   readonly currentSession: EnvironmentAuth.AuthenticatedSession;
   readonly clientAnalyticsProps: Readonly<Record<string, unknown>>;
 }) =>
@@ -3363,7 +3361,7 @@ export const layerOrchestrationDispatchWsRpc = (options: {
     }),
   );
 
-export const layerVcsStatusAndWorkspaceWsRpc = VcsStatusAndWorkspaceWsRpcGroup.toLayer(
+const layerVcsStatusAndWorkspaceWsRpc = VcsStatusAndWorkspaceWsRpcGroup.toLayer(
   Effect.gen(function* () {
     const vcsStatusBroadcaster = yield* VcsStatusBroadcaster.VcsStatusBroadcaster;
     const review = yield* ReviewService.ReviewService;
@@ -3386,7 +3384,7 @@ export const layerVcsStatusAndWorkspaceWsRpc = VcsStatusAndWorkspaceWsRpcGroup.t
   }),
 );
 
-export const layerTerminalWsRpc = TerminalWsRpcGroup.toLayer(
+const layerTerminalWsRpc = TerminalWsRpcGroup.toLayer(
   Effect.gen(function* () {
     const threadManagement = yield* ThreadManagementService.ThreadManagementService;
     const terminalManager = yield* TerminalManager.TerminalManager;
@@ -3439,7 +3437,7 @@ export const layerTerminalWsRpc = TerminalWsRpcGroup.toLayer(
   }),
 );
 
-const layerWsRpc = (
+export const layerWsRpc = (
   currentSession: EnvironmentAuth.AuthenticatedSession,
   clientAnalyticsProps: Readonly<Record<string, unknown>>,
   serverBrowser: ServerBrowser.ServerBrowser["Service"],
@@ -4767,6 +4765,7 @@ const layerWsRpc = (
                   }),
               ),
             ),
+          [WS_METHODS.projectsCreateFileUploadUrl]: (input) => issueProjectFileUploadUrl(input),
           [WS_METHODS.projectsMutate]: (mutation) =>
             startup.enqueueCommand(mutateProject(mutation)).pipe(
               Effect.mapError(
@@ -4820,6 +4819,7 @@ const layerWsRpc = (
             Effect.fnUntraced(function* (input) {
               const path = yield* Path.Path;
               if (
+                input.resource._tag === "spaces-asset" ||
                 input.resource._tag === "attachment" ||
                 input.resource._tag === "native-app-icon" ||
                 input.resource._tag === "environment-theme-background" ||

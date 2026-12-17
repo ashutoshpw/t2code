@@ -4,7 +4,6 @@ import {
   scopeThreadRef,
 } from "@t2code/client-runtime/environment";
 import { EnvironmentId, RunId, ThreadId, type ScopedThreadRef } from "@t2code/contracts";
-import { msg } from "gt-react";
 import * as Schema from "effect/Schema";
 import { SpacePageNavigationTarget, spacePageSurfaceId } from "@t2code/client-runtime/spaces";
 import { create } from "zustand";

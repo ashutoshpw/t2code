@@ -49,6 +49,7 @@ const layerTestServerEnvironment = Layer.succeed(
   ServerEnvironment.ServerEnvironment,
   ServerEnvironment.ServerEnvironment.of({
     getEnvironmentId: Effect.succeed(EnvironmentId.make("environment-1")),
+    setEnvironmentLabel: () => Effect.void,
     getDescriptor: Effect.succeed({
       environmentId: EnvironmentId.make("environment-1"),
       label: "test-host",
@@ -62,7 +63,7 @@ const layerTestServerEnvironment = Layer.succeed(
 const layerTestHttpServer = Layer.succeed(
   HttpServer.HttpServer,
   HttpServer.HttpServer.of({
-    address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3773),
+    address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3772),
     serve: () => Effect.void,
   }),
 );
@@ -426,8 +427,8 @@ it.effect("clears and cancels pending host enrollment on unlink and skips stale 
               environmentId: "environment-1",
               cloudUserId: "cloud-user-2",
               endpoint: {
-                httpBaseUrl: "http://127.0.0.1:3773",
-                wsBaseUrl: "ws://127.0.0.1:3773",
+                httpBaseUrl: "http://127.0.0.1:3772",
+                wsBaseUrl: "ws://127.0.0.1:3772",
                 providerKind: "manual",
               },
               endpointRuntime: null,

@@ -3,7 +3,7 @@ import { splitFilePathPosition } from "@t2code/shared/fileLinks";
 import { isMacPlatform, isWindowsPlatform } from "./lib/utils";
 import { useAtomValue } from "@effect/atom-react";
 import { AuthOrchestrationOperateScope, type EnvironmentId } from "@t2code/contracts";
-import { msg } from "gt-react";
+import { useMessages, msg } from "gt-react";
 import type { DragEvent } from "react";
 
 import { hostEnvironmentIdAtom } from "./state/primaryEnvironment";

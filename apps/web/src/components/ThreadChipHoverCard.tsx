@@ -1,4 +1,4 @@
-import type { EnvironmentThreadShell } from "@t2code/client-runtime/state/models";
+import type { ScopedThreadRef } from "@t2code/contracts";
 import { resolveProviderInstanceDisplayName } from "@t2code/client-runtime/state/provider-instance-display";
 import { CircleAlertIcon, GitBranchIcon } from "lucide-react";
 import { useGT } from "gt-react";

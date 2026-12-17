@@ -52,12 +52,12 @@
     ["organization"],
     " no permite comandos de diseño de worktrees de proyectos."
   ],
-  "b13dfb8a465528df": [
-    "Prepara el contexto mientras el agente trabaja con ",
+  "8e4f1bddfe0d6d4a": [
+    "Prepare context while the agent works with ",
     ["providers"],
-    ". En ",
+    ". For ",
     ["openCode"],
-    ", los cambios se aplican la próxima vez que T2 Code inicia el servidor. En pruebas con Codex, las pausas pasaron de 7–8 segundos a unos 20 ms. Codex necesita compactación remota v2 y aplica los cambios en el siguiente turno."
+    ", changes apply the next time T2 Code starts the server. In Codex tests, pauses fell from 7–8 seconds to about 20 ms. Codex requires remote compaction v2 and applies changes on the next turn."
   ],
   "5d32a2f2dc3fa825": "Usar valor predeterminado",
   "9166fb07e13f1ba7": "Cuando vuelvas",
@@ -1369,6 +1369,46 @@
       {
         "one": ["Intentó enviar ", ["count"], " mensaje"],
         "other": ["Intentó enviar ", ["count"], " mensajes"]
+      }
+    ]
+  ],
+  "6c02226bbc7d9ed0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Wrote ", ["count"], " T2 feedback report"],
+        "other": ["Wrote ", ["count"], " T2 feedback reports"]
+      }
+    ]
+  ],
+  "e0cfde0cb44fef73": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to write ", ["count"], " T2 feedback report"],
+        "other": ["Tried to write ", ["count"], " T2 feedback reports"]
+      }
+    ]
+  ],
+  "120d8fce70b65254": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Searched T2 tools ", ["count"], " time"],
+        "other": ["Searched T2 tools ", ["count"], " times"]
+      }
+    ]
+  ],
+  "c7ebb4ecbfcd504a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to search T2 tools ", ["count"], " time"],
+        "other": ["Tried to search T2 tools ", ["count"], " times"]
       }
     ]
   ],
@@ -3214,7 +3254,6 @@
   ],
   "0c2ec130fcde3ee4": [["host"], " envió una configuración del servidor incompatible."],
   "e64a058cde21bcdc": "Actualiza el cliente y el servidor a versiones compatibles.",
-  "cb3c6a0b4a26243a": "Texto marcado.",
   "d3c7d3d7c457c952": "ti",
   "86b32a04ccfbad35": "un agente",
   "5fd3e9d8430ef53c": "En cola",
@@ -3639,7 +3678,7 @@
     "."
   ],
   "bea831d808c58a30": "Falló la actualización del servidor:",
-  "806f44c2bf6a1aa6": "Herramientas de T2 Code",
+  "057431a05e47c45a": "T2 Code tools",
   "4794fd5ae2302a97": ["Siempre permitidas: ", ["count"]],
   "7d58eea9b7b3617b": "No se pudieron sincronizar los datos del entorno.",
   "9333b0820a073585": "Este servidor no puede añadir bloques a una página.",
@@ -5738,6 +5777,34 @@
       }
     ]
   ],
+  "d95178c5c66a41b9": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wrote T2 feedback",
+        "declined": "Declined to write T2 feedback",
+        "failed": "Failed to write T2 feedback",
+        "inProgress": "Writing T2 feedback",
+        "other": "Writing T2 feedback",
+        "stopped": "Stopped writing T2 feedback"
+      }
+    ]
+  ],
+  "89f6a69b13af94f8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Searched T2 tools",
+        "declined": "Declined to search T2 tools",
+        "failed": "Failed to search T2 tools",
+        "inProgress": "Searching T2 tools",
+        "other": "Searching T2 tools",
+        "stopped": "Stopped searching T2 tools"
+      }
+    ]
+  ],
   "946012c2d263ccd3": "Pensando",
   "e9425ec49c42b470": "Razonamiento",
   "547f96861c267f10": "Archivo leído",
@@ -6157,38 +6224,10 @@
   "39adbae8d6cc5a6e": ["en ", ["duration"]],
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
   "cae675e4fe1f0bae": ["se restablece en ", ["duration"]],
-  "b6ce3d3b43671157": "Cuenta",
-  "b3f11f03195b5d6b": "Semanal",
   "e55b6868eba798d4": "Sesión",
-  "9cdef6d684681d39": "Mensual",
-  "bc16681dd895f297": [["ready"], " de ", ["total"], " disponibles ahora"],
-  "1d3c43da6f19c73b": "Actualizar datos",
-  "e3850871b1b234e2": "Lectura incompleta",
-  "fc18083961f52b71": "Algunos modelos disponibles",
-  "2b6ecc8373491465": ["Límite de ", ["limit"], " alcanzado"],
-  "9977241166f6d901": "Disponible ahora",
-  "8d5e528dbc9f8bd6": [["percent"], " % bloqueado"],
   "0f31682a17c49180": [["used"], " % usado"],
   "b7d2b3e87fd73e81": ["Queda un ", ["remaining"], "%"],
-  "6fbe3421e2527dd8": "Hora de reinicio desconocida",
-  "c869bd16674a6906": [["ready"], " disponibles · ", ["blocked"], " bloqueadas"],
-  "c56ece1ac6850be6": [["current"], " de ", ["accounts"], " con datos"],
-  "ee67c737bd70c2ea": [["ready"], "/", ["accounts"], " disponibles"],
-  "c89b3fb569acc63f": [["current"], " de ", ["accounts"], " al día"],
-  "d6139ba34dc6f626": [["percent"], " % disponible"],
-  "ccef55b7b4072319": [["amount"], " de ", ["capacity"], " cuentas ", ["plan"], " equivalentes"],
-  "de16fd676666f667": [["amount"], "× la cuota de una cuenta"],
-  "306dd5e42c1a131d": "Ponderado por plan",
-  "3072c40642c7d8b0": [["current"], "/", ["accounts"], " al día"],
-  "97c571f70aed6998": "Última lectura",
-  "0f0acb687c7477c6": ["Se desbloquea ", ["time"]],
-  "5fa0a44d11531c75": "Hora de desbloqueo desconocida",
-  "4bf6211e5871f29b": ["Se repone ", ["time"]],
   "6bbf019322d4310a": "Límite de 0 $",
-  "bb6aa9672acc773d": "Reinicio más tarde de lo habitual",
-  "864a3c4e018e6a72": "Queda poco",
-  "ee52e0a89639448b": "Consumo excesivo",
-  "5cbeab7bc06cd98b": "Se desbloquea",
   "9119efe941b9fc8c": "Bloqueada",
   "57b9b005b24f55c5": "Texto sin formato",
   "d09775b3946ffc98": "Assembly",
@@ -8605,7 +8644,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitud de cambios",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8614,7 +8657,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitudes de cambios", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitudes de cambios",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -10881,7 +10928,7 @@
       "i": 1,
       "v": "v"
     },
-    " no puede crear códigos de emparejamiento."
+    " already has a property with this name."
   ],
   "e8235ebb43ad7228": "Crea un enlace en una máquina: Ajustes → Compartir y acceso → Clientes autorizados → Crear enlace, y pega aquí su código.",
   "328711cef53afae8": [
@@ -12326,6 +12373,12 @@
   "782f53e41d8cb118": "Acceso completo",
   "6420d1b544e25bc0": "Permite comandos y ediciones sin preguntar.",
   "f3e628efe079a3fc": [["organization"], " limita los hilos a ", ["mode"], "."],
+  "31341de2046da14c": "Send the first message before scheduling follow-ups.",
+  "923562380ed1a926": "You cannot schedule messages in this environment.",
+  "916e8f2b3e934b62": "Finish editing the queued message first.",
+  "daa85ec925cca4e0": "Text only. Remove attachments and context to schedule.",
+  "f5c3b4e6f1c62fdd": "Write a message first.",
+  "49febc57d9c61e8a": "Scheduled message",
   "d7cb45af5c78b157": "Checkout local o worktree",
   "4a5b2fa42b4f00e5": "Rama y pull request",
   "aa3c0b142e86e0b7": "Cambios",
@@ -14356,9 +14409,8 @@
   ],
   "e91952ce5869d80c": "ahora",
   "216ab7514aea1d61": "Empezar sin agente",
-  "3ea437f214bc0c1d": "Volver",
-  "b089e0792d542bed": [
-    "T2 Code recopila datos de uso del producto seudonimizados para mejorar la app. Para desactivarlo, consulta la",
+  "021a516b1867318a": [
+    "T2 Code collects pseudonymous product usage data to improve the app. To opt out, see the",
     " ",
     {
       "t": "a",
@@ -14367,6 +14419,7 @@
     },
     "."
   ],
+  "3ea437f214bc0c1d": "Volver",
   "b33f35083757b42c": [
     "Consulta la",
     " ",
@@ -14697,7 +14750,17 @@
   "f0e72f780902f355": "URL de la pull request o #42",
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quiere fusionar en ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quiere fusionar en ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "2fa87a620c5db1e0": "Vincular pull request",
   "0c29d9cc83d6b7a4": "No se pudo guardar el acceso de los mantenedores",
   "df7748381aa2e73b": [
@@ -16378,12 +16441,33 @@
   "5f029a6440de2840": "Elementos vinculados no disponibles",
   "f4c3f09d10b451b3": "El entorno del hilo no está disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculada"], "other": [["count"], " vinculadas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculada"],
+        "other": [["count"], " vinculadas"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " abierta"], "other": [["count"], " abiertas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " abierta"],
+        "other": [["count"], " abiertas"]
+      }
+    ]
   ],
-  "a3d03da7c8b9912e": ["vinculada", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculada",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "106c1bf3308a8c33": "Siguiendo: el agente se activa cuando terminan las comprobaciones, alguien comenta o la rama tiene conflictos",
   "15a560968264b0ed": "Abrir",
   "a4e0e1e0bad3dcd8": "No hay pull requests vinculadas",
@@ -18656,7 +18740,6 @@
   "ce10c93218c1a0df": "Tiñe un grupo de hilos y sus hilos con el color del icono del grupo.",
   "76d55f86413808ad": "Fondo con el color del grupo",
   "0fe6e693462795bc": "beta grupo hilos tinte color fondo resaltar barra lateral tint colour background",
-  "53d1365efb943e75": "Comparte un hilo con un invitado que lo ve en directo en un navegador y envía mensajes que tú apruebas. Inicia sesión en T2 Connect para usar enlaces de invitado.",
   "8d64869059ad6f90": "Enlaces de invitado",
   "47178fe31e8f2210": "Run multi-step workflows from files in the workflows folder of this server's T2 home. Open them from the command palette. While off, nothing in that folder runs; runs wait until it is on again.",
   "b43641ed4dc3539a": "Flujos de trabajo",
@@ -19491,8 +19574,7 @@
   "e466d65f3252de93": ["No se pudo actualizar ", ["provider"]],
   "f3d22b20bb1626fd": "No se pudo iniciar el comando de actualización del proveedor.",
   "bf8dc75bfb03ff52": "No se pudo actualizar la instancia del proveedor",
-  "16cd2351d95d9dbc": "Este ajuste ya no existe en la versión de T2 Code que ejecuta este entorno.",
-  "1e152e52e1854268": "Este entorno no admite este ajuste. Actualiza T2 Code en él.",
+  "2907e48333780381": "This environment does not support this setting. Update T2 Code on it.",
   "169deb753849aaea": ["¿Quitar la instancia del proveedor ", ["provider"], "?"],
   "c7cbf68c5346e288": "No se pudo eliminar la instancia del proveedor",
   "e2b388715f77b641": "Proveedor eliminado, pero quedan archivos gestionados",
@@ -20575,9 +20657,7 @@
   "0f2f621b14cb9594": "Expandidos",
   "5343a6d5a58c9fee": "Abre primero los subagentes activos y las pull requests vinculadas. Si no hay, abre Cambios cuando se editan al menos 3 archivos o 50 líneas.",
   "04f0afcb696860e0": "Restablecer los paneles proactivos al valor predeterminado",
-  "1fdf38562bbcf86e": "Muestra un mensaje siguiente previsto en el cuadro de mensaje vacío tras un turno de Claude o Codex. Tab lo usa. Cada uno es una solicitud extra en caché de tu plan. Requiere Codex 0.165+. Los hilos de Claude se actualizan al reiniciar.",
   "c6fcc247fc1ddb08": "Restablecer la sugerencia del siguiente prompt al valor predeterminado",
-  "ab8c13ed56c1c28b": "Sugerir el siguiente prompt",
   "d0f59e3bd18a620a": "Cuándo compactar un hilo inactivo de Claude con más de 200 000 tokens: al volver, justo antes de que caduque su caché de prompts o nunca. Cada proveedor de Claude puede anularlo.",
   "c4187917b1a58a7f": "Restablecer la compactación de hilos inactivos al valor predeterminado",
   "e4ca6af30278cfd4": "Proyectos nuevos",
@@ -22035,6 +22115,7 @@
   "1ed037385c0ab77b": "Servidores de este proyecto",
   "c05d6d0dace18dc4": "Solo los agentes que trabajan en este proyecto los reciben.",
   "a9a28873cfcc18bd": "Estos servidores se aplican a todo el entorno. Selecciona Todos los proyectos para cambiarlos.",
+  "969c6dfdfacd5f51": "Needs attention",
   "87fb3f6be3f8e816": ["Revocar la aprobación de ", ["tool"]],
   "f0636125267e255b": ["No se pudo cerrar la sesión en ", ["server"]],
   "7f29049c25857579": ["Sesión cerrada en ", ["server"]],
@@ -22043,26 +22124,9 @@
   "3945df5ce3096fc9": ["Cerrar sesión en ", ["server"]],
   "ca1bdac0c5379462": ["Volver a comprobar ", ["server"]],
   "68175de4e6df4d1d": ["¿Quitar ", ["server"], "?"],
-  "88159ef0732ea254": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " servidor MCP requiere atención"],
-        "other": [["count"], " servidores MCP requieren atención"]
-      }
-    ]
-  ],
   "7acaee18e3a7470e": [["provider"], " requiere iniciar sesión"],
   "30a9a76e5bc07697": ["No se pudo iniciar en ", ["provider"]],
-  "50c4ca8304c74866": ["No se pudo quitar ", ["server"]],
-  "e63d54d19bfab6c5": [["server"], " quitado"],
   "90d382ee60259b9c": ["Remove ", ["server"], " from T2 Code"],
-  "68175de4e6df4d1d": ["¿Quitar ", ["server"], "?"],
-  "f0636125267e255b": ["No se pudo cerrar la sesión en ", ["server"]],
-  "7f29049c25857579": ["Sesión cerrada en ", ["server"]],
-  "3945df5ce3096fc9": ["Cerrar sesión en ", ["server"]],
-  "ca1bdac0c5379462": ["Volver a comprobar ", ["server"]],
   "74b884ff45ab9fdc": ["Turn ", ["server"], " back on for agents in T2 Code"],
   "ed16b7112186fcee": "Encontrados en tus agentes",
   "ac0e43322ffe0fa7": "Mostrar servidores de",
@@ -22192,26 +22256,6 @@
   "1f78b910c2f0f606": "Transcripción en tiempo real",
   "9650fe80711554d9": "Este modelo puede transcribir la voz mientras grabas.",
   "e8ec4ed1bb30bb41": "Puede escribir texto en inglés a partir de voz en otro idioma. Activa Traducir al inglés para usarlo.",
-  "d7a188a723ac7d5a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " idioma"],
-        "other": [["count"], " idiomas"]
-      }
-    ]
-  ],
-  "382b5d1725db7488": ["Progreso de la descarga de ", ["name"]],
-  "43585b71a2f6edd2": "Verificando la descarga…",
-  "f3df412f1662e110": [["percent"], "% descargado"],
-  "635dac88b4f0e978": ["Cancelar la descarga de ", ["name"]],
-  "0387aace40c65bee": [
-    "Dejar de usar tu archivo de ",
-    ["name"],
-    "; el archivo se queda en el disco"
-  ],
-  "d810ec7c6078968a": ["Eliminar ", ["name"]],
   "929573e3cfc82ae9": "Solo se puede descargar o cambiar un modelo a la vez. Espera a que termine el actual y vuelve a intentarlo.",
   "07eef13e9bd59a25": "Añade palabras separadas por comas",
   "79bd76f73cb78738": ["Añadir una palabra o frase a ", ["label"]],
@@ -22447,6 +22491,7 @@
   "12036a935185b94f": "Conecta un entorno para guardar este ajuste.",
   "a13bf104e9658b64": "Conecta los checkouts seleccionados, o actualiza sus entornos, para restablecer esta anulación.",
   "ccbf9b85953438d9": "Conecta los entornos para restablecer estas anulaciones.",
+  "cead12700d0dd3c4": "This setting no longer exists in the T2 Code version this environment runs.",
   "bb07d11abf370eed": "Detalles de la política en segundo plano",
   "0a8e9faa011e7f80": ["Restablecer ", ["title"], " al valor predeterminado"],
   "c0b6755ebd063022": "Restablecer la anulación al valor predeterminado",
@@ -22841,16 +22886,6 @@
   "a39800db88f2d5c6": ["Ajustes del proyecto ", ["project"]],
   "e2d530b6975f1016": "Descartar aviso de actualización del proveedor",
   "3cef7762c22f5fb1": "Descartar hasta que cambie el estado del proveedor",
-  "079c938b15263152": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["shown"], " hilo con pull request"],
-        "other": [["shown"], " hilos con pull request"]
-      }
-    ]
-  ],
   "0d3c18666db35887": ["Acciones del grupo ", ["name"]],
   "9440a93941cd8f94": "Preparando",
   "9d97a7f9e1151ede": "Objetivo",
@@ -23427,9 +23462,6 @@
   "642b2fc0473884a4": "Lee su historial de conversaciones y su inicio de sesión para consultar a Google tus límites.",
   "b7c7280770b3b432": "Asks Grok Build for your account's usage, using the API key you gave T2 Code.",
   "dd05e52097323d6a": "Lee su historial de sesiones.",
-  "8f9fffc1bb483d73": [["count"], " equipos"],
-  "194095a54a185d97": ["Última lectura de ", ["machine"]],
-  "70fa821e7d835c51": "Créditos de reinicio",
   "7c9ec5cf59c9dbda": "Por encima del ritmo: gastas más rápido de lo que avanza la ventana",
   "5c8b7faca2aff2b3": "Al ritmo de la ventana",
   "3ea87db0d6b77043": "Por debajo del ritmo: queda margen para el resto de la ventana",
@@ -23488,10 +23520,8 @@
   "59e6cdf357f52c19": "La línea marca dónde estaría un gasto uniforme.",
   "82f94ffdb2c10992": "¿Usar un crédito de restablecimiento?",
   "2ddc8e12899a5f25": "Usar crédito",
-  "41f3328940bf1211": ["Cuenta ", ["initials"]],
   "21fbd82ecb2862c7": "Plan",
   "542b6cc324265cb6": "Vía",
-  "b542cf2e60ab1a0a": "Restante",
   "d842db45f35ec58e": "Se restablece",
   "e686e0ac1986b577": "Ritmo uniforme",
   "9915572f1f5d2fac": ["Debería quedar un ", ["timeLeft"], "% a estas alturas"],
@@ -23500,7 +23530,6 @@
   "1d276746d73a51bd": "Usando el crédito de restablecimiento…",
   "06ec0d8964fa64d8": [["name"], ": queda un ", ["remaining"], "%"],
   "a8a79aa2f38c0d46": "Segmento",
-  "6bbf019322d4310a": "Límite de 0 $",
   "809a44f7d19a7a67": "Gestionar uso",
   "a00e74aaa421c524": "restante",
   "79dc57b3b1a40f91": [
@@ -23523,8 +23552,8 @@
       "v": "v"
     }
   ],
+  "a7bd10e32d1f5716": "T2 Code cannot show limits for ChatGPT connections. View your usage in ChatGPT, or use a Codex CLI subscription login to see limits here.",
   "8bd6f07136317c8f": "Ningún proveedor de los entornos seleccionados informa de límites de suscripción.",
-  "2bebb2c9c65ced7b": "T2 Code no puede mostrar los límites de las conexiones de ChatGPT. Consulta tu uso en ChatGPT o usa un inicio de sesión con suscripción de Codex CLI para ver los límites aquí.",
   "d57eef71f53204b9": "Coste",
   "794c799ae95f95cd": "Sin precio",
   "f22f04439026c7a9": "Tokens",
@@ -24910,221 +24939,209 @@
       "v": "v"
     }
   ],
-  "26aafec418058787": "En este dispositivo",
-  "6793112a0a873441": "Gestionar clave",
-  "172bd168010e1783": "Ningún modelo de voz coincide.",
-  "15cf1e5f6faf65ee": "Ninguna voz coincide.",
-  "466fedece1f482ae": "Modelo",
-  "b04d07a7e53f477b": "El modelo de OpenRouter que transcribe tu dictado.",
-  "e7099a2abf7a2773": "tts texto a voz hablar leer en voz alta voz reproducción Grok OpenRouter ElevenLabs",
-  "9cbfb8fc9be6b579": ["Siguiendo las solicitudes de incorporación ", ["references"]],
-  "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno.",
-  "a00650204a67f954": "Solo se puede emparejar directamente una dirección que haya encontrado T2 Connect.",
-  "3706b4712aa54731": "Conéctate a este entorno antes de emparejar directamente.",
-  "19ec7f443ee94399": "Actualiza T2 Code en este entorno para emparejar directamente.",
-  "2f27f3ecb9bf8c15": ["El entorno no pudo emitir un código de emparejamiento: ", ["cause"]],
-  "fdf05ae83a79abfe": "Este entorno ya no está guardado.",
-  "515cd49a93147b17": "Este dispositivo no pudo firmar la solicitud de emparejamiento.",
-  "1ed563e1ec14a8ef": "Empareja esta dirección para que siga funcionando sin T2 Connect. El host muestra este dispositivo en Compartir y acceso.",
-  "621b9cb6cfa5b290": "Emparejar directamente",
-  "4d46008614db6682": "Conéctate a este entorno mediante T2 Connect antes de emparejar directamente.",
-  "392aee0f679754d8": "Cerraste sesión en T2 Connect durante el emparejamiento.",
-  "7277ba8fdbec9bf4": "emparejado directamente",
-  "cae9a2562d292fb2": "Se elimina cuando cierras sesión en T2 Connect o cambias de cuenta.",
-  "d26940b4c84bc412": "No se pudo emparejar directamente",
-  "cf60d69dc03bf548": "Esta ruta se modificó o se eliminó durante el emparejamiento.",
-  "7fb949a3145125c8": "Emparejando…",
-  "d1f5354a78226035": "Este hilo está en su propia ventana",
-  "8f854df0cff4fba4": "Traer de vuelta aquí",
-  "42b160509203f90d": "Mostrar ventana",
-  "4e4aef4304d3d46b": "Volver a la ventana principal",
-  "fdce7a834dd0dc4e": "Abrir en ventana independiente",
-  "1fc9a5b50f2757e7": "No se pudo abrir la ventana del hilo",
-  "9bcd5d376f71671d": "Esta pestaña del navegador está en la ventana principal",
-  "8d5cae422ef84b98": "Volver a la ventana principal para ver el navegador",
-  "33f48a29f21532b7": "Hilo: abrir en ventana independiente",
-  "4d8fc9313e363b2d": "Abre un hilo en su propia ventana desde el menú de su título o con clic derecho.",
-  "d5955ff43dc976f4": "Ventanas emergentes de hilos",
-  "0419a86dcbff1088": "beta popout emergente separar flotante independiente hilo ventana",
-  "1157f537c401b4c1": "Mostrar subagentes",
-  "812a2837be6f89a7": "Este hilo aún no tiene subagentes.",
-  "af78759c2937cec5": "Aún no hay subagentes en este hilo.",
-  "9a471246c0b75e69": "Subagentes",
-  "87c43dba480dd8e0": "Sigue y abre los subagentes en ejecución de este hilo.",
-  "37369a29116b293b": "Volver a subagentes",
-  "8d085c9ed0273724": "Detener todo el flujo de trabajo",
-  "e7f34f4a3a1ad8ad": "Detener subagente",
-  "dff03ea9a1e7f90c": "Cerrar el panel derecho",
-  "06dea1c0b1c820eb": "Abrir subagentes en el panel",
-  "ab3eb29c2afd79f9": "Necesita respuesta",
-  "bb587c71ad619254": "No se pudieron cargar los subagentes",
-  "56a3cb02e961194c": "Aún no hay subagentes",
-  "1108860eb12b1a2c": "Abrir los paneles de subagentes, pull requests y cambios de forma proactiva",
-  "5343a6d5a58c9fee": "Abre primero los subagentes activos y las pull requests vinculadas. Si no hay, abre Cambios cuando se editan al menos 3 archivos o 50 líneas.",
-  "03f05e395eb0ecad": "proactivo abrir automáticamente subagentes agentes diff pull request pr panel derecho agente finalización",
-  "c3a48b9bbe9004ae": "Mostrar uso consumido",
-  "3c6389b97a0c96f7": "Llenar las barras de límites del 0 % al 100 % usado en lugar de vaciar la cuota restante.",
-  "c63e9a5eafa16acb": "uso límites barras dirección usado restante cuota porcentaje",
-  "8df7cab528d61531": "usado",
-  "e0baa87d79ec7ed5": [["label"], ": ", ["used"], " % usado, ", ["resetsIn"]],
-  "ce5c14971ba74aae": [["label"], ": ", ["used"], " % usado"],
-  "cdf3d054142d3cdc": [
-    ["label"],
-    ": ",
-    ["used"],
-    " % usado, queda un ",
-    ["timeLeft"],
-    "% de la ventana, ",
-    ["resetsIn"]
-  ],
-  "10751469b037b920": [
-    ["label"],
-    ": ",
-    ["used"],
-    " % usado, queda un ",
-    ["timeLeft"],
-    "% de la ventana"
-  ],
-  "1ce8ed8a85af072d": [["used"], " % usado · queda un ", ["timeLeft"], "% de la ventana"],
-  "aaece382549a115a": [["name"], ": ", ["used"], " % usado"],
-  "ca834f7ebabb9f37": [["label"], ": ", ["used"], " % usado entre ", ["accounts"], " cuentas"],
-  "39b83a62239554fc": "Restablecer la dirección de las barras de límites de uso al valor predeterminado",
-  "1d28859f957f9a4b": "Usado",
-  "4817dcff4ca87b3a": ["Debería haberse usado un ", ["elapsed"], "% a estas alturas"],
-  "291741e84bb0c0fd": "Redimensionar imágenes adjuntas",
-  "0385e3e3daecde0e": "Escala las imágenes adjuntas a un máximo de 2000px en el lado más largo. Desactívalo para conservar las dimensiones originales hasta 10 MB; algunos proveedores rechazan imágenes muy grandes en hilos largos. Se guarda en este dispositivo.",
-  "1665f300c7036112": "Restablecer el redimensionamiento de imágenes adjuntas al valor predeterminado",
-  "299583213d216715": "redimensionar escalar reducir 2000px original resolución completa foto captura subir editor",
-  "ade31d8f3cd4a6ba": [
-    "Copiar enlace de ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "solicitud de cambio",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ]
-  ],
-  "c1326b53eb15df5e": [
-    "Enlace de ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "solicitud de cambio",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ],
-    " copiado"
-  ],
-  "11e0375b8134ab22": "Ruta de archivo copiada",
-  "b8cf40695721fb68": "No se pudo copiar la ruta del archivo",
-  "2eb72a7acdbc040b": "La API del portapapeles no está disponible al copiar la URL del navegador.",
-  "1ea98fb1513b6a6b": "No se pudo copiar la URL del navegador al portapapeles.",
-  "59cd571af059f811": "Copiar URL del navegador",
-  "c0f31b9d40b4aa85": "URL del navegador copiada",
-  "d5b4e63a37c269b0": "No se pudo copiar la URL del navegador",
-  "b05ae817465ddd3d": "La API del portapapeles no está disponible al copiar el enlace del issue.",
-  "8b6b2e00da0850df": "No se pudo copiar el enlace del issue al portapapeles.",
-  "00db45070352eb0e": "Copiar enlace del issue",
-  "c1239f4991e5cfc4": "Enlace del issue copiado",
-  "6e4585dde54a2de5": "No se pudo copiar el enlace del issue",
-  "05194d9cc16021dc": "La API del portapapeles no está disponible al copiar la ruta de la carpeta.",
-  "d5e3da8fe4351191": "No se pudo copiar la ruta de la carpeta al portapapeles.",
-  "bffc0568e5a8a02f": "Copiar ruta de la carpeta",
-  "0a764ad416af5d9f": "Ruta de la carpeta copiada",
-  "8b7fe7c0b46f87af": "No se pudo copiar la ruta de la carpeta",
-  "105692901fd804b5": "La API del portapapeles no está disponible al copiar el SHA del commit.",
-  "6073fdce618424d0": "No se pudo copiar el SHA del commit al portapapeles.",
-  "2c3e0ec0fbb00819": "Copiar SHA del commit",
-  "a045b52b2f442f74": "SHA del commit copiado",
-  "04e228d8ab05eeb2": "No se pudo copiar el SHA del commit",
-  "10f133661b6c6ca9": "Copiar enlace: Panel derecho o hilo",
-  "cb6e80b32c4159b4": "En cola",
-  "a49146194dd37d55": "Espera a que termine el turno actual y luego inicia un turno nuevo.",
-  "db00c929f2ff47c0": "Redirigir o iniciar",
-  "8f978068b714399f": "Redirige el turno actual cuando puede recibir nuevas instrucciones. Si no, funciona como «En cola», que inicia un turno nuevo cuando el hilo está inactivo.",
-  "7434809c62781474": "En cola",
-  "bbf04c5214fca9bb": "Entrega",
-  "0f383e3376d7de0b": ["Comprobando el acceso en ", ["target"], "…"],
-  "375a5129f8602c27": [["target"], " está desactivado en esta app."],
-  "99cddd640ca89e9f": "Actívalo para vincular sin un código de emparejamiento.",
-  "36f90da0385c22bf": ["Conectando con ", ["target"], "…"],
-  "a225a064cdcfc41a": [["target"], " aún no ha aprobado este dispositivo."],
-  "9a0dec0467a9d35e": ["No se pudo conectar con ", ["target"], "."],
-  "308d0f4d21435be5": [["target"], " no está en línea en T2 Code."],
-  "8b02d3cdb4d6ac64": "Inicia T2 Code allí y vuelve a conectar para vincular sin un código de emparejamiento.",
-  "fa895ba7c209a3e5": [
-    "Tu sesión en ",
+  "b1d3e3f1c0a05fed": [
     {
       "i": 1,
       "v": "v"
     },
     " already has a property with this name."
   ],
-  "906ff163a619191c": "Usar un código de emparejamiento en su lugar",
-  "fd57ce952a2aa416": "opcional",
-  "22061727f95c9104": "Script de control",
-  "b751a2090c6d9411": "Se ejecuta antes de cada ejecución programada. El agente solo empieza si termina con 0.",
-  "f80e32a081fb3147": "Quitar de resueltos",
-  "afa99739f00a3690": "Compartir con un invitado…",
-  "7e902de2e09b5afc": "Reactivar",
-  "232e5d23fb153493": "Archivar",
-  "f9849d33b5718e2e": "Desfijar",
-  "3929694003d683ca": "Eliminar…",
-  "fcdec2506ba52c87": "Organizar",
-  "73d28359cd450c43": "Cambiar nombre…",
-  "1d0c0c1419decff5": "Fijar",
-  "aefb74928bd5de6a": "Resolver",
-  "4412f47232ce48f8": "Transferir",
+  "ed77c841fd9e2385": "Add relation",
+  "103195d3c3285e01": "Rollup relation",
+  "85c366f6e50e9d01": "Rollup property",
+  "af275b4a62c1677c": "Rollup calculation",
+  "6f3fcfe0098c6962": "Relation",
+  "a85943e01dbc5c99": "Property",
+  "6b9be66c8d865607": "Calculate",
+  "7c8ec2efe9421cf9": [
+    "Shows ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "6803fd0864c8720e": "Sort property",
+  "7411120d7e698e3c": ["Direction of ", ["value1"]],
+  "d56d31575c82f7dc": ["Remove sort on ", ["value1"]],
+  "eb033a761e41aba9": "No sorts applied to this view",
+  "2c87311c1d6334de": "Add sort",
+  "e3b9771fcd74512d": "Delete sort",
+  "a2386644be4602f0": ["Reorder ", ["label"]],
+  "c88e542466d520fd": "Show in hierarchy",
+  "e998d763c8b26fee": "Show as rows",
+  "1cb3332aec7e72a6": "Sub-items",
+  "75251323d96f5837": "Sub-items are on",
+  "43d3dae3b85d9218": "Turn on sub-items",
+  "a780192787ba0339": "Turn off",
+  "9c86770228178a6c": "You have read-only access",
+  "bb1872c1831bcde2": "Add property",
+  "e969dfa74af38774": "Exact",
+  "9dd0cc718ce095ba": "Alphabetical",
+  "d2b126e188efa111": "This view can't be duplicated here",
+  "2855461e38e68062": "Couldn't save a change",
+  "ec93c6202555dbb4": "1 block",
+  "cad51683a7eafa05": "3 blocks",
+  "17739265b9eeaa89": "5 blocks",
+  "643a3981ab6e1a01": "10 blocks",
+  "0c2dd7dae82d049d": "Page preview",
+  "1fd9c2b27316619a": "Rows",
+  "fe811df46cf01a9a": "Form mode",
+  "0b0f22a199972b6e": "Form title",
+  "4e9f2c74ca9ffa0f": "Form description",
+  "ee64a940b75b83f5": ["Label of ", ["label"]],
+  "954534f7e5c0bfc0": ["Description of ", ["label"]],
+  "e4893b3be1c13012": ["Require ", ["label"]],
+  "d307a8b0c76e537f": "Share form",
+  "2a8ce529132b86f0": "This form has no questions.",
+  "f3536de013c3c18d": "Required",
+  "5ebc83ca2522e1bc": "Add question",
+  "4f0b61e180002fbc": "Questions are properties of this database. Add more in Properties.",
+  "6488a89429ce671f": "Yes",
+  "c366c3404a9bc4f7": "You can't add responses to this database.",
+  "7522e2bed31f27f6": "Response recorded",
+  "22cff09b96b57df5": "1 question",
+  "bf3b8d5b11e6d291": "Loading related databases…",
+  "9b737652cee78607": ["Result: ", ["value1"]],
+  "dc37f6c25f030b4d": "Edit formula",
+  "9a82640964f138dc": "Preview on ",
+  "93b372da46154651": "Discard changes?",
+  "d61432457b0fd1e9": "Your edits to this formula won't be saved.",
+  "ceb95e5091bb564c": "Formula",
+  "f5c467fcc132e0c1": "Search properties and functions",
+  "491c0c817ff59d80": "Properties",
+  "a3478a6c55f0cffd": "Functions",
+  "a2345f0603d14df4": "Functions",
+  "2769ade1e5eccf30": "New",
+  "022b9d371a3db6ad": "Cards",
+  "3030eaa08423639a": "Show property names",
+  "05a4d6b0f0e24016": "Collapse sub-items",
+  "a0082448dd8c648d": "Expand sub-items",
+  "5c3429056e6c60c3": "New sub-item",
+  "6bdade06d277ca09": ["Row actions for ", ["value1"]],
+  "2aa6b480fe0768f0": "Open in side peek",
+  "61cb51c16d12e305": "Add sub-item",
+  "815871cd8098f3d6": "This database is in the trash or was deleted.",
+  "d71dca2e4646457f": "Go to the space",
+  "faabe42af0ccb172": "Databases need a newer T2 Code server.",
+  "690d45df40397c6a": "Database location",
+  "aff8696896c86027": "Untitled database",
+  "42c550438a206e01": "Color",
+  "4d8b6c21ef2d02c6": "Error",
+  "39b8f9923f92f8b7": [
+    "Showing the first ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " groups"
+  ],
+  "e4abeabca6b39776": "Property",
+  "b8280dcc9dac7ca8": "Title",
+  "b3f641a942820a5b": "Number",
+  "f6d675e7a7a45c97": "Multi-select",
+  "afd278d9a417a311": "Checkbox",
+  "5f906399845f916b": "Email",
+  "616d7342650fcba5": "Files and media",
+  "facbdeb7f6da5cca": "Relation",
+  "a58cd175118c0c34": "Rollup",
+  "2dedd702e0f2b1e8": "Created time",
+  "55b956d0cc9a11e3": "Last edited time",
+  "d687fe771ba0aac2": "Row peek",
+  "d0adff15a85e6016": "Open as full page",
+  "25b4d1a72bdf129e": "Close peek",
+  "4655568631e89e65": "Row properties",
+  "0eca3788c281a03e": "this database",
+  "ca417e3cd47cb986": "Properties are unavailable right now.",
+  "5bfe72ec2bb7b402": "You're editing a template for ",
+  "0e7733e39a927690": "Add a property",
+  "3789ea3b7ceed179": [["name"], " property menu"],
+  "2663100dce28fba9": "Unsupported property",
+  "dc9325090f8dbb94": "Empty",
+  "4723c5a98f8d6bcf": "Add a view",
+  "7e9b5212d16b7dae": "Change database icon",
+  "3b7788913aaeb4b3": "This view type isn't supported in this version.",
+  "81d75a94e67789d2": "This database has no views here",
+  "ead1bd4c68a0fba5": "Add a table view",
+  "ad17a3cd66f97cf3": "Database title",
+  "38646f356a718aff": "Database options",
+  "82158e62c4b5f595": "View database",
+  "65cf0a561e16428a": "Edit title",
+  "d3cee2abcd73db89": "Edit icon",
+  "5685bd5a4a08ba82": "Edit layout",
+  "6b79b2f9bdbb189e": "Hide title",
+  "afd67145982ba3cb": "Show views and toolbar",
+  "6fa0d7c79635e642": "Hide views and toolbar",
+  "694123460945b960": "New row options",
+  "9c283af9cfae7381": "Remove as default",
+  "2a43caa760b07756": "Set as default",
+  "c2700d71e908286b": "Empty page",
+  "362507b9b20d8681": "New template",
+  "b9ef37fa004aa76e": "Manage templates",
+  "c68cec0232ee1b47": "Layout",
+  "a5eef02a5ee4e8f2": "New data source",
+  "f4d5bdac0ec2add4": "Search rows",
+  "0afc0529bb408a19": "Type to search…",
+  "a6b5d02e32622e21": "View settings",
+  "745676f85ca3a6d3": "View settings",
+  "1075dc3f4efb7632": "View name",
+  "1deb58317d26de2c": "Property visibility",
+  "b538f4bd94a0827d": "Load limit",
+  "fb22d9792f374a14": "Copy link to view",
+  "c25e644c093ccb92": "Duplicate view",
+  "3961708dd5257576": "Delete view",
+  "b4f27bfb4f675fbe": "Load limit",
+  "c6a2a9e1eac4a29c": [["name"], " view options"],
+  "7497aa84b638a49d": "Edit view",
+  "1144c5d3abfcd218": "Copy link to view",
+  "5c5df4c8b9601763": "Delete this view?",
+  "5b0c31ebfc75667f": "The rows stay. The view and its filters, sorts and layout are removed, and this can't be undone.",
+  "30184b29d168166a": "Add a view",
+  "0a6ae9ba0a581fc7": "Database views",
+  "8a7dd8d4db1531d9": [["hidden"], " more views"],
+  "0b0f993b72ebc571": "99 more…",
+  "d8fb44456fa024fe": "Search views",
+  "f8f64e41471d60fb": "Search views…",
+  "c8aeece0ee556455": "New view",
+  "5496b5a9800acace": ["Couldn't save ", ["failed"], " ", ["value2"]],
+  "13c1fc7a2de99a48": ["Calculate ", ["name"]],
+  "a87212dee280b4c9": "None",
+  "782249c43a83c7e9": "Formula error",
+  "5197fb39693c7c4f": ["Resize ", ["name"]],
+  "b0a3f9b5f1e6f045": "Add a property",
+  "cde7771c7b2c9fbd": "Open row",
+  "4739d7a445143bbe": "Row actions",
+  "4976ef437a980b11": "Ctrl+Enter",
+  "7f6e1ec0ed4646fb": "Untitled",
+  "a1662505b257b230": "Wrap all cells",
+  "c9870ad5000cac13": "Nothing matches this view",
+  "7eece38220c2868c": "No rows yet",
+  "ee32cbb47367a9cc": ["Set dates for ", ["value1"]],
+  "1552f81df4b6b9a4": ["Scroll to ", ["value1"]],
+  "23c2ba84de1cb3ec": "Timeline layout",
+  "f0c8cd32a10c7a07": "Zoom level",
+  "2775ef1917eb8d8f": "Start date",
+  "bc8e1b0b71ce0ffd": "Show table",
+  "eb7268008024350c": "Items",
+  "b4f3010d3d4cad51": "Resize item names",
+  "42dc52b5fd8ae73b": "Start date property",
+  "57e7e51367db3d49": "Couldn't load the timeline.",
+  "6df1ea6bc820ea5f": "Earlier",
+  "26c2b3f1a0eb84d8": "Zoom",
+  "e545a63a98abaa99": "Choose the date property that places items on the timeline.",
+  "5cde7238fa9d38f0": "No items",
+  "4d8fc9313e363b2d": "Abre un hilo en su propia ventana desde el menú de su título o con clic derecho.",
+  "d5955ff43dc976f4": "Ventanas emergentes de hilos",
+  "11d87e5dcec97b46": "Share a thread with a guest who watches it live in a browser and sends messages you approve. Sign in to T2 Connect to use guest links.",
+  "8df7cab528d61531": "usado",
+  "aaece382549a115a": [["name"], ": ", ["used"], " % usado"],
+  "4817dcff4ca87b3a": ["Debería haberse usado un ", ["elapsed"], "% a estas alturas"],
+  "cb6e80b32c4159b4": "En cola",
+  "a49146194dd37d55": "Espera a que termine el turno actual y luego inicia un turno nuevo.",
+  "db00c929f2ff47c0": "Redirigir o iniciar",
+  "8f978068b714399f": "Redirige el turno actual cuando puede recibir nuevas instrucciones. Si no, funciona como «En cola», que inicia un turno nuevo cuando el hilo está inactivo.",
+  "7434809c62781474": "En cola",
+  "bbf04c5214fca9bb": "Entrega",
   "5ca008b1629ffacb": ["Pull requests: ", ["count"]],
-  "41c31c6ea26aba37": "Organizar",
-  "cdba86ce40c29852": "Transferir",
-  "1957ad8996a70911": [
-    "En cola (#",
-    ["position"],
-    ", ",
-    [
-      "state",
-      "select",
-      {
-        "locked": "bloqueada",
-        "mergeable": "lista para fusionar",
-        "other": "esperando comprobaciones",
-        "queued": "en espera",
-        "unmergeable": "no se puede fusionar"
-      }
-    ],
-    ")"
-  ],
-  "00965e5fc25107db": ["Interrumpir (", ["shortcut"], ")"],
-  "d01cbbcbbb3545c6": "Subir",
-  "020d18c320e5dd3f": "Bajar",
-  "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " en caché"],
-  "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Salida: ", ["tokens"]],
-  "eaf3beb8101eccd9": "Ninguna opción seleccionada",
-  "6a1d62b29c4562f0": "Las funciones de Labs no son estables",
-  "d35a2f7b216acf35": "Todo lo que hay en Labs sigue en desarrollo. Estas funciones pueden cambiar, fallar o desaparecer en cualquier actualización, y algunas actúan sobre tus hilos y máquinas.",
-  "66825eec862c9c1c": "Activa solo lo que quieras probar. Puedes desactivar cualquiera de ellas aquí más adelante.",
-  "454bb336dd9f898e": "Volver",
-  "0cba1f5dd57f69fe": "Entendido",
-  "7fb7ec3e37bcad13": "No se pudo guardar. Inténtalo de nuevo.",
-  "a1cf50ddc345b7f3": "Buscar hilos archivados",
-  "7396d44bd1e6a2d7": "Borrar búsqueda",
-  "17465962a6b31078": "No hay hilos archivados que coincidan",
-  "bf48d23c0e9359d6": "Prueba otro título, proyecto o entorno.",
-  "50423d47fe8e463f": "Esta copia no puede instalar actualizaciones. Ejecuta la AppImage directamente o instala el paquete .deb en Ubuntu o Debian.",
-  "c38ec1ad5100c82e": "Se requiere una actualización manual",
-  "bfd4ecb7c3b3287e": "Abrir descargas",
-  "f463760dbdf1e4fa": [
-    "Actualiza T2 Code a la versión ",
-    ["version"],
-    " manualmente en este equipo."
-  ],
   "280f5129804c69ed": [["label"], " (opcional)"],
   "025dcc42eb22e58a": "Abrir los hilos en tu último mensaje",
   "3b2d9ef9d4799c03": "Abrir hilos",
@@ -25148,74 +25165,6 @@
   "f98a3eced4876b0c": "Ocio y vida",
   "99787fcc8906b220": "Emoji",
   "9f218771174cc38d": "Monograma",
-  "d181b3bad4079daa": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Redactó ", ["count"], " informe de comentarios de T2"],
-        "other": ["Redactó ", ["count"], " informes de comentarios de T2"]
-      }
-    ]
-  ],
-  "e7c9da1231bedb7a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Intentó redactar ", ["count"], " informe de comentarios de T2"],
-        "other": ["Intentó redactar ", ["count"], " informes de comentarios de T2"]
-      }
-    ]
-  ],
-  "99d5c1ebf7b55fa5": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Redactó comentarios de T2",
-        "declined": "Se rechazó redactar comentarios de T2",
-        "failed": "No se pudieron redactar comentarios de T2",
-        "inProgress": "Redactando comentarios de T2",
-        "other": "Redactando comentarios de T2",
-        "stopped": "Se dejó de redactar comentarios de T2"
-      }
-    ]
-  ],
-  "7691b8f075264bbf": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Buscó herramientas de T2 ", ["count"], " vez"],
-        "other": ["Buscó herramientas de T2 ", ["count"], " veces"]
-      }
-    ]
-  ],
-  "8da6d26f2524bdc3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Intentó buscar herramientas de T2 ", ["count"], " vez"],
-        "other": ["Intentó buscar herramientas de T2 ", ["count"], " veces"]
-      }
-    ]
-  ],
-  "0bbbf11cb77ddc50": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Buscó herramientas de T2",
-        "declined": "Se rechazó buscar herramientas de T2",
-        "failed": "No se pudieron buscar herramientas de T2",
-        "inProgress": "Buscando herramientas de T2",
-        "other": "Buscando herramientas de T2",
-        "stopped": "Se dejó de buscar herramientas de T2"
-      }
-    ]
-  ],
   "b4ed5e8267765416": [
     [
       "count",
@@ -25277,12 +25226,25 @@
     ]
   ],
   "c9dfe145a351c5d0": "Widget de la pantalla de inicio",
-  "f50e3d0a2b067ba7": "Los widgets de la pantalla de inicio no son compatibles con esta plataforma. La próxima versión de la app de T2 Code para teléfonos podrá añadir este widget.",
+  "d6b7c371e17cadea": "Home Screen widgets aren't supported on this platform. The next version of the T2 Code phone app can add this widget.",
   "a0a40e4f3b7652dd": ["Entradas del ", ["label"]],
   "6bfbb7478e35f0f6": "diccionario",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" a través de ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " a través de ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "No se pudieron insertar las instrucciones de la habilidad. Elige un archivo de habilidad local completo y legible.",
   "215ec8bfe5df602c": "Aún se están insertando las instrucciones de la habilidad en este mensaje.",

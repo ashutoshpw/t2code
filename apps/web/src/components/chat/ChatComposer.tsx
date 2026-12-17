@@ -3306,6 +3306,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       canSteer,
       followUpBehavior,
       isSoftwareKeyboardOpen,
+      planModeUiEnabled,
       hasSoftwareKeyboard,
       isLiteralPendingAnswer,
       readPromptHistory,
@@ -4448,6 +4449,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             reportedModelSelection,
             prompt: promptRef.current,
             cursor: readComposerSnapshotStable().expandedCursor,
+            planModeEnabled: settings.planModeEnabled,
             direction,
           },
           m,
@@ -5289,6 +5291,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     onResume={onResume}
                     onPreviousPendingQuestion={onPreviousActivePendingUserInputQuestion}
                     onInterrupt={handleInterruptPrimaryActionStable}
+                    onImplementPlanInNewThread={handleImplementPlanInNewThreadPrimaryActionStable}
                     stopRef={footerStopRef}
                     compactBeforeSendTokens={props.resumeCompactionTokens}
                     hideCompactToggle={false}

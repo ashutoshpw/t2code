@@ -1,3 +1,5 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- observes the children the launcher spawns with Node built-ins.
+import type * as NodeChildProcess from "node:child_process";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- the free-space probe is a plain Promise callback.
 import * as NodeFS from "node:fs";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- models the service manager reading disk through the launcher's Promise callback.
@@ -29,6 +31,7 @@ import {
   serviceLauncherLockPath,
   stateDirOwned,
   writeServiceState,
+  type BackupSpaceProbe,
 } from "./serviceLauncher.ts";
 import {
   compareExactServiceVersions,
@@ -41,6 +44,40 @@ import {
   SERVICE_STOP_MARKER_FILE,
 } from "./cloud/serviceProtocol.ts";
 import { databaseBackupBlocker } from "./serviceLauncher.ts";
+
+const spawnedChildren = vi.hoisted((): Array<NodeChildProcess.ChildProcess> => []);
+const spawnHook = vi.hoisted(() => ({
+  current: undefined as ((child: NodeChildProcess.ChildProcess) => void) | undefined,
+}));
+
+const slowRm = vi.hoisted(() => ({
+  path: undefined as string | undefined,
+  started: undefined as (() => void) | undefined,
+  wait: undefined as Promise<void> | undefined,
+}));
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof NodeFSP>();
+  const rm: typeof actual.rm = async (path, options) => {
+    if (path === slowRm.path) {
+      slowRm.started?.();
+      await slowRm.wait;
+    }
+    return actual.rm(path, options);
+  };
+  return { ...actual, rm };
+});
+
+vi.mock("node:child_process", async (importOriginal) => {
+  const actual = await importOriginal<typeof NodeChildProcess>();
+  const spawn = (...args: Parameters<typeof actual.spawn>) => {
+    const child = actual.spawn(...args);
+    spawnedChildren.push(child);
+    spawnHook.current?.(child);
+    return child;
+  };
+  return { ...actual, spawn: spawn as typeof actual.spawn };
+});
 
 const writeSparseFile = (filePath: string, size: number) =>
   Effect.gen(function* () {
@@ -489,7 +526,9 @@ setInterval(() => {}, 1_000);
         expect(runLauncher(root)).rejects.toThrow("Active child exited unexpectedly (0)."),
       );
 
-      assert.equal(yield* fs.readFileString(unitPath), render("1.1.0"));
+      // A committed launch agent's program moves onto the fixed launcher copy.
+      const expected = render("1.1.0").replace("/versions/1.1.0/t2", "/launcher/t2");
+      assert.equal(yield* fs.readFileString(unitPath), expected);
     }),
   );
 
@@ -687,7 +726,7 @@ process.exit(0);
         renderBootServicePlist(
           {
             ...unitPlan(root, "1.0.0"),
-            program: [`${root}/runtime/launcher/t3`, "__service-launcher"],
+            program: [`${root}/runtime/launcher/t2`, "__service-launcher"],
           },
           { homeDir: root, environmentPath: "/usr/bin" },
         ),
@@ -698,7 +737,7 @@ process.exit(0);
         "1.0.0\n",
       );
       vi.stubEnv("HOME", root);
-      vi.stubEnv("T3_BOOT_SERVICE_UNIT", "t2code.plist");
+      vi.stubEnv("T2_BOOT_SERVICE_UNIT", "t2code.plist");
 
       yield* Effect.promise(() =>
         expect(runLauncher(root)).rejects.toThrow("Active child exited unexpectedly (0)."),
@@ -1317,19 +1356,17 @@ if (context.update?.status === "pending") {
           environmentPath: "/usr/bin:/custom/runtime/versions/1.0.0",
         });
       const { fs, root, unit, recover } = yield* commitUpdate(render);
+      const read = (file: string) => fs.readFileString(file);
       const expected = render({
         ...unitPlan(root, "1.1.0"),
-        program: [`${root}/runtime/launcher/t3`, "__service-launcher"],
+        program: [`${root}/runtime/launcher/t2`, "__service-launcher"],
       });
-      assert.equal(yield* fs.readFileString(unit.path), expected);
+      assert.equal(yield* read(unit.path), expected);
       assert.equal(
-        yield* fs.readFileString(`${root}/runtime/launcher/t3`),
-        yield* fs.readFileString(`${root}/runtime/versions/1.1.0/t3`),
+        yield* read(`${root}/runtime/launcher/t2`),
+        yield* read(`${root}/runtime/versions/1.1.0/t2`),
       );
-      assert.equal(
-        yield* fs.readFileString(`${root}/runtime/launcher/.install-complete`),
-        "1.1.0\n",
-      );
+      assert.equal(yield* read(`${root}/runtime/launcher/.install-complete`), "1.1.0\n");
       yield* recover();
       assert.equal(yield* fs.readFileString(unit.path), expected);
     }),
@@ -1340,19 +1377,17 @@ if (context.update?.status === "pending") {
     Effect.gen(function* () {
       const render = (plan: Parameters<typeof renderBootServicePlist>[0]) =>
         renderBootServicePlist(
-          { ...plan, program: [`${plan.baseDir}/runtime/launcher/t3`, "__service-launcher"] },
+          { ...plan, program: [`${plan.baseDir}/runtime/launcher/t2`, "__service-launcher"] },
           { homeDir: "/Users/test", environmentPath: "/usr/bin" },
         );
       const { fs, root, unit } = yield* commitUpdate(render);
-      assert.equal(yield* fs.readFileString(unit.path), render(unitPlan(root, "1.0.0")));
+      const read = (file: string) => fs.readFileString(file);
+      assert.equal(yield* read(unit.path), render(unitPlan(root, "1.0.0")));
       assert.equal(
-        yield* fs.readFileString(`${root}/runtime/launcher/t3`),
-        yield* fs.readFileString(`${root}/runtime/versions/1.1.0/t3`),
+        yield* read(`${root}/runtime/launcher/t2`),
+        yield* read(`${root}/runtime/versions/1.1.0/t2`),
       );
-      assert.equal(
-        yield* fs.readFileString(`${root}/runtime/launcher/.install-complete`),
-        "1.1.0\n",
-      );
+      assert.equal(yield* read(`${root}/runtime/launcher/.install-complete`), "1.1.0\n");
     }),
   );
 
@@ -1687,7 +1722,7 @@ if (context.update?.status === "pending") {
       }),
   );
 
-  it.effect("refuses a backup that cannot fit and leaves the server running", () =>
+  const requestRejectedUpdate = (backupSpaceProbe: Partial<BackupSpaceProbe>) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -1719,43 +1754,53 @@ if (context.update?.status === "pending") {
   process.exit(0);
 }
 `;
+      const versionsRoot = path.join(root, "runtime", "versions");
       for (const version of ["1.0.0", "1.1.0"]) {
-        yield* writeFakeRuntime(
-          fs,
-          path,
-          path.join(root, "runtime", "versions", version),
-          childSource,
-        );
+        yield* writeFakeRuntime(fs, path, path.join(versionsRoot, version), childSource);
       }
-      yield* Effect.promise(() =>
-        writeServiceState(statePath, {
-          protocol: SERVICE_LAUNCHER_PROTOCOL,
-          activeVersion: "1.0.0",
-        }),
-      );
-
-      const launcher = new Launcher(
-        root,
-        yield* Effect.promise(() => readServiceState(statePath)),
-        {
-          backupSpaceProbe: {
-            readFreeBytes: () => Promise.resolve(0),
-            canClone: () => Promise.resolve(true),
-          },
-        },
-      );
+      const initial = { protocol: SERVICE_LAUNCHER_PROTOCOL, activeVersion: "1.0.0" } as const;
+      yield* Effect.promise(() => writeServiceState(statePath, initial));
+      const initialState = yield* Effect.promise(() => readServiceState(statePath));
+      const launcher = new Launcher(root, initialState, { backupSpaceProbe });
       yield* Effect.promise(() =>
         launcher.run().then(
           () => Promise.reject(new Error("launcher unexpectedly completed")),
           () => Promise.resolve(),
         ),
       );
+      return {
+        reason: yield* fs.readFileString(replyPath),
+        trialStarted: yield* fs.exists(trialMarker),
+        state: yield* Effect.promise(() => readServiceState(statePath)),
+      };
+    });
 
-      const reason = yield* fs.readFileString(replyPath);
-      const state = yield* Effect.promise(() => readServiceState(statePath));
+  it.effect("refuses a backup that cannot fit and leaves the server running", () =>
+    Effect.gen(function* () {
+      const { reason, trialStarted, state } = yield* requestRejectedUpdate({
+        readFreeBytes: () => Promise.resolve(0),
+        canClone: () => Promise.resolve(true),
+      });
+
       assert.include(reason, "Not enough free disk space");
       assert.include(reason, "The server was not stopped");
-      assert.isFalse(yield* fs.exists(trialMarker));
+      assert.isFalse(trialStarted);
+      assert.equal(state.activeVersion, "1.0.0");
+      assert.isUndefined(state.update);
+    }),
+  );
+
+  it.effect("refuses the update when free space cannot be checked", () =>
+    Effect.gen(function* () {
+      const { reason, trialStarted, state } = yield* requestRejectedUpdate({
+        readFreeBytes: () => Promise.reject(new Error("statfs unavailable")),
+      });
+
+      assert.include(
+        reason,
+        "Could not check that the database backup fits before updating: statfs unavailable",
+      );
+      assert.isFalse(trialStarted);
       assert.equal(state.activeVersion, "1.0.0");
       assert.isUndefined(state.update);
     }),
@@ -1776,9 +1821,9 @@ if (context.update?.status === "pending") {
       const childSource = `
 import { writeFileSync } from "node:fs";
 const paths = ${encoded};
-const context = JSON.parse(process.env.T3_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.T2_SERVICE_LAUNCHER_CONTEXT);
 if (context.update === undefined) {
-  // What \`t3 update\` writes when the restart is deferred.
+  // What \`t2 update\` writes when the restart is deferred.
   writeFileSync(paths.statePath, JSON.stringify({ protocol: ${SERVICE_LAUNCHER_PROTOCOL}, activeVersion: "1.1.0" }));
   writeFileSync(paths.restartPending, "1.1.0\\n");
   process.on("message", (message) => {
@@ -1791,37 +1836,25 @@ if (context.update === undefined) {
 }
 setInterval(() => {}, 1_000);
 `;
+      const versionsRoot = path.join(root, "runtime", "versions");
       for (const version of ["1.0.0", "1.1.0"]) {
-        yield* writeFakeRuntime(
-          fs,
-          path,
-          path.join(root, "runtime", "versions", version),
-          childSource,
-        );
+        yield* writeFakeRuntime(fs, path, path.join(versionsRoot, version), childSource);
       }
-      yield* Effect.promise(() =>
-        writeServiceState(statePath, {
-          protocol: SERVICE_LAUNCHER_PROTOCOL,
-          activeVersion: "1.0.0",
-        }),
-      );
+      const initial = { protocol: SERVICE_LAUNCHER_PROTOCOL, activeVersion: "1.0.0" } as const;
+      yield* Effect.promise(() => writeServiceState(statePath, initial));
       const replied = Promise.withResolvers<void>();
-      const launcher = new Launcher(
-        root,
-        yield* Effect.promise(() => readServiceState(statePath)),
-        {
-          onChildSpawn: (child) => {
-            child.on("message", (message) => {
-              if (message === "replied") replied.resolve();
-            });
-          },
+      const initialState = yield* Effect.promise(() => readServiceState(statePath));
+      const launcher = new Launcher(root, initialState, {
+        onChildSpawn: (child) => {
+          child.on("message", (message) => {
+            if (message === "replied") replied.resolve();
+          });
         },
-      );
+      });
       const running = launcher.run();
       yield* Effect.promise(() => replied.promise);
       yield* Effect.promise(() => launcher.stop("SIGTERM"));
       yield* Effect.promise(() => running);
-
       assert.equal(yield* fs.readFileString(replyPath), "accepted");
       assert.isFalse(yield* fs.exists(restartPending));
     }),

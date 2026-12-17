@@ -6,7 +6,7 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Drizzle from "@alchemy.run/drizzle";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Neon from "@alchemy.run/neon";
+import * as Planetscale from "@alchemy.run/planetscale";
 
 import { PublishClientConfig, tokenDigest } from "./src/clientConfig.ts";
 import { AnnotateDeploy } from "./src/deployAnnotation.ts";
@@ -24,14 +24,14 @@ export default Alchemy.Stack(
       Axiom.providers(),
       Cloudflare.providers(),
       Drizzle.providers(),
-      Neon.providers(),
+      Planetscale.providers(),
       PreviewTunnelSweepProvider(),
     ),
     state: Cloudflare.state(),
   },
   Effect.gen(function* () {
     const { stage } = yield* Alchemy.Stack;
-    const db = yield* RelayDb.RelayNeonDatabase;
+    const db = yield* RelayDb.PlanetscaleDatabase;
     const hyperdrive = yield* RelayDb.RelayHyperdrive;
     const managedEndpointZone = yield* ManagedEndpointZone.pipe(Effect.orDie);
     const relayApiZone = yield* RelayApiZone.pipe(Effect.orDie);
@@ -66,8 +66,8 @@ export default Alchemy.Stack(
     });
 
     return {
-      databaseName: db.project.databaseName,
-      databaseBranchName: db.branch?.branchName ?? "main",
+      databaseName: db.database.name,
+      databaseBranchName: db.branch?.name ?? "main",
       hyperdriveName: hyperdrive.name,
       workerName: api.workerName,
       url: api.url,

@@ -1,4 +1,4 @@
-import { EnvironmentId, type DesktopSshEnvironmentTarget } from "@t3tools/contracts";
+import { EnvironmentId, type DesktopSshEnvironmentTarget } from "@t2code/contracts";
 import { expect } from "@effect/vitest";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -242,7 +242,7 @@ export const Onboarding = {
                 label,
                 httpBaseUrl: options.httpBaseUrl,
                 wsBaseUrl: options.wsBaseUrl,
-                pairedOver: "t3-connect",
+                pairedOver: "t2-connect",
               }),
               credential: new BearerConnectionCredential({ token: "stale-tok" }),
             }),
@@ -403,7 +403,7 @@ export const Onboarding = {
             (r) =>
               Option.isSome(r.profile) &&
               r.profile.value._tag === "BearerConnectionProfile" &&
-              r.profile.value.pairedOver === "t3-connect",
+              r.profile.value.pairedOver === "t2-connect",
           );
           expect(paired).toBeDefined();
           if (

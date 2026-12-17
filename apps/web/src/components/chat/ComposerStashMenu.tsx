@@ -69,7 +69,7 @@ function fanoutOutcomeCounts(
   };
 }
 
-function stashEntrySnippet(entry: PromptStashEntry, resolve: MessageResolver = m): string {
+function stashEntrySnippet(entry: PromptStashEntry, resolve: MessageResolver = mSource): string {
   const trimmed = assistantCitationsToPlainText(
     composerFileLinksToPlainText(
       replaceComposerContextReferences(entry.prompt, (reference) => reference.label),

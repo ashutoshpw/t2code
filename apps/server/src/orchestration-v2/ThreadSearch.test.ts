@@ -37,6 +37,8 @@ import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProjectStore from "./ProjectStore.ts";
 import * as ThreadSearch from "./ThreadSearch.ts";
 import { resolveSearchThreadInput } from "../ws.ts";
+import { ScheduledTaskId } from "@t2code/contracts";
+import { rebuildMessageSearch } from "./messageSearchIndex.ts";
 
 const layerTest = Layer.mergeAll(
   ThreadSearch.layer,

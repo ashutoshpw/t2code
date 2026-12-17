@@ -1,5 +1,5 @@
 import * as Effect from "effect/Effect";
-import { MarkedText, translatableMessage } from "@t3tools/client-runtime/errors";
+import { MarkedText, translatableMessage } from "@t2code/client-runtime/errors";
 import { type M, getMessages, msg, type Msg } from "gt-react";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

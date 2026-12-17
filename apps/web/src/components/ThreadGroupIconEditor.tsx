@@ -1,4 +1,4 @@
-import type { ProjectIconOverride } from "@t3tools/contracts";
+import type { ProjectIconOverride } from "@t2code/contracts";
 import { T } from "gt-react";
 import { useState } from "react";
 

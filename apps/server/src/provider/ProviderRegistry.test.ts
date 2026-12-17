@@ -42,7 +42,6 @@ import { WindowsShellEnvironment } from "@t2code/shared/shell";
 import { deepMerge } from "@t2code/shared/Struct";
 import { createModelCapabilities } from "@t2code/shared/model";
 import { applyServerSettingsPatch } from "@t2code/shared/serverSettings";
-
 import {
   checkCodexProviderStatus,
   makePendingCodexProvider,
@@ -87,6 +86,7 @@ import * as SecretResolver from "@t2code/secret-provider-core/server/SecretResol
 import * as ProviderHostPathWatcher from "./ProviderHostPathWatcher.ts";
 import * as DesktopTelemetryReceiver from "../resourceTelemetry/DesktopTelemetryReceiver.ts";
 import { providerHostEnvironment } from "../policy/managedProviders.ts";
+import * as Option from "effect/Option";
 
 const decodeServerProvider = Schema.decodeSync(ServerProvider);
 const encodeServerProvider = Schema.encodeSync(ServerProvider);

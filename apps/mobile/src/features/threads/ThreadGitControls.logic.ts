@@ -6,7 +6,7 @@ import {
 } from "@t2code/client-runtime/thread-pull-requests";
 import type { ThreadPullRequestLink, VcsStatusResult } from "@t2code/contracts";
 import { splitsSurrogatePair } from "@t2code/shared/assistantCitations";
-import { msg, part, plural } from "gt-react-native";
+import { mSource, msg, part, plural } from "gt-react-native";
 
 import type { AppSymbolName, SFSymbol } from "../../components/ui/AppSymbol";
 import type { MessageResolver } from "../../i18n/messages";

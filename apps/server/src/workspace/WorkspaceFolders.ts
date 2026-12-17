@@ -19,7 +19,7 @@ import { fromLenientJson } from "@t2code/shared/schemaJson";
 import { T2_PROJECT_FILE_NAME } from "@t2code/contracts";
 import { parseT2ProjectFile } from "@t2code/shared/t2ProjectFile";
 import * as Context from "effect/Context";
-import { directoryCandidateNames } from "@t3tools/shared/directoryEntries";
+import { directoryCandidateNames } from "@t2code/shared/directoryEntries";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";

@@ -40,7 +40,7 @@ import { TOOL_CALL, TOOL_SEARCH } from "../../mcp/McpToolExposure.ts";
 import { ANTIGRAVITY_PLUGIN_MANIFEST_PATHS } from "../Drivers/AntigravitySkills.ts";
 import {
   antigravityModelOptions,
-  antigravityServesT3Code,
+  antigravityServesT2Code,
   antigravitySessionMode,
   antigravityThinkingConfig,
   compareAntigravityVersions,
@@ -50,7 +50,7 @@ import {
 } from "./AntigravityConfig.ts";
 export {
   antigravityModelOptions,
-  antigravityServesT3Code,
+  antigravityServesT2Code,
   antigravitySessionMode,
   antigravityThinkingConfig,
   legacyAntigravityFamily,

@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { ThreadId } from "@t3tools/contracts";
+import { ThreadId } from "@t2code/contracts";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -62,7 +62,7 @@ it.layer(layer)("HomeWidgetService", (it) => {
           content: { title: "Gone", elements: [{ type: "text", text: "x" }] },
         })
         .pipe(Effect.flip);
-      assert.include(missing.message, "t3_widget_list");
+      assert.include(missing.message, "t2_widget_list");
     }),
   );
 

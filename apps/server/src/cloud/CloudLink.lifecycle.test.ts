@@ -12,7 +12,6 @@ import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse, HttpServer, type HttpClientRequest } from "effect/http";
 import { RELAY_LINK_PROOF_TYP, signRelayJwt, verifyRelayJwt } from "@t2code/shared/relayJwt";
 import * as NetAddress from "effect/net/NetAddress";
-
 import { EnvironmentId } from "@t2code/contracts";
 import * as EnvironmentKeys from "./environmentKeys.ts";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
@@ -50,6 +49,7 @@ import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { consumeCloudReplayGuards } from "./CloudLink.ts";
 import * as ManagedEndpointRuntime from "./ManagedEndpointRuntime.ts";
+import * as PlatformError from "effect/PlatformError";
 
 const idleHttpServer = HttpServer.HttpServer.of({
   address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3772),
@@ -131,6 +131,7 @@ describe("releaseManagedTunnelOnShutdown", () => {
     readonly respond?: () => Response;
     readonly address?: HttpServer.HttpServer["Service"]["address"];
     readonly respondEffect?: Effect.Effect<Response>;
+    readonly latestReachability?: ConnectReachability.ConnectReachability["Service"]["latest"];
   }
 
   const writeLauncherState = (update: ServiceUpdateRecord) =>
@@ -235,7 +236,18 @@ describe("releaseManagedTunnelOnShutdown", () => {
         Layer.provide(EnvironmentKeys.layer),
         Layer.provide(layerManagedPolicy),
         Layer.provide(ServerSettings.ServerSettingsService.layerTest()),
-        Layer.provide(ConnectReachability.layer),
+        Layer.provide(
+          harness.latestReachability === undefined
+            ? ConnectReachability.layer
+            : Layer.succeed(
+                ConnectReachability.ConnectReachability,
+                ConnectReachability.ConnectReachability.of({
+                  check: Effect.die("unused"),
+                  tunnelChanges: Stream.empty,
+                  latest: harness.latestReachability,
+                }),
+              ),
+        ),
         Layer.provide(CliTokenManager.layer),
         Layer.provide(ExternalLauncher.layer),
         Layer.provide(

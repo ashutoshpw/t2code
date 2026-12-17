@@ -25,8 +25,8 @@ import { chatGptModels } from "../CodexChatGptModels.ts";
 import { makeCodexManagedRuntime } from "../CodexManagedRuntime.ts";
 import { CodexInstallationError, type CodexExecutable } from "../CodexInstallation.ts";
 import { ProviderDriverError } from "../Errors.ts";
-import { makeLazyProviderAdapter } from "@t3tools/provider-core/server/lazyAdapter";
-import { turnScopedSelectionTransition } from "@t3tools/provider-core/server/selectionTransition";
+import { makeLazyProviderAdapter } from "@t2code/provider-core/server/lazyAdapter";
+import { turnScopedSelectionTransition } from "@t2code/provider-core/server/selectionTransition";
 import {
   codexViewedIdlePolicy,
   CodexProviderCapabilities,

@@ -262,7 +262,7 @@ const relayMonitors: ReadonlyArray<RelayMonitor> = [
     // Pages because sweeps that finish without deleting pass both other cleanup alerts: from
     // 2026-12-15 listing outlasted the delete budget and 120k down tunnels piled up unnoticed.
     severity: "page",
-    name: "T3 Connect relay: tunnel cleanup stalled",
+    name: "T2 Connect relay: tunnel cleanup stalled",
     description:
       "Share of tunnels due for deletion that sweeps deleted in 2 h, counting only cleanup modes set to enabled, not dry-run. Healthy: most of them; a sweep deletes up to 500. Low means sweeps run but stop before deleting, usually because listing tunnels used the delete budget. Idle tunnels pile up and are billed meanwhile.",
     query: (dataset) =>

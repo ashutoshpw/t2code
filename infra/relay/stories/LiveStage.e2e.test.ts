@@ -9,7 +9,7 @@ import * as Planetscale from "@alchemy.run/planetscale";
 import * as Test from "@alchemy.run/test/Vitest";
 import { createClerkClient } from "@clerk/backend";
 import { describe, expect, it } from "@effect/vitest";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t2code/contracts";
 import {
   RelayAccessTokenType,
   RelayDpopTokenExchangeGrantType,
@@ -18,8 +18,8 @@ import {
   RelayEnvironmentStatusScope,
   RelayJwtSubjectTokenType,
   RelayMobileClientId,
-} from "@t3tools/contracts/relay";
-import { RELAY_LINK_PROOF_TYP } from "@t3tools/shared/relayJwt";
+} from "@t2code/contracts/relay";
+import { RELAY_LINK_PROOF_TYP } from "@t2code/shared/relayJwt";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
@@ -66,7 +66,7 @@ const assertNonProdTarget = (baseUrl: string) => {
   assertNonProdStage();
   const hostname = new URL(baseUrl).hostname.toLowerCase();
   if (
-    hostname === "relay.t3.codes" ||
+    hostname === "relay.t2.codes" ||
     hostname === "relay.t3.gg" ||
     hostname.startsWith("relay.")
   ) {
@@ -245,6 +245,7 @@ const runLiveRelayE2e = Effect.fn("LiveStage.runLiveRelayE2e")(function* (rawBas
       (res) => new RelayHealthNotReadyError({ status: res.status, body: res.text }),
     ),
     Effect.retry({
+      // oxlint-disable-next-line t2code/no-real-time-wait-in-tests -- Waiting on external Cloudflare DNS + TLS propagation right after deploy.
       schedule: Schedule.spaced("2 seconds"),
       times: 15,
     }),
@@ -302,7 +303,7 @@ const runLiveRelayE2e = Effect.fn("LiveStage.runLiveRelayE2e")(function* (rawBas
     const nowSeconds = Math.floor((yield* Clock.currentTimeMillis) / 1_000);
     const proof = yield* host.signJwt(
       {
-        iss: `t3-env:${host.environmentId}`,
+        iss: `t2-env:${host.environmentId}`,
         sub: host.environmentId,
         aud: baseUrl,
         jti: NodeCrypto.randomUUID(),
@@ -323,7 +324,7 @@ const runLiveRelayE2e = Effect.fn("LiveStage.runLiveRelayE2e")(function* (rawBas
           wsBaseUrl: `${baseUrl.replace(/^https:/u, "wss:")}/placeholder`,
           providerKind: "cloudflare_tunnel",
         },
-        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3773 },
+        origin: { localHttpHost: "127.0.0.1", localHttpPort: 3772 },
         scopes: ["managed_tunnels"],
       },
       { typ: RELAY_LINK_PROOF_TYP },

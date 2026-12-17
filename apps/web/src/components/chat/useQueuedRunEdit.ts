@@ -104,6 +104,8 @@ async function recoverExitedQueuedRun(input: {
   threadTarget: ComposerThreadTarget;
   open: () => void;
 }) {
+  const m = await getMessages();
+
   const claim = queuedRunEdits.startRecovery(input.key);
   if (!claim) return;
   const edit = claim.edit;

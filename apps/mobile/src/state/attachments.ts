@@ -7,7 +7,7 @@ import {
 } from "@t2code/contracts";
 import * as Effect from "effect/Effect";
 import { msg } from "gt-react-native";
-import { withI18nMessage } from "@t3tools/client-runtime/errors";
+import { withI18nMessage } from "@t2code/client-runtime/errors";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { readEnvironmentScope } from "./session";

@@ -42,12 +42,12 @@
     ["organization"],
     "의 정책상 프로젝트의 워크트리 레이아웃 명령을 사용할 수 없습니다."
   ],
-  "b13dfb8a465528df": [
-    "에이전트가 ",
+  "8e4f1bddfe0d6d4a": [
+    "Prepare context while the agent works with ",
     ["providers"],
-    " 사용 중에 컨텍스트를 준비합니다. ",
+    ". For ",
     ["openCode"],
-    "에서는 다음에 T2 Code가 서버를 시작할 때 변경 사항이 적용됩니다. Codex 테스트에서 대기 시간이 7~8초에서 약 20ms으로 줄었습니다. Codex는 원격 압축 v2가 필요하며 다음 턴에 변경 사항을 적용합니다."
+    ", changes apply the next time T2 Code starts the server. In Codex tests, pauses fell from 7–8 seconds to about 20 ms. Codex requires remote compaction v2 and applies changes on the next turn."
   ],
   "5d32a2f2dc3fa825": "기본값 사용",
   "9166fb07e13f1ba7": "돌아왔을 때",
@@ -1238,6 +1238,46 @@
       "plural",
       {
         "other": ["메시지 ", ["count"], "개 보내기 시도함"]
+      }
+    ]
+  ],
+  "6c02226bbc7d9ed0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Wrote ", ["count"], " T2 feedback report"],
+        "other": ["Wrote ", ["count"], " T2 feedback reports"]
+      }
+    ]
+  ],
+  "e0cfde0cb44fef73": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to write ", ["count"], " T2 feedback report"],
+        "other": ["Tried to write ", ["count"], " T2 feedback reports"]
+      }
+    ]
+  ],
+  "120d8fce70b65254": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Searched T2 tools ", ["count"], " time"],
+        "other": ["Searched T2 tools ", ["count"], " times"]
+      }
+    ]
+  ],
+  "c7ebb4ecbfcd504a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to search T2 tools ", ["count"], " time"],
+        "other": ["Tried to search T2 tools ", ["count"], " times"]
       }
     ]
   ],
@@ -2851,7 +2891,6 @@
   ],
   "0c2ec130fcde3ee4": [["host"], "에서 호환되지 않는 서버 구성을 보냈습니다."],
   "e64a058cde21bcdc": "클라이언트와 서버를 호환되는 버전으로 업데이트하세요.",
-  "cb3c6a0b4a26243a": "표시된 텍스트.",
   "d3c7d3d7c457c952": "나",
   "86b32a04ccfbad35": "에이전트",
   "5fd3e9d8430ef53c": "대기 중",
@@ -3278,7 +3317,7 @@
     "(으)로 전환을 다시 시도하세요."
   ],
   "bea831d808c58a30": "서버 업데이트에 실패했습니다:",
-  "806f44c2bf6a1aa6": "T2 Code 도구",
+  "057431a05e47c45a": "T2 Code tools",
   "4794fd5ae2302a97": ["항상 허용 ", ["count"], "개"],
   "7d58eea9b7b3617b": "환경 데이터를 동기화할 수 없습니다.",
   "9333b0820a073585": "이 서버에서는 페이지에 블록을 추가할 수 없습니다.",
@@ -5334,6 +5373,34 @@
       }
     ]
   ],
+  "d95178c5c66a41b9": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wrote T2 feedback",
+        "declined": "Declined to write T2 feedback",
+        "failed": "Failed to write T2 feedback",
+        "inProgress": "Writing T2 feedback",
+        "other": "Writing T2 feedback",
+        "stopped": "Stopped writing T2 feedback"
+      }
+    ]
+  ],
+  "89f6a69b13af94f8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Searched T2 tools",
+        "declined": "Declined to search T2 tools",
+        "failed": "Failed to search T2 tools",
+        "inProgress": "Searching T2 tools",
+        "other": "Searching T2 tools",
+        "stopped": "Stopped searching T2 tools"
+      }
+    ]
+  ],
   "946012c2d263ccd3": "생각 중",
   "e9425ec49c42b470": "생각",
   "547f96861c267f10": "파일 읽음",
@@ -5734,38 +5801,10 @@
   "39adbae8d6cc5a6e": [["duration"], " 후"],
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
   "cae675e4fe1f0bae": [["duration"], " 후 초기화"],
-  "b6ce3d3b43671157": "계정",
-  "b3f11f03195b5d6b": "주간",
   "e55b6868eba798d4": "세션",
-  "9cdef6d684681d39": "월간",
-  "bc16681dd895f297": ["현재 ", ["total"], "개 중 ", ["ready"], "개 사용 가능"],
-  "1d3c43da6f19c73b": "새로 고침 필요",
-  "e3850871b1b234e2": "일부 데이터 누락",
-  "fc18083961f52b71": "일부 모델 사용 가능",
-  "2b6ecc8373491465": [["limit"], " 한도 도달"],
-  "9977241166f6d901": "지금 사용 가능",
-  "8d5e528dbc9f8bd6": [["percent"], "% 잠김"],
   "0f31682a17c49180": [["used"], "% 사용됨"],
   "b7d2b3e87fd73e81": [["remaining"], "% 남음"],
-  "6fbe3421e2527dd8": "초기화 시간 알 수 없음",
-  "c869bd16674a6906": ["사용 가능 ", ["ready"], "개 · 차단 ", ["blocked"], "개"],
-  "c56ece1ac6850be6": [["accounts"], "개 중 ", ["current"], "개 보고됨"],
-  "ee67c737bd70c2ea": [["ready"], "/", ["accounts"], "개 사용 가능"],
-  "c89b3fb569acc63f": [["accounts"], "개 중 ", ["current"], "개 최신"],
-  "d6139ba34dc6f626": [["percent"], "% 사용 가능"],
-  "ccef55b7b4072319": [["plan"], " 계정 기준 ", ["capacity"], "개 중 ", ["amount"], "개"],
-  "de16fd676666f667": ["계정 1개 할당량의 ", ["amount"], "배"],
-  "306dd5e42c1a131d": "요금제별 가중치 적용",
-  "3072c40642c7d8b0": [["current"], "/", ["accounts"], "개 최신"],
-  "97c571f70aed6998": "마지막 보고값",
-  "0f0acb687c7477c6": [["time"], " 잠금 해제"],
-  "5fa0a44d11531c75": "잠금 해제 시간 알 수 없음",
-  "4bf6211e5871f29b": [["time"], " 충전"],
   "6bbf019322d4310a": "$0 한도",
-  "bb6aa9672acc773d": "평소보다 늦게 초기화됨",
-  "864a3c4e018e6a72": "부족",
-  "ee52e0a89639448b": "빠른 소진",
-  "5cbeab7bc06cd98b": "잠금 해제",
   "9119efe941b9fc8c": "잠김",
   "57b9b005b24f55c5": "일반 텍스트",
   "d09775b3946ffc98": "어셈블리",
@@ -8058,7 +8097,15 @@
       "plural",
       {
         "other": [
-          ["term", "select", { "cr": "변경 요청", "mr": "병합 요청", "other": "풀 리퀘스트" }],
+          [
+            "term",
+            "select",
+            {
+              "cr": "변경 요청",
+              "mr": "병합 요청",
+              "other": "풀 리퀘스트"
+            }
+          ],
           " ",
           ["count"],
           "개"
@@ -10280,7 +10327,7 @@
       "i": 1,
       "v": "v"
     },
-    "의 세션으로는 페어링 코드를 만들 수 없습니다."
+    " already has a property with this name."
   ],
   "e8235ebb43ad7228": "머신에서 링크를 만드세요: 설정 → 공유 및 액세스 → 승인된 클라이언트 → 링크 만들기. 그런 다음 코드를 여기에 붙여 넣으세요.",
   "328711cef53afae8": [
@@ -11667,6 +11714,12 @@
   "782f53e41d8cb118": "전체 액세스",
   "6420d1b544e25bc0": "확인 없이 명령과 편집을 허용합니다.",
   "f3e628efe079a3fc": [["organization"], "에서 스레드를 ", ["mode"], " 모드로 제한합니다."],
+  "31341de2046da14c": "Send the first message before scheduling follow-ups.",
+  "923562380ed1a926": "You cannot schedule messages in this environment.",
+  "916e8f2b3e934b62": "Finish editing the queued message first.",
+  "daa85ec925cca4e0": "Text only. Remove attachments and context to schedule.",
+  "f5c3b4e6f1c62fdd": "Write a message first.",
+  "49febc57d9c61e8a": "Scheduled message",
   "d7cb45af5c78b157": "로컬 체크아웃 또는 워크트리",
   "4a5b2fa42b4f00e5": "브랜치 및 풀 리퀘스트",
   "aa3c0b142e86e0b7": "변경 사항",
@@ -13633,9 +13686,8 @@
   ],
   "e91952ce5869d80c": "지금",
   "216ab7514aea1d61": "에이전트 없이 시작",
-  "3ea437f214bc0c1d": "뒤로",
-  "b089e0792d542bed": [
-    "T2 Code는 앱 개선을 위해 가명 처리된 제품 사용 데이터를 수집합니다. 거부하려면",
+  "021a516b1867318a": [
+    "T2 Code collects pseudonymous product usage data to improve the app. To opt out, see the",
     " ",
     {
       "t": "a",
@@ -13644,6 +13696,7 @@
     },
     "."
   ],
+  "3ea437f214bc0c1d": "뒤로",
   "b33f35083757b42c": [
     {
       "t": "a",
@@ -13970,9 +14023,15 @@
   "ec4bf0bce12d6b9c": "연결하는 중...",
   "3e42814d5a07cf27": "연결",
   "d623762e04508b76": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " 님이 ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     "(으)로 병합하려고 합니다"
   ],
   "2fa87a620c5db1e0": "풀 리퀘스트 연결",
@@ -15546,9 +15605,32 @@
   "4b45e056cfaefaf6": "스레드에서 제외",
   "5f029a6440de2840": "연결된 항목을 사용할 수 없음",
   "f4c3f09d10b451b3": "스레드의 환경을 사용할 수 없습니다.",
-  "d2645d42c8609ac7": [["count", "plural", { "other": [["count"], "개 연결됨"] }]],
-  "5b244ccb8a5d771e": [["count", "plural", { "other": [["count"], "개 열림"] }]],
-  "a3d03da7c8b9912e": [{ "i": 1, "v": "v" }, " ", "연결됨"],
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 연결됨"]
+      }
+    ]
+  ],
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 열림"]
+      }
+    ]
+  ],
+  "a3d03da7c8b9912e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "연결됨"
+  ],
   "106c1bf3308a8c33": "지켜보는 중: 검사가 끝나거나, 누군가 댓글을 달거나, 브랜치가 충돌하면 에이전트가 깨어납니다",
   "15a560968264b0ed": "열기",
   "a4e0e1e0bad3dcd8": "연결된 풀 리퀘스트 없음",
@@ -17726,7 +17808,6 @@
   "ce10c93218c1a0df": "스레드 그룹과 그 스레드를 그룹 아이콘 색상으로 물들입니다.",
   "76d55f86413808ad": "그룹 색상 배경",
   "0fe6e693462795bc": "베타 스레드 그룹 색조 색상 배경 강조 사이드바 tint colour background",
-  "53d1365efb943e75": "브라우저에서 실시간으로 지켜보고 승인한 메시지를 보낼 수 있는 게스트와 스레드를 공유합니다. 게스트 링크를 사용하려면 T2 Connect에 로그인하세요.",
   "8d64869059ad6f90": "게스트 링크",
   "47178fe31e8f2210": "Run multi-step workflows from files in the workflows folder of this server's T2 home. Open them from the command palette. While off, nothing in that folder runs; runs wait until it is on again.",
   "b43641ed4dc3539a": "워크플로",
@@ -18537,8 +18618,7 @@
   "e466d65f3252de93": [["provider"], "을(를) 업데이트할 수 없습니다"],
   "f3d22b20bb1626fd": "제공자 업데이트 명령을 시작할 수 없습니다.",
   "bf8dc75bfb03ff52": "제공자 인스턴스를 업데이트할 수 없습니다",
-  "16cd2351d95d9dbc": "이 설정은 이 환경에서 실행 중인 T2 Code 버전에 더 이상 없습니다.",
-  "1e152e52e1854268": "이 환경은 이 설정을 지원하지 않습니다. 해당 환경의 T2 Code를 업데이트하세요.",
+  "2907e48333780381": "This environment does not support this setting. Update T2 Code on it.",
   "169deb753849aaea": [["provider"], " 제공자 인스턴스를 제거할까요?"],
   "c7cbf68c5346e288": "제공자 인스턴스를 삭제할 수 없습니다",
   "e2b388715f77b641": "제공자는 삭제되었지만 관리 파일이 남아 있습니다",
@@ -19572,9 +19652,7 @@
   "0f2f621b14cb9594": "펼침",
   "5343a6d5a58c9fee": "활성 서브에이전트와 연결된 풀 리퀘스트를 먼저 엽니다. 없으면 3개 이상의 파일 또는 50줄 이상이 편집되었을 때 변경 사항을 엽니다.",
   "04f0afcb696860e0": "패널 미리 열기 기본값으로 재설정",
-  "1fdf38562bbcf86e": "Claude 또는 Codex 턴이 끝난 뒤 빈 입력창에 예상되는 다음 메시지를 표시합니다. Tab을 누르면 사용합니다. 제안마다 요금제에서 캐시된 요청이 하나 더 발생합니다. Codex 0.165 이상이 필요합니다. Claude 스레드는 다시 시작하면 업데이트됩니다.",
   "c6fcc247fc1ddb08": "다음 프롬프트 제안을 기본값으로 재설정",
-  "ab8c13ed56c1c28b": "다음 프롬프트 제안",
   "d0f59e3bd18a620a": "200,000 토큰이 넘는 유휴 Claude 스레드를 압축할 시점입니다. 돌아온 뒤, 프롬프트 캐시가 만료되기 직전, 또는 압축 안 함 중에서 선택합니다. 각 Claude 제공자에서 재정의할 수 있습니다.",
   "c4187917b1a58a7f": "유휴 스레드 압축 기본값으로 재설정",
   "e4ca6af30278cfd4": "새 프로젝트",
@@ -21003,6 +21081,7 @@
   "1ed037385c0ab77b": "이 프로젝트의 서버",
   "c05d6d0dace18dc4": "이 프로젝트에서 작업하는 에이전트만 받습니다.",
   "a9a28873cfcc18bd": "이 서버들은 환경 전체에 적용됩니다. 변경하려면 모든 프로젝트를 선택하세요.",
+  "969c6dfdfacd5f51": "Needs attention",
   "87fb3f6be3f8e816": [["tool"], " 승인 취소"],
   "f0636125267e255b": ["로그아웃하지 못했습니다: ", ["server"]],
   "7f29049c25857579": ["로그아웃함: ", ["server"]],
@@ -21011,26 +21090,9 @@
   "3945df5ce3096fc9": ["로그아웃: ", ["server"]],
   "ca1bdac0c5379462": [["server"], " 다시 확인"],
   "68175de4e6df4d1d": [["server"], "을(를) 삭제할까요?"],
-  "88159ef0732ea254": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["MCP 서버 ", ["count"], "개를 확인하세요"],
-        "other": ["MCP 서버 ", ["count"], "개를 확인하세요"]
-      }
-    ]
-  ],
   "7acaee18e3a7470e": [["provider"], "에서 로그인 필요"],
   "30a9a76e5bc07697": [["provider"], "에서 시작하지 못함"],
-  "50c4ca8304c74866": [["server"], "을(를) 삭제하지 못했습니다"],
-  "e63d54d19bfab6c5": [["server"], " 삭제됨"],
   "90d382ee60259b9c": ["Remove ", ["server"], " from T2 Code"],
-  "68175de4e6df4d1d": [["server"], "을(를) 삭제할까요?"],
-  "f0636125267e255b": ["로그아웃하지 못했습니다: ", ["server"]],
-  "7f29049c25857579": ["로그아웃함: ", ["server"]],
-  "3945df5ce3096fc9": ["로그아웃: ", ["server"]],
-  "ca1bdac0c5379462": [["server"], " 다시 확인"],
   "74b884ff45ab9fdc": ["Turn ", ["server"], " back on for agents in T2 Code"],
   "ed16b7112186fcee": "에이전트에서 찾은 서버",
   "ac0e43322ffe0fa7": "서버 표시 출처",
@@ -21164,21 +21226,6 @@
   "1f78b910c2f0f606": "스트리밍",
   "9650fe80711554d9": "이 모델은 녹음 중에 음성을 텍스트로 변환할 수 있습니다.",
   "e8ec4ed1bb30bb41": "다른 언어로 말한 내용을 영어 텍스트로 작성할 수 있습니다. 사용하려면 영어로 번역을 켜세요.",
-  "d7a188a723ac7d5a": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["언어 ", ["count"], "개"]
-      }
-    ]
-  ],
-  "382b5d1725db7488": [["name"], " 다운로드 진행률"],
-  "43585b71a2f6edd2": "다운로드 확인 중…",
-  "f3df412f1662e110": [["percent"], "% 다운로드됨"],
-  "635dac88b4f0e978": [["name"], " 다운로드 취소"],
-  "0387aace40c65bee": [["name"], " 파일 사용 중지. 파일은 디스크에 남습니다"],
-  "d810ec7c6078968a": [["name"], " 삭제"],
   "929573e3cfc82ae9": "모델은 한 번에 하나만 다운로드하거나 변경할 수 있습니다. 현재 작업이 끝난 후 다시 시도하세요.",
   "07eef13e9bd59a25": "쉼표로 구분해 단어 추가",
   "79bd76f73cb78738": [["label"], "에 단어나 구문 추가"],
@@ -21415,6 +21462,7 @@
   "12036a935185b94f": "이 설정을 저장하려면 환경을 연결하세요.",
   "a13bf104e9658b64": "이 재정의를 재설정하려면 선택한 체크아웃을 연결하거나 해당 환경을 업데이트하세요.",
   "ccbf9b85953438d9": "이 재정의를 재설정하려면 환경을 연결하세요.",
+  "cead12700d0dd3c4": "This setting no longer exists in the T2 Code version this environment runs.",
   "bb07d11abf370eed": "백그라운드 정책 세부 정보",
   "0a8e9faa011e7f80": [["title"], " 기본값으로 재설정"],
   "c0b6755ebd063022": "재정의 기본값으로 재설정",
@@ -21778,15 +21826,6 @@
   "a39800db88f2d5c6": [["project"], " 프로젝트 설정"],
   "e2d530b6975f1016": "제공자 업데이트 알림 닫기",
   "3cef7762c22f5fb1": "제공자 상태가 바뀔 때까지 닫기",
-  "079c938b15263152": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["풀 리퀘스트가 있는 스레드 ", ["shown"], "개"]
-      }
-    ]
-  ],
   "0d3c18666db35887": [["name"], " 그룹 작업"],
   "9440a93941cd8f94": "설정 중",
   "9d97a7f9e1151ede": "목표",
@@ -22336,9 +22375,6 @@
   "642b2fc0473884a4": "대화 기록과, Google에 한도를 조회하기 위한 로그인 정보를 읽습니다.",
   "b7c7280770b3b432": "Asks Grok Build for your account's usage, using the API key you gave T2 Code.",
   "dd05e52097323d6a": "세션 기록을 읽습니다.",
-  "8f9fffc1bb483d73": ["기기 ", ["count"], "대"],
-  "194095a54a185d97": ["최신 데이터 제공 기기 ", ["machine"]],
-  "70fa821e7d835c51": "초기화 크레딧",
   "7c9ec5cf59c9dbda": "속도 초과: 기간이 지나는 것보다 빠르게 사용 중",
   "5c8b7faca2aff2b3": "기간에 맞는 속도",
   "3ea87db0d6b77043": "속도 여유: 남은 기간 동안 여유가 있음",
@@ -22377,10 +22413,8 @@
   "59e6cdf357f52c19": "선은 균등하게 사용했을 때의 위치입니다.",
   "82f94ffdb2c10992": "초기화 크레딧을 사용할까요?",
   "2ddc8e12899a5f25": "크레딧 사용",
-  "41f3328940bf1211": ["계정 ", ["initials"]],
   "21fbd82ecb2862c7": "요금제",
   "542b6cc324265cb6": "경유",
-  "b542cf2e60ab1a0a": "남음",
   "d842db45f35ec58e": "초기화",
   "e686e0ac1986b577": "균등 속도",
   "9915572f1f5d2fac": ["지금까지 ", ["timeLeft"], "% 남음"],
@@ -22389,7 +22423,6 @@
   "1d276746d73a51bd": "초기화 크레딧 사용 중…",
   "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], "% 남음"],
   "a8a79aa2f38c0d46": "구간",
-  "6bbf019322d4310a": "$0 한도",
   "809a44f7d19a7a67": "사용량 관리",
   "a00e74aaa421c524": "남음",
   "79dc57b3b1a40f91": [
@@ -22412,8 +22445,8 @@
     },
     " 후"
   ],
+  "a7bd10e32d1f5716": "T2 Code cannot show limits for ChatGPT connections. View your usage in ChatGPT, or use a Codex CLI subscription login to see limits here.",
   "8bd6f07136317c8f": "선택한 환경에 구독 한도를 보고하는 제공자가 없습니다.",
-  "2bebb2c9c65ced7b": "T2 Code에서는 ChatGPT 연결의 한도를 표시할 수 없습니다. ChatGPT에서 사용량을 확인하거나, Codex CLI 구독 로그인을 사용하면 여기에서 한도를 볼 수 있습니다.",
   "d57eef71f53204b9": "비용",
   "794c799ae95f95cd": "가격 없음",
   "f22f04439026c7a9": "토큰",
@@ -23726,208 +23759,209 @@
       "v": "v"
     }
   ],
-  "26aafec418058787": "이 기기에서",
-  "6793112a0a873441": "키 관리",
-  "172bd168010e1783": "일치하는 음성 모델이 없습니다.",
-  "15cf1e5f6faf65ee": "일치하는 음성이 없습니다.",
-  "466fedece1f482ae": "모델",
-  "b04d07a7e53f477b": "받아쓰기를 전사하는 OpenRouter 모델입니다.",
-  "e7099a2abf7a2773": "tts 텍스트 음성 변환 소리 내어 읽기 음성 재생 Grok OpenRouter ElevenLabs",
-  "9cbfb8fc9be6b579": ["풀 리퀘스트 ", ["references"], " 감시 중"],
-  "8aa9ad39cfb09049": "릴레이가 이 환경의 에이전트 활동 업데이트를 제한하고 있습니다.",
-  "a00650204a67f954": "T2 Connect가 찾은 주소만 직접 페어링할 수 있습니다.",
-  "3706b4712aa54731": "직접 페어링하기 전에 이 환경에 연결하세요.",
-  "19ec7f443ee94399": "직접 페어링하려면 이 환경의 T2 Code를 업데이트하세요.",
-  "2f27f3ecb9bf8c15": ["환경에서 페어링 코드를 발급하지 못했습니다: ", ["cause"]],
-  "fdf05ae83a79abfe": "이 환경은 더 이상 저장되어 있지 않습니다.",
-  "515cd49a93147b17": "이 기기에서 페어링 요청에 서명하지 못했습니다.",
-  "1ed563e1ec14a8ef": "이 주소를 페어링하면 T2 Connect 없이도 계속 작동합니다. 호스트의 공유 및 액세스에 이 기기가 표시됩니다.",
-  "621b9cb6cfa5b290": "직접 페어링",
-  "4d46008614db6682": "직접 페어링하기 전에 T2 Connect로 이 환경에 연결하세요.",
-  "392aee0f679754d8": "페어링 중에 T2 Connect에서 로그아웃했습니다.",
-  "7277ba8fdbec9bf4": "직접 페어링됨",
-  "cae9a2562d292fb2": "T2 Connect에서 로그아웃하거나 계정을 전환하면 제거됩니다.",
-  "d26940b4c84bc412": "직접 페어링하지 못했습니다",
-  "cf60d69dc03bf548": "페어링 중에 이 경로가 변경되거나 삭제되었습니다.",
-  "7fb949a3145125c8": "페어링 중…",
-  "d1f5354a78226035": "이 스레드는 별도 창에 열려 있습니다",
-  "8f854df0cff4fba4": "여기로 가져오기",
-  "42b160509203f90d": "창 표시",
-  "4e4aef4304d3d46b": "메인 창으로 돌아가기",
-  "fdce7a834dd0dc4e": "별도 창으로 열기",
-  "1fc9a5b50f2757e7": "스레드 창을 열 수 없습니다",
-  "9bcd5d376f71671d": "이 브라우저 탭은 메인 창에 있습니다",
-  "8d5cae422ef84b98": "메인 창으로 돌아가 브라우저 보기",
-  "33f48a29f21532b7": "스레드: 별도 창으로 열기",
-  "4d8fc9313e363b2d": "제목 메뉴나 마우스 오른쪽 버튼 메뉴에서 스레드를 별도 창으로 열 수 있습니다.",
-  "d5955ff43dc976f4": "스레드 팝아웃 창",
-  "0419a86dcbff1088": "beta 팝아웃 분리 플로팅 독립 스레드 창",
-  "1157f537c401b4c1": "서브에이전트 표시",
-  "812a2837be6f89a7": "이 스레드에는 아직 서브에이전트가 없습니다.",
-  "af78759c2937cec5": "이 스레드에는 아직 서브에이전트가 없습니다.",
-  "9a471246c0b75e69": "서브에이전트",
-  "87c43dba480dd8e0": "이 스레드에서 실행 중인 서브에이전트를 확인하고 엽니다.",
-  "37369a29116b293b": "서브에이전트 목록으로 돌아가기",
-  "8d085c9ed0273724": "전체 워크플로 중지",
-  "e7f34f4a3a1ad8ad": "서브에이전트 중지",
-  "dff03ea9a1e7f90c": "오른쪽 패널 닫기",
-  "06dea1c0b1c820eb": "패널에서 서브에이전트 열기",
-  "ab3eb29c2afd79f9": "입력 필요",
-  "bb587c71ad619254": "서브에이전트를 불러올 수 없습니다",
-  "56a3cb02e961194c": "아직 서브에이전트가 없습니다",
-  "1108860eb12b1a2c": "서브에이전트, 풀 리퀘스트 및 변경 사항 패널 미리 열기",
-  "5343a6d5a58c9fee": "활성 서브에이전트와 연결된 풀 리퀘스트를 먼저 엽니다. 없으면 3개 이상의 파일 또는 50줄 이상이 편집되었을 때 변경 사항을 엽니다.",
-  "03f05e395eb0ecad": "자동 열기 서브에이전트 에이전트 변경 사항 풀 리퀘스트 PR 오른쪽 패널 완료",
-  "c3a48b9bbe9004ae": "사용한 비율 표시",
-  "3c6389b97a0c96f7": "남은 할당량을 줄이는 대신 사용량에 따라 제한 막대를 0%에서 100%까지 채웁니다.",
-  "c63e9a5eafa16acb": "사용량 한도 막대 방향 사용 남음 할당량 백분율",
-  "8df7cab528d61531": "사용",
-  "e0baa87d79ec7ed5": [["label"], ": ", ["used"], "% 사용, ", ["resetsIn"]],
-  "ce5c14971ba74aae": [["label"], ": ", ["used"], "% 사용"],
-  "cdf3d054142d3cdc": [
-    ["label"],
-    ": ",
-    ["used"],
-    "% 사용, 기간 ",
-    ["timeLeft"],
-    "% 남음, ",
-    ["resetsIn"]
-  ],
-  "10751469b037b920": [["label"], ": ", ["used"], "% 사용, 기간 ", ["timeLeft"], "% 남음"],
-  "1ce8ed8a85af072d": [["used"], "% 사용 · 기간 ", ["timeLeft"], "% 남음"],
-  "aaece382549a115a": [["name"], ": ", ["used"], "% 사용"],
-  "ca834f7ebabb9f37": [["label"], ": 계정 ", ["accounts"], "개에서 ", ["used"], "% 사용"],
-  "39b83a62239554fc": "사용량 한도 막대 방향을 기본값으로 재설정",
-  "1d28859f957f9a4b": "사용",
-  "4817dcff4ca87b3a": ["지금까지 ", ["elapsed"], "% 사용"],
-  "291741e84bb0c0fd": "첨부 이미지 크기 조정",
-  "0385e3e3daecde0e": "첨부된 이미지의 긴 변을 최대 2000px로 축소합니다. 끄면 최대 10 MB까지 원본 크기를 유지하지만, 긴 스레드에서는 일부 공급자가 큰 이미지를 거부할 수 있습니다. 이 기기에 저장됩니다.",
-  "1665f300c7036112": "첨부 이미지 크기 조정을 기본값으로 재설정",
-  "299583213d216715": "축소 크기 조정 2000px 원본 전체 해상도 사진 스크린샷 업로드 입력창",
-  "ade31d8f3cd4a6ba": [
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ],
-    " 링크 복사"
-  ],
-  "c1326b53eb15df5e": [
-    [
-      "term",
-      "select",
-      {
-        "cr": "변경 요청",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ],
-    " 링크 복사됨"
-  ],
-  "11e0375b8134ab22": "파일 경로 복사됨",
-  "b8cf40695721fb68": "파일 경로 복사 실패",
-  "2eb72a7acdbc040b": "브라우저 URL을 복사하는 동안 클립보드 API를 사용할 수 없습니다.",
-  "1ea98fb1513b6a6b": "브라우저 URL을 클립보드에 복사하지 못했습니다.",
-  "59cd571af059f811": "브라우저 URL 복사",
-  "c0f31b9d40b4aa85": "브라우저 URL 복사됨",
-  "d5b4e63a37c269b0": "브라우저 URL 복사 실패",
-  "b05ae817465ddd3d": "이슈 링크를 복사하는 동안 클립보드 API를 사용할 수 없습니다.",
-  "8b6b2e00da0850df": "이슈 링크를 클립보드에 복사하지 못했습니다.",
-  "00db45070352eb0e": "이슈 링크 복사",
-  "c1239f4991e5cfc4": "이슈 링크 복사됨",
-  "6e4585dde54a2de5": "이슈 링크 복사 실패",
-  "05194d9cc16021dc": "폴더 경로를 복사하는 동안 클립보드 API를 사용할 수 없습니다.",
-  "d5e3da8fe4351191": "폴더 경로를 클립보드에 복사하지 못했습니다.",
-  "bffc0568e5a8a02f": "폴더 경로 복사",
-  "0a764ad416af5d9f": "폴더 경로 복사됨",
-  "8b7fe7c0b46f87af": "폴더 경로 복사 실패",
-  "105692901fd804b5": "커밋 SHA를 복사하는 동안 클립보드 API를 사용할 수 없습니다.",
-  "6073fdce618424d0": "커밋 SHA를 클립보드에 복사하지 못했습니다.",
-  "2c3e0ec0fbb00819": "커밋 SHA 복사",
-  "a045b52b2f442f74": "커밋 SHA 복사됨",
-  "04e228d8ab05eeb2": "커밋 SHA 복사 실패",
-  "10f133661b6c6ca9": "링크 복사: 오른쪽 패널 또는 스레드",
-  "cb6e80b32c4159b4": "대기열",
-  "a49146194dd37d55": "현재 턴이 끝날 때까지 기다린 뒤 새 턴을 시작합니다.",
-  "db00c929f2ff47c0": "방향 조정 또는 시작",
-  "8f978068b714399f": "현재 턴이 새 입력을 받을 수 있으면 방향을 조정합니다. 그렇지 않으면 ‘대기열’처럼 동작하며, 스레드가 유휴 상태이면 새 턴을 시작합니다.",
-  "7434809c62781474": "대기 중",
-  "bbf04c5214fca9bb": "전달 방식",
-  "0f383e3376d7de0b": [["target"], "의 접근 권한을 확인하는 중…"],
-  "375a5129f8602c27": [["target"], "이(가) 이 앱에서 꺼져 있습니다."],
-  "99cddd640ca89e9f": "켜면 페어링 코드 없이 연결할 수 있습니다.",
-  "36f90da0385c22bf": [["target"], "에 연결 중…"],
-  "a225a064cdcfc41a": [["target"], "에서 아직 이 기기를 승인하지 않았습니다."],
-  "9a0dec0467a9d35e": [["target"], "에 연결할 수 없습니다."],
-  "308d0f4d21435be5": [["target"], "이(가) T2 Code에서 온라인 상태가 아닙니다."],
-  "8b02d3cdb4d6ac64": "해당 기기에서 T2 Code를 시작한 뒤 다시 연결하면 페어링 코드 없이 연결할 수 있습니다.",
-  "fa895ba7c209a3e5": [
+  "b1d3e3f1c0a05fed": [
     {
       "i": 1,
       "v": "v"
     },
     " already has a property with this name."
   ],
-  "906ff163a619191c": "대신 페어링 코드 사용",
-  "fd57ce952a2aa416": "선택 사항",
-  "22061727f95c9104": "게이트 스크립트",
-  "b751a2090c6d9411": "예약된 각 실행 전에 실행됩니다. 종료 코드가 0일 때만 에이전트가 시작됩니다.",
-  "f80e32a081fb3147": "정리 취소",
-  "afa99739f00a3690": "게스트와 공유…",
-  "7e902de2e09b5afc": "깨우기",
-  "232e5d23fb153493": "보관",
-  "f9849d33b5718e2e": "고정 해제",
-  "3929694003d683ca": "삭제…",
-  "fcdec2506ba52c87": "그룹 및 프로젝트",
-  "73d28359cd450c43": "이름 바꾸기…",
-  "1d0c0c1419decff5": "고정",
-  "aefb74928bd5de6a": "정리",
-  "4412f47232ce48f8": "넘기기",
-  "5ca008b1629ffacb": ["풀 리퀘스트: ", ["count"]],
-  "41c31c6ea26aba37": "분류",
-  "cdba86ce40c29852": "전달",
-  "1957ad8996a70911": [
-    "대기열에 있음 (#",
-    ["position"],
-    ", ",
-    [
-      "state",
-      "select",
-      {
-        "locked": "잠김",
-        "mergeable": "병합 가능",
-        "other": "검사 대기 중",
-        "queued": "대기 중",
-        "unmergeable": "병합 불가"
-      }
-    ],
-    ")"
+  "ed77c841fd9e2385": "Add relation",
+  "103195d3c3285e01": "Rollup relation",
+  "85c366f6e50e9d01": "Rollup property",
+  "af275b4a62c1677c": "Rollup calculation",
+  "6f3fcfe0098c6962": "Relation",
+  "a85943e01dbc5c99": "Property",
+  "6b9be66c8d865607": "Calculate",
+  "7c8ec2efe9421cf9": [
+    "Shows ",
+    {
+      "i": 1,
+      "v": "v"
+    }
   ],
-  "00965e5fc25107db": ["중단 (", ["shortcut"], ")"],
-  "d01cbbcbbb3545c6": "위로 이동",
-  "020d18c320e5dd3f": "아래로 이동",
-  "f706aecb14cff5d5": ["입력: ", ["tokens"], ", ", ["cached"], " 캐시됨"],
-  "4dfea773d58f15a8": ["입력: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["출력: ", ["tokens"]],
-  "eaf3beb8101eccd9": "선택한 항목 없음",
-  "6a1d62b29c4562f0": "Labs 기능은 안정적이지 않습니다",
-  "d35a2f7b216acf35": "Labs의 모든 기능은 아직 개발 중입니다. 업데이트마다 바뀌거나, 작동하지 않거나, 사라질 수 있으며, 일부는 스레드와 머신에 영향을 줍니다.",
-  "66825eec862c9c1c": "사용해 보고 싶은 기능만 켜세요. 나중에 여기서 언제든 끌 수 있습니다.",
-  "454bb336dd9f898e": "돌아가기",
-  "0cba1f5dd57f69fe": "이해했습니다",
-  "7fb7ec3e37bcad13": "저장하지 못했습니다. 다시 시도하세요.",
-  "a1cf50ddc345b7f3": "보관된 스레드 검색",
-  "7396d44bd1e6a2d7": "검색어 지우기",
-  "17465962a6b31078": "일치하는 보관된 스레드 없음",
-  "bf48d23c0e9359d6": "다른 제목, 프로젝트 또는 환경을 사용해 보세요.",
-  "50423d47fe8e463f": "이 복사본은 업데이트를 설치할 수 없습니다. AppImage를 직접 실행하거나 Ubuntu 또는 Debian에서 .deb 패키지를 설치하세요.",
-  "c38ec1ad5100c82e": "수동 업데이트 필요",
-  "bfd4ecb7c3b3287e": "다운로드 페이지 열기",
-  "f463760dbdf1e4fa": ["이 컴퓨터에서 T2 Code를 ", ["version"], " 버전으로 수동 업데이트하세요."],
+  "6803fd0864c8720e": "Sort property",
+  "7411120d7e698e3c": ["Direction of ", ["value1"]],
+  "d56d31575c82f7dc": ["Remove sort on ", ["value1"]],
+  "eb033a761e41aba9": "No sorts applied to this view",
+  "2c87311c1d6334de": "Add sort",
+  "e3b9771fcd74512d": "Delete sort",
+  "a2386644be4602f0": ["Reorder ", ["label"]],
+  "c88e542466d520fd": "Show in hierarchy",
+  "e998d763c8b26fee": "Show as rows",
+  "1cb3332aec7e72a6": "Sub-items",
+  "75251323d96f5837": "Sub-items are on",
+  "43d3dae3b85d9218": "Turn on sub-items",
+  "a780192787ba0339": "Turn off",
+  "9c86770228178a6c": "You have read-only access",
+  "bb1872c1831bcde2": "Add property",
+  "e969dfa74af38774": "Exact",
+  "9dd0cc718ce095ba": "Alphabetical",
+  "d2b126e188efa111": "This view can't be duplicated here",
+  "2855461e38e68062": "Couldn't save a change",
+  "ec93c6202555dbb4": "1 block",
+  "cad51683a7eafa05": "3 blocks",
+  "17739265b9eeaa89": "5 blocks",
+  "643a3981ab6e1a01": "10 blocks",
+  "0c2dd7dae82d049d": "Page preview",
+  "1fd9c2b27316619a": "Rows",
+  "fe811df46cf01a9a": "Form mode",
+  "0b0f22a199972b6e": "Form title",
+  "4e9f2c74ca9ffa0f": "Form description",
+  "ee64a940b75b83f5": ["Label of ", ["label"]],
+  "954534f7e5c0bfc0": ["Description of ", ["label"]],
+  "e4893b3be1c13012": ["Require ", ["label"]],
+  "d307a8b0c76e537f": "Share form",
+  "2a8ce529132b86f0": "This form has no questions.",
+  "f3536de013c3c18d": "Required",
+  "5ebc83ca2522e1bc": "Add question",
+  "4f0b61e180002fbc": "Questions are properties of this database. Add more in Properties.",
+  "6488a89429ce671f": "Yes",
+  "c366c3404a9bc4f7": "You can't add responses to this database.",
+  "7522e2bed31f27f6": "Response recorded",
+  "22cff09b96b57df5": "1 question",
+  "bf3b8d5b11e6d291": "Loading related databases…",
+  "9b737652cee78607": ["Result: ", ["value1"]],
+  "dc37f6c25f030b4d": "Edit formula",
+  "9a82640964f138dc": "Preview on ",
+  "93b372da46154651": "Discard changes?",
+  "d61432457b0fd1e9": "Your edits to this formula won't be saved.",
+  "ceb95e5091bb564c": "Formula",
+  "f5c467fcc132e0c1": "Search properties and functions",
+  "491c0c817ff59d80": "Properties",
+  "a3478a6c55f0cffd": "Functions",
+  "a2345f0603d14df4": "Functions",
+  "2769ade1e5eccf30": "New",
+  "022b9d371a3db6ad": "Cards",
+  "3030eaa08423639a": "Show property names",
+  "05a4d6b0f0e24016": "Collapse sub-items",
+  "a0082448dd8c648d": "Expand sub-items",
+  "5c3429056e6c60c3": "New sub-item",
+  "6bdade06d277ca09": ["Row actions for ", ["value1"]],
+  "2aa6b480fe0768f0": "Open in side peek",
+  "61cb51c16d12e305": "Add sub-item",
+  "815871cd8098f3d6": "This database is in the trash or was deleted.",
+  "d71dca2e4646457f": "Go to the space",
+  "faabe42af0ccb172": "Databases need a newer T2 Code server.",
+  "690d45df40397c6a": "Database location",
+  "aff8696896c86027": "Untitled database",
+  "42c550438a206e01": "Color",
+  "4d8b6c21ef2d02c6": "Error",
+  "39b8f9923f92f8b7": [
+    "Showing the first ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " groups"
+  ],
+  "e4abeabca6b39776": "Property",
+  "b8280dcc9dac7ca8": "Title",
+  "b3f641a942820a5b": "Number",
+  "f6d675e7a7a45c97": "Multi-select",
+  "afd278d9a417a311": "Checkbox",
+  "5f906399845f916b": "Email",
+  "616d7342650fcba5": "Files and media",
+  "facbdeb7f6da5cca": "Relation",
+  "a58cd175118c0c34": "Rollup",
+  "2dedd702e0f2b1e8": "Created time",
+  "55b956d0cc9a11e3": "Last edited time",
+  "d687fe771ba0aac2": "Row peek",
+  "d0adff15a85e6016": "Open as full page",
+  "25b4d1a72bdf129e": "Close peek",
+  "4655568631e89e65": "Row properties",
+  "0eca3788c281a03e": "this database",
+  "ca417e3cd47cb986": "Properties are unavailable right now.",
+  "5bfe72ec2bb7b402": "You're editing a template for ",
+  "0e7733e39a927690": "Add a property",
+  "3789ea3b7ceed179": [["name"], " property menu"],
+  "2663100dce28fba9": "Unsupported property",
+  "dc9325090f8dbb94": "Empty",
+  "4723c5a98f8d6bcf": "Add a view",
+  "7e9b5212d16b7dae": "Change database icon",
+  "3b7788913aaeb4b3": "This view type isn't supported in this version.",
+  "81d75a94e67789d2": "This database has no views here",
+  "ead1bd4c68a0fba5": "Add a table view",
+  "ad17a3cd66f97cf3": "Database title",
+  "38646f356a718aff": "Database options",
+  "82158e62c4b5f595": "View database",
+  "65cf0a561e16428a": "Edit title",
+  "d3cee2abcd73db89": "Edit icon",
+  "5685bd5a4a08ba82": "Edit layout",
+  "6b79b2f9bdbb189e": "Hide title",
+  "afd67145982ba3cb": "Show views and toolbar",
+  "6fa0d7c79635e642": "Hide views and toolbar",
+  "694123460945b960": "New row options",
+  "9c283af9cfae7381": "Remove as default",
+  "2a43caa760b07756": "Set as default",
+  "c2700d71e908286b": "Empty page",
+  "362507b9b20d8681": "New template",
+  "b9ef37fa004aa76e": "Manage templates",
+  "c68cec0232ee1b47": "Layout",
+  "a5eef02a5ee4e8f2": "New data source",
+  "f4d5bdac0ec2add4": "Search rows",
+  "0afc0529bb408a19": "Type to search…",
+  "a6b5d02e32622e21": "View settings",
+  "745676f85ca3a6d3": "View settings",
+  "1075dc3f4efb7632": "View name",
+  "1deb58317d26de2c": "Property visibility",
+  "b538f4bd94a0827d": "Load limit",
+  "fb22d9792f374a14": "Copy link to view",
+  "c25e644c093ccb92": "Duplicate view",
+  "3961708dd5257576": "Delete view",
+  "b4f27bfb4f675fbe": "Load limit",
+  "c6a2a9e1eac4a29c": [["name"], " view options"],
+  "7497aa84b638a49d": "Edit view",
+  "1144c5d3abfcd218": "Copy link to view",
+  "5c5df4c8b9601763": "Delete this view?",
+  "5b0c31ebfc75667f": "The rows stay. The view and its filters, sorts and layout are removed, and this can't be undone.",
+  "30184b29d168166a": "Add a view",
+  "0a6ae9ba0a581fc7": "Database views",
+  "8a7dd8d4db1531d9": [["hidden"], " more views"],
+  "0b0f993b72ebc571": "99 more…",
+  "d8fb44456fa024fe": "Search views",
+  "f8f64e41471d60fb": "Search views…",
+  "c8aeece0ee556455": "New view",
+  "5496b5a9800acace": ["Couldn't save ", ["failed"], " ", ["value2"]],
+  "13c1fc7a2de99a48": ["Calculate ", ["name"]],
+  "a87212dee280b4c9": "None",
+  "782249c43a83c7e9": "Formula error",
+  "5197fb39693c7c4f": ["Resize ", ["name"]],
+  "b0a3f9b5f1e6f045": "Add a property",
+  "cde7771c7b2c9fbd": "Open row",
+  "4739d7a445143bbe": "Row actions",
+  "4976ef437a980b11": "Ctrl+Enter",
+  "7f6e1ec0ed4646fb": "Untitled",
+  "a1662505b257b230": "Wrap all cells",
+  "c9870ad5000cac13": "Nothing matches this view",
+  "7eece38220c2868c": "No rows yet",
+  "ee32cbb47367a9cc": ["Set dates for ", ["value1"]],
+  "1552f81df4b6b9a4": ["Scroll to ", ["value1"]],
+  "23c2ba84de1cb3ec": "Timeline layout",
+  "f0c8cd32a10c7a07": "Zoom level",
+  "2775ef1917eb8d8f": "Start date",
+  "bc8e1b0b71ce0ffd": "Show table",
+  "eb7268008024350c": "Items",
+  "b4f3010d3d4cad51": "Resize item names",
+  "42dc52b5fd8ae73b": "Start date property",
+  "57e7e51367db3d49": "Couldn't load the timeline.",
+  "6df1ea6bc820ea5f": "Earlier",
+  "26c2b3f1a0eb84d8": "Zoom",
+  "e545a63a98abaa99": "Choose the date property that places items on the timeline.",
+  "5cde7238fa9d38f0": "No items",
+  "4d8fc9313e363b2d": "제목 메뉴나 마우스 오른쪽 버튼 메뉴에서 스레드를 별도 창으로 열 수 있습니다.",
+  "d5955ff43dc976f4": "스레드 팝아웃 창",
+  "11d87e5dcec97b46": "Share a thread with a guest who watches it live in a browser and sends messages you approve. Sign in to T2 Connect to use guest links.",
+  "8df7cab528d61531": "사용",
+  "aaece382549a115a": [["name"], ": ", ["used"], "% 사용"],
+  "4817dcff4ca87b3a": ["지금까지 ", ["elapsed"], "% 사용"],
+  "cb6e80b32c4159b4": "대기열",
+  "a49146194dd37d55": "현재 턴이 끝날 때까지 기다린 뒤 새 턴을 시작합니다.",
+  "db00c929f2ff47c0": "방향 조정 또는 시작",
+  "8f978068b714399f": "현재 턴이 새 입력을 받을 수 있으면 방향을 조정합니다. 그렇지 않으면 ‘대기열’처럼 동작하며, 스레드가 유휴 상태이면 새 턴을 시작합니다.",
+  "7434809c62781474": "대기 중",
+  "bbf04c5214fca9bb": "전달 방식",
+  "5ca008b1629ffacb": ["풀 리퀘스트: ", ["count"]],
   "280f5129804c69ed": [["label"], " (선택 사항)"],
   "025dcc42eb22e58a": "마지막 메시지에서 스레드 열기",
   "3b2d9ef9d4799c03": "스레드 열기",
@@ -23951,38 +23985,6 @@
   "f98a3eced4876b0c": "취미와 생활",
   "99787fcc8906b220": "이모지",
   "9f218771174cc38d": "모노그램",
-  "d181b3bad4079daa": [["count", "plural", { "other": ["T2 피드백 ", ["count"], "건을 작성함"] }]],
-  "e7c9da1231bedb7a": [["count", "plural", { "other": ["T2 피드백 ", ["count"], "건 작성 시도"] }]],
-  "99d5c1ebf7b55fa5": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "T2 피드백 작성 완료",
-        "declined": "T2 피드백 작성 거부됨",
-        "failed": "T2 피드백 작성 실패",
-        "inProgress": "T2 피드백 작성 중",
-        "other": "T2 피드백 작성 중",
-        "stopped": "T2 피드백 작성 중지됨"
-      }
-    ]
-  ],
-  "7691b8f075264bbf": [["count", "plural", { "other": ["T2 도구 ", ["count"], "회 검색함"] }]],
-  "8da6d26f2524bdc3": [["count", "plural", { "other": ["T2 도구 검색 ", ["count"], "회 시도"] }]],
-  "0bbbf11cb77ddc50": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "T2 도구 검색 완료",
-        "declined": "T2 도구 검색 거부됨",
-        "failed": "T2 도구 검색 실패",
-        "inProgress": "T2 도구 검색 중",
-        "other": "T2 도구 검색 중",
-        "stopped": "T2 도구 검색 중지됨"
-      }
-    ]
-  ],
   "b4ed5e8267765416": [
     [
       "count",
@@ -24038,12 +24040,25 @@
     ]
   ],
   "c9dfe145a351c5d0": "홈 화면 위젯",
-  "f50e3d0a2b067ba7": "이 플랫폼에서는 홈 화면 위젯을 지원하지 않습니다. T2 Code 휴대폰 앱의 다음 버전에서 이 위젯을 추가할 수 있습니다.",
+  "d6b7c371e17cadea": "Home Screen widgets aren't supported on this platform. The next version of the T2 Code phone app can add this widget.",
   "a0a40e4f3b7652dd": [["label"], " 항목"],
   "6bfbb7478e35f0f6": "사전",
   "08af79b31299d04c": [
-    { "t": "span", "i": 2, "c": [{ "i": 3, "v": "v" }, "을(를) 통한 "] },
-    { "i": 1, "v": "v" }
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        {
+          "i": 3,
+          "v": "v"
+        },
+        "을(를) 통한 "
+      ]
+    },
+    {
+      "i": 1,
+      "v": "v"
+    }
   ],
   "1d39176684bf17b3": "스킬 지침을 삽입하지 못했습니다. 완전하고 읽을 수 있는 로컬 스킬 파일을 선택하세요.",
   "215ec8bfe5df602c": "스킬 지침을 아직 이 메시지에 삽입하는 중입니다.",

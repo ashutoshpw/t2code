@@ -233,7 +233,7 @@ const withHarness = <A, E>(
   body: (input: {
     readonly service: McpSignIn.McpSignIn["Service"];
     readonly calls: {
-      readonly t3Completed: Array<string>;
+      readonly t2Completed: Array<string>;
       readonly native: Array<string>;
       readonly released: () => number;
       readonly reconnected: Array<string>;
@@ -309,7 +309,7 @@ const withHarness = <A, E>(
       complete: (_server, callbackUrl) =>
         Effect.sync(() => {
           holdsToken = true;
-          calls.t3Completed.push(callbackUrl);
+          calls.t2Completed.push(callbackUrl);
         }),
       status: () => Effect.succeed("signedOut"),
       accessToken: () => Effect.undefined,
@@ -403,7 +403,7 @@ it.effect("signs a gateway server in through T2, then reopens the idle agent thr
           const started = yield* service.start(input);
           assert.strictEqual(started.authorizationUrl, "https://logs.example/authorize");
           yield* service.complete({ ...input, callbackUrl });
-          assert.deepStrictEqual(calls.t3Completed, [callbackUrl]);
+          assert.deepStrictEqual(calls.t2Completed, [callbackUrl]);
           assert.deepStrictEqual(calls.native, []);
           assert.strictEqual(calls.released(), 1);
         }),
@@ -421,7 +421,7 @@ it.effect("keeps the agent's own sign-in when Labs is off or T2 can't sign the s
           assert.strictEqual(started.authorizationUrl, "https://agent.example/authorize");
           yield* service.complete({ ...input, callbackUrl });
           assert.deepStrictEqual(calls.native, ["start", "complete"]);
-          assert.deepStrictEqual(calls.t3Completed, []);
+          assert.deepStrictEqual(calls.t2Completed, []);
           assert.strictEqual(calls.released(), 0);
         }),
       );
@@ -434,7 +434,7 @@ it.effect("finishes a sign-in only with the owner that started it", () =>
   withHarness({ enabled: true }, ({ service, calls }) =>
     Effect.gen(function* () {
       yield* service.complete({ ...input, callbackUrl });
-      assert.deepStrictEqual(calls.t3Completed, []);
+      assert.deepStrictEqual(calls.t2Completed, []);
       assert.deepStrictEqual(calls.native, ["complete"]);
     }),
   ),
@@ -465,7 +465,7 @@ it.effect("checks the server against current settings, and spares a session alre
       Effect.gen(function* () {
         yield* service.start(input);
         yield* service.complete({ ...input, callbackUrl });
-        assert.deepStrictEqual(calls.t3Completed, [callbackUrl]);
+        assert.deepStrictEqual(calls.t2Completed, [callbackUrl]);
         assert.deepStrictEqual(calls.reconnected, ["logs"]);
         assert.strictEqual(calls.released(), 0);
       }),
@@ -487,7 +487,7 @@ it.effect("keeps a provider session another thread still works on", () =>
     Effect.gen(function* () {
       yield* service.start(input);
       yield* service.complete({ ...input, callbackUrl });
-      assert.deepStrictEqual(calls.t3Completed, [callbackUrl]);
+      assert.deepStrictEqual(calls.t2Completed, [callbackUrl]);
       assert.strictEqual(calls.released(), 0);
     }),
   ),
@@ -809,9 +809,9 @@ it.effect("lists a server's saved address, never one its variables expanded", ()
       Effect.gen(function* () {
         const listed = yield* service
           .gatewayServers({})
-          .pipe(Effect.provideService(HostProcess.Environment, { T3_TEST_MCP_KEY: "key-secret" }));
+          .pipe(Effect.provideService(HostProcess.Environment, { T2_TEST_MCP_KEY: "key-secret" }));
         const keyed = listed.servers.find((server) => server.name === "keyed");
-        assert.strictEqual(keyed?.summary, "https://keyed.example/mcp?key=${T3_TEST_MCP_KEY}");
+        assert.strictEqual(keyed?.summary, "https://keyed.example/mcp?key=${T2_TEST_MCP_KEY}");
         assert.notInclude(JSON.stringify(listed), "key-secret");
       }),
   ),
@@ -953,7 +953,7 @@ it.effect(
             (s) => s.name === "shared",
           );
           assert.strictEqual(listed?.signIn, "signed-in");
-        }).pipe(Effect.provideService(HostProcess.Environment, { T3_TEST_SHARED_URL: url })),
+        }).pipe(Effect.provideService(HostProcess.Environment, { T2_TEST_SHARED_URL: url })),
     );
   },
 );
@@ -976,7 +976,7 @@ it.effect("keeps the sign-in when a server's address is saved as the variable na
       });
       const listed = (yield* service.gatewayServers({})).servers.find((s) => s.name === "named");
       assert.strictEqual(listed?.signIn, "signed-in");
-    }).pipe(Effect.provideService(HostProcess.Environment, { T3_TEST_NAMED_URL: url })),
+    }).pipe(Effect.provideService(HostProcess.Environment, { T2_TEST_NAMED_URL: url })),
   );
 });
 

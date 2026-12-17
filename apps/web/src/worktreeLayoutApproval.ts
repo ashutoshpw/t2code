@@ -7,7 +7,7 @@ import {
   type ProjectId,
   type WorktreeLayoutCommand,
 } from "@t2code/contracts";
-import { msg } from "gt-react";
+import { getMessages, msg } from "gt-react";
 
 import { appAtomRegistry } from "./rpc/atomRegistry";
 import { filesystemEnvironment } from "./state/filesystem";

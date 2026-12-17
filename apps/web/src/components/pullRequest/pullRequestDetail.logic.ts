@@ -7,6 +7,7 @@ import {
 import { stripInlineContextReferences } from "~/lib/composerContextReferences";
 import type { Nodes } from "hast";
 import { GITHUB_ALERT_MARKER } from "@t2code/shared/markdownGithubAlerts";
+import { graphemeCutIndex, trimCutPrefix } from "@t2code/shared/String";
 import { expandGithubEmojiAliases } from "@t2code/client-runtime/pull-request-markdown";
 
 import { isMarkdownHardBreak, markdownHtmlComments, markdownTree } from "~/markdown/wordsHast";

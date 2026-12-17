@@ -13,7 +13,7 @@ import {
   ThreadId,
   WS_METHODS,
   type PeerLinkSummary,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { describe, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 

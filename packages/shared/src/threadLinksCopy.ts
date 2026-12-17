@@ -1,5 +1,5 @@
 import type { EnvironmentId, ScopedThreadRef } from "@t2code/contracts";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 import {

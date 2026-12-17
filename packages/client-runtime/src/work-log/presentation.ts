@@ -29,10 +29,10 @@ import {
 import { toolOutputIndicatesFailure } from "@t2code/shared/toolOutput";
 
 import {
-  summarizeT3ToolCalls,
+  summarizeT2ToolCalls,
   t2ToolOutcomeLabel,
   t2ToolResultIndicatesFailure,
-  type T3ToolSummaryCall,
+  type T2ToolSummaryCall,
 } from "@t2code/client-runtime/t2ToolSummary";
 import { mSource, msg, plural, part } from "gt-i18n";
 import { t2ToolSentence } from "./t2ToolSentences.ts";

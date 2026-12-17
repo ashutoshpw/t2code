@@ -1,5 +1,4 @@
-import { useMessages, msg, plural, part } from "gt-react";
-
+import { mSource as m, msg, plural, part } from "gt-react";
 import {
   AuthOrchestrationOperateScope,
   DEFAULT_PROVIDER_INTERACTION_MODE,
@@ -43,11 +42,11 @@ import { readEnvironmentScope, readPreparedConnection } from "../../state/sessio
 import { threadEnvironment } from "../../state/threads";
 import { draftSendGroup } from "../../lib/draftThreadGroup";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
-import { DEFAULT_INTERACTION_MODE } from "../../types";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import {
   boundAttachmentIds,
   type ComposerSendSnapshot,
+  deriveComposerSendTitle,
   type makeThreadErrorSetter,
   withMessageContext,
 } from "../ChatView.logic";
@@ -88,15 +87,13 @@ function useMultipleModelSendPorts(routeThreadKey: string) {
 }
 
 export function useMultipleModelSend(input: MultipleModelSendInput) {
-  const m = useMessages();
   const ports = useMultipleModelSendPorts(input.routeThreadKey);
-  return createMultipleModelSend(input, ports, m);
+  return createMultipleModelSend(input, ports);
 }
 
 function createMultipleModelSend(
   input: MultipleModelSendInput,
   ports: ReturnType<typeof useMultipleModelSendPorts>,
-  m: ReturnType<typeof useMessages>,
 ) {
   const {
     environmentId,

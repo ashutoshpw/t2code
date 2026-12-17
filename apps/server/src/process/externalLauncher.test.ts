@@ -1,3 +1,5 @@
+// Windows drive letters break mocked POSIX PATH splitting; these tests also require /bin/sh stubs.
+
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -13,22 +15,19 @@ import * as Path from "effect/Path";
 import * as Option from "effect/Option";
 import * as PlatformError from "effect/PlatformError";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-
 import { EDITORS } from "@t2code/contracts";
 import { resolveEditorCommand } from "@t2code/shared/editor";
 import * as HostProcess from "@t2code/shared/HostProcess";
 import * as ExternalLauncher from "./externalLauncher.ts";
 import { WindowsVerbatimSpawn } from "./windowsVerbatimSpawn.ts";
 import * as WindowsShellOpen from "./windowsShellOpen.ts";
-
-// Windows drive letters break mocked POSIX PATH splitting; these tests also require /bin/sh stubs.
-const windowsHost = HostProcess.Platform.defaultValue() === "win32";
-
 import {
   layerTest,
   makeMockDetachedHandle,
   type MockSpawnResult,
 } from "./externalLauncher.testkit.ts";
+
+const windowsHost = HostProcess.Platform.defaultValue() === "win32";
 
 it.effect.each([
   { lookup: "SYSTEMROOT", env: { SYSTEMROOT: "D:\\Windows", windir: "E:\\Windows" }, drive: "D" },
@@ -183,10 +182,10 @@ it.effect.skipIf(windowsHost)(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const bin = yield* fs.makeTempDirectoryScoped({ prefix: "t3-app-open-" });
+      const bin = yield* fs.makeTempDirectoryScoped({ prefix: "t2-app-open-" });
       yield* fs.writeFileString(path.join(bin, "open"), "#!/bin/sh\n");
       yield* fs.chmod(path.join(bin, "open"), 0o755);
-      const repo = yield* fs.makeTempDirectoryScoped({ prefix: "t3-repo-" });
+      const repo = yield* fs.makeTempDirectoryScoped({ prefix: "t2-repo-" });
       yield* fs.writeFileString(path.join(repo, "main.js"), "");
       yield* fs.makeDirectory(path.join(repo, "build"));
       yield* fs.makeDirectory(path.join(repo, "build:2026"));
@@ -741,7 +740,7 @@ it.effect.skipIf(windowsHost)(
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const binDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-editors-" });
+      const binDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t2-editors-" });
       for (const name of ["explorer.exe", "powershell.exe", "wslpath"]) {
         const filePath = path.join(binDir, name);
         yield* fileSystem.writeFileString(filePath, "#!/bin/sh\n");
@@ -1336,18 +1335,65 @@ it.effect.skipIf(windowsHost)("does not open Zed with the OpenZFS zed daemon on 
     yield* fs.writeFileString(path.join(binDir, "zed"), "#!/bin/sh\nexit 1\n");
     yield* fs.chmod(path.join(binDir, "zed"), 0o755);
 
-    const resolved = yield* resolveEditorCommand(editor, {
-      HOME: home,
-      PATH: binDir,
-      WSL_DISTRO_NAME: "Ubuntu",
+    const spawned: ChildProcess.StandardCommand[] = [];
+    const exit = yield* Effect.gen(function* () {
+      const launcher = yield* ExternalLauncher.ExternalLauncher;
+      return yield* launcher.launchEditor({ editor: "zed", cwd: "/workspace" }).pipe(Effect.exit);
     }).pipe(
-      Effect.provideService(HostProcess.Platform, "linux"),
-      Effect.provideService(Path.Path, withSystemBin(path, path.join(home, "system-bin"))),
+      Effect.provide(
+        layerTest({
+          platform: "linux",
+          env: { HOME: home, PATH: binDir, DISPLAY: ":0" },
+          path: withSystemBin(path, systemBin),
+          onSpawn: (command) => spawned.push(command),
+          spawnResult: (command) => (command.args[0] === "--version" ? { exitCode: 1 } : undefined),
+        }),
+      ),
     );
-
-    assert.isTrue(Option.isSome(resolved));
-    assert.isFalse(yield* fs.exists(runs), "editor discovery ran the Cursor launcher");
+    assert.isTrue(Exit.isFailure(exit));
+    if (Exit.isFailure(exit)) {
+      assert.instanceOf(
+        Cause.squash(exit.cause),
+        ExternalLauncher.ExternalLauncherCommandNotFoundError,
+      );
+    }
+    assert.deepEqual(
+      spawned.map((command) => command.args),
+      [["--version"]],
+    );
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.effect.skipIf(windowsHost)(
+  "discovers the Windows Cursor launcher in WSL without running it",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t2-cursor-wsl-" });
+      // Under WSL even `cursor --version` makes Cursor's Remote WSL scripts download its server.
+      const binDir = path.join(home, "AppData/Local/Programs/cursor/resources/app/bin");
+      const runs = path.join(home, "runs.log");
+      yield* fs.makeDirectory(binDir, { recursive: true });
+      yield* fs.writeFileString(
+        path.join(binDir, "cursor"),
+        `#!/bin/sh\necho "$@" >> '${runs}'\necho 3.33.34\n`,
+      );
+      yield* fs.chmod(path.join(binDir, "cursor"), 0o755);
+      const editor = EDITORS.find((editor) => editor.id === "cursor")!;
+
+      const resolved = yield* resolveEditorCommand(editor, {
+        HOME: home,
+        PATH: binDir,
+        WSL_DISTRO_NAME: "Ubuntu",
+      }).pipe(
+        Effect.provideService(HostProcess.Platform, "linux"),
+        Effect.provideService(Path.Path, withSystemBin(path, path.join(home, "system-bin"))),
+      );
+
+      assert.isTrue(Option.isSome(resolved));
+      assert.isFalse(yield* fs.exists(runs), "editor discovery ran the Cursor launcher");
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
 it.effect.skipIf(windowsHost)(
@@ -1356,7 +1402,7 @@ it.effect.skipIf(windowsHost)(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-cursor-wsl-link-" });
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t2-cursor-wsl-link-" });
       const runs = path.join(home, "runs.log");
       const agentBin = path.join(home, "agent/bin");
       const ideBin = path.join(home, "Cursor/resources/app/bin");

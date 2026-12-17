@@ -1,5 +1,4 @@
 import { useMessages, msg, plural, part } from "gt-react";
-
 import { readLocalApi } from "../../localApi";
 import { isQueuedEditDraftOwned } from "./queuedRunEditState";
 import { restoreComposerSendRecovery } from "../../lib/composerSendRecovery";
@@ -52,6 +51,7 @@ import { pendingDraftWork } from "./pendingDraftWork";
 import { countPreparingComposerImages } from "./preparingComposerImages";
 import {
   asKnownContextRecord,
+  isResponseContextRecord,
   previewAnnotationContextRecord,
   reviewCommentContextRecord,
   terminalContextRecord,

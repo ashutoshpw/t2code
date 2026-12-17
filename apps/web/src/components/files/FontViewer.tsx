@@ -1,8 +1,6 @@
 import { thrownErrorMessage } from "@t2code/client-runtime/errors";
-import { msg, T, useGT } from "gt-react";
-import { useEffect, useState } from "react";
-
-import { m } from "~/i18n/messages";
+import { getMessages, useMessages, msg, T, useGT } from "gt-react";
+import { useEffectEvent, useEffect, useState } from "react";
 
 import { useTheme } from "~/hooks/useTheme";
 

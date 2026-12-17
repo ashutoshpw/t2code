@@ -164,6 +164,7 @@ export function HostedBrowserWebview(props: {
   // PreviewManager automatically mutes hidden server tabs without changing the user's mute setting.
   const audible =
     overlay?.hasWebContents && overlay.audible && !overlay.audioMuted && (!serverDriven || shown);
+  // oxlint-disable-next-line t2code/no-unreasoned-state-sync -- media-audible is tracked in the shared browser store, outside React.
   useEffect(() => {
     if (!audible) return;
     setMediaAudible(runtimeTabId, true);

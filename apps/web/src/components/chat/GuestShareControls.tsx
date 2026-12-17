@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentThreadStructure } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentThreadStructure } from "@t2code/client-runtime/state/shell";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,

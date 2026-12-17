@@ -56,7 +56,7 @@ const SLOW_LOGIN_SHELL_TIMEOUT_MS = 20_000;
 type PosixShellProbeExecFile = NonNullable<Parameters<typeof readEnvironmentFromLoginShell>[2]>;
 
 export const PosixShellProbeExecFile = Context.Reference<PosixShellProbeExecFile>(
-  "t3/os-jank/PosixShellProbeExecFile",
+  "@t2code/cli/os-jank/PosixShellProbeExecFile",
   {
     defaultValue: () => NodeChildProcess.execFileSync,
   },

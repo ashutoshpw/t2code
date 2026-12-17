@@ -6,12 +6,12 @@ import {
   type OrchestrationV2ProviderSession,
   type ProviderInstanceId,
   type ThreadId,
-} from "@t3tools/contracts";
-import type * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import type * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
-import { AgentScope } from "@t3tools/shared/AgentScope";
+} from "@t2code/contracts";
+import type * as IdAllocator from "@t2code/provider-core/server/IdAllocator";
+import type * as McpProviderSessions from "@t2code/provider-core/server/McpProviderSessions";
+import * as ProviderAdapter from "@t2code/provider-core/server/ProviderAdapter";
+import * as ProviderEventLoggers from "@t2code/provider-core/server/ProviderEventLoggers";
+import { AgentScope } from "@t2code/shared/AgentScope";
 import type * as CodexClient from "effect-codex-app-server/client";
 import * as Context from "effect/Context";
 import type * as Digest from "effect/crypto/Digest";
@@ -153,7 +153,7 @@ export interface CodexAppServerClientFactoryShape {
 export class CodexAppServerClientFactory extends Context.Service<
   CodexAppServerClientFactory,
   CodexAppServerClientFactoryShape
->()("t3/orchestration-v2/Adapters/CodexAdapterSupport/CodexAppServerClientFactory") {}
+>()("t2/orchestration-v2/Adapters/CodexAdapterSupport/CodexAppServerClientFactory") {}
 
 export type CodexAdapterDriverEnv =
   | CodexAppServerClientFactory

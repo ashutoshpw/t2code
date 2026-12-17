@@ -29,7 +29,6 @@ import {
   type HttpServerRequest,
   HttpServerResponse,
 } from "effect/http";
-
 import { parseBearerToken } from "../auth/EnvironmentAuth.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
@@ -174,12 +173,17 @@ const serve = Effect.gen(function* () {
       ),
       Layer.provide(ServerSettings.layerTest({ workflowsEnabled: true })),
       Layer.provide(
-        Layer.mock(SessionStore.SessionStore)({
-          cookieName: "t2-session",
-          legacyCookieName: undefined,
-          awaitInvalidation: (sessionId) =>
-            sessionId === "client-session" ? Deferred.await(revoked) : Effect.never,
-        }),
+        Layer.succeed(
+          McpHttpServer.McpClientAuthenticator,
+          McpHttpServer.McpClientAuthenticator.of({
+            authenticate: (request) => {
+              const token = parseBearerToken(request);
+              return Effect.succeed(
+                token === clientToken ? clientScope : token === hostToken ? hostScope : undefined,
+              );
+            },
+          }),
+        ),
       ),
       Layer.provide(
         Layer.succeed(

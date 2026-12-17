@@ -81,15 +81,16 @@ const layerOrchestration = Layer.mergeAll(
 
 // The Connect hostname the fake tunnel reports. Tests set it to null to simulate an unlink.
 const hostname = Ref.makeUnsafe<string | null>("env.t2.test");
-const layerConnect = Layer.mock(CloudManagedEndpointRuntime)({
-  inspectConnector: Effect.map(Ref.get(hostname), (value) => ({
-    pid: 1,
-    readyConnections: 1,
-    hostname: value,
-    origin: null,
-    protocol: "http2",
-  })),
-});
+const layerConnect = (getHostname: Effect.Effect<string | null>) =>
+  Layer.mock(CloudManagedEndpointRuntime)({
+    inspectConnector: Effect.map(getHostname, (value) => ({
+      pid: 1,
+      readyConnections: 1,
+      hostname: value,
+      origin: null,
+      protocol: "http2",
+    })),
+  });
 const layerProviders = Layer.mock(ProviderRegistry.ProviderRegistry)({
   getProviders: Effect.succeed([]),
 });
@@ -152,7 +153,7 @@ const makeLayerTest = (getHostname: Effect.Effect<string | null> = Effect.succee
     Layer.provide(layerProviders),
     Layer.provideMerge(ServerSettings.layerTest({ guestSharingEnabled: true })),
     Layer.provide(layerConnect(getHostname)),
-    Layer.provide(layerAnalytics),
+    Layer.provideMerge(layerAnalytics),
     Layer.provide(ServerSecretStore.layer),
     Layer.provide(DocumentText.layer),
     Layer.provideMerge(layerConfig),
@@ -323,7 +324,7 @@ it.effect("refuses guest requests once T2 Connect no longer serves the link's ho
       guestShares.submit(session, { shareId, text: "Hello" }, []),
     );
     assert.isTrue(Exit.isFailure(submitted));
-  }).pipe(Effect.provide(layerTest)),
+  }).pipe(Effect.provide(makeLayerTest(Ref.get(hostname)))),
 );
 
 it.effect("closes an open guest stream when T2 Connect stops serving the link's host", () =>

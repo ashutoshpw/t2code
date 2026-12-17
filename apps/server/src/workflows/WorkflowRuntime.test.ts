@@ -30,6 +30,7 @@ import WorkflowRunResultPreviewsMigration from "../persistence/Migrations/131_Wo
 import { type AgentResult, WorkflowAgents } from "./WorkflowAgents.ts";
 import * as WorkflowEngine from "./WorkflowEngine.ts";
 import * as WorkflowRuntime from "./WorkflowRuntime.ts";
+import type { WorkflowDefinition } from "./workflow.ts";
 import * as Workflows from "./Workflows.ts";
 import * as WorkflowStore from "./WorkflowStore.ts";
 import { WorkflowAgentError } from "./WorkflowAgents.ts";
@@ -107,6 +108,9 @@ const makeFolder = Effect.fn("makeFolder")(function* () {
 const setup = Effect.fn("setup")(function* (
   options: {
     readonly wrap?: (fileSystem: FileSystem.FileSystem) => FileSystem.FileSystem;
+    readonly engine?: (
+      definitions: ReadonlyArray<WorkflowDefinition>,
+    ) => Layer.Layer<Workflows.Workflows>;
     readonly agents?: WorkflowAgents["Service"];
     readonly store?: typeof WorkflowStore.layer;
   } = {},
@@ -127,12 +131,14 @@ const setup = Effect.fn("setup")(function* (
     database,
   );
   const made = WorkflowRuntime.make(
-    Effect.succeed((definitions) =>
-      WorkflowEngine.layer(definitions, options.store).pipe(
-        Layer.provide(Layer.succeed(WorkflowAgents, options.agents ?? makeInMemoryAgents())),
-        Layer.provide(database),
-        Layer.provide(NodeCrypto.layer),
-      ),
+    Effect.succeed(
+      (definitions: ReadonlyArray<WorkflowDefinition>) =>
+        options.engine?.(definitions) ??
+        WorkflowEngine.layer(definitions, options.store).pipe(
+          Layer.provide(Layer.succeed(WorkflowAgents, options.agents ?? makeInMemoryAgents())),
+          Layer.provide(database),
+          Layer.provide(NodeCrypto.layer),
+        ),
     ),
     directory,
     Effect.succeed(true),
@@ -332,8 +338,8 @@ it.effect(
       // What each engine was built to run. One that registers `broken` does not come up.
       const builds: Array<ReadonlyArray<string>> = [];
       // No file events: only the runtime's own retry can pick up what changed.
-      const { at, fileSystem, runtime } = yield* setup(
-        (real) => ({
+      const { at, fileSystem, runtime } = yield* setup({
+        wrap: (real) => ({
           ...real,
           exists: (target) =>
             refuse
@@ -348,14 +354,14 @@ it.effect(
               : real.exists(target),
           watch: () => Stream.never,
         }),
-        (definitions) =>
+        engine: (definitions) =>
           definitions.some((definition) => definition.name === "broken")
             ? Layer.effect(Workflows.Workflows, Effect.die(new Error("broken took it down")))
             : Layer.sync(Workflows.Workflows, () => {
                 builds.push(definitions.map(engineTag));
                 return Workflows.disabled;
               }),
-      );
+      });
 
       yield* Effect.gen(function* () {
         const workflows = yield* Workflows.Workflows;
@@ -875,16 +881,18 @@ it.effect("a pending stop survives removing the last workflow definition", () =>
   Effect.gen(function* () {
     const stopped = yield* Deferred.make<string | undefined>();
     let online = false;
-    const { fileSystem, at, runtime } = yield* setup(undefined, undefined, {
-      start: (input) =>
-        Effect.succeed({ threadId: "thread", environment: "env-b", turnId: input.key }),
-      result: () => Effect.never,
-      interrupt: (turn) =>
-        Effect.suspend(() =>
-          online
-            ? Deferred.succeed(stopped, turn.turnId).pipe(Effect.as("stopped" as const))
-            : Effect.fail(new WorkflowAgentError({ reason: "the link is down" })),
-        ),
+    const { fileSystem, at, runtime } = yield* setup({
+      agents: {
+        start: (input) =>
+          Effect.succeed({ threadId: "thread", environment: "env-b", turnId: input.key }),
+        result: () => Effect.never,
+        interrupt: (turn) =>
+          Effect.suspend(() =>
+            online
+              ? Deferred.succeed(stopped, turn.turnId).pipe(Effect.as("stopped" as const))
+              : Effect.fail(new WorkflowAgentError({ reason: "the link is down" })),
+          ),
+      },
     });
     yield* fileSystem.writeFileString(at("linked.ts"), linkedWorkflow(false));
     yield* Effect.gen(function* () {
@@ -937,10 +945,8 @@ it.effect("cleanup waits for the first recovery stop after cancellation is inter
         }),
       ),
     );
-    const { fileSystem, at, runtime } = yield* setup(
-      undefined,
-      undefined,
-      {
+    const { fileSystem, at, runtime } = yield* setup({
+      agents: {
         start: (input) =>
           Effect.succeed({ threadId: "thread", environment: "env-b", turnId: input.key }),
         result: () => Effect.never,
@@ -957,7 +963,7 @@ it.effect("cleanup waits for the first recovery stop after cancellation is inter
           }),
       },
       store,
-    );
+    });
     yield* fileSystem.writeFileString(at("linked.ts"), linkedWorkflow(true));
     yield* Effect.gen(function* () {
       const workflows = yield* Workflows.Workflows;

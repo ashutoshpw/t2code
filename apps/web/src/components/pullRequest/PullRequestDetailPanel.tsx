@@ -50,7 +50,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@t2code/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var, select, plural, part, type Msg } from "gt-react";
 
 import { useFormattingLocale } from "~/i18n/I18nProvider";

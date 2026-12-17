@@ -119,8 +119,8 @@ import { isSlashCommand } from "@t2code/shared/composerTrigger";
 import {
   isAttachmentOnlyBootstrapPrompt,
   replaceComposerContextReferences,
-} from "@t3tools/shared/composerContextReferences";
-import { voiceMessageDuration } from "@t3tools/shared/speech";
+} from "@t2code/shared/composerContextReferences";
+import { voiceMessageDuration } from "@t2code/shared/speech";
 import {
   backgroundWorkHoldsCompletion,
   backgroundWorkNeedsUserAction,

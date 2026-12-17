@@ -13,8 +13,10 @@ import type { ReferenceAutolink } from "@t2code/client-runtime/source-control-cl
 import { expandGithubEmojiAliases } from "@t2code/client-runtime/pull-request-markdown";
 import { resolveChangeRequestMediaUrl } from "@t2code/client-runtime/pull-request-references";
 import { expandIndentedCodeTabs } from "@t2code/shared/markdownListIndentation";
+import { taskListMarkerOffset } from "@t2code/shared/markdownTaskEdits";
 import { GITHUB_ALERT_MARKER } from "@t2code/shared/markdownGithubAlerts";
-import { absoluteFilePathMatches } from "@t2code/shared/markdownLinks";
+import { isWindowsDrivePath } from "@t2code/shared/path";
+import { absoluteFilePathMatches, escapeFileLinkDollars } from "@t2code/shared/markdownLinks";
 import {
   rehypeNormalizeLocalFileLinks,
   rehypePreserveImageSourceMeta,

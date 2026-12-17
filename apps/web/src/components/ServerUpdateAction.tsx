@@ -459,7 +459,7 @@ export function OutdatedServerUpdateAction({
         toastManager.add({
           type: "error",
           title: m(msg`${{ serverLabel: serverLabel }} update failed`),
-          description: updateFailureMessage(squashAtomCommandFailure(result)),
+          description: updateFailureMessage(squashAtomCommandFailure(result), m),
         });
       }
       return;

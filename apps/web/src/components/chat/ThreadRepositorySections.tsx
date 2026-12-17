@@ -8,7 +8,7 @@ import {
   type ThreadRepositorySection,
   type ThreadRepositorySections as RepositorySections,
 } from "@t2code/client-runtime/state/thread-repositories";
-import { formatDiffCount } from "@t2code/client-runtime/diff-count";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,

@@ -1,8 +1,8 @@
 // No T2 imports inside the string; resolve Pi and typebox from the user's Pi install.
 import {
-  T3_CODE_BROWSER_TOOL_INSTRUCTIONS,
-  T3_CODE_ORCHESTRATION_INSTRUCTIONS,
-  t3CodeOrchestrationSections,
+  T2_CODE_BROWSER_TOOL_INSTRUCTIONS,
+  T2_CODE_ORCHESTRATION_INSTRUCTIONS,
+  t2CodeOrchestrationSections,
 } from "@t2code/provider-core/server/orchestrationInstructions";
 import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@t2code/provider-core/server/runtimeInstructions";
 import { SKILL_TRAILING_PUNCTUATION } from "@t2code/shared/composerInlineTokens";
@@ -37,14 +37,14 @@ export const PI_FILE_CHANGE_TOOLS = ["edit", "write"] as const;
 
 // Pi serializes the first 2,000 characters of a tool result. Keep that prefix intact
 // and show a bounded continuation only to the summarizer on the copy.
-export const T3_PI_CACHE_SESSION_ID_ENV = "T3_PI_CACHE_SESSION_ID";
+export const T2_PI_CACHE_SESSION_ID_ENV = "T2_PI_CACHE_SESSION_ID";
 
 /**
  * Loaded into a prompt-suggestion copy of a session: nothing the prediction asks for may run,
  * and requests carry the live session's id, which providers like OpenAI key their cache on.
  */
-export const PI_T3_SUGGESTION_GUARD_EXTENSION_SOURCE = `\
-const LIVE_SESSION_ID = process.env[${JSON.stringify("T3_PI_CACHE_SESSION_ID")}];
+export const PI_T2_SUGGESTION_GUARD_EXTENSION_SOURCE = `\
+const LIVE_SESSION_ID = process.env[${JSON.stringify("T2_PI_CACHE_SESSION_ID")}];
 
 export default function t3SuggestionGuard(pi) {
   pi.on("tool_call", () => ({
@@ -66,7 +66,7 @@ export default function t3SuggestionGuard(pi) {
 }
 `;
 
-export const PI_T3_COMPACTION_EXTENSION_SOURCE = `\
+export const PI_T2_COMPACTION_EXTENSION_SOURCE = `\
 import * as Pi from "@earendil-works/pi-coding-agent";
 
 function preserveToolOutput(preparation) {
@@ -107,14 +107,14 @@ import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 import { Type } from "typebox";
 
-const URL_ENV = ${JSON.stringify(T3_MCP_URL_ENV)};
-const TOKEN_ENV = ${JSON.stringify(T3_MCP_BEARER_ENV)};
-const RUNTIME_MODE_ENV = ${JSON.stringify(T3_PI_RUNTIME_MODE_ENV)};
-const EXTENSION_PATH_ENV = ${JSON.stringify(T3_PI_MCP_EXTENSION_PATH_ENV)};
-const BROWSER_TOOLS_ENV = ${JSON.stringify(T3_MCP_BROWSER_TOOLS_ENV)};
-const BROWSER_INSTRUCTIONS = ${JSON.stringify(T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim())};
-const ORCHESTRATION_INSTRUCTIONS = ${JSON.stringify(T3_CODE_ORCHESTRATION_INSTRUCTIONS.trim())};
-const DELEGATE_ONLY_INSTRUCTIONS = ${JSON.stringify(t3CodeOrchestrationSections(false).join("\n\n"))};
+const URL_ENV = ${JSON.stringify(T2_MCP_URL_ENV)};
+const TOKEN_ENV = ${JSON.stringify(T2_MCP_BEARER_ENV)};
+const RUNTIME_MODE_ENV = ${JSON.stringify(T2_PI_RUNTIME_MODE_ENV)};
+const EXTENSION_PATH_ENV = ${JSON.stringify(T2_PI_MCP_EXTENSION_PATH_ENV)};
+const BROWSER_TOOLS_ENV = ${JSON.stringify(T2_MCP_BROWSER_TOOLS_ENV)};
+const BROWSER_INSTRUCTIONS = ${JSON.stringify(T2_CODE_BROWSER_TOOL_INSTRUCTIONS.trim())};
+const ORCHESTRATION_INSTRUCTIONS = ${JSON.stringify(T2_CODE_ORCHESTRATION_INSTRUCTIONS.trim())};
+const DELEGATE_ONLY_INSTRUCTIONS = ${JSON.stringify(t2CodeOrchestrationSections(false).join("\n\n"))};
 const PULL_REQUEST_LINKING_INSTRUCTIONS = ${JSON.stringify(PULL_REQUEST_LINKING_INSTRUCTIONS)};
 const SERVICE_TIER_COMMAND = ${JSON.stringify(PI_T2_SERVICE_TIER_COMMAND)};
 const PREPARED_COMPACTION_COMMAND = ${JSON.stringify(PI_T2_PREPARED_COMPACTION_COMMAND)};

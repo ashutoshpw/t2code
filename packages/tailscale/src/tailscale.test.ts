@@ -450,7 +450,7 @@ describe("tailscale", () => {
     Effect.gen(function* () {
       const { state, layer } = layerEmptyServePort({ failServeStatus: () => true });
       const scope = yield* Scope.make("sequential");
-      yield* manageTailscaleServe({ localPort: 3773, servePort: 8443 }).pipe(
+      yield* manageTailscaleServe({ localPort: 3772, servePort: 8443 }).pipe(
         Scope.provide(scope),
         Effect.provide(layer),
       );
@@ -467,7 +467,7 @@ describe("tailscale", () => {
       Effect.gen(function* () {
         const { state, layer } = layerEmptyServePort({ stallOnShutdown });
         const scope = yield* Scope.make("sequential");
-        yield* manageTailscaleServe({ localPort: 3773, servePort: 8443 }).pipe(
+        yield* manageTailscaleServe({ localPort: 3772, servePort: 8443 }).pipe(
           Scope.provide(scope),
           Effect.provideService(HostProcess.Platform, "darwin"),
           Effect.provide(layer),
@@ -477,7 +477,7 @@ describe("tailscale", () => {
         assert.isDefined(closing.pollUnsafe());
         yield* Fiber.join(closing);
         assert.equal(state.serveStatusCalls, 2);
-        assert.equal(state.currentRoot, "http://127.0.0.1:3773");
+        assert.equal(state.currentRoot, "http://127.0.0.1:3772");
       }),
   );
 

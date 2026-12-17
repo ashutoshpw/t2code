@@ -35,7 +35,7 @@ import {
   translatableError,
   markedTextEnglish,
   type MarkedText,
-} from "@t3tools/client-runtime/errors";
+} from "@t2code/client-runtime/errors";
 import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
 import { applyThemeBackground } from "./themeBackground";
 import { applyThemeCss } from "./themeCss";

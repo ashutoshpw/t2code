@@ -1,7 +1,7 @@
 import type { ToolActivityIcon, ToolActivitySource } from "@t2code/contracts";
 import {
-  isT3McpServerName,
-  resolveT3McpToolDefinition,
+  isT2McpServerName,
+  resolveT2McpToolDefinition,
 } from "@t2code/shared/t2McpToolPresentation";
 
 export function normalizeMcpText(value: unknown, maxLength = 160): string | undefined {
@@ -46,7 +46,7 @@ export function mcpToolPresentation(input: {
     normalizeMcpText(input.title) ??
     (server && tool ? normalizeMcpText(tool.replace(/[_-]+/gu, " ")) : undefined);
   // T2's own tools are never a third-party integration, even ones the summary registry lacks.
-  if (!server || isT3McpServerName(server)) return title ? { title } : {};
+  if (!server || isT2McpServerName(server)) return title ? { title } : {};
   const name =
     normalizeMcpText(input.serverDisplayName) ??
     normalizeMcpText(source && Reflect.get(source, "name")) ??

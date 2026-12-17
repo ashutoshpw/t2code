@@ -1,4 +1,5 @@
-import type { ScopedThreadRef } from "@t2code/contracts";
+import type { EnvironmentId, ScopedThreadRef } from "@t2code/contracts";
+import { Link } from "@tanstack/react-router";
 import { useOpenLink } from "~/browser/useOpenLink";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { T, useGT } from "gt-react";

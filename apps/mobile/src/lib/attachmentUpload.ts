@@ -7,7 +7,7 @@ import {
 } from "@t2code/client-runtime/state/attachments";
 import { runAtomCommand, squashAtomCommandFailure } from "@t2code/client-runtime/state/runtime";
 import { msg } from "gt-react-native";
-import { translatableDetail, translatableError } from "@t3tools/client-runtime/errors";
+import { translatableDetail, translatableError } from "@t2code/client-runtime/errors";
 import type {
   ChatFileAttachment,
   ChatImageAttachment,

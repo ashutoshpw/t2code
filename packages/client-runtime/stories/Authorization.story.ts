@@ -8,11 +8,11 @@ describe("Spec: Authorization, DPoP Renewal, and Relay Auth", () => {
   it.effect("enforces address-class authorization timeouts (3s LAN vs 10s tailnet and SSH)", () => {
     const lan = Story.Host.define("env-auth-lan", {
       label: "LAN Auth Box",
-      httpBaseUrl: "http://192.168.1.90:3773",
+      httpBaseUrl: "http://192.168.1.90:3772",
     });
     const tailnet = Story.Host.define("env-auth-tail", {
       label: "Tailnet Auth Box",
-      httpBaseUrl: "http://100.101.102.90:3773",
+      httpBaseUrl: "http://100.101.102.90:3772",
     });
     const sshLoopback = Story.Host.define("env-ssh-loopback", {
       label: "SSH Loopback",
@@ -46,7 +46,7 @@ describe("Spec: Authorization, DPoP Renewal, and Relay Auth", () => {
     () => {
       const lan = Story.Host.define("env-auth-lan", {
         label: "LAN Auth Box",
-        httpBaseUrl: "http://192.168.1.90:3773",
+        httpBaseUrl: "http://192.168.1.90:3772",
       });
 
       return Story.make({ name: "checked-descriptor-cache-and-pinning", hosts: [lan] })(
@@ -95,7 +95,7 @@ describe("Spec: Authorization, DPoP Renewal, and Relay Auth", () => {
     () => {
       const lan = Story.Host.define("env-auth-lan", {
         label: "LAN Auth Box",
-        httpBaseUrl: "http://192.168.1.90:3773",
+        httpBaseUrl: "http://192.168.1.90:3772",
         dpopEnabled: true,
       });
 
@@ -286,12 +286,12 @@ describe("Spec: Authorization, DPoP Renewal, and Relay Auth", () => {
       const box = Story.Host.define("env-dpop-lan", {
         label: "LAN DPoP Box",
         httpBaseUrl: "https://deep-relay.example.test",
-        aliasOrigins: ["http://192.168.1.77:3773"],
+        aliasOrigins: ["http://192.168.1.77:3772"],
         dpopEnabled: true,
       });
       const lanEndpoint = {
-        httpBaseUrl: "http://192.168.1.77:3773",
-        wsBaseUrl: "ws://192.168.1.77:3773",
+        httpBaseUrl: "http://192.168.1.77:3772",
+        wsBaseUrl: "ws://192.168.1.77:3772",
       };
 
       return Story.make({

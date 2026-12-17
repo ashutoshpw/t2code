@@ -22,6 +22,7 @@ import {
   HttpRouter,
   HttpServerRequest,
   HttpServerResponse,
+  HttpClientResponse,
 } from "effect/http";
 import { openMediaFile } from "./assets/MediaFile.ts";
 import {
@@ -39,7 +40,6 @@ import {
 } from "@t2code/shared/desktopReadinessProof";
 import { FILE_PREVIEW_SCROLL_SCRIPT } from "@t2code/shared/htmlRender";
 
-import { openMediaFile } from "./assets/MediaFile.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
 import * as ServerConfig from "./config.ts";
@@ -48,18 +48,13 @@ import * as BrowserTraceCollector from "./observability/BrowserTraceCollector.ts
 import * as SqlitePersistence from "./persistence/Sqlite.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
 
-import { assetResponseHeaders, assetFileResponse, downloadContentDisposition } from "./http.ts";
 import * as ServerHttp from "./http.ts";
+import { assetResponseHeaders, assetFileResponse, downloadContentDisposition } from "./http.ts";
 import * as NodeUtil from "node:util";
 import * as NodeZlib from "node:zlib";
 import * as Digest from "effect/crypto/Digest";
 import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
-import { HttpClientResponse } from "effect/http";
-import { AuthOrchestrationOperateScope, AuthSessionId } from "@t2code/contracts";
-import { layerOtlpSerialization } from "@t2code/shared/observability";
-import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
-import * as BrowserTraceCollector from "./observability/BrowserTraceCollector.ts";
 
 describe("MCP app asset responses", () => {
   it.effect(

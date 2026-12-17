@@ -8,7 +8,7 @@ import {
 import { useAtomValue } from "@effect/atom-react";
 import { writeAgentMcpServerOff } from "@t2code/client-runtime/state/server";
 import { isAgentMcpServerOff, isT2McpServer } from "@t2code/shared/agentTools";
-import { T, useGT } from "gt-react";
+import { getMessages, T, useGT } from "gt-react";
 import { type KeyboardEvent } from "react";
 
 import { formatEnvironmentQueryError } from "../../state/query";

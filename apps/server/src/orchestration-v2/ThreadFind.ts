@@ -105,10 +105,10 @@ function textKey(
   });
 }
 
-type ThreadFindTextModule = typeof import("@t3tools/shared/threadFindText");
+type ThreadFindTextModule = typeof import("@t2code/shared/threadFindText");
 
 // The Markdown pipeline is a large import graph that most boots never search.
-const loadThreadFindText = Effect.promise(() => import("@t3tools/shared/threadFindText"));
+const loadThreadFindText = Effect.promise(() => import("@t2code/shared/threadFindText"));
 
 function parseText(
   threadFindText: ThreadFindTextModule,

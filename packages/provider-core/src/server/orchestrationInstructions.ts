@@ -11,7 +11,7 @@ const THEME_ROUTING = `- A user who asks by name to restyle T2 Code itself means
 const WIDGET_ROUTING = `- A widget for the user's own phone Home Screen: \`t2_widget_set\`, never widget code. Code only for a widget their project's app ships.
 `;
 
-export interface T3CodeOrchestrationOptions {
+export interface T2CodeOrchestrationOptions {
   readonly themeRouting?: boolean;
   readonly widgetRouting?: boolean;
 }
@@ -19,7 +19,7 @@ export interface T3CodeOrchestrationOptions {
 // Codex truncates entries over 4,000 bytes; keep each section self-contained and below that limit.
 export const t2CodeOrchestrationSections = (
   nativeSubagents = true,
-  { themeRouting = false, widgetRouting = false }: T3CodeOrchestrationOptions = {},
+  { themeRouting = false, widgetRouting = false }: T2CodeOrchestrationOptions = {},
 ): ReadonlyArray<string> => [
   `## T2 Code orchestration
 
@@ -54,14 +54,14 @@ ${widgetRouting ? WIDGET_ROUTING : ""}${themeRouting ? THEME_ROUTING : ""}- ${
 - Never use \`preview_*\` unasked to verify or show your own edit. Use them when the current request asks for browser work, including recording edits, or names a page or tab. Don't repeat preview calls from an earlier turn. Public pages: web fetch or search unless browser work was asked; then preview tools only, no web fetch. Close a tab you opened before you reply, unless the user asked for it or uses it.`,
 ];
 
-export const t3CodeOrchestrationInstructions = (options: T3CodeOrchestrationOptions = {}) => `
+export const t2CodeOrchestrationInstructions = (options: T2CodeOrchestrationOptions = {}) => `
 
-${t3CodeOrchestrationSections(true, options).join("\n\n")}
+${t2CodeOrchestrationSections(true, options).join("\n\n")}
 `;
 
-export const T3_CODE_ORCHESTRATION_INSTRUCTIONS = t3CodeOrchestrationInstructions();
+export const T2_CODE_ORCHESTRATION_INSTRUCTIONS = t2CodeOrchestrationInstructions();
 
-export const T3_CODE_BROWSER_TOOL_INSTRUCTIONS = `
+export const T2_CODE_BROWSER_TOOL_INSTRUCTIONS = `
 
 ## T2 Code browser
 

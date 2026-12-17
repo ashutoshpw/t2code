@@ -1,7 +1,6 @@
-// `t2_worktree_handoff` through its real access declaration, the real WorktreeMcpService and the
-// real TaskFolders over real Git; only the orchestrator, the project record and the setup-script
-// runner are stand-ins.
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+// `t2_worktree_handoff` through its real access declaration, the real WorktreeMcpService,
+// the real TaskFolders, real ProjectService, and real ThreadManagement over real Git.
+
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
@@ -18,13 +17,13 @@ import {
   type RuntimeMode,
   type WorktreeMcpHandoffResult,
 } from "@t2code/contracts";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
-
 import * as McpToolkitSupport from "../../../../testkit/McpToolkitSupport.ts";
 import * as BackgroundPolicy from "../../../background/BackgroundPolicy.ts";
 import * as HostPowerMonitor from "../../../background/HostPowerMonitor.ts";
@@ -65,7 +64,6 @@ const belowFullAccess: ReadonlyArray<Modes> = [
 type HandoffServices =
   | McpInvocationContext.McpInvocationContext
   | ThreadManagementService.ThreadManagementService
-  | ProjectService.ProjectService
   | WorktreeMcpService.WorktreeMcpService
   | TaskFolders.TaskFolders
   | FileSystem.FileSystem;
@@ -102,9 +100,47 @@ const handoffFrom = <A, E>(
     issuedAt: 0,
   };
   const setupScriptRuns: Array<string> = [];
-  const git = GitVcsDriver.layer.pipe(
-    Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t2-handoff-" })),
-    Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+  const approvedRef = Ref.makeUnsafe(false);
+  const policyDocument =
+    managedPolicy === undefined
+      ? undefined
+      : {
+          schemaVersion: 1 as const,
+          organization: managedPolicy.organization,
+          ...(managedPolicy.limits === undefined ? {} : { limits: managedPolicy.limits }),
+        };
+
+  const layerSupport = McpToolkitSupport.makeMcpTestBaseLayer({
+    prefix: "t2-handoff-",
+    name: "worktree-handoff",
+    environmentDescriptor: {
+      environmentId,
+      label: "Test",
+      platform: { os: "linux", arch: "x64" },
+      serverVersion: "0.0.0",
+      capabilities: { repositoryIdentity: false },
+    },
+    ...(policyDocument === undefined ? {} : { managedPolicy: policyDocument }),
+  });
+  const layerApprovals = Layer.effect(
+    LayoutCommandApprovals.LayoutCommandApprovals,
+    Effect.map(LayoutCommandApprovals.LayoutCommandApprovals, (real) =>
+      LayoutCommandApprovals.LayoutCommandApprovals.of({
+        isApproved: (input) =>
+          Ref.get(approvedRef).pipe(
+            Effect.flatMap((isSet) => (isSet ? Effect.succeed(true) : real.isApproved(input))),
+          ),
+      }),
+    ),
+  ).pipe(Layer.provide(layerSupport));
+  const layerTaskFolders = Layer.merge(
+    layerSupport,
+    Layer.fresh(TaskFolders.layer).pipe(
+      Layer.provide(layerApprovals),
+      Layer.provide(ManagedPolicy.layerTest(policyDocument)),
+      Layer.provide(layerSupport),
+      Layer.provide(NodeServices.layer),
+    ),
   );
   const layerWithSetupRecorder = Layer.mergeAll(
     layerTaskFolders,
@@ -344,7 +380,7 @@ it.live(
     ),
 );
 
-it.live("t3_worktree_handoff neither runs nor approves a layout command nobody approved", () =>
+it.live("t2_worktree_handoff neither runs nor approves a layout command nobody approved", () =>
   handoffFrom(
     { runtimeMode: "full-access", interactionMode: "default" },
     ({ handoff, writeLayout, layoutRan }) =>

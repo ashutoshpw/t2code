@@ -8,7 +8,6 @@ import {
   AuthTerminalOperateScope,
   type AuthEnvironmentScope,
   type ManagedPolicySummary,
-  type ServerSettings,
 } from "@t2code/contracts";
 import * as NodeNet from "node:net";
 import * as Context from "effect/Context";
@@ -57,7 +56,7 @@ const serveTunnel = (options?: {
   Effect.gen(function* () {
     const layerNode = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer);
     const layerConfig = ServerConfig.layerTest(process.cwd(), {
-      prefix: "t3-preview-tunnel-",
+      prefix: "t2-preview-tunnel-",
     }).pipe(Layer.provide(layerNode));
     const layerDatabase = SqlitePersistence.layerMemory;
     const layerSecretStore = ServerSecretStore.layer.pipe(
@@ -79,27 +78,8 @@ const serveTunnel = (options?: {
     const services = yield* Layer.build(
       HttpRouter.serve(PreviewTunnel.routeLayer, { disableListenLog: true }).pipe(
         Layer.provideMerge(NodeHttpServer.layerTest),
-        Layer.provide(PreviewTunnel.layer.pipe(Layer.provide(settingsLayer))),
-        Layer.provide(
-          Layer.mock(SessionStore.SessionStore, {
-            cookieName: "t2_session",
-            legacyCookieName: undefined,
-            awaitInvalidation: () => sessionInvalidated,
-          }),
-        ),
-        Layer.provide(
-          Layer.mock(EnvironmentAuth.EnvironmentAuth, {
-            authenticateWebSocketUpgrade: (request) =>
-              Effect.succeed({
-                sessionId: AuthSessionId.make("tunnel-test"),
-                subject: "tunnel-test",
-                method: "bearer-access-token",
-                scopes: request.url.includes("wsTicket=reader")
-                  ? [AuthOrchestrationReadScope]
-                  : [AuthOrchestrationReadScope, AuthTerminalOperateScope],
-              }),
-          }),
-        ),
+        Layer.provideMerge(PreviewTunnel.layer.pipe(Layer.provideMerge(settingsLayer))),
+        Layer.provideMerge(layerAuth),
       ),
     );
     const auth = Context.get(services, EnvironmentAuth.EnvironmentAuth);

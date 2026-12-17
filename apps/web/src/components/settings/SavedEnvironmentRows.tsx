@@ -1,4 +1,5 @@
 import { thrownErrorMessage } from "@t2code/client-runtime/errors";
+
 import { managedCapabilityDenial } from "@t2code/client-runtime/contract-labels";
 import { SessionPermissions } from "./SessionPermissions";
 import {
@@ -32,8 +33,8 @@ import {
   type ConnectionCatalogEntry,
 } from "@t2code/client-runtime/connection";
 import * as Option from "effect/Option";
-import { Var, msg, T, useGT, useMessages, plural, part } from "gt-react";
-import { m, type MessageResolver } from "../../i18n/messages";
+import { mSource, Var, msg, T, useGT, useMessages, plural, part } from "gt-react";
+import { type MessageResolver } from "../../i18n/messages";
 
 import {
   isAtomCommandInterrupted,

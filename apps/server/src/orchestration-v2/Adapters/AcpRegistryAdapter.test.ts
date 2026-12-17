@@ -10,13 +10,11 @@ import {
 } from "@t2code/contracts";
 import * as AcpRegistryRuntimeCoordinator from "@t2code/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
 import * as AcpRegistrySupport from "@t2code/provider-acp-registry/server/AcpRegistrySupport";
-import {
-  AcpRegistryAdapterV2Driver,
-  AcpRegistryDriver,
-} from "@t2code/provider-acp-registry/server";
+import { AcpRegistryAdapterDriver } from "@t2code/provider-acp-registry/server";
+import { AcpRegistryDriver } from "@t2code/provider-acp-registry/server/driver";
 import {
   ACP_REGISTRY_PROVIDER,
-  makeAcpRegistryAdapterV2,
+  makeAcpRegistryAdapter,
   type AcpRegistryLiveConfiguration,
 } from "@t2code/provider-acp-registry/testing";
 import { ACP_SESSION_MODE_OPTION_ID } from "@t2code/provider-acp/server/sessionConfig";
@@ -49,30 +47,17 @@ import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import type * as EffectAcpSchema from "effect-acp/compat";
 import * as DocumentText from "../../provider/DocumentText.ts";
 import { appendUserInputAttachmentPaths } from "../../provider/userInputAttachments.ts";
 
 const decodeRegistrySettings = Schema.decodeUnknownEffect(AcpRegistryDriver.configSchema);
-const layerTest = DocumentText.layer.pipe(Layer.provideMerge(AdapterHarness.testLayer()));
+const layerTest = Layer.mergeAll(
+  DocumentText.layer,
+  AcpRegistrySupport.layerFromHost.pipe(Layer.provide(FetchHttpClient.layer)),
+).pipe(Layer.provideMerge(AdapterHarness.testLayer()));
 
-const makeTestRegistryCatalog = (
-  resolve: AcpRegistrySupport.AcpRegistryCatalog["Service"]["resolve"],
-): Layer.Layer<AcpRegistrySupport.AcpRegistryCatalog> =>
-  Layer.succeed(
-    AcpRegistrySupport.AcpRegistryCatalog,
-    AcpRegistrySupport.AcpRegistryCatalog.of({
-      search: () => Effect.die("unexpected catalog.search"),
-      prepare: () => Effect.die("unexpected catalog.prepare"),
-      refreshIndex: () => Effect.die("unexpected catalog.refreshIndex"),
-      invalidateIndex: () => Effect.die("unexpected catalog.invalidateIndex"),
-      inspect: () => Effect.die("unexpected catalog.inspect"),
-      resolve,
-      uninstallManagedBinary: () => Effect.die("unexpected catalog.uninstallManagedBinary"),
-    }),
-  );
-
-const layerInjectedCatalog = makeTestRegistryCatalog(() => Effect.die("the runtime is injected"));
 const ROOT = "claude-session";
 const END_TURN = { stopReason: "end_turn" as const };
 const CLAUDE_V2_INIT = defaultAcpInitializeResult({
@@ -354,7 +339,7 @@ const openRegistryHarness = Effect.fn("openRegistryHarness")(function* (
   let retiredRuntimes = 0;
   let spawnCount = 0;
 
-  const adapter = yield* makeAcpRegistryAdapterV2({
+  const adapter = yield* makeAcpRegistryAdapter({
     selfInvocation: yield* resolveSelfInvocation(),
     instanceId,
     settings,
@@ -384,7 +369,7 @@ const openRegistryHarness = Effect.fn("openRegistryHarness")(function* (
         );
         return fake.attach(runtimeInput);
       }),
-  }).pipe(Effect.provide(Layer.mergeAll(layerInjectedCatalog, coordinatorLayer)));
+  }).pipe(Effect.provide(coordinatorLayer));
 
   const modelSelection: ModelSelection = options.modelSelection ?? {
     instanceId,
@@ -431,7 +416,7 @@ const openRegistryHarness = Effect.fn("openRegistryHarness")(function* (
   };
 });
 
-describe("AcpRegistryAdapterV2", () => {
+describe("AcpRegistryAdapter", () => {
   it.effect.each([
     { commandPath: "/root/.local/bin/agy", offers: 1 },
     { commandPath: "/opt/bin/other-agent", offers: 0 },
@@ -861,21 +846,26 @@ describe("AcpRegistryAdapterV2", () => {
       ) {
         let launched: NodeJS.ProcessEnv | undefined;
         const instanceId = ProviderInstanceId.make("acp-registry-launch-env");
-        const adapter = yield* makeAcpRegistryAdapterV2({
+        const catalog = yield* AcpRegistrySupport.AcpRegistryCatalog;
+        const adapter = yield* makeAcpRegistryAdapter({
           selfInvocation: yield* resolveSelfInvocation(),
           instanceId,
           settings: yield* decodeRegistrySettings(config),
           environment,
         }).pipe(
-          Effect.provide(
-            makeTestRegistryCatalog((_s, _c, env) => {
-              launched = env;
-              return Effect.fail(
-                new AcpRegistrySupport.AcpRegistryError({
-                  reason: "runner_unavailable",
-                  detail: "recorded",
-                }),
-              );
+          Effect.provideService(
+            AcpRegistrySupport.AcpRegistryCatalog,
+            AcpRegistrySupport.AcpRegistryCatalog.of({
+              ...catalog,
+              resolve: (_s, _c, env) => {
+                launched = env;
+                return Effect.fail(
+                  new AcpRegistrySupport.AcpRegistryError({
+                    reason: "runner_unavailable",
+                    detail: "recorded",
+                  }),
+                );
+              },
             }),
           ),
         );
@@ -884,7 +874,7 @@ describe("AcpRegistryAdapterV2", () => {
             threadId: ThreadId.make("thread-launch-env"),
             providerSessionId: ProviderSessionId.make("session-launch-env"),
             modelSelection: { instanceId, model: "default" },
-            runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+            runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
               runtimeMode: "full-access",
               interactionMode: "default",
               cwd: process.cwd(),
@@ -933,14 +923,13 @@ describe("AcpRegistryAdapterV2", () => {
   it.effect("never steers Copilot by cancelling its prompt", () =>
     Effect.gen(function* () {
       const steering = Effect.fn("steering")(function* (config: Record<string, unknown>) {
-        const adapter = yield* AcpRegistryAdapterV2Driver.create({
+        const adapter = yield* AcpRegistryAdapterDriver.create({
           instanceId: ProviderInstanceId.make("acp-registry-steering"),
           displayName: undefined,
           environment: [],
           enabled: true,
           config: yield* decodeRegistrySettings(config),
         }).pipe(
-          Effect.provide(layerInjectedCatalog),
           Effect.provideService(
             ProviderEventLoggers.ProviderEventLoggers,
             ProviderEventLoggers.NoOpProviderEventLoggers,

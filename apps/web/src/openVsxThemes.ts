@@ -1,9 +1,10 @@
 import { sha256 } from "@noble/hashes/sha2";
+
 import JSZip from "jszip";
 import { parse, type ParseError } from "jsonc-parser";
 import { getMessages, msg } from "gt-react";
 
-import { m } from "./i18n/messages";
+import { translatableError, type Marked } from "@t2code/client-runtime/errors";
 import { sanitizeThemeObject } from "./openVsxThemeColors";
 import type { ThemeDefinition } from "./themePalette";
 import {

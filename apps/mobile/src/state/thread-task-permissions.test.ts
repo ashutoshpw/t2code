@@ -28,6 +28,16 @@ import { sendApprovalFeedback } from "@t2code/client-runtime/state/thread-reques
 import { DateTime } from "effect";
 import { AsyncResult, type Atom } from "effect/reactivity";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { useThreadComposerState } from "./use-thread-composer-state";
+import { useSelectedThreadRequests } from "./use-selected-thread-requests";
+import { appAtomRegistry } from "./atom-registry";
+import {
+  questionAttachmentDraftKey,
+  questionAttachmentPreparationAtom,
+} from "./question-attachments";
+import { appendComposerDraftText, composerDraftsAtom } from "./use-composer-drafts";
+import { makeThreadRequestsResolvedAnnouncer } from "@t2code/client-runtime/state/thread-requests";
+import { Alert } from "react-native";
 
 const state = vi.hoisted(() => ({
   grantedEnvironments: new Set<string>(),
@@ -260,16 +270,6 @@ vi.mock("../lib/commandMetadata", () => ({
 }));
 vi.mock("../lib/copyTextWithHaptic", () => ({ copyTextWithHaptic: vi.fn() }));
 vi.mock("./use-remote-environment-registry", () => ({ setPendingConnectionError: vi.fn() }));
-
-import { useThreadComposerState } from "./use-thread-composer-state";
-import { useSelectedThreadRequests } from "./use-selected-thread-requests";
-import { appAtomRegistry } from "./atom-registry";
-import {
-  questionAttachmentDraftKey,
-  questionAttachmentPreparationAtom,
-} from "./question-attachments";
-import { appendComposerDraftText, composerDraftsAtom } from "./use-composer-drafts";
-import { makeThreadRequestsResolvedAnnouncer } from "@t2code/client-runtime/state/thread-requests";
 
 const NO_SIDE_CHATS = { startSideChat: async () => false };
 

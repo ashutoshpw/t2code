@@ -445,7 +445,7 @@ function withReplySources(item: OrchestrationV2TurnItem): OrchestrationV2TurnIte
       .replaceAll("&", "\\u0026")
       .replaceAll("<", "\\u003c")
       .replaceAll(">", "\\u003e");
-    text += `\n[Reply ${record.contextId}: t3_thread_read(${source})]`;
+    text += `\n[Reply ${record.contextId}: t2_thread_read(${source})]`;
   }
   return text === item.text ? item : { ...item, text };
 }

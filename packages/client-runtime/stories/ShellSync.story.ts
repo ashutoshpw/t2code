@@ -2,7 +2,7 @@ import {
   ThreadId,
   type OrchestrationV2ThreadShell,
   type ThreadPullRequestLink,
-} from "@t3tools/contracts";
+} from "@t2code/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Option from "effect/Option";
 
@@ -28,7 +28,7 @@ const {
 
 const TEST_PR_LINK: ThreadPullRequestLink = {
   host: "github.com",
-  repository: "t3tools/t3code",
+  repository: "ashutoshpw/t2code",
   number: 42,
   url: "https://github.com/t3tools/t3code/pull/42",
   source: "manual",

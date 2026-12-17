@@ -1,6 +1,19 @@
+import { useAtomValue } from "@effect/atom-react";
 import { scopedProjectKey, scopeProjectRef } from "@t2code/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@t2code/client-runtime/state/shell";
 import { filterSearchableThreads } from "@t2code/client-runtime/state/thread-search";
-import type { EnvironmentId, ThreadId } from "@t2code/contracts";
+import {
+  threadPullRequestKeysEqual,
+  visibleThreadPullRequests,
+} from "@t2code/client-runtime/thread-pull-requests";
+import {
+  type EnvironmentId,
+  type ThreadId,
+  type ThreadIssueLink,
+  type ThreadPullRequestLink,
+  threadIssueKeysEqual,
+} from "@t2code/contracts";
+import { Atom } from "effect/reactivity";
 import { CheckIcon, MessageSquareIcon } from "lucide-react";
 import { T, useGT, Var } from "gt-react";
 import { useState } from "react";

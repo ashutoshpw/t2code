@@ -88,13 +88,13 @@ import {
 } from "./mcpInjection.ts";
 import {
   PI_FILE_CHANGE_TOOLS,
-  PI_T3_COMPACTION_EXTENSION_SOURCE,
-  PI_T3_SUGGESTION_GUARD_EXTENSION_SOURCE,
-  T3_PI_CACHE_SESSION_ID_ENV,
-  PI_T3_COMPACTION_POINT_COMMAND,
-  PI_T3_COMPACTION_POINT_STATUS,
-  PI_T3_PREPARED_COMPACTION_COMMAND,
-  PI_T3_SERVICE_TIER_COMMAND,
+  PI_T2_COMPACTION_EXTENSION_SOURCE,
+  PI_T2_SUGGESTION_GUARD_EXTENSION_SOURCE,
+  T2_PI_CACHE_SESSION_ID_ENV,
+  PI_T2_COMPACTION_POINT_COMMAND,
+  PI_T2_COMPACTION_POINT_STATUS,
+  PI_T2_PREPARED_COMPACTION_COMMAND,
+  PI_T2_SERVICE_TIER_COMMAND,
 } from "./mcpExtensionSource.ts";
 import { PI_STANDARD_SERVICE_TIER } from "./modelCapabilities.ts";
 
@@ -3447,7 +3447,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           const copied = yield* snapshotSessionFile(sessionFile, dir);
           if (copied === null) return;
           const guard = path.join(dir, "suggestion-guard.ts");
-          yield* fileSystem.writeFileString(guard, PI_T3_SUGGESTION_GUARD_EXTENSION_SOURCE);
+          yield* fileSystem.writeFileString(guard, PI_T2_SUGGESTION_GUARD_EXTENSION_SOURCE);
           const { copy, reply } = yield* openSessionCopy({
             dir,
             snapshot: copied.snapshot,
@@ -3456,7 +3456,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             liveLike: true,
             ...(liveSessionId === undefined
               ? {}
-              : { environment: { [T3_PI_CACHE_SESSION_ID_ENV]: liveSessionId } }),
+              : { environment: { [T2_PI_CACHE_SESSION_ID_ENV]: liveSessionId } }),
           });
           yield* copy.request({ type: "prompt", message: PROMPT_SUGGESTION_INSTRUCTION });
           const replyText = (yield* Deferred.await(reply)) ?? "";
@@ -3532,7 +3532,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
               return null;
             }
             const hook = path.join(dir, "compaction.ts");
-            yield* fileSystem.writeFileString(hook, PI_T3_COMPACTION_EXTENSION_SOURCE);
+            yield* fileSystem.writeFileString(hook, PI_T2_COMPACTION_EXTENSION_SOURCE);
             const { copy } = yield* openSessionCopy({
               dir,
               snapshot: copied.snapshot,

@@ -83,7 +83,6 @@ import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.t
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as GitManager from "./GitManager.ts";
-import * as HostProcess from "@t2code/shared/HostProcess";
 import * as Stream from "effect/Stream";
 
 /** A change request the fake host reports. Omitted fields read as an open, undated request. */
@@ -100,6 +99,8 @@ interface FakeProviderScenario {
   createsDraftChangeRequests?: boolean;
   /** The companion repository of a host with private change requests. */
   privateRemote?: { readonly url: string; readonly repository: string };
+  /** Runs as the host names its companion: after the early look at the hooks, before the push. */
+  onPrivateRemote?: () => void;
   /** Answers to successive change request listings, whatever their head selector. */
   prListSequence?: ReadonlyArray<ReadonlyArray<FakeChangeRequest>>;
   prListByHeadSelector?: Record<string, ReadonlyArray<FakeChangeRequest>>;
@@ -482,7 +483,11 @@ function createFakeSourceControlProvider(scenario: FakeProviderScenario = {}): {
       ...(scenario.privateRemote === undefined
         ? {}
         : {
-            privateChangeRequestRemote: () => Effect.succeed(scenario.privateRemote!),
+            privateChangeRequestRemote: () =>
+              Effect.sync(() => {
+                scenario.onPrivateRemote?.();
+                return scenario.privateRemote!;
+              }),
           }),
       ...headBranchProbe,
       listChangeRequests: (input) =>
@@ -936,7 +941,10 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           started: yield* Deferred.make<void>(),
           release: yield* Deferred.make<void>(),
         };
-        providerScenario.prListGate = gate;
+        providerScenario.prListGate = () =>
+          Deferred.succeed(gate.started, undefined).pipe(
+            Effect.andThen(Deferred.await(gate.release)),
+          );
         const fs = yield* FileSystem.FileSystem;
         yield* fs.writeFileString(NodePath.join(repoDir, "README.md"), "changed before refresh\n");
         const completed = yield* Deferred.make<void>();
@@ -4512,7 +4520,9 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
 
   describe("createPullRequest and the repository's push hooks", () => {
     /** A feature branch with one unpushed commit, and hooks kept in the checkout as husky does. */
-    const hookedRepo = Effect.fn(function* () {
+    const hookedRepo = Effect.fn(function* (
+      host: Pick<FakeProviderScenario, "privateRemote" | "onPrivateRemote"> = {},
+    ) {
       const repoDir = yield* makeTempDir("t2code-git-manager-");
       yield* initRepo(repoDir);
       const remoteDir = yield* createBareRemote();
@@ -4537,7 +4547,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         Effect.map((result) => result.stdout.trim() !== ""),
       );
       const { manager } = yield* makeManager({
-        providerScenario: { prListSequence: [[], [], [], []] },
+        providerScenario: { ...host, prListSequence: [[], [], [], []] },
       });
       const create = (pushHooks?: { readonly approvedDigest: string | null } | "off") =>
         manager.createPullRequest({
@@ -4546,6 +4556,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           title: "Feature",
           body: "Body",
           pushHooks,
+          ...(host.privateRemote === undefined ? {} : { private: true }),
         });
       const isRefusedForHooks = Schema.is(GitManager.GitPushHooksUnapprovedError);
       /** The create that was refused for its hooks, as the caller that asks would read it. */
@@ -4556,7 +4567,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
             Effect.die(new Error(`Expected a refusal for the hooks, got ${error.message}`)),
           ),
         );
-      return { repoDir, writeHook, hooksRun, pushed, create, refused };
+      return { repoDir, remoteDir, writeHook, hooksRun, pushed, create, refused };
     });
 
     it.effect("runs them for a caller that needs no approval", () =>
@@ -5866,6 +5877,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
   );
 
   const setUpLocalCheckoutPullRequest = Effect.fnUntraced(function* (
+    reportedHead: (pullHead: string) => string | undefined = (pullHead) => pullHead,
     syncCheckoutWithPullHead = true,
     gitSpawnGate?: NonNullable<Parameters<typeof makeManager>[0]>["gitSpawnGate"],
   ) {
@@ -5884,6 +5896,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
     const pullHead = (yield* runGit(repoDir, ["rev-parse", "HEAD"])).stdout.trim();
     yield* runGit(repoDir, ["push", "origin", "HEAD:refs/pull/91/head"]);
     yield* runGit(repoDir, ["reset", "--hard", firstCommit]);
+    const headSha = reportedHead(pullHead);
     const { manager, providerCalls } = yield* makeManager({
       ...(gitSpawnGate ? { gitSpawnGate } : {}),
       providerScenario: {
@@ -5894,7 +5907,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           baseRefName: "main",
           headRefName: "feature/pr-safe",
           state: "open",
-          headSha: pullHead,
+          ...(headSha === undefined ? {} : { headSha }),
         },
         syncCheckoutWithPullHead,
       },
@@ -5912,7 +5925,11 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           reached: yield* Deferred.make<void>(),
           release: yield* Deferred.make<void>(),
         };
-        const { repoDir, manager, pullHead } = yield* setUpLocalCheckoutPullRequest(false, gate);
+        const { repoDir, manager, pullHead } = yield* setUpLocalCheckoutPullRequest(
+          (head) => head,
+          false,
+          gate,
+        );
         const nestedCwd = NodePath.join(repoDir, "nested-project");
         yield* makeDirectory(nestedCwd);
         const mainCommit = (yield* runGit(repoDir, ["rev-parse", "main"])).stdout.trim();

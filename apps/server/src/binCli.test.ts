@@ -7,6 +7,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import * as NetService from "@t2code/shared/Net";
 import * as NodeSqliteClient from "@t2code/shared/nodeSqliteClient";
+import { makeCli, runCliWith } from "./binCli.ts";
 import type { Command } from "effect/cli";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

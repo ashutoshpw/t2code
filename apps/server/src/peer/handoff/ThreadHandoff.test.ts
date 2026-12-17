@@ -257,6 +257,7 @@ const serveBox = (
     );
     const layerBoxEnv = Layer.succeed(ServerEnvironment.ServerEnvironment, {
       getEnvironmentId: Effect.succeed(descriptor.environmentId),
+      setEnvironmentLabel: () => Effect.void,
       getDescriptor: Effect.succeed(descriptor),
     });
     const layerBoxPeerLinks = PeerMcpClient.layer.pipe(

@@ -1,7 +1,7 @@
 import type { FileDiffMetadata, SelectedLineRange, SelectionSide } from "@pierre/diffs";
 import { PullRequestContextMetadata, type PullRequestReviewPosition } from "@t2code/contracts";
 import * as Schema from "effect/Schema";
-import { quoteGitPatchPath } from "@t3tools/shared/gitPatchPath";
+import { quoteGitPatchPath } from "@t2code/shared/gitPatchPath";
 import {
   type DiffExcerptLine,
   diffChangeMarker,

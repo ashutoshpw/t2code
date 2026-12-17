@@ -4,6 +4,7 @@ import {
   type LinkedThreadTarget,
 } from "@t2code/client-runtime/linked-thread";
 import type { EnvironmentId, OrchestrationV2Subagent } from "@t2code/contracts";
+import { Atom } from "effect/reactivity";
 import { useState } from "react";
 
 import { connectPairingUrl, reachesEnvironment } from "../connection/onboarding";

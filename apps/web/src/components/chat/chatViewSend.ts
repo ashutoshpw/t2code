@@ -8,12 +8,11 @@ import {
   type ThreadId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
 } from "@t2code/contracts";
-import { msg, plural, part } from "gt-react";
+import { type M, getMessages, msg, plural, part } from "gt-react";
 import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t2code/client-runtime/state/runtime";
-import { m } from "../../i18n/messages";
 import {
   getUploadedAttachments,
   refreshExpiredAttachmentUploads,
