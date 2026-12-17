@@ -435,7 +435,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity inst
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-test-" });
+        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-agy-test-" });
         yield* fs.makeDirectory(
           path.join(baseDir, "tools", "antigravity-acp", `${hostPlatform}-x64`, "versions"),
           { recursive: true },
@@ -451,7 +451,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity inst
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-test-" });
+        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t2-agy-test-" });
         const versionsDir = path.join(
           baseDir,
           "tools",
@@ -1226,7 +1226,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity inst
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const baseDir = yield* fs
-          .makeTempDirectoryScoped({ prefix: "t3-agy-env-test-" })
+          .makeTempDirectoryScoped({ prefix: "t2-agy-env-test-" })
           .pipe(Effect.flatMap((directory) => fs.realPath(directory)));
         const emptyDirectories = ["a", "b", "c", "d", "e"].map((name) => path.join(baseDir, name));
         for (const directory of emptyDirectories) yield* fs.makeDirectory(directory);
