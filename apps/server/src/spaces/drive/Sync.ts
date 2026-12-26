@@ -33,7 +33,7 @@ import {
 } from "./types.ts";
 import { isMediaType, newBlockId, type Workspace } from "./Workspace.ts";
 
-export const DRIVE_ACTOR: C.SpaceActor = { kind: "agent", label: "Google Drive", sync: true };
+export const DRIVE_ACTOR: C.SpaceActor = { kind: "user", label: "Google Drive", sync: true };
 
 const isGoogleError = Schema.is(GoogleApiError);
 const ROUNDS = 3;

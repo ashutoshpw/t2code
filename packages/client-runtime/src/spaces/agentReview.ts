@@ -49,7 +49,7 @@ export function spaceAgentRun(result: SpacePageRevisionsResult): SpaceAgentRun |
   let newest = -1;
   for (let index = 0; index < prefix; index += 1) {
     const actor = entries[index]?.actor;
-    if (actor?.kind === "agent" && !actor.sync) {
+    if (actor?.kind === "agent") {
       newest = index;
       break;
     }
@@ -60,7 +60,7 @@ export function spaceAgentRun(result: SpacePageRevisionsResult): SpaceAgentRun |
   let oldest = newest;
   while (oldest + 1 < prefix) {
     const next = entries[oldest + 1]?.actor;
-    if (next?.kind !== "agent" || next.sync || next.threadId !== actor.threadId) break;
+    if (next?.kind !== "agent" || next.threadId !== actor.threadId) break;
     oldest += 1;
   }
   if (!entries.slice(newest, oldest + 1).some((saved) => saved.blockCount > 0)) return null;

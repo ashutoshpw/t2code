@@ -56,7 +56,7 @@ describe("spaceAgentChanges", () => {
         entry(8, agentA, ["a", "b"]),
         entry(7, agentB, ["b", "c"]),
         entry(6, null, ["unknown"]),
-        entry(6, { kind: "agent", label: "Google Drive", sync: true }, ["synced"], 80),
+        entry(6, { kind: "user", label: "Google Drive", sync: true }, ["synced"], 80),
         entry(5, agentA, ["old"]),
       ],
       5,

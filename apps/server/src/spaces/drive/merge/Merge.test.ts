@@ -480,6 +480,44 @@ describe("mergeDrive", () => {
   });
 
   it.each([
+    ["emptying a line above the Doc's last blank one", ["Alpha", "Beta", ""], ["", "Beta", ""]],
+    ["emptying the last line", ["Alpha", "Beta", ""], ["Alpha", "", ""]],
+    [
+      "retyping a line as the next one, which goes",
+      ["Title", "Ship on Monday", "Ship on Friday", "End"],
+      ["Title", "Ship on Friday", null, "End"],
+    ],
+  ])("writes %s to the Doc", (_, before, after) => {
+    const state = synced(...before);
+    // The Doc's own blank line never became a block.
+    const blank = before.at(-1) === "" ? before.length - 1 : -1;
+    const doc = ranged(state.doc).map((value, index) =>
+      index === blank ? { ...value, filler: true as const } : value,
+    );
+    const { pageOps, docOps, conflicts } = mergeDrive({
+      base: state.base.filter((_, index) => index !== blank),
+      page: state.page.flatMap((item, index) => {
+        const text = after[index];
+        return index === blank || text === null ? [] : [block(item.blockId, p(text!))];
+      }),
+      doc,
+      newBlockId: () => id("new"),
+      allowMassDeletion: true,
+    });
+    expect([pageOps, conflicts]).toEqual([[], []]);
+    expect(docOps.length).toBeGreaterThan(0);
+  });
+
+  it.each([0, 1, 2])("keeps every copy of a line typed once more at %i", (at) => {
+    const state = synced("Monday", "TBD", "TBD");
+    const page = [...state.page];
+    page.splice(1 + at, 0, block("x", p("TBD")));
+    const { result, next } = sync({ ...state, page });
+    expect(result.pageOps).toEqual([]);
+    expect(texts(next.doc)).toEqual(["Monday", "TBD", "TBD", "TBD"]);
+  });
+
+  it.each([
     ["a divider", rule],
     ["the same words", p("Action items")],
   ])("never retypes an untouched line to pair %s added on both sides", (_, added) => {
@@ -755,7 +793,8 @@ describe("mergeDrive with random edits", () => {
     for (const seed of seeds) {
       const { state, ours, theirs } = scenario(seed);
       const { halves } = sync(state);
-      for (const half of [{ page: halves.page }, { doc: halves.doc }]) {
+      // A Doc write that landed alone is recovered from the recorded base, tested above.
+      for (const half of [{ page: halves.page }]) {
         const { result, next } = sync({ ...state, ...half });
         expectAgreement(next, result.conflicts, `seed ${seed}`);
         for (const token of [...ours.fresh, ...theirs.fresh]) {

@@ -100,8 +100,14 @@ export class GoogleAuth extends Context.Service<
       accountId: SpaceDriveAccountId,
       refused?: Redacted.Redacted<string>,
     ) => Effect.Effect<Redacted.Redacted<string>, SpaceDriveError>;
-    /** Revokes and forgets the grant. Revoking is best effort. */
-    readonly disconnect: (accountId: SpaceDriveAccountId) => Effect.Effect<void, SpaceDriveError>;
+    /**
+     * Forgets the grant and revokes it, best effort. Google revokes every grant this app holds
+     * for that user, so a grant that was only refused here is forgotten with `revoke: false`.
+     */
+    readonly disconnect: (
+      accountId: SpaceDriveAccountId,
+      options?: { readonly revoke: false },
+    ) => Effect.Effect<void, SpaceDriveError>;
   }
 >()("t2/spaces/drive/google/GoogleAuth") {}
 
@@ -417,7 +423,10 @@ const make = Effect.gen(function* () {
     );
   });
 
-  const disconnect = Effect.fn("GoogleAuth.disconnect")(function* (accountId: SpaceDriveAccountId) {
+  const disconnect = Effect.fn("GoogleAuth.disconnect")(function* (
+    accountId: SpaceDriveAccountId,
+    options?: { readonly revoke: false },
+  ) {
     const name = yield* grantName(accountId);
     yield* accountLock.withLock(
       accountId,
@@ -425,7 +434,7 @@ const make = Effect.gen(function* () {
         const grant = yield* readSecret(name, decodeGrant);
         accessTokens.delete(accountId);
         yield* storage(store.remove(name));
-        if (Option.isSome(grant))
+        if (Option.isSome(grant) && options?.revoke !== false)
           yield* google.revoke(Redacted.make(grant.value.refreshToken)).pipe(Effect.ignore);
       }),
     );

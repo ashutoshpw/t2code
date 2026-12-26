@@ -16,6 +16,8 @@ import type * as SpacesService from "../SpacesService.ts";
 const UPLOAD_CALLER = "spaces-google-drive";
 const CONFLICT_ATTEMPTS = 3;
 const TITLE_CHARS = 150;
+// The asset catalog takes 255 UTF-8 bytes, and a UTF-16 unit is at most three.
+const ASSET_NAME_CHARS = 85;
 
 export const isMediaType = (value: string): value is MediaType => Object.hasOwn(mediaTypes, value);
 
@@ -109,7 +111,7 @@ export const make = Effect.fnUntraced(function* (
             expectedBytes: input.bytes.byteLength,
             mimeType: input.mimeType,
             mediaKind: mediaTypes[input.mimeType],
-            name: C.clipUtf16(input.name, TITLE_CHARS) || "file",
+            name: C.clipUtf16(input.name, ASSET_NAME_CHARS) || "file",
           },
           UPLOAD_CALLER,
         );

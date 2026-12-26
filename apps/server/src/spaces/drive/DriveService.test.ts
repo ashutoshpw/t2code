@@ -173,7 +173,8 @@ it.effect("imports each picked file on its own and keeps only Docs linked", () =
     { image: { objectId: "image-2", contentUri: `${IMAGE_URI}-gone` } },
     { image: { objectId: "image-3", contentUri: `${IMAGE_URI}-bad` } },
   ]);
-  fake.addFile("photo", "photo.png", "image/png", PNG);
+  // Fewer UTF-16 units than a title may have, more bytes than an asset name may.
+  fake.addFile("photo", `${"写".repeat(90)}.png`, "image/png", PNG);
   fake.addFile("sheet", "Budget", "application/vnd.google-apps.spreadsheet", new Uint8Array());
   fake.addFile("broken", "broken.png", "image/png", new Uint8Array([1, 2, 3]));
   // Refused uploads must not keep the two upload slots from the files after them.
@@ -192,6 +193,8 @@ it.effect("imports each picked file on its own and keeps only Docs linked", () =
       const refused = yield* Effect.flip(runImport(fake, ["doc"], undefined, false));
       assert.deepStrictEqual(refused, new C.SpaceDriveError({ reason: "account_not_found" }));
       assert.deepStrictEqual((yield* drive.status(env)).accounts, []);
+      // Revoking would also end the grants this user gave other environments.
+      assert.isFalse(fake.requests.some((request) => request.url.endsWith("/revoke")));
       const { results, accountId } = yield* runImport(fake, [
         "doc",
         "broken",
@@ -260,7 +263,7 @@ it.effect("carries edits both ways and keeps both versions of a paragraph edited
       const { entries } = yield* spaces.listPageRevisions({ ...env, pageId });
       assert.deepInclude(
         entries.map((entry) => entry.actor),
-        { kind: "agent", label: "Google Drive", sync: true },
+        { kind: "user", label: "Google Drive", sync: true },
       );
 
       for (const keep of ["spaces", "google"] as const) {

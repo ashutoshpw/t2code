@@ -27,7 +27,7 @@ function EditedByAgent({
   actor,
 }: {
   readonly environmentId: EnvironmentId;
-  readonly actor: Extract<SpaceActor, { kind: "agent" }>;
+  readonly actor: SpaceActor;
 }) {
   const { name, threadRef } = useSpaceAgentActor(environmentId, actor);
   if (threadRef === null) return name;
@@ -75,7 +75,7 @@ export function SpacePageEditedBy({
           <>
             {actor === null ? (
               <T>Edited</T>
-            ) : actor.kind === "user" ? (
+            ) : actor.kind === "user" && !actor.sync ? (
               gt`Edited by you`
             ) : (
               <>

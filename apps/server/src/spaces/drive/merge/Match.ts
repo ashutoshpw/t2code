@@ -144,7 +144,8 @@ export function matchDoc(
   page.forEach((item, i) => {
     if (newBlank[i]) return;
     const known = inBase.has(item.value.blockId);
-    const weight = known ? 1000 : 1001;
+    // A block that has this text already keeps its copy from a new one that says the same.
+    const weight = known ? 1000 : 999;
     for (const j of near(byHash.get(item.hash) ?? [], pageRanks[i]!))
       // What the page cannot hold is never a new page block, and a new one is never taken for
       // an element on the far side of a line nobody moved: that line would be retyped to suit it.
@@ -154,20 +155,13 @@ export function matchDoc(
   for (const { i, j } of heaviestChain(agreedPairs, doc.length))
     agreed.set(j, page[i]!.value.blockId);
 
-  const copies = new Map<string, number>();
-  for (const { hash } of page) copies.set(hash, (copies.get(hash) ?? 0) + 1);
   const baseRanks = ranks(base.map((entry) => entry.hash));
   const candidates = base.map((entry, index) => {
     const current = pageById.get(entry.blockId);
-    // Once the Doc holds every copy of the edited text, the edit landed there and any copy of the
-    // old text is another paragraph.
-    const landed =
-      current &&
-      !driveEntryHolds(entry, current.hash) &&
-      (byHash.get(current.hash)?.length ?? 0) >= copies.get(current.hash)!;
-    const recorded = landed ? current.hash : entry.hash;
-    const hashes = new Set([recorded, current?.hash ?? entry.hash]);
-    if (!landed && entry.deeper !== undefined && "depth" in entry.element)
+    // The recorded text stays a candidate even when the edited text is in the Doc too: that may
+    // be another line, and taking it would undo the page's edit.
+    const hashes = new Set([entry.hash, current?.hash ?? entry.hash]);
+    if (entry.deeper !== undefined && "depth" in entry.element)
       hashes.add(hashDriveElement({ ...entry.element, depth: entry.deeper }));
     // Ties go to the untouched duplicate, which also keeps an open conflict from moving later.
     const presence = !current ? 1 : driveEntryHolds(entry, current.hash) ? 3 : 2;
@@ -188,7 +182,13 @@ export function matchDoc(
     const own = found.filter(
       (candidate) => !candidate.ofNew && !(entry.gone && doc[candidate.j]!.value.filler),
     );
-    return current && own.length === 0 && !entry.gone ? found : own;
+    const usable = current && own.length === 0 && !entry.gone ? found : own;
+    // Emptying a line must not turn it into the Doc's blank one while its text is still there.
+    const written =
+      driveElementText(entry.element) === ""
+        ? usable
+        : usable.filter((candidate) => !doc[candidate.j]!.value.filler);
+    return written.length > 0 ? written : usable;
   });
 
   const baseToDoc = new Map<number, number>();

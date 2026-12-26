@@ -153,8 +153,8 @@ export interface DriveConflict {
   readonly canKeepSpaces: boolean;
 }
 
-// Page ops go through the revision-checked service path as actor { kind: "agent",
-// label: "Google Drive" }. A tripped guard yields no ops and leaves the base.
+// Page ops go through the revision-checked service path as actor { kind: "user",
+// label: "Google Drive", sync: true }. A tripped guard yields no ops and leaves the base.
 export interface DriveMergeResult {
   readonly pageOps: ReadonlyArray<DrivePageOp>;
   readonly docOps: ReadonlyArray<DriveDocOp>;

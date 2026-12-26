@@ -179,7 +179,7 @@ describe("spaceAgentRun", () => {
   });
 
   it("leaves synced saves out, which also end an agent's run", () => {
-    const sync: SpaceActor = { kind: "agent", label: "Google Drive", sync: true };
+    const sync: SpaceActor = { kind: "user", label: "Google Drive", sync: true };
     expect(spaceAgentRun(listing(3, [[3, sync]]))).toBeNull();
     expect(
       spaceAgentRun(

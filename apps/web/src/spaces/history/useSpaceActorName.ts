@@ -8,15 +8,12 @@ import type { SpaceActor } from "@t2code/contracts/spaces";
 import { useThreadShell } from "~/state/entities";
 import { useEnvironmentProviders } from "~/state/environments";
 
-/** An agent actor's name, from its session's provider when the session is loaded. */
-export function useSpaceAgentActor(
-  environmentId: EnvironmentId,
-  actor: Extract<SpaceActor, { kind: "agent" }>,
-) {
+/** An agent's or a sync's name, from its session's provider when the session is loaded. */
+export function useSpaceAgentActor(environmentId: EnvironmentId, actor: SpaceActor) {
   const resolve = useMessages();
   const providers = useEnvironmentProviders();
-  const threadRef =
-    actor.threadId === undefined ? null : scopeThreadRef(environmentId, actor.threadId);
+  const threadId = actor.kind === "agent" ? actor.threadId : undefined;
+  const threadRef = threadId === undefined ? null : scopeThreadRef(environmentId, threadId);
   const shell = useThreadShell(threadRef);
   const instanceId = shell
     ? (shell.runtime?.providerInstanceId ?? shell.modelSelection.instanceId)

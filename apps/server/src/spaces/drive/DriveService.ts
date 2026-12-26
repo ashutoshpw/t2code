@@ -492,7 +492,7 @@ const make = Effect.gen(function* () {
             ? "account_not_found"
             : accounts.length >= C.SPACE_DRIVE_LIMITS.maxAccounts && "account_limit");
         if (refused) {
-          yield* auth.disconnect(accountId);
+          yield* auth.disconnect(accountId, { revoke: false });
           return yield* fail(refused);
         }
         if (known?.needsReconnect) reconnected = true;
@@ -504,7 +504,9 @@ const make = Effect.gen(function* () {
             changesPageToken: known?.changesPageToken ?? null,
           })
           .pipe(
-            Effect.onError(() => (known ? Effect.void : Effect.ignore(auth.disconnect(accountId)))),
+            Effect.onError(() =>
+              known ? Effect.void : Effect.ignore(auth.disconnect(accountId, { revoke: false })),
+            ),
           );
       },
       Effect.catchTags({ DriveStoreError: () => Effect.fail(fail("storage")) }),
