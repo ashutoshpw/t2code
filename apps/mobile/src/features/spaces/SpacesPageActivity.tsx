@@ -135,7 +135,7 @@ function EditedBy(props: {
       className="text-sm text-foreground-muted"
       onPress={open}
     >
-      {actor.kind === "user"
+      {actor.kind === "user" && !actor.sync
         ? gt`Edited by you · ${{ time }}`
         : gt`Edited by ${{ who }} · ${{ time }}`}
     </Text>

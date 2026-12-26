@@ -32,7 +32,7 @@ function AgentLine({
   actor,
 }: {
   readonly environmentId: EnvironmentId;
-  readonly actor: Extract<SpaceActor, { kind: "agent" }>;
+  readonly actor: SpaceActor;
 }) {
   const gt = useGT();
   const { name } = useSpaceAgentActor(environmentId, actor);
@@ -76,7 +76,7 @@ function HistoryRow({
         ) : null}
       </span>
       <span className="text-xs text-muted-foreground">
-        {entry.actor === null ? null : entry.actor.kind === "user" ? (
+        {entry.actor === null ? null : entry.actor.kind === "user" && !entry.actor.sync ? (
           gt`by you`
         ) : (
           <AgentLine environmentId={environmentId} actor={entry.actor} />

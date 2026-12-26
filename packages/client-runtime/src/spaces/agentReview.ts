@@ -48,7 +48,8 @@ export function spaceAgentRun(result: SpacePageRevisionsResult): SpaceAgentRun |
     prefix += 1;
   let newest = -1;
   for (let index = 0; index < prefix; index += 1) {
-    if (entries[index]?.actor?.kind === "agent") {
+    const actor = entries[index]?.actor;
+    if (actor?.kind === "agent") {
       newest = index;
       break;
     }

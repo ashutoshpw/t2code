@@ -1263,6 +1263,19 @@ const PROVIDER_STATUS_DEBOUNCE_MS = 200;
 
 // Middleware added later wraps middleware added earlier, so instrumentation wraps authorization.
 const ServerWsRpcGroup = WsRpcGroup.omit(
+  WS_METHODS.spacesDriveStatus,
+  WS_METHODS.spacesDriveConfigureApp,
+  WS_METHODS.spacesDriveClearApp,
+  WS_METHODS.spacesDriveAccountsDisconnect,
+  WS_METHODS.spacesDriveImportStart,
+  WS_METHODS.spacesDriveImportSubmitCallback,
+  WS_METHODS.spacesDriveLinksSubscribe,
+  WS_METHODS.spacesDriveLinksSyncNow,
+  WS_METHODS.spacesDriveLinksPause,
+  WS_METHODS.spacesDriveLinksResume,
+  WS_METHODS.spacesDriveLinksStop,
+  WS_METHODS.spacesDriveConflictsList,
+  WS_METHODS.spacesDriveConflictsResolve,
   WS_METHODS.spacesList,
   WS_METHODS.spacesCreate,
   WS_METHODS.spacesRename,
@@ -3865,7 +3878,10 @@ const layerWsRpc = (
           return yield* mutateProjectWithClone(projectService, projectCloneTracker, mutation);
         });
 
-        const spacesHandlers = yield* SpacesRpc.handlers(currentSessionId);
+        const spacesHandlers = yield* SpacesRpc.handlers(
+          currentSessionId,
+          currentSession.scopes.includes(AuthProvidersManageScope),
+        );
         const handlers = RemainingWsRpcGroup.of({
           [WS_METHODS.issuesList]: (input) => issues.list(input),
           [WS_METHODS.issuesSummaries]: (input) => issues.summaries(input),

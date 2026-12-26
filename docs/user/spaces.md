@@ -8,7 +8,7 @@ The sidebar starts with **Create**, **Search**, **All pages** and **Media**. Bel
 
 **Favorites** holds the pages you starred; it stays visible with a hint when empty. **Recents** lists recently opened pages and can be collapsed; the collapsed state is remembered on this device. Both show five pages first; **Show more** lists more, and **Next** and **First** move through them.
 
-Choose **Create** to add an untitled page with its title selected. Its menu also has **From template…** to start from a template (see [Duplicate pages and templates](#duplicate-pages-and-templates)) and **Draft with agent…** to have an agent write the page (see [Work with agents](#work-with-agents)). Use the **+** beside **Spaces** to create a space. A space's **…** menu renames it or makes it the default space.
+Choose **Create** to add an untitled page with its title selected. Its menu also has **From template…** to start from a template (see [Duplicate pages and templates](#duplicate-pages-and-templates)) and **Draft with agent…** to have an agent write the page (see [Work with agents](#work-with-agents)). With [Google Drive](#google-drive) on, it also has **Import from Google Drive…**. Use the **+** beside **Spaces** to create a space. A space's **…** menu renames it or makes it the default space.
 
 **All pages** lists every page in the environment, and a space's library lists every page in that space, including sub-pages. Both use the same list:
 
@@ -207,7 +207,7 @@ Agents can read and edit databases, and add Run agent buttons, through the same 
 Choose **Duplicate** in a page's **…** menu, a sidebar row's **…** menu or a library row's **…** menu to copy a page and its sub-pages, or **Duplicate without sub-pages** to copy just the page. The copy is titled with "(copy)" added, sits right after the original and opens when done. It is an ordinary page: trash it like any other.
 
 - Databases on the page become linked views of the original database; rows are not copied.
-- Comments, favorites, shares, form links and the template mark are not copied.
+- Comments, favorites, shares, form links, the template mark and the link to a Google Doc are not copied.
 - A copy is made from the saved page. The page's own menu saves open edits first; a sidebar or library **Duplicate** does not, so wait for the page to finish saving.
 - Blocks that cannot be copied, such as a synced reference whose original was deleted, are skipped without a notice, so check the copy.
 - A copy can include up to 25 pages and 1,000 blocks. A larger page is refused before anything is created.
@@ -228,6 +228,78 @@ Star a page to add it to **Favorites** in the sidebar. Favorites and recents are
 After opening a saved chat, visit a page and choose **Open beside chat** to keep the page in a panel. Both views share the same draft. Threads returns to your previous chat. Page links can include a block target in the URL query. An already loaded target is selected without replacing the shared draft. For a block further down a long page, choose **Load more**; the app does not scan the page to find it. The page location shows its current space and parent pages.
 
 Turning Spaces off keeps its data. Reading pages requires the destination environment's read permission; changing the setting requires permission to change its settings.
+
+## Google Drive
+
+Bring files from Google Drive into Spaces. A Google Doc can stay in sync with its page in both directions; PDFs, images and videos are copied once. This is experimental, and works through a Google app that you create, so T2 Code gets access only to the files you pick.
+
+### Set it up
+
+1. Turn on **Spaces**, then **Google Drive**, in **Settings → Labs**. If the switch is unavailable, update the environment.
+2. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the **Google Drive API**, **Google Docs API** and **Google Picker API**.
+3. Set up the project's OAuth consent screen and publish the app. While it stays in **Testing**, Google ends your sign-in after 7 days and sync pauses until you sign in again.
+4. Create an OAuth client of type **Desktop app**.
+5. Enter its client ID and secret under **Google Drive** in Labs and choose **Save Google app**.
+
+Each environment keeps its own Google app and accounts, and never shows the client secret again. Adding or removing the app, and connecting or disconnecting accounts, need permission to manage providers on your connection. Without it, you can import and reconnect only with accounts that are already connected.
+
+### Import files
+
+Choose **Import from Google Drive…** from the **Create** menu or the command palette. Leave **Keep Google Docs in sync** on to link each Doc to its page, or turn it off for a one-time copy. The dialog says which space and environment the files go to. Choose **Choose files**, then **Open Google**, sign in and pick up to 100 files. Each file becomes a page, and the results list says why any file was skipped or failed.
+
+Google sends your browser back to the machine that runs T2 Code. If you are on another computer, that page does not load: copy its whole address from the browser, paste it into the import dialog and choose **Continue**.
+
+You can pick Google Docs, PDFs (up to 25 MiB), PNG, JPEG, GIF and WebP images (up to 10 MiB), and MP4 and WebM videos (up to 50 MiB). With **Keep Google Docs in sync** on, a Doc that is already linked is not imported a second time. With it off, you get a separate copy that does not sync. If the linked page is in Trash, the Doc is imported as a new page and the trashed one stops syncing.
+
+### What syncs
+
+These sync both ways: paragraphs, headings 1 to 3, bulleted, numbered and to-do lists, simple tables, links to web and email addresses, bold, italic and strikethrough.
+
+- Images and dividers go from the Doc to the page only. One you add in Spaces stays on the page, and removing a Doc image from the page leaves it in the Doc. Removing a divider on either side removes it from both.
+- To-do ticks and a table's header row setting are not synced.
+- Page titles and icons are not synced.
+- Quotes, callouts, code, toggles, tabs, columns, synced blocks, databases, sub-pages, bookmarks and media stay on the page. On web and desktop, blocks that are only on the page are marked **Not synced with the Google Doc**, and the sync menu says how many there are. Turning a synced line into one of these, or moving it into one, removes it from the Doc.
+- Text, headings, tables and dividers indented under a list item are marked the same way. One that was already synced keeps its old line in the Doc until someone changes that line there, which then arrives on the page as a new block.
+- Comments, suggestions, fonts, colors, headers, footers and anything else Spaces cannot show stay in the Doc. Tables with merged cells or images, and very large tables, are not brought in. If a synced table or paragraph becomes one of these in the Doc, it stops syncing and is marked **Not synced with the Google Doc**.
+- A line holding something Spaces cannot edit, such as a smart chip, a link to a heading, bookmark or tab, or a pending suggestion, is never written to the Doc. People, dates and links to Google files show as text. If you change it in Spaces, the conflict offers only **Keep Google**. The same goes for a Doc image or divider you replaced on the page.
+- Rewriting or moving a paragraph can lose special styling, or where a Google comment is attached, inside that paragraph. Moving a checklist item unticks it in the Doc.
+- A table is never moved in the Doc: when you drag one, or drag text past one, the text moves instead. A table dragged past another table, a divider, an image or a line that cannot be written goes back.
+- A sub-item added to a list with custom numbering or bullets can start a list of its own in the Doc.
+
+A page edit is sent about 10 seconds after you stop typing. Doc edits arrive within about half a minute while the page is open on web or desktop, and about five minutes otherwise. Opening the page there or choosing **Sync now** checks at once. Opening it on mobile does not. Sync runs only while T2 Code is running on that environment. Synced changes show as **Google Drive** in **Edited by** and version history.
+
+If you can only view a Doc, its changes still reach the page. Once you change synced text on the page, sync pauses.
+
+### Conflicts and pauses
+
+The page header shows whether a linked page is **Synced**, **Syncing**, in **Conflict**, **Paused** or needs you to **Reconnect**. Its menu has **Sync now**, **Pause**, **Resume**, **Open in Drive** and **Stop syncing**.
+
+If the same paragraph, list item or table changed on both sides, or was changed on one and deleted on the other, it stops syncing and both versions are kept. Choose **Resolve conflicts…** and then **Keep Spaces** or **Keep Google**. **Keep Spaces** is missing where T2 Code cannot change that part of the Doc. The rest of the page keeps syncing. While sync is paused or needs you to reconnect, your choice applies after you resume or reconnect.
+
+Sync also pauses when:
+
+- it would delete more than half of the synced content; **Resume** checks again, and asks you to confirm if it still would,
+- the Doc is in the Drive trash or you lose access to it,
+- the page is in Trash (restoring it resumes sync), or
+- syncing keeps failing.
+
+Pausing never deletes the page or the Doc. After fixing the cause, choose **Resume**. **Stop syncing** ends the link and leaves both as they are.
+
+If the header shows **Reconnect**, or the account was disconnected, choose **Reconnect…** in the sync menu and sign in to the same account. A disconnected account can only be connected again with permission to manage providers.
+
+### Disconnect and turn off
+
+**Disconnect**, beside an account in Labs, revokes T2 Code's access and pauses that account's pages. To bring them back, choose **Reconnect…** in a linked page's sync menu, or **Import from Google Drive…**, and sign in to the same account again.
+
+Google revokes access for your whole Google app, so disconnecting also signs that account out of every other environment that uses the same app (or another app from the same Google Cloud project). Their linked pages ask you to **Reconnect**.
+
+**Remove Google app** stops sync until you add an app again; until then, the sync menu of a linked page offers **Open Labs settings** if your connection has permission to manage providers. Turning **Google Drive** off stops sync and hides it; your pages and links are kept, and sync resumes when you turn it on.
+
+### Shared links and mobile
+
+A [shared page link](#share-a-page) shows the page's current content, including changes synced from Google. Anyone with the link can read them.
+
+The mobile app has no import or sync controls. Edits you make there to a linked page still sync, because the environment does it. Use web or desktop to import, resolve conflicts or reconnect.
 
 ## Share a page
 

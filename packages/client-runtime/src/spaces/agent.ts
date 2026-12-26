@@ -41,11 +41,12 @@ export function spaceAgentChanges(
   const agents = new Map<string, SpaceActor>();
   let many = false;
   for (const entry of entries) {
-    if (entry.revision <= sinceRevision || entry.actor?.kind !== "agent") continue;
+    const actor = entry.actor;
+    if (entry.revision <= sinceRevision || actor?.kind !== "agent") continue;
     for (const id of entry.blockIds) blockIds.add(id);
     if (entry.blockCount > entry.blockIds.length) many = true;
-    const key = entry.actor.threadId ?? entry.actor.label ?? "";
-    if (!agents.has(key)) agents.set(key, entry.actor);
+    const key = actor.threadId ?? actor.label ?? "";
+    if (!agents.has(key)) agents.set(key, actor);
   }
   return { blockIds, many, agents: [...agents.values()] };
 }
@@ -63,7 +64,7 @@ export function spaceActorLabel(
   names: { readonly providerName?: string | undefined },
   resolve: M = mSource,
 ): string {
-  if (actor.kind === "user") return resolve(msg("you"));
+  if (actor.kind === "user" && !actor.sync) return resolve(msg("you"));
   const named = names.providerName?.trim() || actor.label?.trim();
   return named ? named : resolve(msg("an agent"));
 }

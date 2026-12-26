@@ -23,7 +23,13 @@ export const SPACE_AGENT_ASK_LIMITS = {
 
 /** Who saved a revision. The transport assigns it (RPC is a user, MCP is an agent); payloads never carry it. */
 export const SpaceActor = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal("user") }),
+  Schema.Struct({
+    kind: Schema.Literal("user"),
+    // A server sync is named by `label`. It counts as a user, so no client offers to review or
+    // reject it: rejecting would write the old text back over what a collaborator typed.
+    label: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(SPACE_ACTOR_LABEL_MAX))),
+    sync: Schema.optionalKey(Schema.Literal(true)),
+  }),
   Schema.Struct({
     kind: Schema.Literal("agent"),
     threadId: Schema.optionalKey(ThreadId),
